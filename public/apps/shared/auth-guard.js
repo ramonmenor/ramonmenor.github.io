@@ -406,7 +406,7 @@
         appsHtml += `
           <a href="${item.path}" class="rm-nav-item ${isActive ? 'active' : ''}">
             <div class="rm-nav-item-left">
-              <div class="rm-nav-item-icon">${item.icon}</div>
+              <div class="rm-nav-item-icon" data-icon="${item.id}"></div>
               <div>
                 <div>${item.title}</div>
                 <div style="font-size: 11px; font-weight: normal; color: #64748b;">${item.path}</div>
@@ -434,14 +434,14 @@
             <div class="rm-nav-list" style="margin-bottom: 8px;">
               <a href="/apps/panel-control/" class="rm-nav-item ${currentId === 'panel-control' ? 'active' : ''}">
                 <div class="rm-nav-item-left">
-                  <div class="rm-nav-item-icon">⚙️</div>
+                  <div class="rm-nav-item-icon" data-icon="panel-control"></div>
                   <div>Panel de Control</div>
                 </div>
                 <span class="rm-app-badge rm-badge-private" style="display: inline-block;">🔒 Admin</span>
               </a>
               <button type="button" id="rm-drawer-install-btn" class="rm-nav-item" style="width: 100%; border: none; text-align: left; cursor: pointer; background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8;">
                 <div class="rm-nav-item-left">
-                  <div class="rm-nav-item-icon" style="background: #dbeafe; border-color: #bfdbfe;">📲</div>
+                  <div class="rm-nav-item-icon" style="background: transparent; border: 1px solid rgba(34,211,238,0.4);">📲</div>
                   <div>Instalar como App</div>
                 </div>
                 <span style="font-size: 11px; font-weight: 700; color: #2563eb;">Instalar</span>
@@ -463,6 +463,13 @@
       `;
 
       document.body.appendChild(drawerOverlay);
+
+      // Rellena los iconos del cajón (módulo compartido de iconos)
+      if (window.RMIcons) window.RMIcons.mount(drawerOverlay);
+
+      // Efecto de entrada del contenido, como en el CV
+      const contentRoot = document.querySelector('main, .container, .workspace, section') || document.body;
+      contentRoot.classList.add('rm-enter');
 
       const toggleBtn = document.getElementById('rm-drawer-toggle');
       const closeBtn = document.getElementById('rm-drawer-close-btn');

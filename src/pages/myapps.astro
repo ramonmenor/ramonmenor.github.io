@@ -156,6 +156,7 @@ const categories = ["Todo", ...new Set(apps.map(a => a.category))];
 <html lang="es" class="dark">
   <head>
     <BaseHead title="My apps · Ramon Menor" description={SITE_DESCRIPTION} />
+    <script src="/apps/shared/app-icons.js" is:inline></script>
   </head>
   <body class="bg-[#03060a] text-cyan-50 min-h-screen antialiased">
 
@@ -197,6 +198,7 @@ const categories = ["Todo", ...new Set(apps.map(a => a.category))];
           >
             Cerrar sistema
           </button>
+          <p class="mt-4 font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-200/40 text-center">© 2026 RAMONMENOR.ES — Licencia libre / Código abierto</p>
         </div>
       </aside>
 
@@ -211,7 +213,10 @@ const categories = ["Todo", ...new Set(apps.map(a => a.category))];
               <h1 class="text-3xl font-black tracking-tighter">My apps</h1>
               <p class="font-mono text-xs text-cyan-200/50 mt-1"><span id="count" class="text-cyan-300">{apps.length}</span> aplicaciones disponibles</p>
             </div>
-          </div>
+          <div class="hidden md:flex items-center gap-3">
+            <span id="clock" class="font-mono text-xs tracking-widest text-cyan-200/60 tabular-nums">--:--:--</span>
+            <button id="theme-toggle" type="button" aria-label="Cambiar modo claro y oscuro" class="px-3 py-2 font-mono text-[11px] font-black uppercase tracking-[0.2em] text-cyan-300 border border-cyan-400/50 bg-cyan-400/5">◐ Modo</button>
+          </div>          </div>
         </header>
 
         <section class="p-6">
@@ -224,7 +229,7 @@ const categories = ["Todo", ...new Set(apps.map(a => a.category))];
                 style={`animation: fadeInUp 0.5s cubic-bezier(0.16,1,0.3,1) ${i * 0.03}s backwards;`}
               >
                 <div class="flex items-start justify-between mb-5">
-                  <div class="w-12 h-12 flex items-center justify-center text-2xl border border-cyan-500/30 bg-cyan-400/5 group-hover:border-cyan-300 group-hover:shadow-[0_0_20px_rgba(34,211,238,0.35)] transition-all">{app.icon}</div>
+                  <div class="rm-app-icon w-12 h-12 flex items-center justify-center border border-cyan-500/30 bg-cyan-400/5 group-hover:border-cyan-300 group-hover:shadow-[0_0_20px_rgba(34,211,238,0.35)] transition-all" data-icon={app.id}></div>
                   <span class="font-mono text-[10px] uppercase tracking-widest text-cyan-200/40">{app.category}</span>
                 </div>
                 <h3 class="text-lg font-bold mb-2 group-hover:text-cyan-300 transition-colors truncate">{app.title}</h3>
@@ -249,6 +254,7 @@ const categories = ["Todo", ...new Set(apps.map(a => a.category))];
         to { opacity: 1; transform: translateY(0); }
       }
       .category-filter.is-active { color: #67e8f9; background: rgba(34,211,238,0.08); box-shadow: inset 2px 0 0 #22d3ee; }
+      [data-icon] svg { width: 26px; height: 26px; color: #22d3ee; }
     </style>
 
     <script>
@@ -267,6 +273,24 @@ const categories = ["Todo", ...new Set(apps.map(a => a.category))];
       menuOpen?.addEventListener('click', () => setMenu(true));
       scrim.addEventListener('click', () => setMenu(false));
       side?.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setMenu(false)));
+      // Hora en vivo y modo claro / oscuro (se recuerda en este navegador)
+      const clockEl = document.getElementById('clock');
+      const tick = () => { if (clockEl) clockEl.textContent = new Date().toLocaleTimeString('es-ES'); };
+      tick();
+      setInterval(tick, 1000);
+
+      const themeBtn = document.getElementById('theme-toggle');
+      const applyTheme = (mode) => {
+        document.documentElement.dataset.theme = mode;
+        if (themeBtn) themeBtn.textContent = mode === 'light' ? '◑ Oscuro' : '◐ Modo';
+      };
+      applyTheme(localStorage.getItem('rm_theme') || 'dark');
+      themeBtn?.addEventListener('click', () => {
+        const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+        localStorage.setItem('rm_theme', next);
+        applyTheme(next);
+      });
+
       // Cerrar sistema: quita la marca de sesión y vuelve a la portada
       document.querySelectorAll<HTMLButtonElement>('.close-system').forEach((btn) => {
         btn.addEventListener('click', () => {

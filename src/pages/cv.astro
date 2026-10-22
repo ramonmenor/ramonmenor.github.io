@@ -50,6 +50,7 @@ const skills = [
           >
             Cerrar sistema
           </button>
+          <p class="mt-4 font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-200/40 text-center">© 2026 RAMONMENOR.ES — Licencia libre / Código abierto</p>
         </div>
       </aside>
 
@@ -60,6 +61,10 @@ const skills = [
           <div>
             <p class="font-mono text-[10px] uppercase tracking-[0.3em] text-cyan-400 mb-1">● Currículum // Perfil</p>
             <h1 class="text-xl md:text-2xl font-black tracking-tight">{profile.name}</h1>
+          </div>
+          <div class="hidden md:flex items-center gap-3">
+            <span id="clock" class="font-mono text-xs tracking-widest text-cyan-200/60 tabular-nums">--:--:--</span>
+            <button id="theme-toggle" type="button" aria-label="Cambiar modo claro y oscuro" class="px-3 py-2 font-mono text-[11px] font-black uppercase tracking-[0.2em] text-cyan-300 border border-cyan-400/50 bg-cyan-400/5">◐ Modo</button>
           </div>
           <button id="menu-open" type="button" aria-label="Abrir menú" class="lg:hidden px-3 py-2 font-mono text-[11px] font-black uppercase tracking-[0.2em] text-cyan-300 border border-cyan-400/50 bg-cyan-400/5">☰ Menú</button>
           <nav class="lg:hidden flex items-center gap-4 font-mono text-[11px] uppercase tracking-wider">
@@ -159,6 +164,24 @@ const skills = [
       menuOpen?.addEventListener('click', () => setMenu(true));
       scrim.addEventListener('click', () => setMenu(false));
       side?.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setMenu(false)));
+      // Hora en vivo y modo claro / oscuro (se recuerda en este navegador)
+      const clockEl = document.getElementById('clock');
+      const tick = () => { if (clockEl) clockEl.textContent = new Date().toLocaleTimeString('es-ES'); };
+      tick();
+      setInterval(tick, 1000);
+
+      const themeBtn = document.getElementById('theme-toggle');
+      const applyTheme = (mode) => {
+        document.documentElement.dataset.theme = mode;
+        if (themeBtn) themeBtn.textContent = mode === 'light' ? '◑ Oscuro' : '◐ Modo';
+      };
+      applyTheme(localStorage.getItem('rm_theme') || 'dark');
+      themeBtn?.addEventListener('click', () => {
+        const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+        localStorage.setItem('rm_theme', next);
+        applyTheme(next);
+      });
+
       // Cerrar sistema: quita la marca de sesión y vuelve a la portada
       document.querySelectorAll<HTMLButtonElement>('.close-system').forEach((btn) => {
         btn.addEventListener('click', () => {
