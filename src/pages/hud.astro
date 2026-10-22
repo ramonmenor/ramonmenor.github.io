@@ -1,0 +1,571 @@
+---
+import BaseHead from "../components/BaseHead.astro";
+
+// Las 19 apps, agrupadas por módulo del HUD
+const groups = [
+  { key: "A", name: "UTILIDADES", hex: "OX003E6E67", apps: [
+    { id: "lorem-ipsum", title: "LOREM IPSUM", desc: "Texto de relleno para maquetas" },
+    { id: "contador-palabras", title: "CONTADOR", desc: "Palabras, caracteres y lectura" },
+    { id: "diferencia-fechas", title: "FECHAS", desc: "Días entre dos fechas" },
+    { id: "conversor-unidades", title: "UNIDADES", desc: "Distancia, peso, temperatura" },
+    { id: "porcentajes", title: "PORCENTAJES", desc: "Cálculo de % al instante" },
+    { id: "herramientas-externas", title: "ENLACES", desc: "Accesos a servicios" },
+  ]},
+  { key: "B", name: "DEVELOPER", hex: "OX00714811", apps: [
+    { id: "json-formatter", title: "JSON", desc: "Valida y formatea JSON" },
+    { id: "sql-formatter", title: "SQL", desc: "Formatea queries SQL" },
+    { id: "base64-converter", title: "BASE64", desc: "Encode / decode" },
+  ]},
+  { key: "C", name: "SEGURIDAD", hex: "OX1C0B4F10", apps: [
+    { id: "contrasenas", title: "CONTRASEÑAS", desc: "Generación segura" },
+    { id: "hash-uuid", title: "HASH & UUID", desc: "IDs y hashes SHA" },
+  ]},
+  { key: "D", name: "FINANZAS", hex: "OX1C09800D", apps: [
+    { id: "calculadora-propinas", title: "PROPINAS", desc: "Propina y reparto" },
+    { id: "dividir-cuenta", title: "REPARTO", desc: "Split de cuenta con OCR" },
+  ]},
+  { key: "E", name: "PRODUCTIVIDAD", hex: "OX1A55E888", apps: [
+    { id: "pomodoro", title: "POMODORO", desc: "Timer de enfoque" },
+    { id: "habitos", title: "HÁBITOS", desc: "Rutinas diarias y rachas" },
+    { id: "notas-privadas", title: "NOTAS", desc: "Notas cifradas en local" },
+  ]},
+  { key: "F", name: "DISEÑO", hex: "OX2F0F1C42", apps: [
+    { id: "color-converter", title: "COLORES", desc: "HEX, RGB, HSL y WCAG" },
+  ]},
+  { key: "G", name: "DEVOPS", hex: "OX9C3D00A7", apps: [
+    { id: "mis-servidores", title: "SERVIDORES", desc: "Accesos SSH e IPs" },
+  ]},
+];
+
+const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
+---
+
+<!doctype html>
+<html lang="es" class="dark">
+  <head>
+    <BaseHead title="HUD · Ramón Menor" description="Panel de control sci-fi privado de Ramón Menor" />
+    <script src="/apps/shared/app-icons.js" is:inline></script>
+  </head>
+  <body class="hud">
+
+    <!-- Portilla de acceso: solo con el PIN maestro -->
+    <div id="pin-gate" class="pin-gate" hidden>
+      <div class="pin-box">
+        <p class="pin-eyebrow">● Acceso restringido // Módulo HUD</p>
+        <h1>PORTILLA DE PIN</h1>
+        <p class="pin-sub">Introduce tu PIN maestro para acceder al panel</p>
+        <form id="pin-form">
+          <input id="pin-input" type="password" inputmode="numeric" placeholder="PIN maestro…" autocomplete="off" autofocus />
+          <p id="pin-error" class="pin-error" hidden>PIN incorrecto. Vuelve a intentarlo.</p>
+          <button type="submit" class="pin-btn">Desbloquear</button>
+        </form>
+        <a class="pin-back" href="/myapps/">← Volver a My apps</a>
+      </div>
+    </div>
+
+    <!-- Fondo: retícula + scanlines -->
+    <div class="hud-grid-bg" aria-hidden="true"></div>
+    <div class="hud-scanlines" aria-hidden="true"></div>
+
+    <!-- Marco con esquinas -->
+    <div class="hud-frame">
+      <!-- Cabecera -->
+      <header class="hud-top">
+        <div class="hud-top-cell">
+          <span class="hud-eyebrow">● HUD // RAMONMENOR</span>
+          <span id="hud-clock" class="hud-clock">--:--:--</span>
+        </div>
+        <div class="hud-top-cell">
+          <span class="hud-eyebrow" id="hud-date">-- / -- / ----</span>
+          <span class="hud-eyebrow dim" id="hud-hex">OX00F1 3A42</span>
+        </div>
+        <div class="hud-top-cell hud-top-right">
+          <span class="hud-eyebrow dim">MÓDULOS</span>
+          <span class="hud-big-n" id="hud-modcount">{APP_COUNT}</span>
+          <a href="/myapps/" class="hud-home">← MY APPS</a>
+        </div>
+      </header>
+
+      <!-- Franja superior: pantallas de datos -->
+      <section class="hud-screens" aria-hidden="true">
+        <div class="hscreen" data-screen="1"><div class="hscreen-data">001 · IONFIELD ARRAY</div><div class="hscreen-body"><span class="hbar"></span><span class="hbar short"></span><span class="hbar"></span><span class="hbar short"></span></div><div class="hscreen-tag">SCANNING</div></div>
+        <div class="hscreen" data-screen="2"><div class="hscreen-data">SIG · 99.7%</div><div class="hscreen-body"><span class="hdot"></span><span class="hdot d2"></span><span class="hdot d3"></span><span class="hdot"></span></div><div class="hscreen-tag">ACTIVE</div></div>
+        <div class="hscreen" data-screen="3"><div class="hscreen-data">CORE TEMP · 36.2°</div><div class="hscreen-body"><span class="hbar short"></span><span class="hbar"></span><span class="hbar short"></span></div><div class="hscreen-tag">NOMINAL</div></div>
+        <div class="hscreen" data-screen="4"><div class="hscreen-data">UPLINK · ESTABLE</div><div class="hscreen-body"><span class="heq"></span><span class="heq"></span><span class="heq"></span><span class="heq"></span></div><div class="hscreen-tag">ONLINE</div></div>
+      </section>
+
+      <!-- Título central -->
+      <section class="hud-title">
+        <div class="ring ring-1"><i></i></div>
+        <div class="ring ring-2"><i></i></div>
+        <div class="ring ring-3"><i></i></div>
+        <h1 class="hud-h1">HUB DE APLICACIONES</h1>
+        <p class="hud-h1-sub">● SISTEMA ACTIVO // {APP_COUNT} MÓDULOS CARGADOS</p>
+      </section>
+
+      <!-- Contenido: raíl de estado + módulos + medidores -->
+      <section class="hud-body">
+
+        <aside class="hud-rail" aria-hidden="true">
+          <p class="rail-title">ESTADO DEL SISTEMA</p>
+          <div class="rail-list" id="rail-list"></div>
+        </aside>
+
+        <div class="hud-modules">
+          {groups.map((g) => (
+            <section class="mod-group">
+              <div class="mod-group-head">
+                <span class="mod-letter">{g.key}</span>
+                <span class="mod-group-name">{g.name}</span>
+                <span class="mod-hex">{g.hex}</span>
+              </div>
+              <div class="mod-row">
+                {g.apps.map((app) => (
+                  <a class="mod" href={`/apps/${app.id}/index.html`} title={app.desc}>
+                    <span class="mod-gauge">
+                      <svg viewBox="0 0 64 64">
+                        <circle class="g-track" cx="32" cy="32" r="26" />
+                        <circle class="g-ticks" cx="32" cy="32" r="22" />
+                        <circle class="g-arc" cx="32" cy="32" r="26" />
+                      </svg>
+                      <span class="mod-icon" data-icon={app.id}></span>
+                    </span>
+                    <span class="mod-name">{app.title}</span>
+                    <span class="mod-status">OK</span>
+                  </a>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+
+        <aside class="hud-rail-right" aria-hidden="true">
+          <div class="big-gauge">
+            <svg viewBox="0 0 120 120">
+              <circle class="bg-track" cx="60" cy="60" r="52" />
+              <circle class="bg-arc" cx="60" cy="60" r="52" />
+              <circle class="bg-ticks" cx="60" cy="60" r="44" />
+            </svg>
+            <div class="big-gauge-core"><span id="gauge-pct">87</span><small>%</small></div>
+          </div>
+          <div class="eq" aria-hidden="true"></div>
+          <p class="rail-title">CARGA // <span id="eq-val">32%</span></p>
+        </aside>
+      </section>
+
+      <!-- Pie -->
+      <footer class="hud-footer">
+        <span>© 2026 RAMONMENOR.ES — LICENCIA LIBRE / CÓDIGO ABIERTO</span>
+        <span class="hud-footer-dim">PANEL PRIVADO · ACCESO CON PIN MAESTRO</span>
+      </footer>
+    </div>
+
+    <style>
+      :root {
+        --bg: #03060a;
+        --cyan: #22d3ee;
+        --cyan-dim: rgba(34, 211, 238, 0.55);
+        --cyan-faint: rgba(34, 211, 238, 0.16);
+        --line: rgba(34, 211, 238, 0.22);
+        --orange: #f59e0b;
+        --text: #e6fdff;
+        --muted: rgba(207, 250, 254, 0.55);
+        --panel: rgba(6, 16, 24, 0.82);
+      }
+      html[data-theme="light"] {
+        --bg: #f4f8fa;
+        --cyan: #0e7490;
+        --cyan-dim: rgba(14, 116, 144, 0.6);
+        --cyan-faint: rgba(14, 116, 144, 0.12);
+        --line: rgba(14, 116, 144, 0.3);
+        --text: #0c1a21;
+        --muted: rgba(12, 26, 33, 0.6);
+        --panel: rgba(255, 255, 255, 0.9);
+      }
+
+      * { box-sizing: border-box; }
+      body.hud {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--bg);
+        color: var(--text);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        overflow-x: hidden;
+      }
+
+      /* Fondo: retícula y scanlines */
+      .hud-grid-bg {
+        position: fixed; inset: 0; z-index: 0; pointer-events: none;
+        background:
+          linear-gradient(var(--cyan-faint) 1px, transparent 1px),
+          linear-gradient(90deg, var(--cyan-faint) 1px, transparent 1px);
+        background-size: 52px 52px;
+        opacity: 0.35;
+      }
+      .hud-scanlines {
+        position: fixed; inset: 0; z-index: 1; pointer-events: none;
+        background: repeating-linear-gradient(0deg, transparent 0 3px, rgba(0, 0, 0, 0.14) 3px 4px);
+        mix-blend-mode: multiply;
+      }
+
+      /* Marco general con esquinas */
+      .hud-frame {
+        position: relative; z-index: 2;
+        width: 100%; max-width: none; margin: 0;
+        min-height: 100vh;
+        border: 0;
+        background: var(--panel);
+        padding: 0;
+        display: flex; flex-direction: column;
+      }
+      .hud-frame::before, .hud-frame::after {
+        content: ""; position: absolute; width: 22px; height: 22px;
+        border: 2px solid var(--cyan); z-index: 3;
+      }
+      .hud-frame::before { top: -2px; left: -2px; border-right: 0; border-bottom: 0; }
+      .hud-frame::after { bottom: -2px; right: -2px; border-left: 0; border-top: 0; }
+
+      /* Cabecera */
+      .hud-top {
+        display: grid; grid-template-columns: 1fr 1fr auto;
+        border-bottom: 1px solid var(--line);
+      }
+      .hud-top-cell { padding: 14px 18px; border-right: 1px solid var(--line); }
+      .hud-top-cell:last-child { border-right: 0; display: flex; align-items: center; gap: 16px; }
+      .hud-eyebrow {
+        display: block; font-size: 10px; letter-spacing: 0.3em;
+        text-transform: uppercase; color: var(--cyan);
+      }
+      .hud-eyebrow.dim { color: var(--muted); }
+      .hud-clock { font-size: 20px; font-weight: 800; letter-spacing: 0.12em; }
+      .hud-big-n { font-size: 26px; font-weight: 900; color: var(--cyan); line-height: 1; }
+      .hud-home {
+        font-size: 10px; letter-spacing: 0.2em; color: var(--cyan);
+        text-decoration: none; border: 1px solid var(--line);
+        padding: 8px 12px;
+      }
+      .hud-home:hover { background: var(--cyan-faint); }
+
+      /* Franja de pantallas */
+      .hud-screens {
+        display: grid; grid-template-columns: repeat(4, 1fr);
+        border-bottom: 1px solid var(--line);
+      }
+      .hscreen { padding: 12px 14px; border-right: 1px solid var(--line); position: relative; overflow: hidden; }
+      .hscreen:last-child { border-right: 0; }
+      .hscreen::after {
+        content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 40%;
+        background: linear-gradient(90deg, transparent, var(--cyan-faint), transparent);
+        animation: screenSweep 4.5s linear infinite;
+      }
+      [data-screen="2"]::after { animation-delay: 1.2s; }
+      [data-screen="3"]::after { animation-delay: 2.4s; }
+      [data-screen="4"]::after { animation-delay: 3.6s; }
+      @keyframes screenSweep { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+      .hscreen-data { font-size: 10px; letter-spacing: 0.2em; color: var(--muted); }
+      .hscreen-body { display: flex; align-items: flex-end; gap: 4px; height: 42px; margin: 8px 0; }
+      .hbar { width: 14%; height: 100%; background: var(--cyan-faint); border: 1px solid var(--line); position: relative; overflow: hidden; }
+      .hbar.short { height: 55%; }
+      .hbar::after {
+        content: ""; position: absolute; left: 0; right: 0; bottom: 0;
+        height: var(--lvl, 40%);
+        background: repeating-linear-gradient(0deg, var(--cyan) 0 2px, transparent 2px 4px);
+        opacity: 0.7;
+        animation: lvlJitter 1.6s ease-in-out infinite alternate;
+      }
+      @keyframes lvlJitter { from { height: 30%; } to { height: 72%; } }
+      .hdot { width: 8px; height: 8px; background: var(--cyan); opacity: 0.9; animation: dotBlink 2s infinite; }
+      .hdot.d2 { animation-delay: 0.5s; opacity: 0.4; }
+      .hdot.d3 { animation-delay: 1s; }
+      @keyframes dotBlink { 0%, 100% { opacity: 0.9; } 50% { opacity: 0.2; } }
+      .heq { flex: 1; height: 100%; background:
+        repeating-linear-gradient(90deg, var(--cyan) 0 3px, transparent 3px 8px);
+        opacity: 0.4; animation: eqSlide 2s linear infinite;
+      }
+      @keyframes eqSlide { to { transform: translateX(8px); } }
+      .hscreen-tag { font-size: 9px; letter-spacing: 0.25em; color: var(--cyan); }
+
+      /* Título central con anillos */
+      .hud-title { position: relative; text-align: center; padding: 30px 18px; border-bottom: 1px solid var(--line); overflow: hidden; }
+      .ring { position: absolute; left: 50%; top: 50%; border: 1px dashed var(--cyan-dim); border-radius: 50%; transform: translate(-50%, -50%); }
+      .ring i { position: absolute; top: -5px; left: calc(50% - 3px); width: 6px; height: 6px; background: var(--cyan); border-radius: 50%; box-shadow: 0 0 10px var(--cyan); }
+      .ring-1 { width: 180px; height: 180px; animation: spin 24s linear infinite; }
+      .ring-2 { width: 260px; height: 260px; border-style: solid; border-color: var(--cyan-faint); animation: spinR 36s linear infinite; }
+      .ring-3 { width: 350px; height: 350px; animation: spin 60s linear infinite; opacity: 0.6; }
+      @keyframes spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+      @keyframes spinR { to { transform: translate(-50%, -50%) rotate(-360deg); } }
+      .hud-h1 {
+        position: relative; z-index: 2;
+        font-size: clamp(22px, 5vw, 44px); font-weight: 900; letter-spacing: 0.18em;
+        color: var(--text); text-shadow: 0 0 30px var(--cyan-dim);
+        margin: 0;
+      }
+      .hud-h1-sub { position: relative; z-index: 2; margin: 10px 0 0; font-size: 11px; letter-spacing: 0.3em; color: var(--cyan); }
+
+      /* Cuerpo: raíles + módulos */
+      .hud-body {
+        display: grid; grid-template-columns: 210px 1fr 170px;
+        flex: 1;
+      }
+      .hud-rail, .hud-rail-right { border-right: 1px solid var(--line); padding: 16px 14px; }
+      .hud-rail-right { border-right: 0; border-left: 1px solid var(--line); text-align: center; }
+      .rail-title { font-size: 9px; letter-spacing: 0.25em; color: var(--muted); text-transform: uppercase; margin: 0 0 12px; }
+      .rail-list { display: flex; flex-direction: column; gap: 6px; }
+      .rail-item {
+        display: flex; align-items: center; gap: 8px;
+        font-size: 9px; letter-spacing: 0.12em; color: var(--muted);
+      }
+      .rail-item .rail-state {
+        margin-left: auto; font-size: 8px; padding: 2px 6px;
+        border: 1px solid var(--line); color: var(--cyan);
+        animation: dotBlink 3s infinite;
+      }
+
+      /* Módulos de apps */
+      .hud-modules { padding: 8px 14px; display: flex; flex-direction: column; gap: 4px; overflow-x: auto; }
+      .mod-group { border: 1px solid var(--line); background: rgba(3, 8, 13, 0.5); }
+      html[data-theme="light"] .mod-group { background: rgba(255, 255, 255, 0.55); }
+      .mod-group-head {
+        display: flex; align-items: baseline; gap: 12px;
+        padding: 8px 12px; border-bottom: 1px solid var(--line);
+      }
+      .mod-letter {
+        font-size: 15px; font-weight: 900; color: var(--cyan);
+        width: 26px; height: 26px; line-height: 26px; text-align: center;
+        border: 1px solid var(--line);
+      }
+      .mod-group-name { font-size: 11px; font-weight: 800; letter-spacing: 0.25em; }
+      .mod-hex { margin-left: auto; font-size: 9px; letter-spacing: 0.15em; color: var(--muted); }
+      .mod-row { display: flex; gap: 1px; background: var(--line); }
+      .mod {
+        flex: 1 1 0; min-width: 118px;
+        display: flex; flex-direction: column; align-items: center; gap: 4px;
+        padding: 14px 8px;
+        background: rgba(3, 8, 13, 0.85);
+        text-decoration: none; color: var(--text);
+        position: relative;
+        transition: background 0.25s;
+      }
+      html[data-theme="light"] .mod { background: rgba(255, 255, 255, 0.85); }
+      .mod:hover { background: rgba(34, 211, 238, 0.08); }
+      .mod-lit { animation: modSweep 0.9s ease; }
+      @keyframes modSweep {
+        0% { box-shadow: inset 0 0 0 1px var(--cyan), 0 0 24px rgba(34, 211, 238, 0.4); }
+        100% { box-shadow: none; }
+      }
+      .mod-gauge { position: relative; width: 58px; height: 58px; }
+      .mod-gauge svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+      .g-track { fill: none; stroke: var(--line); stroke-width: 1; }
+      .g-ticks { fill: none; stroke: var(--cyan-dim); stroke-width: 3; stroke-dasharray: 1 5; transform-origin: 32px 32px; animation: spin 12s linear infinite; }
+      .g-arc {
+        fill: none; stroke: var(--cyan); stroke-width: 2;
+        stroke-dasharray: 163; stroke-dashoffset: 120;
+        transform: rotate(-90deg); transform-origin: 32px 32px;
+        transition: stroke-dashoffset 0.5s ease;
+      }
+      .mod:hover .g-arc { stroke-dashoffset: 8; filter: drop-shadow(0 0 6px var(--cyan)); }
+      .mod:hover .g-ticks { animation-duration: 3s; }
+      .mod-icon { position: absolute; inset: 14px; display: flex; align-items: center; justify-content: center; }
+      .mod-icon svg { width: 100%; height: 100%; color: var(--cyan); }
+      .mod-icon:empty::after { content: "◇"; color: var(--cyan-dim); font-size: 16px; }
+      .mod-name { font-size: 10px; font-weight: 800; letter-spacing: 0.18em; }
+      .mod-status {
+        font-size: 8px; letter-spacing: 0.3em; color: var(--muted);
+        transition: color 0.2s;
+      }
+      .mod:hover .mod-status { color: var(--orange); }
+
+      /* Raíl derecho: medidor grande + equalizer */
+      .big-gauge { position: relative; width: 120px; height: 120px; margin: 6px auto 18px; }
+      .big-gauge svg { width: 100%; height: 100%; }
+      .bg-track { fill: none; stroke: var(--line); stroke-width: 1; }
+      .bg-ticks { fill: none; stroke: var(--cyan-dim); stroke-width: 4; stroke-dasharray: 1 4; transform-origin: 60px 60px; animation: spin 18s linear infinite; }
+      .bg-arc {
+        fill: none; stroke: var(--cyan); stroke-width: 2;
+        stroke-dasharray: 326; stroke-dashoffset: 42;
+        transform: rotate(-90deg); transform-origin: 60px 60px;
+        transition: stroke-dashoffset 1.2s ease;
+      }
+      .big-gauge-core { position: absolute; inset: 0; display: flex; align-items: baseline; justify-content: center; gap: 2px; }
+      .big-gauge-core span { font-size: 26px; font-weight: 900; color: var(--cyan); }
+      .big-gauge-core small { font-size: 11px; color: var(--muted); }
+      .eq { display: flex; gap: 3px; height: 46px; align-items: flex-end; margin: 0 8px 10px; }
+      .eq i { flex: 1; background: var(--cyan); opacity: 0.75; animation: eqBar 1s ease-in-out infinite alternate; }
+      @keyframes eqBar { from { height: 18%; } to { height: 92%; } }
+
+      /* Pie */
+      .hud-footer {
+        display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+        padding: 12px 18px; border-top: 1px solid var(--line);
+        font-size: 9px; letter-spacing: 0.25em; color: var(--muted);
+      }
+
+      /* Portilla de PIN */
+      .pin-gate {
+        position: fixed; inset: 0; z-index: 50;
+        background: var(--bg);
+        display: flex; align-items: center; justify-content: center;
+      }
+      .pin-box { width: min(420px, calc(100% - 32px)); border: 1px solid var(--line); background: var(--panel); padding: 34px 28px; text-align: center; }
+      .pin-eyebrow { font-size: 10px; letter-spacing: 0.3em; color: var(--cyan); margin: 0 0 10px; }
+      .pin-box h1 { font-size: 18px; letter-spacing: 0.3em; margin: 0 0 6px; }
+      .pin-sub { font-size: 11px; color: var(--muted); margin: 0 0 20px; }
+      #pin-form { display: flex; flex-direction: column; gap: 12px; }
+      #pin-input {
+        font-family: inherit; font-size: 16px; letter-spacing: 0.4em; text-align: center;
+        padding: 12px; background: transparent; color: var(--text);
+        border: 1px solid var(--line); outline: none;
+      }
+      #pin-input:focus { border-color: var(--cyan); box-shadow: 0 0 16px var(--cyan-faint); }
+      .pin-error { color: var(--orange); font-size: 10px; letter-spacing: 0.1em; margin: 0; }
+      .pin-btn {
+        font-family: inherit; font-size: 11px; font-weight: 800; letter-spacing: 0.3em;
+        padding: 12px; cursor: pointer;
+        color: var(--bg); background: var(--cyan);
+        border: 1px solid var(--cyan);
+      }
+      .pin-btn:hover { box-shadow: 0 0 24px var(--cyan-dim); }
+      .pin-back { display: inline-block; margin-top: 18px; font-size: 10px; letter-spacing: 0.2em; color: var(--muted); text-decoration: none; }
+      .pin-back:hover { color: var(--cyan); }
+
+      /* Responsive */
+      @media (max-width: 1023px) {
+        .hud-body { grid-template-columns: 1fr; }
+        .hud-rail, .hud-rail-right { border: 0; padding: 10px 14px; }
+        .hud-rail-right { border-top: 1px solid var(--line); }
+        .rail-list { display: none; }
+      }
+      @media (max-width: 640px) {
+        .hud-frame { margin: 0; min-height: 100vh; border: 0; }
+        .hud-top { grid-template-columns: 1fr; }
+        .hud-top-cell { border-right: 0; border-bottom: 1px solid var(--line); }
+        .hud-screens { grid-template-columns: 1fr 1fr; }
+        .hscreen { border-bottom: 1px solid var(--line); }
+        .mod-row { flex-wrap: wrap; }
+        .mod { flex: 1 1 40%; min-width: 40%; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .hscreen::after, .ring, .g-ticks, .bg-ticks, .hbar::after, .heq, .eq i, .hdot { animation: none; }
+      }
+    </style>
+
+    <script>
+      // ---------- Acceso: solo con el PIN maestro (igual que panel-control) ----------
+      const UNLOCK_KEY = 'rm_private_access_session';
+      const PIN_HASH_KEY = 'rm_master_pin_hash';
+      const DEFAULT_PIN_HASH = '03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4';
+
+      async function sha256(message: string) {
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(message));
+        return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+      }
+      function isUnlocked() {
+        return sessionStorage.getItem(UNLOCK_KEY) === 'unlocked' || localStorage.getItem(UNLOCK_KEY) === 'unlocked';
+      }
+
+      const gate = document.getElementById('pin-gate')!;
+      const form = document.getElementById('pin-form') as HTMLFormElement;
+      const input = document.getElementById('pin-input') as HTMLInputElement;
+      const errorEl = document.getElementById('pin-error')!;
+
+      if (isUnlocked()) {
+        gate.remove();
+      } else {
+        gate.hidden = false;
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const hash = await sha256(input.value.trim());
+          const saved = localStorage.getItem(PIN_HASH_KEY) || DEFAULT_PIN_HASH;
+          if (hash === saved) {
+            sessionStorage.setItem(UNLOCK_KEY, 'unlocked');
+            gate.remove();
+          } else {
+            errorEl.hidden = false;
+            input.value = '';
+            input.focus();
+          }
+        });
+      }
+
+      // ---------- Reloj y fecha ----------
+      const clockEl = document.getElementById('hud-clock')!;
+      const dateEl = document.getElementById('hud-date')!;
+      const hexEl = document.getElementById('hud-hex')!;
+      function tickClock() {
+        const now = new Date();
+        clockEl.textContent = now.toLocaleTimeString('es-ES');
+        dateEl.textContent = now.toLocaleDateString('es-ES');
+      }
+      tickClock();
+      setInterval(tickClock, 1000);
+
+      // ---------- Hex "vivo" de la cabecera ----------
+      const HEX_CHARS = '0123456789ABCDEF';
+      const hexTick = () => {
+        let h = 'OX00';
+        for (let i = 0; i < 8; i++) h += HEX_CHARS[Math.floor(Math.random() * 16)];
+        hexEl.textContent = h;
+      };
+      hexTick();
+      setInterval(hexTick, 2000);
+
+      // ---------- Iconos SVG compartidos ----------
+      window.RMIcons?.mount();
+
+      // ---------- Raíl de estado: una línea por módulo ----------
+      const groups = document.querySelectorAll('.mod-group');
+      const rail = document.getElementById('rail-list')!;
+      groups.forEach((g, i) => {
+        const head = g.querySelector('.mod-group-head') as HTMLElement;
+        const letter = head.querySelector('.mod-letter')!.textContent;
+        const name = (head.querySelector('.mod-group-name') as HTMLElement).textContent;
+        const item = document.createElement('div');
+        item.className = 'rail-item';
+        item.innerHTML = `<span>${letter}</span><span>${name}</span><span class="rail-state" style="animation-delay:${i * 0.6}s">ONLINE</span>`;
+        rail.appendChild(item);
+      });
+
+      // ---------- Barras del equalizer ----------
+      const eq = document.querySelector('.eq') as HTMLElement;
+      for (let i = 0; i < 14; i++) {
+        const bar = document.createElement('i');
+        bar.style.animationDelay = `${i * 0.08}s`;
+        bar.style.animationDuration = `${0.7 + (i % 4) * 0.2}s`;
+        eq.appendChild(bar);
+      }
+
+      // ---------- Barrido de módulos: ilumina uno a uno en bucle ----------
+      const mods = Array.from(document.querySelectorAll('.mod')) as HTMLElement[];
+      let modIdx = 0;
+      const sweep = () => {
+        mods.forEach((m) => m.classList.remove('mod-lit'));
+        const target = mods[modIdx % mods.length];
+        target.classList.add('mod-lit');
+        modIdx++;
+      };
+      sweep();
+      setInterval(sweep, 900);
+
+      // ---------- Medidor grande: oscila su valor ----------
+      const pctEl = document.getElementById('gauge-pct')!;
+      const eqVal = document.getElementById('eq-val')!;
+      const bgArc = document.querySelector('.bg-arc') as SVGCircleElement;
+      const jitterGauge = () => {
+        const v = 62 + Math.round(Math.random() * 34);
+        pctEl.textContent = String(v);
+        eqVal.textContent = `${v}%`;
+        bgArc.style.strokeDashoffset = String(326 * (1 - v / 100));
+      };
+      jitterGauge();
+      setInterval(jitterGauge, 3000);
+
+      // ---------- Modo claro / oscuro (se recuerda) ----------
+      const applyTheme = (mode: string) => {
+        document.documentElement.dataset.theme = mode;
+      };
+      applyTheme(localStorage.getItem('rm_theme') || 'dark');
+    </script>
+
+  </body>
+</html>
