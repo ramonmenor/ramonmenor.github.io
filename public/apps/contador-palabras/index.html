@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contador de Palabras — Ramón Menor</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0a0a0a;
+      color: #fff;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .container { max-width: 900px; margin: 0 auto; }
+    header {
+      border-bottom: 1px solid #333;
+      padding-bottom: 16px;
+      margin-bottom: 24px;
+    }
+    h1 { font-size: 28px; margin-bottom: 8px; }
+    .back { color: #3b82f6; text-decoration: none; font-size: 14px; }
+    .back:hover { text-decoration: underline; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: #111;
+      border: 1px solid #333;
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+    }
+    .stat-value {
+      font-size: 36px;
+      font-weight: 700;
+      color: #3b82f6;
+      margin-bottom: 8px;
+    }
+    .stat-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      color: #888;
+      font-weight: 600;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 300px;
+      padding: 20px;
+      background: #111;
+      border: 1px solid #333;
+      border-radius: 12px;
+      color: #fff;
+      font-size: 15px;
+      line-height: 1.6;
+      resize: vertical;
+      font-family: inherit;
+    }
+    textarea:focus {
+      outline: none;
+      border-color: #3b82f6;
+    }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 16px;
+    }
+    button {
+      padding: 10px 20px;
+      background: #333;
+      border: none;
+      border-radius: 8px;
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 14px;
+      transition: background 0.2s;
+    }
+    button:hover { background: #444; }
+  </style>
+  <link rel="stylesheet" href="/apps/shared/app-theme.css">
+  <script src="/apps/shared/auth-guard.js"></script>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <a href="/myapps/" class="back">← My apps</a>
+      <h1>Contador de Palabras</h1>
+      <p style="color: #888; font-size: 14px;">Analiza texto y cuenta palabras, caracteres y más</p>
+    </header>
+
+    <div class="stats">
+      <div class="stat-card">
+        <div class="stat-value" id="words">0</div>
+        <div class="stat-label">Palabras</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="chars">0</div>
+        <div class="stat-label">Caracteres</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="charsNoSpace">0</div>
+        <div class="stat-label">Sin espacios</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="paragraphs">0</div>
+        <div class="stat-label">Párrafos</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="lines">0</div>
+        <div class="stat-label">Líneas</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="readTime">0</div>
+        <div class="stat-label">Min. lectura</div>
+      </div>
+    </div>
+
+    <textarea id="input" placeholder="Escribe o pega tu texto aquí..."></textarea>
+
+    <div class="actions">
+      <button onclick="clearText()">🗑️ Limpiar</button>
+      <button onclick="copyStats()">📋 Copiar estadísticas</button>
+    </div>
+  </div>
+
+  <script>
+    const input = document.getElementById('input');
+
+    function updateStats() {
+      const text = input.value;
+
+      // Words
+      const words = text.trim() === '' ? 0 : text.trim().split(/\s+/).length;
+      document.getElementById('words').textContent = words;
+
+      // Characters
+      document.getElementById('chars').textContent = text.length;
+
+      // Characters without spaces
+      document.getElementById('charsNoSpace').textContent = text.replace(/\s/g, '').length;
+
+      // Paragraphs
+      const paragraphs = text.trim() === '' ? 0 : text.split(/\n\n+/).filter(p => p.trim()).length;
+      document.getElementById('paragraphs').textContent = paragraphs;
+
+      // Lines
+      const lines = text.trim() === '' ? 0 : text.split(/\n/).filter(l => l.trim()).length;
+      document.getElementById('lines').textContent = lines;
+
+      // Reading time (avg 200 words per minute)
+      const readTime = Math.ceil(words / 200);
+      document.getElementById('readTime').textContent = readTime;
+    }
+
+    function clearText() {
+      input.value = '';
+      updateStats();
+    }
+
+    function copyStats() {
+      const stats = `Palabras: ${document.getElementById('words').textContent}\nCaracteres: ${document.getElementById('chars').textContent}\nSin espacios: ${document.getElementById('charsNoSpace').textContent}\nPárrafos: ${document.getElementById('paragraphs').textContent}\nLíneas: ${document.getElementById('lines').textContent}\nTiempo de lectura: ${document.getElementById('readTime').textContent} min`;
+
+      navigator.clipboard.writeText(stats).then(() => {
+        alert('✅ Estadísticas copiadas');
+      });
+    }
+
+    input.addEventListener('input', updateStats);
+    updateStats();
+  </script>
+</body>
+</html>

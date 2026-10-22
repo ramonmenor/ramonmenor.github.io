@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calculadora de Propinas — Ramón Menor</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0a0a0a;
+      color: #fff;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .container { max-width: 600px; margin: 0 auto; }
+    header {
+      border-bottom: 1px solid #333;
+      padding-bottom: 16px;
+      margin-bottom: 24px;
+    }
+    h1 { font-size: 28px; margin-bottom: 8px; }
+    .back { color: #3b82f6; text-decoration: none; font-size: 14px; }
+    .back:hover { text-decoration: underline; }
+
+    .card {
+      background: #111;
+      border: 1px solid #333;
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+
+    .input-group {
+      margin-bottom: 20px;
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      text-transform: uppercase;
+      color: #888;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    input {
+      width: 100%;
+      padding: 12px;
+      background: #0a0a0a;
+      border: 1px solid #444;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 24px;
+      font-weight: 700;
+    }
+
+    .tip-buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .tip-btn {
+      padding: 12px;
+      background: #1a1a1a;
+      border: 2px solid #333;
+      border-radius: 8px;
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .tip-btn:hover {
+      border-color: #3b82f6;
+    }
+    .tip-btn.active {
+      background: #3b82f6;
+      border-color: #3b82f6;
+    }
+
+    .result {
+      background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+      border-radius: 12px;
+      padding: 24px;
+      text-align: center;
+    }
+    .result-label {
+      font-size: 14px;
+      opacity: 0.9;
+      margin-bottom: 8px;
+    }
+    .result-value {
+      font-size: 48px;
+      font-weight: 900;
+    }
+
+    .breakdown {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 20px;
+    }
+    .breakdown-item {
+      background: #111;
+      border: 1px solid #333;
+      border-radius: 8px;
+      padding: 16px;
+      text-align: center;
+    }
+    .breakdown-value {
+      font-size: 24px;
+      font-weight: 700;
+      color: #3b82f6;
+      margin-bottom: 4px;
+    }
+    .breakdown-label {
+      font-size: 12px;
+      color: #888;
+    }
+  </style>
+  <link rel="stylesheet" href="/apps/shared/app-theme.css">
+  <script src="/apps/shared/auth-guard.js"></script>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <a href="/myapps/" class="back">← My apps</a>
+      <h1>Calculadora de Propinas</h1>
+      <p style="color: #888; font-size: 14px;">Calcula propinas y divide la cuenta</p>
+    </header>
+
+    <div class="card">
+      <div class="input-group">
+        <label>Total de la cuenta (€)</label>
+        <input type="number" id="bill" value="50" min="0" step="0.01">
+      </div>
+
+      <div class="input-group">
+        <label>Porcentaje de propina</label>
+        <div class="tip-buttons">
+          <button class="tip-btn" onclick="setTip(5)">5%</button>
+          <button class="tip-btn" onclick="setTip(10)">10%</button>
+          <button class="tip-btn active" onclick="setTip(15)">15%</button>
+          <button class="tip-btn" onclick="setTip(20)">20%</button>
+        </div>
+        <input type="number" id="tip" value="15" min="0" max="100" step="1">
+      </div>
+
+      <div class="input-group">
+        <label>Número de personas</label>
+        <input type="number" id="people" value="2" min="1">
+      </div>
+    </div>
+
+    <div class="result">
+      <div class="result-label">Total por persona</div>
+      <div class="result-value" id="perPerson">€0.00</div>
+    </div>
+
+    <div class="breakdown">
+      <div class="breakdown-item">
+        <div class="breakdown-value" id="tipAmount">€0.00</div>
+        <div class="breakdown-label">Propina total</div>
+      </div>
+      <div class="breakdown-item">
+        <div class="breakdown-value" id="totalAmount">€0.00</div>
+        <div class="breakdown-label">Total a pagar</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const billInput = document.getElementById('bill');
+    const tipInput = document.getElementById('tip');
+    const peopleInput = document.getElementById('people');
+
+    function setTip(percent) {
+      tipInput.value = percent;
+      document.querySelectorAll('.tip-btn').forEach(btn => btn.classList.remove('active'));
+      event.target.classList.add('active');
+      calculate();
+    }
+
+    function calculate() {
+      const bill = parseFloat(billInput.value) || 0;
+      const tipPercent = parseFloat(tipInput.value) || 0;
+      const people = parseInt(peopleInput.value) || 1;
+
+      const tipAmount = bill * (tipPercent / 100);
+      const total = bill + tipAmount;
+      const perPerson = total / people;
+
+      document.getElementById('tipAmount').textContent = `€${tipAmount.toFixed(2)}`;
+      document.getElementById('totalAmount').textContent = `€${total.toFixed(2)}`;
+      document.getElementById('perPerson').textContent = `€${perPerson.toFixed(2)}`;
+    }
+
+    billInput.addEventListener('input', calculate);
+    tipInput.addEventListener('input', calculate);
+    peopleInput.addEventListener('input', calculate);
+
+    calculate();
+  </script>
+</body>
+</html>

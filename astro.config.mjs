@@ -8,5 +8,6 @@ export default defineConfig({
   site: 'https://ramonmenor.es',
   integrations: [sitemap(), tailwind(), db()],
   output: 'static',
-  prefetch: false
+  prefetch: false,
+  redirects: { '/catalogo': '/myapps' }
 });

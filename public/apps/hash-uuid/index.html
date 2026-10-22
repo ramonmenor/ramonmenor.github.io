@@ -83,19 +83,20 @@
     }
     .hash-val { color: #0f172a; word-break: break-all; margin-top: 4px; }
   </style>
+  <link rel="stylesheet" href="/apps/shared/app-theme.css">
 </head>
 <body>
   <header>
-    <a href="/" class="back-link">← ramonmenor.es</a>
+    <a href="/myapps/" class="back-link">← My apps</a>
     <div style="display: flex; align-items: center; gap: 8px;">
       <strong style="font-size: 15px;">Generador de Hashes & UUIDs</strong>
       <span class="badge">Pública</span>
     </div>
     <div style="font-size: 12px; color: #64748b; font-family: monospace;">Apps // Crypto</div>
+    <p>Genera UUIDs y calcula hashes SHA</p>
   </header>
 
   <main>
-    {/* UUIDs */}
     <div class="card">
       <div class="card-header">
         <div>
@@ -116,7 +117,6 @@
       <button class="btn-dark" id="btn-copy-uuids" style="margin-top: 14px;">Copiar Lista</button>
     </div>
 
-    {/* Hashes */}
     <div class="card">
       <div class="card-header">
         <div>

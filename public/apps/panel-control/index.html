@@ -9,485 +9,299 @@
   <script src="/apps/shared/auth-guard.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #03060a;
+      --panel: rgba(8, 20, 28, 0.7);
+      --line: rgba(34, 211, 238, 0.18);
+      --line-strong: rgba(34, 211, 238, 0.45);
+      --cyan: #22d3ee;
+      --cyan-soft: rgba(165, 243, 252, 0.7);
+      --text: #ecfeff;
+      --muted: rgba(207, 250, 254, 0.55);
+      --rose: #fb7185;
+      --emerald: #34d399;
+    }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: #f8fafc;
-      color: #0f172a;
+      background: var(--bg);
+      color: var(--text);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
+      background-image:
+        linear-gradient(rgba(34,211,238,0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(34,211,238,0.035) 1px, transparent 1px);
+      background-size: 48px 48px;
     }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+    /* Header */
     header {
-      background: #ffffff;
-      border-bottom: 1px solid #e2e8f0;
-      padding: 16px 24px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
       position: sticky;
       top: 0;
       z-index: 50;
-    }
-    .brand {
       display: flex;
       align-items: center;
-      gap: 12px;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding: 14px 24px;
+      background: rgba(3, 6, 10, 0.75);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
     }
-    .brand-icon {
-      width: 36px;
-      height: 36px;
-      border-radius: 10px;
-      background: #0f172a;
-      color: #ffffff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 18px;
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-dot {
+      width: 8px; height: 8px; background: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan);
     }
-    .brand h1 {
-      font-size: 16px;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-    }
-    .brand p {
-      font-size: 12px;
-      color: #64748b;
-    }
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
+    .brand h1 { font-family: ui-monospace, monospace; font-size: 14px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+    .brand p { font-family: ui-monospace, monospace; font-size: 11px; color: var(--muted); letter-spacing: 0.08em; }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+
     .btn {
+      display: inline-flex; align-items: center; gap: 6px;
       padding: 8px 14px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      text-decoration: none;
-      transition: all 0.15s ease;
-      border: 1px solid transparent;
+      font-family: ui-monospace, monospace;
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+      text-decoration: none; cursor: pointer;
+      border: 1px solid var(--line-strong);
+      background: transparent; color: var(--cyan);
+      transition: background 0.2s, color 0.2s, box-shadow 0.2s, border-color 0.2s;
     }
-    .btn-secondary {
-      background: #ffffff;
-      border-color: #cbd5e1;
-      color: #334155;
-    }
-    .btn-secondary:hover {
-      background: #f1f5f9;
-      color: #0f172a;
-    }
-    .btn-danger {
-      background: #fef2f2;
-      border-color: #fecaca;
-      color: #dc2626;
-    }
-    .btn-danger:hover {
-      background: #fee2e2;
-    }
-    .btn-primary {
-      background: #0f172a;
-      color: #ffffff;
-    }
-    .btn-primary:hover {
-      background: #1e293b;
-    }
+    .btn:hover { background: rgba(34,211,238,0.08); box-shadow: 0 0 18px rgba(34,211,238,0.2); }
+    .btn-ghost { border-color: var(--line); color: var(--muted); }
+    .btn-ghost:hover { color: var(--text); border-color: var(--line-strong); }
+    .btn-danger { border-color: rgba(251,113,133,0.5); color: var(--rose); }
+    .btn-danger:hover { background: rgba(251,113,133,0.08); box-shadow: 0 0 18px rgba(251,113,133,0.2); }
+    .btn-solid { background: var(--cyan); color: #03060a; border-color: var(--cyan); }
+    .btn-solid:hover { background: #fff; color: #03060a; box-shadow: 0 0 24px rgba(34,211,238,0.4); }
+    .btn-sm { padding: 6px 10px; font-size: 10px; }
 
     main {
-      max-width: 1000px;
       width: 100%;
+      max-width: 1040px;
       margin: 0 auto;
-      padding: 32px 20px;
-      flex: 1;
+      padding: 32px 20px 64px;
       display: flex;
       flex-direction: column;
-      gap: 28px;
+      gap: 24px;
     }
 
-    /* KPI Row */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 16px;
-    }
-    .kpi-card {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 16px;
-      padding: 18px 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .kpi-label {
-      font-size: 12px;
-      font-weight: 600;
-      color: #64748b;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
-    .kpi-value {
-      font-size: 28px;
-      font-weight: 800;
-      color: #0f172a;
-    }
+    /* KPIs */
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+    .kpi-card { background: var(--bg); padding: 22px 24px; display: flex; flex-direction: column; gap: 8px; }
+    .kpi-label { font-family: ui-monospace, monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0.16em; color: var(--muted); }
+    .kpi-value { font-family: ui-monospace, monospace; font-size: 36px; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--text); }
 
-    /* Section Card */
-    .section-card {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 20px;
+    /* Sections */
+    .section {
+      background: var(--panel);
+      border: 1px solid var(--line);
       padding: 24px;
-      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.02);
-    }
-    .section-header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 20px;
-      padding-bottom: 16px;
-      border-bottom: 1px solid #f1f5f9;
-    }
-    .section-title {
-      font-size: 18px;
-      font-weight: 700;
-      color: #0f172a;
-    }
-    .section-desc {
-      font-size: 13px;
-      color: #64748b;
-      margin-top: 2px;
-    }
-
-    /* App Item Row */
-    .apps-list {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .app-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      padding: 16px;
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 14px;
-      transition: all 0.15s ease;
-    }
-    .app-row:hover {
-      border-color: #cbd5e1;
-      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02);
-    }
-    .app-info {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      min-width: 240px;
-      flex: 1;
-    }
-    .app-icon {
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 18px;
-      font-weight: 700;
-      font-family: monospace;
-      background: #f1f5f9;
-      color: #334155;
-    }
-    .app-title-group h3 {
-      font-size: 15px;
-      font-weight: 700;
-      color: #0f172a;
-    }
-    .app-path {
-      font-size: 11px;
-      font-family: monospace;
-      color: #64748b;
-    }
-
-    .app-controls {
-      display: flex;
-      align-items: center;
-      gap: 20px;
-      flex-wrap: wrap;
-    }
-
-    /* Switch Style */
-    .switch-control {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      user-select: none;
-    }
-    .switch {
       position: relative;
-      display: inline-block;
-      width: 44px;
-      height: 24px;
     }
-    .switch input {
-      opacity: 0;
-      width: 0;
-      height: 0;
+    .section::before, .section::after {
+      content: ""; position: absolute; width: 10px; height: 10px; border-color: var(--cyan); border-style: solid; opacity: 0.6;
     }
+    .section::before { top: -1px; left: -1px; border-width: 1px 0 0 1px; }
+    .section::after { bottom: -1px; right: -1px; border-width: 0 1px 1px 0; }
+    .section-header {
+      display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px;
+      padding-bottom: 16px; margin-bottom: 20px; border-bottom: 1px solid var(--line);
+    }
+    .eyebrow { font-family: ui-monospace, monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0.22em; color: var(--cyan); margin-bottom: 6px; }
+    .section-title { font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
+    .section-desc { font-size: 13px; color: var(--muted); margin-top: 4px; max-width: 620px; line-height: 1.5; }
+    .row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* App rows */
+    .apps-list { display: flex; flex-direction: column; gap: 8px; }
+    .app-row {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+      padding: 14px 16px;
+      background: rgba(3, 6, 10, 0.6);
+      border: 1px solid var(--line);
+      transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+    }
+    .app-row:hover { border-color: var(--line-strong); box-shadow: 0 0 22px rgba(34,211,238,0.08); transform: translateX(2px); }
+    .app-info { display: flex; align-items: center; gap: 14px; min-width: 240px; flex: 1; }
+    .app-icon {
+      width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;
+      font-size: 18px; font-family: ui-monospace, monospace; font-weight: 700;
+      border: 1px solid var(--line); background: rgba(34,211,238,0.06);
+    }
+    .app-title-group h3 { font-size: 15px; font-weight: 700; }
+    .app-path { font-family: ui-monospace, monospace; font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .app-controls { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+
+    /* Badges */
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px;
+      font-family: ui-monospace, monospace; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+      border: 1px solid;
+    }
+    .badge-public { color: var(--emerald); border-color: rgba(52,211,153,0.4); background: rgba(52,211,153,0.08); }
+    .badge-private { color: var(--rose); border-color: rgba(251,113,133,0.4); background: rgba(251,113,133,0.08); }
+
+    /* Switch */
+    .switch-control { display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; font-family: ui-monospace, monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    .switch { position: relative; display: inline-block; width: 44px; height: 22px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
     .slider {
-      position: absolute;
-      cursor: pointer;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background-color: #cbd5e1;
-      transition: .2s;
-      border-radius: 24px;
+      position: absolute; inset: 0; cursor: pointer;
+      background: rgba(34,211,238,0.12); border: 1px solid var(--line-strong);
+      transition: background 0.2s, box-shadow 0.2s;
     }
     .slider:before {
-      position: absolute;
-      content: "";
-      height: 18px;
-      width: 18px;
-      left: 3px;
-      bottom: 3px;
-      background-color: white;
-      transition: .2s;
-      border-radius: 50%;
+      position: absolute; content: ""; height: 14px; width: 14px; left: 3px; top: 3px;
+      background: var(--cyan); transition: transform 0.2s, background 0.2s;
     }
-    /* When checked -> Private (Red/Purple) */
-    input:checked + .slider {
-      background-color: #e11d48;
-    }
-    input:checked + .slider:before {
-      transform: translateX(20px);
-    }
+    input:checked + .slider { background: rgba(251,113,133,0.18); border-color: rgba(251,113,133,0.6); box-shadow: 0 0 14px rgba(251,113,133,0.25); }
+    input:checked + .slider:before { transform: translateX(22px); background: var(--rose); }
 
-    .badge-status {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 3px 10px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-    }
-    .badge-public {
-      background: #ecfdf5;
-      color: #059669;
-      border: 1px solid #a7f3d0;
-    }
-    .badge-private {
-      background: #fff1f2;
-      color: #e11d48;
-      border: 1px solid #fecdd3;
-    }
-
-    /* Security Box */
-    .form-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 16px;
-      align-items: flex-end;
-    }
-    .form-group {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .form-group label {
-      font-size: 13px;
-      font-weight: 600;
-      color: #334155;
-    }
+    /* Forms */
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; align-items: end; }
+    .form-group { display: flex; flex-direction: column; gap: 8px; }
+    .form-group label { font-family: ui-monospace, monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0.16em; color: var(--muted); }
     .form-group input {
-      padding: 10px 14px;
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      font-size: 14px;
-      font-family: monospace;
-      outline: none;
+      padding: 11px 14px;
+      background: rgba(3,6,10,0.8);
+      border: 1px solid var(--line);
+      color: var(--text);
+      font-family: ui-monospace, monospace; font-size: 14px;
+      outline: none; transition: border-color 0.2s, box-shadow 0.2s;
     }
-    .form-group input:focus {
-      border-color: #2563eb;
-    }
+    .form-group input::placeholder { color: rgba(207,250,254,0.3); }
+    .form-group input:focus { border-color: var(--cyan); box-shadow: 0 0 16px rgba(34,211,238,0.2); }
 
     .toast {
-      padding: 10px 16px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 600;
-      display: none;
-      margin-top: 12px;
+      display: none; margin-top: 14px; padding: 10px 14px;
+      font-family: ui-monospace, monospace; font-size: 12px; font-weight: 700;
+      border: 1px solid;
     }
-    .toast-success { background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0; }
-    .toast-error { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+    .toast-success { color: var(--emerald); border-color: rgba(52,211,153,0.4); background: rgba(52,211,153,0.08); }
+    .toast-error { color: var(--rose); border-color: rgba(251,113,133,0.4); background: rgba(251,113,133,0.08); }
 
-    /* Code Box */
     pre {
-      background: #0f172a;
-      color: #f8fafc;
+      background: rgba(3,6,10,0.8);
+      border: 1px solid var(--line);
+      color: var(--cyan-soft);
       padding: 16px;
-      border-radius: 12px;
-      font-size: 12px;
-      font-family: monospace;
-      overflow-x: auto;
-      max-height: 240px;
+      font-family: ui-monospace, monospace; font-size: 12px; line-height: 1.6;
+      overflow: auto; max-height: 260px;
     }
+
+    /* Entrada escalonada */
+    .enter { opacity: 0; transform: translateY(14px); animation: enter 0.7s cubic-bezier(0.16,1,0.3,1) forwards; animation-delay: var(--d, 0ms); }
+    @keyframes enter { to { opacity: 1; transform: translateY(0); } }
 
     @media (max-width: 640px) {
-      main {
-        padding: 16px 12px;
-        gap: 16px;
-      }
-      .section-card {
-        padding: 16px;
-        border-radius: 16px;
-      }
-      .kpi-grid {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 8px;
-      }
-      .kpi-card {
-        padding: 12px 14px;
-      }
-      .kpi-value {
-        font-size: 22px;
-      }
-      .app-row {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 12px;
-        padding: 14px;
-      }
-      .app-info {
-        min-width: 0;
-        width: 100%;
-      }
-      .app-controls {
-        width: 100%;
-        justify-content: space-between;
-        gap: 8px;
-        padding-top: 10px;
-        border-top: 1px solid #f1f5f9;
-      }
-      .form-grid {
-        grid-template-columns: 1fr;
-      }
+      header { padding: 12px 16px; }
+      main { padding: 20px 12px 48px; gap: 16px; }
+      .kpi-grid { grid-template-columns: 1fr; }
+      .kpi-value { font-size: 28px; }
+      .section { padding: 16px; }
+      .app-row { flex-direction: column; align-items: stretch; }
+      .app-info { min-width: 0; width: 100%; }
+      .app-controls { width: 100%; justify-content: space-between; padding-top: 10px; border-top: 1px solid var(--line); }
+      .form-grid { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .enter { animation: none; opacity: 1; transform: none; }
     }
   </style>
+  <link rel="stylesheet" href="/apps/shared/app-theme.css">
 </head>
 <body>
   <header>
     <div class="brand">
-      <div class="brand-icon">⚙️</div>
+      <span class="brand-dot"></span>
       <div>
-        <h1>Panel de Control de Permisos</h1>
+        <h1>Panel de control</h1>
         <p>ramonmenor.es // Control de acceso por aplicación</p>
       </div>
     </div>
     <div class="header-actions">
-      <a href="/" class="btn btn-secondary">
-        ← Volver a la portada
-      </a>
-      <button id="btn-lock" class="btn btn-danger" title="Cierra la sesión privada en este navegador">
-        🔒 Bloquear Sesión
-      </button>
+      <a href="/myapps/" class="btn btn-ghost">← My apps</a>
+      <button id="btn-lock" class="btn btn-danger" title="Cierra la sesión privada en este navegador">🔒 Bloquear</button>
     </div>
   </header>
 
   <main>
     <!-- KPIs -->
-    <div class="kpi-grid">
+    <div class="kpi-grid enter" style="--d:0ms">
       <div class="kpi-card">
-        <span class="kpi-label">Total Aplicaciones</span>
+        <span class="kpi-label">Total aplicaciones</span>
         <span class="kpi-value" id="kpi-total">0</span>
       </div>
       <div class="kpi-card">
-        <span class="kpi-label">Públicas (Acceso Libre)</span>
-        <span class="kpi-value" id="kpi-public" style="color: #059669;">0</span>
+        <span class="kpi-label">Públicas · acceso libre</span>
+        <span class="kpi-value" id="kpi-public" style="color: var(--emerald);">0</span>
       </div>
       <div class="kpi-card">
-        <span class="kpi-label">Privadas (Protegidas 🔒)</span>
-        <span class="kpi-value" id="kpi-private" style="color: #e11d48;">0</span>
+        <span class="kpi-label">Privadas · con PIN 🔒</span>
+        <span class="kpi-value" id="kpi-private" style="color: var(--rose);">0</span>
       </div>
     </div>
 
-    <!-- Gestión de Permisos de Apps -->
-    <div class="section-card">
+    <!-- Permisos por aplicación -->
+    <section class="section enter" style="--d:120ms">
       <div class="section-header">
         <div>
-          <h2 class="section-title">Permisos de Acceso por Aplicación</h2>
-          <p class="section-desc">
-            Activa el selector para requerir PIN en una aplicación, o desactívalo para dejarla pública para cualquiera.
-          </p>
+          <p class="eyebrow">01 // Permisos</p>
+          <h2 class="section-title">Acceso por aplicación</h2>
+          <p class="section-desc">Activa el selector para requerir PIN en una aplicación, o desactívalo para dejarla pública.</p>
         </div>
-        <div style="display: flex; gap: 8px;">
-          <button id="btn-all-public" class="btn btn-secondary" style="font-size: 12px;">Hacer todas públicas</button>
-          <button id="btn-reset-defaults" class="btn btn-secondary" style="font-size: 12px;">Restablecer iniciales</button>
+        <div class="row-actions">
+          <button id="btn-all-public" class="btn btn-ghost btn-sm">Todas públicas</button>
+          <button id="btn-reset-defaults" class="btn btn-ghost btn-sm">Restablecer</button>
         </div>
       </div>
 
       <div class="apps-list" id="apps-container">
         <!-- Rendered by JS -->
       </div>
-    </div>
+    </section>
 
-    <!-- Gestión de Seguridad y PIN Maestro -->
-    <div class="section-card">
+    <!-- Seguridad -->
+    <section class="section enter" style="--d:240ms">
       <div class="section-header">
         <div>
-          <h2 class="section-title">Seguridad y PIN Maestro</h2>
-          <p class="section-desc">
-            El PIN maestro se utiliza para desbloquear todas las aplicaciones privadas y este panel de control.
-          </p>
+          <p class="eyebrow">02 // Seguridad</p>
+          <h2 class="section-title">PIN maestro</h2>
+          <p class="section-desc">Desbloquea todas las aplicaciones privadas y este panel de control.</p>
         </div>
       </div>
 
       <form id="form-change-pin" class="form-grid">
         <div class="form-group">
-          <label for="old-pin">PIN Actual</label>
-          <input type="password" id="old-pin" placeholder="PIN actual (defecto: 1234)" required />
+          <label for="old-pin">PIN actual</label>
+          <input type="password" id="old-pin" placeholder="defecto: 1234" required />
         </div>
         <div class="form-group">
-          <label for="new-pin">Nuevo PIN Maestro</label>
+          <label for="new-pin">Nuevo PIN</label>
           <input type="password" id="new-pin" placeholder="Mínimo 4 caracteres" minlength="4" required />
         </div>
-        <button type="submit" class="btn btn-primary" style="height: 42px;">
-          Actualizar PIN
-        </button>
+        <button type="submit" class="btn btn-solid" style="height: 42px; justify-content: center;">Actualizar PIN</button>
       </form>
       <div id="pin-feedback" class="toast"></div>
-    </div>
+    </section>
 
-    <!-- Exportar / Importar Configuración -->
-    <div class="section-card">
+    <!-- Configuración -->
+    <section class="section enter" style="--d:360ms">
       <div class="section-header">
         <div>
-          <h2 class="section-title">Configuración Activa & Respaldo</h2>
-          <p class="section-desc">
-            Los cambios se guardan automáticamente en tu navegador. Puedes copiar el JSON de configuración para replicarlo en otros dispositivos.
-          </p>
+          <p class="eyebrow">03 // Respaldo</p>
+          <h2 class="section-title">Configuración activa</h2>
+          <p class="section-desc">Los cambios se guardan en este navegador. Copia el JSON para replicarlo en otro dispositivo.</p>
         </div>
-        <button id="btn-copy-config" class="btn btn-secondary" style="font-size: 12px;">
-          Copiar JSON
-        </button>
+        <button id="btn-copy-config" class="btn btn-ghost btn-sm">Copiar JSON</button>
       </div>
 
       <pre id="json-preview"></pre>
-    </div>
+    </section>
   </main>
 
   <script>
@@ -495,12 +309,10 @@
       const container = document.getElementById('apps-container');
       const apps = window.RMApps.getAll();
 
-      // Update KPIs
       document.getElementById('kpi-total').textContent = apps.length;
       document.getElementById('kpi-public').textContent = apps.filter(a => !a.isPrivate).length;
       document.getElementById('kpi-private').textContent = apps.filter(a => a.isPrivate).length;
 
-      // Update JSON preview
       document.getElementById('json-preview').textContent = window.RMApps.exportConfig();
 
       container.innerHTML = '';
@@ -518,27 +330,24 @@
           </div>
 
           <div class="app-controls">
-            <span class="badge-status ${app.isPrivate ? 'badge-private' : 'badge-public'}" id="badge-${app.id}">
-              ${app.isPrivate ? '🔒 Privada (Con PIN)' : 'Pública (Libre)'}
+            <span class="badge ${app.isPrivate ? 'badge-private' : 'badge-public'}" id="badge-${app.id}">
+              ${app.isPrivate ? '🔒 Privada' : '● Pública'}
             </span>
 
-            <label class="switch-control" title="Alternar entre Pública y Privada">
-              <span style="font-size: 12px; color: #64748b;">Requerir PIN:</span>
+            <label class="switch-control" title="Alternar entre pública y privada">
+              <span>PIN</span>
               <div class="switch">
                 <input type="checkbox" id="toggle-${app.id}" ${app.isPrivate ? 'checked' : ''}>
                 <span class="slider"></span>
               </div>
             </label>
 
-            <a href="${app.path}" class="btn btn-secondary" style="font-size: 12px; padding: 6px 12px;" target="_blank">
-              Probar ↗
-            </a>
+            <a href="${app.path}" class="btn btn-ghost btn-sm" target="_blank">Probar ↗</a>
           </div>
         `;
 
         container.appendChild(row);
 
-        // Bind toggle
         const checkbox = row.querySelector(`#toggle-${app.id}`);
         checkbox.addEventListener('change', (e) => {
           const isPrivate = e.target.checked;
@@ -548,12 +357,10 @@
       });
     }
 
-    // Lock session button
     document.getElementById('btn-lock').addEventListener('click', () => {
       window.RMAccess.lock();
     });
 
-    // Make all public button
     document.getElementById('btn-all-public').addEventListener('click', () => {
       if (confirm('¿Deseas poner todas las aplicaciones como públicas (sin PIN)?')) {
         const apps = window.RMApps.getAll();
@@ -562,7 +369,6 @@
       }
     });
 
-    // Reset defaults button
     document.getElementById('btn-reset-defaults').addEventListener('click', () => {
       if (confirm('¿Restablecer la configuración predeterminada de permisos?')) {
         window.RMApps.resetPermissions();
@@ -570,7 +376,6 @@
       }
     });
 
-    // Copy JSON config
     document.getElementById('btn-copy-config').addEventListener('click', () => {
       const json = window.RMApps.exportConfig();
       navigator.clipboard.writeText(json).then(() => {
@@ -578,7 +383,6 @@
       });
     });
 
-    // Change PIN form
     const formPin = document.getElementById('form-change-pin');
     const pinFeedback = document.getElementById('pin-feedback');
 
@@ -603,10 +407,7 @@
       }, 5000);
     });
 
-    // Listen for changes
     window.addEventListener('rm_apps_config_changed', renderApps);
-
-    // Initial render
     document.addEventListener('DOMContentLoaded', renderApps);
   </script>
 </body>

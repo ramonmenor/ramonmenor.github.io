@@ -78,3 +78,14 @@ const { title, description } = Astro.props;
     });
   })();
 </script>
+
+<!-- Transición entre páginas: la pantalla nueva se abre desde el centro -->
+<style is:global>
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root) { animation: none; }
+  ::view-transition-new(root) { animation: rm-open 1.1s cubic-bezier(0.7, 0, 0.2, 1) both; }
+  @keyframes rm-open {
+    from { clip-path: circle(0% at 50% 50%); }
+    to { clip-path: circle(150% at 50% 50%); }
+  }
+</style>

@@ -128,6 +128,83 @@
       tags: ["Accesos", "Enlaces", "Herramientas", "Dashboard"],
       isPrivate: false,
       visible: true
+    },
+    {
+      id: "lorem-ipsum",
+      title: "Generador de Lorem Ipsum",
+      path: "/apps/lorem-ipsum/",
+      icon: "📰",
+      color: "bg-stone-50 text-stone-600 border-stone-100",
+      desc: "Genera texto de relleno en párrafos, oraciones o palabras para maquetas y mockups.",
+      tags: ["Lorem", "Texto", "Maquetas", "Relleno"],
+      isPrivate: false,
+      visible: true
+    },
+    {
+      id: "contador-palabras",
+      title: "Contador de Palabras",
+      path: "/apps/contador-palabras/",
+      icon: "🔢",
+      color: "bg-slate-50 text-slate-600 border-slate-100",
+      desc: "Cuenta palabras, caracteres, párrafos y calcula el tiempo de lectura de cualquier texto.",
+      tags: ["Palabras", "Caracteres", "Texto", "Lectura"],
+      isPrivate: false,
+      visible: true
+    },
+    {
+      id: "calculadora-propinas",
+      title: "Calculadora de Propinas",
+      path: "/apps/calculadora-propinas/",
+      icon: "🧾",
+      color: "bg-green-50 text-green-600 border-green-100",
+      desc: "Calcula la propina sobre el total de la cuenta y el importe que corresponde a cada persona.",
+      tags: ["Propinas", "Cuenta", "Reparto", "Finanzas"],
+      isPrivate: false,
+      visible: true
+    },
+    {
+      id: "diferencia-fechas",
+      title: "Diferencia entre Fechas",
+      path: "/apps/diferencia-fechas/",
+      icon: "📅",
+      color: "bg-orange-50 text-orange-600 border-orange-100",
+      desc: "Calcula los días, semanas, meses y años que hay entre dos fechas.",
+      tags: ["Fechas", "Días", "Calendario", "Cálculo"],
+      isPrivate: false,
+      visible: true
+    },
+    {
+      id: "conversor-unidades",
+      title: "Conversor de Unidades",
+      path: "/apps/conversor-unidades/",
+      icon: "📐",
+      color: "bg-lime-50 text-lime-600 border-lime-100",
+      desc: "Convierte distancia, peso, temperatura, velocidad, volumen, datos y tiempo.",
+      tags: ["Unidades", "Distancia", "Peso", "Temperatura"],
+      isPrivate: false,
+      visible: true
+    },
+    {
+      id: "porcentajes",
+      title: "Calculadora de Porcentajes",
+      path: "/apps/porcentajes/",
+      icon: "％",
+      color: "bg-violet-50 text-violet-600 border-violet-100",
+      desc: "Resuelve X% de Y, qué porcentaje es X de Y y la variación entre dos valores.",
+      tags: ["Porcentajes", "Cálculo", "Variación", "Matemáticas"],
+      isPrivate: false,
+      visible: true
+    },
+    {
+      id: "contrasenas",
+      title: "Generador de Contraseñas",
+      path: "/apps/contrasenas/",
+      icon: "🔐",
+      color: "bg-red-50 text-red-600 border-red-100",
+      desc: "Genera contraseñas aleatorias con crypto.getRandomValues, con longitud y tipos de caracteres configurables.",
+      tags: ["Contraseñas", "Seguridad", "Aleatorio", "Passwords"],
+      isPrivate: false,
+      visible: true
     }
   ];
 
@@ -277,6 +354,15 @@
       document.head.appendChild(link);
     }
 
+    // Futuristic shared theme for all apps
+    if (!document.getElementById('rm-theme-css')) {
+      const theme = document.createElement('link');
+      theme.id = 'rm-theme-css';
+      theme.rel = 'stylesheet';
+      theme.href = '/apps/shared/app-theme.css';
+      document.head.appendChild(theme);
+    }
+
     const app = currentId === 'panel-control'
       ? { title: 'Panel de Control', icon: '⚙️', isPrivate: true }
       : window.RMApps.getAppById(currentId) || { title: document.title.split('—')[0].trim(), icon: '⚡', isPrivate: false };
@@ -292,30 +378,18 @@
       document.body.insertBefore(header, document.body.firstChild);
     }
 
+    // Descripción breve: la de la propia página, o la del catálogo
+    const pageDesc = (header.querySelector('p')?.textContent || app.desc || '').trim();
+
     header.className = 'rm-app-header';
     header.innerHTML = `
-      <div class="rm-header-inner">
-        <a href="/" class="rm-back-btn" aria-label="Volver a Inicio">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
-          </svg>
-          <span class="rm-back-text">Inicio</span>
-        </a>
-
-        <div class="rm-title-wrap">
-          <span style="font-size: 16px; margin-right: 2px;">${app.icon}</span>
-          <h1 class="rm-app-title">${app.title}</h1>
-          <span class="rm-app-badge ${badgeClass}">${badgeText}</span>
-        </div>
-
-        <div class="rm-header-actions">
-          <button type="button" class="rm-menu-btn" id="rm-drawer-toggle" aria-label="Menú de aplicaciones">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
-            <span>Apps</span>
-          </button>
-        </div>
+      <div class="rm-bar">
+        <a href="/myapps/" class="rm-back-btn">← My apps</a>
+      </div>
+      <div class="rm-title-block">
+        <p class="rm-eyebrow">● Módulo // My apps</p>
+        <h1 class="rm-app-title">${app.title}</h1>
+        <p class="rm-app-desc">${pageDesc}</p>
       </div>
     `;
 
@@ -358,13 +432,6 @@
           <div class="rm-drawer-content">
             <div class="rm-drawer-section-title">Navegación</div>
             <div class="rm-nav-list" style="margin-bottom: 8px;">
-              <a href="/" class="rm-nav-item">
-                <div class="rm-nav-item-left">
-                  <div class="rm-nav-item-icon">🏠</div>
-                  <div>Inicio (ramonmenor.es)</div>
-                </div>
-                <span style="font-size: 12px; color: #64748b;">→</span>
-              </a>
               <a href="/apps/panel-control/" class="rm-nav-item ${currentId === 'panel-control' ? 'active' : ''}">
                 <div class="rm-nav-item-left">
                   <div class="rm-nav-item-icon">⚙️</div>
@@ -386,13 +453,11 @@
               ${appsHtml}
             </div>
 
-            ${unlocked ? `
-              <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #f1f5f9;">
-                <button type="button" id="rm-drawer-lock-btn" style="width: 100%; padding: 12px; border-radius: 12px; background: #fff1f2; border: 1px solid #fecdd3; color: #e11d48; font-weight: 700; font-size: 13px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; touch-action: manipulation;">
-                  🔒 Bloquear Sesión Privada
-                </button>
-              </div>
-            ` : ''}
+            <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #f1f5f9;">
+              <button type="button" id="rm-drawer-exit-btn" style="width: 100%; padding: 12px; border-radius: 12px; background: #fff1f2; border: 1px solid #fecdd3; color: #e11d48; font-weight: 700; font-size: 13px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; touch-action: manipulation;">
+                Salir del sistema
+              </button>
+            </div>
           </div>
         </div>
       `;
@@ -401,7 +466,7 @@
 
       const toggleBtn = document.getElementById('rm-drawer-toggle');
       const closeBtn = document.getElementById('rm-drawer-close-btn');
-      const lockBtn = document.getElementById('rm-drawer-lock-btn');
+      const exitBtn = document.getElementById('rm-drawer-exit-btn');
       const drawerInstallBtn = document.getElementById('rm-drawer-install-btn');
 
       function openDrawer() {
@@ -440,9 +505,10 @@
         if (drawerInstallBtn) drawerInstallBtn.style.display = 'none';
       }
 
-      if (lockBtn) {
-        lockBtn.addEventListener('click', () => {
-          window.RMAccess.lock();
+      if (exitBtn) {
+        exitBtn.addEventListener('click', () => {
+          sessionStorage.removeItem('rm_system_active');
+          window.location.href = '/';
         });
       }
     }
