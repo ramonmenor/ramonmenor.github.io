@@ -94,21 +94,13 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
         <div class="hscreen" data-screen="4"><div class="hscreen-data">UPLINK · ESTABLE</div><div class="hscreen-body"><span class="heq"></span><span class="heq"></span><span class="heq"></span><span class="heq"></span></div><div class="hscreen-tag">ONLINE</div></div>
       </section>
 
-      <!-- Título central -->
-      <section class="hud-title">
-        <div class="ring ring-1"><i></i></div>
-        <div class="ring ring-2"><i></i></div>
-        <div class="ring ring-3"><i></i></div>
-        <h1 class="hud-h1">HUB DE APLICACIONES</h1>
-        <p class="hud-h1-sub">● SISTEMA ACTIVO // {APP_COUNT} MÓDULOS CARGADOS</p>
-      </section>
-
-      <!-- Contenido: raíl de estado + módulos + medidores -->
+      <!-- Contenido: filtros + módulos + medidores -->
       <section class="hud-body">
 
-        <aside class="hud-rail" aria-hidden="true">
-          <p class="rail-title">ESTADO DEL SISTEMA</p>
+        <aside class="hud-rail">
+          <p class="rail-title">MÓDULOS // FILTRO</p>
           <div class="rail-list" id="rail-list"></div>
+          <p class="rail-showing">MOSTRANDO <span id="rail-count">{APP_COUNT}</span>/{APP_COUNT}</p>
         </aside>
 
         <div class="hud-modules">
@@ -150,6 +142,15 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
           </div>
           <div class="eq" aria-hidden="true"></div>
           <p class="rail-title">CARGA // <span id="eq-val">32%</span></p>
+
+          <div class="planet-sys" aria-hidden="true">
+            <div class="ps-orbit o1"><i class="ps-planet p1"></i></div>
+            <div class="ps-orbit o2"><i class="ps-planet p2"></i></div>
+            <div class="ps-orbit o3"><i class="ps-planet p3"></i></div>
+            <div class="ps-orbit o4"><i class="ps-planet p4"></i></div>
+            <div class="ps-core"><i></i></div>
+            <span class="ps-label">ANÁLISIS DE SISTEMAS</span>
+          </div>
         </aside>
       </section>
 
@@ -285,22 +286,51 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
       @keyframes eqSlide { to { transform: translateX(8px); } }
       .hscreen-tag { font-size: 9px; letter-spacing: 0.25em; color: var(--cyan); }
 
-      /* Título central con anillos */
+      /* Panel de análisis: sistema planetario */
       .hud-title { position: relative; text-align: center; padding: 30px 18px; border-bottom: 1px solid var(--line); overflow: hidden; }
-      .ring { position: absolute; left: 50%; top: 50%; border: 1px dashed var(--cyan-dim); border-radius: 50%; transform: translate(-50%, -50%); }
-      .ring i { position: absolute; top: -5px; left: calc(50% - 3px); width: 6px; height: 6px; background: var(--cyan); border-radius: 50%; box-shadow: 0 0 10px var(--cyan); }
-      .ring-1 { width: 180px; height: 180px; animation: spin 24s linear infinite; }
-      .ring-2 { width: 260px; height: 260px; border-style: solid; border-color: var(--cyan-faint); animation: spinR 36s linear infinite; }
-      .ring-3 { width: 350px; height: 350px; animation: spin 60s linear infinite; opacity: 0.6; }
-      @keyframes spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
-      @keyframes spinR { to { transform: translate(-50%, -50%) rotate(-360deg); } }
-      .hud-h1 {
-        position: relative; z-index: 2;
-        font-size: clamp(22px, 5vw, 44px); font-weight: 900; letter-spacing: 0.18em;
-        color: var(--text); text-shadow: 0 0 30px var(--cyan-dim);
-        margin: 0;
+      .planet-sys {
+        position: relative; width: 300px; height: 160px;
+        margin: 0 auto;
       }
-      .hud-h1-sub { position: relative; z-index: 2; margin: 10px 0 0; font-size: 11px; letter-spacing: 0.3em; color: var(--cyan); }
+      .ps-orbit {
+        position: absolute; left: 50%; top: 50%;
+        border: 1px dashed var(--cyan-dim); border-radius: 50%;
+        transform: translate(-50%, -50%);
+      }
+      .o1 { width: 120px; height: 64px; animation: psSpin 8s linear infinite; }
+      .o2 { width: 170px; height: 92px; border-style: solid; border-color: var(--cyan-faint); animation: psSpin 14s linear infinite reverse; }
+      .o3 { width: 230px; height: 122px; animation: psSpin 22s linear infinite; }
+      .o4 { width: 290px; height: 156px; opacity: 0.6; animation: psSpin 34s linear infinite reverse; }
+      @keyframes psSpin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+      .ps-planet {
+        position: absolute; top: 50%; left: 0;
+        width: 10px; height: 10px; margin-top: -5px;
+        background: var(--cyan); border-radius: 50%;
+        box-shadow: 0 0 12px var(--cyan);
+      }
+      .ps-planet.p2 { width: 6px; height: 6px; left: 100%; margin-left: -3px; margin-top: -3px; opacity: 0.6; }
+      .ps-planet.p3 { width: 8px; height: 8px; left: auto; right: 0; margin-left: auto; margin-right: -4px; margin-top: -4px; opacity: 0.8; }
+      .ps-planet.p4 { width: 4px; height: 4px; left: auto; right: 0; margin-right: -2px; margin-top: -2px; opacity: 0.5; }
+      .ps-core {
+        position: absolute; left: 50%; top: 50%;
+        width: 34px; height: 18px; margin: -9px 0 0 -17px;
+        border: 1px solid var(--cyan-dim); border-radius: 50%;
+        animation: corePulse 3s ease-in-out infinite;
+      }
+      .ps-core i {
+        position: absolute; inset: 4px;
+        background: var(--cyan); border-radius: 50%;
+        opacity: 0.35;
+        animation: corePulse 3s ease-in-out infinite;
+      }
+      @keyframes corePulse {
+        0%, 100% { box-shadow: 0 0 8px var(--cyan-faint); }
+        50% { box-shadow: 0 0 22px var(--cyan-dim); }
+      }
+      .ps-label {
+        position: absolute; left: 0; right: 0; bottom: 0;
+        font-size: 9px; letter-spacing: 0.4em; color: var(--muted);
+      }
 
       /* Cuerpo: raíles + módulos */
       .hud-body {
