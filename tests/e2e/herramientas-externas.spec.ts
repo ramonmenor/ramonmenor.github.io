@@ -6,7 +6,7 @@ test.describe('App Herramientas Externas (/apps/herramientas-externas/)', () => 
   });
 
   test('carga con herramientas predeterminadas y enlaces externos', async ({ page }) => {
-    await expect(page.locator('.main-title')).toHaveText('Herramientas externas');
+    await expect(page.locator('.rm-app-title')).toHaveText('Herramientas Externas');
 
     const container = page.locator('#tools-container');
     await expect(container).toContainText('Nube de archivos');

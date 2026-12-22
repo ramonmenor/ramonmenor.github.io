@@ -1,7 +1,7 @@
 ---
 import BaseHead from "../components/BaseHead.astro";
 
-// Las 19 apps, agrupadas por módulo del HUD
+// Todas las apps, agrupadas por módulo del HUD
 const groups = [
   { key: "A", name: "UTILIDADES", hex: "OX003E6E67", apps: [
     { id: "lorem-ipsum", title: "LOREM IPSUM", desc: "Texto de relleno para maquetas" },
@@ -13,8 +13,8 @@ const groups = [
   ]},
   { key: "B", name: "DEVELOPER", hex: "OX00714811", apps: [
     { id: "json-formatter", title: "JSON", desc: "Valida y formatea JSON" },
-    { id: "sql-formatter", title: "SQL", desc: "Formatea queries SQL" },
-    { id: "base64-converter", title: "BASE64", desc: "Encode / decode" },
+    { id: "sql-formatter", title: "SQL", desc: "Formatea consultas SQL" },
+    { id: "base64-converter", title: "BASE64", desc: "Codifica y decodifica" },
   ]},
   { key: "C", name: "SEGURIDAD", hex: "OX1C0B4F10", apps: [
     { id: "contrasenas", title: "CONTRASEÑAS", desc: "Generación segura" },
@@ -22,12 +22,12 @@ const groups = [
   ]},
   { key: "D", name: "FINANZAS", hex: "OX1C09800D", apps: [
     { id: "calculadora-propinas", title: "PROPINAS", desc: "Propina y reparto" },
-    { id: "dividir-cuenta", title: "REPARTO", desc: "Split de cuenta con OCR" },
+    { id: "dividir-cuenta", title: "REPARTO", desc: "Reparto de cuenta con OCR" },
   ]},
   { key: "E", name: "PRODUCTIVIDAD", hex: "OX1A55E888", apps: [
-    { id: "pomodoro", title: "POMODORO", desc: "Timer de enfoque" },
+    { id: "pomodoro", title: "POMODORO", desc: "Temporizador de enfoque" },
     { id: "habitos", title: "HÁBITOS", desc: "Rutinas diarias y rachas" },
-    { id: "notas-privadas", title: "NOTAS", desc: "Notas cifradas en local" },
+    { id: "notas-privadas", title: "NOTAS", desc: "Protegidas con PIN" },
   ]},
   { key: "F", name: "DISEÑO", hex: "OX2F0F1C42", apps: [
     { id: "color-converter", title: "COLORES", desc: "HEX, RGB, HSL y WCAG" },
@@ -44,7 +44,6 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
 <html lang="es" class="dark">
   <head>
     <BaseHead title="HUD · Ramón Menor" description="Panel de control sci-fi privado de Ramón Menor" />
-    <script src="/apps/shared/app-icons.js" is:inline></script>
   </head>
   <body class="hud">
 
@@ -82,6 +81,8 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
         <div class="hud-top-cell hud-top-right">
           <span class="hud-eyebrow dim">MÓDULOS</span>
           <span class="hud-big-n" id="hud-modcount">{APP_COUNT}</span>
+          <button type="button" class="hud-home" data-palette-open>BUSCAR</button>
+          <button type="button" class="hud-home" data-theme-toggle>◑ CLARO</button>
           <a href="/myapps/" class="hud-home">← MY APPS</a>
         </div>
       </header>
@@ -105,7 +106,7 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
 
         <div class="hud-modules">
           {groups.map((g) => (
-            <section class="mod-group">
+            <section class="mod-group" data-module={g.key}>
               <div class="mod-group-head">
                 <span class="mod-letter">{g.key}</span>
                 <span class="mod-group-name">{g.name}</span>
@@ -156,32 +157,23 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
 
       <!-- Pie -->
       <footer class="hud-footer">
-        <span>© 2026 RAMONMENOR.ES — LICENCIA LIBRE / CÓDIGO ABIERTO</span>
+        <span>© {new Date().getFullYear()} RAMONMENOR.ES — LICENCIA LIBRE / CÓDIGO ABIERTO</span>
         <span class="hud-footer-dim">PANEL PRIVADO · ACCESO CON PIN MAESTRO</span>
       </footer>
     </div>
 
     <style>
+      /* Alias de la paleta común (tokens.css) */
       :root {
-        --bg: #03060a;
-        --cyan: #22d3ee;
-        --cyan-dim: rgba(34, 211, 238, 0.55);
-        --cyan-faint: rgba(34, 211, 238, 0.16);
-        --line: rgba(34, 211, 238, 0.22);
-        --orange: #f59e0b;
-        --text: #e6fdff;
-        --muted: rgba(207, 250, 254, 0.55);
-        --panel: rgba(6, 16, 24, 0.82);
-      }
-      html[data-theme="light"] {
-        --bg: #f4f8fa;
-        --cyan: #0e7490;
-        --cyan-dim: rgba(14, 116, 144, 0.6);
-        --cyan-faint: rgba(14, 116, 144, 0.12);
-        --line: rgba(14, 116, 144, 0.3);
-        --text: #0c1a21;
-        --muted: rgba(12, 26, 33, 0.6);
-        --panel: rgba(255, 255, 255, 0.9);
+        --bg: var(--rm-bg);
+        --cyan: var(--rm-cyan);
+        --cyan-dim: var(--rm-line-strong);
+        --cyan-faint: var(--rm-tint);
+        --line: var(--rm-line);
+        --orange: var(--rm-warn);
+        --text: var(--rm-text);
+        --muted: var(--rm-muted);
+        --panel: var(--rm-panel);
       }
 
       * { box-sizing: border-box; }
@@ -223,8 +215,8 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
         content: ""; position: absolute; width: 22px; height: 22px;
         border: 2px solid var(--cyan); z-index: 3;
       }
-      .hud-frame::before { top: -2px; left: -2px; border-right: 0; border-bottom: 0; }
-      .hud-frame::after { bottom: -2px; right: -2px; border-left: 0; border-top: 0; }
+      .hud-frame::before { top: 0; left: 0; border-right: 0; border-bottom: 0; }
+      .hud-frame::after { bottom: 0; right: 0; border-left: 0; border-top: 0; }
 
       /* Cabecera */
       .hud-top {
@@ -232,7 +224,7 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
         border-bottom: 1px solid var(--line);
       }
       .hud-top-cell { padding: 14px 18px; border-right: 1px solid var(--line); }
-      .hud-top-cell:last-child { border-right: 0; display: flex; align-items: center; gap: 16px; }
+      .hud-top-cell:last-child { border-right: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
       .hud-eyebrow {
         display: block; font-size: 10px; letter-spacing: 0.3em;
         text-transform: uppercase; color: var(--cyan);
@@ -243,7 +235,8 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
       .hud-home {
         font-size: 10px; letter-spacing: 0.2em; color: var(--cyan);
         text-decoration: none; border: 1px solid var(--line);
-        padding: 8px 12px;
+        padding: 8px 12px; background: transparent; cursor: pointer;
+        font-family: inherit; text-transform: uppercase; white-space: nowrap;
       }
       .hud-home:hover { background: var(--cyan-faint); }
 
@@ -289,28 +282,30 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
       /* Panel de análisis: sistema planetario */
       .hud-title { position: relative; text-align: center; padding: 30px 18px; border-bottom: 1px solid var(--line); overflow: hidden; }
       .planet-sys {
-        position: relative; width: 300px; height: 160px;
-        margin: 0 auto;
+        position: relative; width: 140px; height: 78px;
+        margin: 22px auto 40px;
       }
+      /* Círculos vistos en perspectiva: la órbita no se mueve, gira el planeta */
       .ps-orbit {
-        position: absolute; left: 50%; top: 50%;
+        --tilt: translate(-50%, -50%) scaleY(0.54);
+        position: absolute; left: 50%; top: 50%; aspect-ratio: 1;
         border: 1px dashed var(--cyan-dim); border-radius: 50%;
-        transform: translate(-50%, -50%);
+        transform: var(--tilt) rotate(0deg);
       }
-      .o1 { width: 120px; height: 64px; animation: psSpin 8s linear infinite; }
-      .o2 { width: 170px; height: 92px; border-style: solid; border-color: var(--cyan-faint); animation: psSpin 14s linear infinite reverse; }
-      .o3 { width: 230px; height: 122px; animation: psSpin 22s linear infinite; }
-      .o4 { width: 290px; height: 156px; opacity: 0.6; animation: psSpin 34s linear infinite reverse; }
-      @keyframes psSpin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+      .o1 { width: 41%; animation: psSpin 8s linear infinite; }
+      .o2 { width: 58%; border-style: solid; border-color: var(--cyan-faint); animation: psSpin 14s linear infinite reverse; }
+      .o3 { width: 78%; animation: psSpin 22s linear infinite; }
+      .o4 { width: 98%; opacity: 0.6; animation: psSpin 34s linear infinite reverse; }
+      @keyframes psSpin { to { transform: var(--tilt) rotate(360deg); } }
       .ps-planet {
         position: absolute; top: 50%; left: 0;
-        width: 10px; height: 10px; margin-top: -5px;
+        width: 10px; height: 10px; margin: -5px 0 0 -5px;
         background: var(--cyan); border-radius: 50%;
         box-shadow: 0 0 12px var(--cyan);
       }
-      .ps-planet.p2 { width: 6px; height: 6px; left: 100%; margin-left: -3px; margin-top: -3px; opacity: 0.6; }
-      .ps-planet.p3 { width: 8px; height: 8px; left: auto; right: 0; margin-left: auto; margin-right: -4px; margin-top: -4px; opacity: 0.8; }
-      .ps-planet.p4 { width: 4px; height: 4px; left: auto; right: 0; margin-right: -2px; margin-top: -2px; opacity: 0.5; }
+      .ps-planet.p2 { width: 6px; height: 6px; left: 100%; margin: -3px 0 0 -3px; opacity: 0.6; }
+      .ps-planet.p3 { width: 8px; height: 8px; left: 100%; margin: -4px 0 0 -4px; opacity: 0.8; }
+      .ps-planet.p4 { width: 4px; height: 4px; left: 100%; margin: -2px 0 0 -2px; opacity: 0.5; }
       .ps-core {
         position: absolute; left: 50%; top: 50%;
         width: 34px; height: 18px; margin: -9px 0 0 -17px;
@@ -328,8 +323,8 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
         50% { box-shadow: 0 0 22px var(--cyan-dim); }
       }
       .ps-label {
-        position: absolute; left: 0; right: 0; bottom: 0;
-        font-size: 9px; letter-spacing: 0.4em; color: var(--muted);
+        position: absolute; left: 0; right: 0; top: calc(100% + 12px);
+        white-space: nowrap; font-size: 9px; letter-spacing: 0.1em; color: var(--muted);
       }
 
       /* Cuerpo: raíles + módulos */
@@ -340,21 +335,23 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
       .hud-rail, .hud-rail-right { border-right: 1px solid var(--line); padding: 16px 14px; }
       .hud-rail-right { border-right: 0; border-left: 1px solid var(--line); text-align: center; }
       .rail-title { font-size: 9px; letter-spacing: 0.25em; color: var(--muted); text-transform: uppercase; margin: 0 0 12px; }
+      .rail-showing { font-size: 9px; letter-spacing: 0.25em; color: var(--muted); margin: 14px 0 0; }
       .rail-list { display: flex; flex-direction: column; gap: 6px; }
-      .rail-item {
-        display: flex; align-items: center; gap: 8px;
-        font-size: 9px; letter-spacing: 0.12em; color: var(--muted);
+      /* Los crea el script, por eso van con :global */
+      .rail-list :global(.rail-item) {
+        display: flex; align-items: center; gap: 8px; width: 100%;
+        padding: 7px 8px; text-align: left; cursor: pointer;
+        font: 10px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.12em;
+        color: var(--muted); background: transparent; border: 1px solid transparent;
       }
-      .rail-item .rail-state {
-        margin-left: auto; font-size: 8px; padding: 2px 6px;
-        border: 1px solid var(--line); color: var(--cyan);
-        animation: dotBlink 3s infinite;
-      }
+      .rail-list :global(.rail-item:hover) { color: var(--cyan); border-color: var(--line); }
+      .rail-list :global(.rail-item[aria-pressed="true"]) { color: var(--text); background: var(--cyan-faint); border-color: var(--cyan); }
+      .rail-list :global(.rail-state) { margin-left: auto; color: var(--cyan); }
 
       /* Módulos de apps */
       .hud-modules { padding: 8px 14px; display: flex; flex-direction: column; gap: 4px; overflow-x: auto; }
-      .mod-group { border: 1px solid var(--line); background: rgba(3, 8, 13, 0.5); }
-      html[data-theme="light"] .mod-group { background: rgba(255, 255, 255, 0.55); }
+      .mod-group { border: 1px solid var(--line); background: var(--rm-panel); }
+      .mod-group[hidden] { display: none; }
       .mod-group-head {
         display: flex; align-items: baseline; gap: 12px;
         padding: 8px 12px; border-bottom: 1px solid var(--line);
@@ -371,16 +368,15 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
         flex: 1 1 0; min-width: 118px;
         display: flex; flex-direction: column; align-items: center; gap: 4px;
         padding: 14px 8px;
-        background: rgba(3, 8, 13, 0.85);
+        background: var(--rm-surface);
         text-decoration: none; color: var(--text);
         position: relative;
         transition: background 0.25s;
       }
-      html[data-theme="light"] .mod { background: rgba(255, 255, 255, 0.85); }
-      .mod:hover { background: rgba(34, 211, 238, 0.08); }
+      .mod:hover { background: var(--rm-tint); }
       .mod-lit { animation: modSweep 0.9s ease; }
       @keyframes modSweep {
-        0% { box-shadow: inset 0 0 0 1px var(--cyan), 0 0 24px rgba(34, 211, 238, 0.4); }
+        0% { box-shadow: inset 0 0 0 1px var(--cyan), 0 0 24px var(--rm-glow); }
         100% { box-shadow: none; }
       }
       .mod-gauge { position: relative; width: 58px; height: 58px; }
@@ -396,7 +392,7 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
       .mod:hover .g-arc { stroke-dashoffset: 8; filter: drop-shadow(0 0 6px var(--cyan)); }
       .mod:hover .g-ticks { animation-duration: 3s; }
       .mod-icon { position: absolute; inset: 14px; display: flex; align-items: center; justify-content: center; }
-      .mod-icon svg { width: 100%; height: 100%; color: var(--cyan); }
+      .mod-icon :global(svg) { width: 100%; height: 100%; color: var(--cyan); }
       .mod-icon:empty::after { content: "◇"; color: var(--cyan-dim); font-size: 16px; }
       .mod-name { font-size: 10px; font-weight: 800; letter-spacing: 0.18em; }
       .mod-status {
@@ -416,11 +412,11 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
         transform: rotate(-90deg); transform-origin: 60px 60px;
         transition: stroke-dashoffset 1.2s ease;
       }
-      .big-gauge-core { position: absolute; inset: 0; display: flex; align-items: baseline; justify-content: center; gap: 2px; }
+      .big-gauge-core { position: absolute; inset: 0; display: grid; grid-auto-flow: column; place-content: center; align-items: baseline; gap: 2px; }
       .big-gauge-core span { font-size: 26px; font-weight: 900; color: var(--cyan); }
       .big-gauge-core small { font-size: 11px; color: var(--muted); }
       .eq { display: flex; gap: 3px; height: 46px; align-items: flex-end; margin: 0 8px 10px; }
-      .eq i { flex: 1; background: var(--cyan); opacity: 0.75; animation: eqBar 1s ease-in-out infinite alternate; }
+      .eq :global(i) { flex: 1; height: 55%; background: var(--cyan); opacity: 0.75; animation: eqBar 1s ease-in-out infinite alternate; }
       @keyframes eqBar { from { height: 18%; } to { height: 92%; } }
 
       /* Pie */
@@ -463,7 +459,10 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
         .hud-body { grid-template-columns: 1fr; }
         .hud-rail, .hud-rail-right { border: 0; padding: 10px 14px; }
         .hud-rail-right { border-top: 1px solid var(--line); }
-        .rail-list { display: none; }
+        .rail-list { flex-direction: row; flex-wrap: wrap; }
+        .rail-list :global(.rail-item) { width: auto; border-color: var(--line); }
+        .rail-list :global(.rail-state) { margin-left: 4px; }
+        .planet-sys { width: 260px; height: 142px; }
       }
       @media (max-width: 640px) {
         .hud-frame { margin: 0; min-height: 100vh; border: 0; }
@@ -476,7 +475,7 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
       }
 
       @media (prefers-reduced-motion: reduce) {
-        .hscreen::after, .ring, .g-ticks, .bg-ticks, .hbar::after, .heq, .eq i, .hdot { animation: none; }
+        .hscreen::after, .g-ticks, .bg-ticks, .hbar::after, .heq, .eq :global(i), .hdot, .ps-orbit, .ps-core, .ps-core i, .mod-lit { animation: none; }
       }
     </style>
 
@@ -498,17 +497,20 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
       const form = document.getElementById('pin-form') as HTMLFormElement;
       const input = document.getElementById('pin-input') as HTMLInputElement;
       const errorEl = document.getElementById('pin-error')!;
+      const frame = document.querySelector('.hud-frame') as HTMLElement;
 
       if (isUnlocked()) {
         gate.remove();
       } else {
         gate.hidden = false;
+        frame.inert = true;
         form.addEventListener('submit', async (e) => {
           e.preventDefault();
           const hash = await sha256(input.value.trim());
           const saved = localStorage.getItem(PIN_HASH_KEY) || DEFAULT_PIN_HASH;
           if (hash === saved) {
             sessionStorage.setItem(UNLOCK_KEY, 'unlocked');
+            frame.inert = false;
             gate.remove();
           } else {
             errorEl.hidden = false;
@@ -541,18 +543,42 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
       setInterval(hexTick, 2000);
 
       // ---------- Iconos SVG compartidos ----------
-      window.RMIcons?.mount();
+      (window as any).RMIcons?.mount();
 
-      // ---------- Raíl de estado: una línea por módulo ----------
-      const groups = document.querySelectorAll('.mod-group');
+      // ---------- Filtro de módulos: uno a la vez; pulsar el activo vuelve a mostrarlos todos ----------
+      const groups = Array.from(document.querySelectorAll<HTMLElement>('.mod-group'));
       const rail = document.getElementById('rail-list')!;
-      groups.forEach((g, i) => {
-        const head = g.querySelector('.mod-group-head') as HTMLElement;
-        const letter = head.querySelector('.mod-letter')!.textContent;
-        const name = (head.querySelector('.mod-group-name') as HTMLElement).textContent;
-        const item = document.createElement('div');
+      const railCount = document.getElementById('rail-count')!;
+      let activeModule = '';
+      const applyFilter = () => {
+        let shown = 0;
+        groups.forEach((g) => {
+          g.hidden = activeModule !== '' && g.dataset.module !== activeModule;
+          if (!g.hidden) shown += g.querySelectorAll('.mod').length;
+        });
+        railCount.textContent = String(shown);
+        rail.querySelectorAll<HTMLElement>('.rail-item').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.module === activeModule)));
+      };
+      groups.forEach((g) => {
+        const item = document.createElement('button');
+        item.type = 'button';
         item.className = 'rail-item';
-        item.innerHTML = `<span>${letter}</span><span>${name}</span><span class="rail-state" style="animation-delay:${i * 0.6}s">ONLINE</span>`;
+        item.dataset.module = g.dataset.module;
+        const cell = (text: string, cls = '') => {
+          const s = document.createElement('span');
+          s.textContent = text;
+          s.className = cls;
+          return s;
+        };
+        item.append(
+          cell(g.dataset.module!),
+          cell(g.querySelector('.mod-group-name')!.textContent!),
+          cell(String(g.querySelectorAll('.mod').length), 'rail-state'),
+        );
+        item.addEventListener('click', () => {
+          activeModule = activeModule === g.dataset.module ? '' : g.dataset.module!;
+          applyFilter();
+        });
         rail.appendChild(item);
       });
 
@@ -590,11 +616,6 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
       jitterGauge();
       setInterval(jitterGauge, 3000);
 
-      // ---------- Modo claro / oscuro (se recuerda) ----------
-      const applyTheme = (mode: string) => {
-        document.documentElement.dataset.theme = mode;
-      };
-      applyTheme(localStorage.getItem('rm_theme') || 'dark');
     </script>
 
   </body>

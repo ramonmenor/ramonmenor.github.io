@@ -4,46 +4,49 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Hashes & UUIDs — Ramón Menor</title>
-  <!-- Access Control Guard & Mobile Nav -->
-  <link rel="stylesheet" href="/apps/shared/app-nav.css">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <meta name="theme-color" content="#03060a">
+  <script src="/apps/shared/theme.js"></script>
   <script src="/apps/shared/app-icons.js"></script>
-<script src="/apps/shared/auth-guard.js"></script>
+  <script src="/apps/shared/auth-guard.js"></script>
+  <script src="/apps/shared/quick-answers.js" defer></script>
+  <script src="/apps/shared/command-palette.js" defer></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: #ffffff;
-      color: #0f172a;
+      background: var(--rm-bg);
+      color: var(--rm-text);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
     }
     header {
-      border-bottom: 1px solid #e2e8f0;
+      border-bottom: 1px solid var(--rm-line);
       padding: 12px 24px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      background: #f8fafc;
+      background: var(--rm-soft);
     }
-    .back-link { font-size: 13px; color: #2563eb; text-decoration: none; font-weight: 500; }
+    .back-link { font-size: 13px; color: var(--rm-cyan); text-decoration: none; font-weight: 500; }
     .badge {
       font-size: 11px;
-      background: #eff6ff;
-      color: #2563eb;
-      border: 1px solid #bfdbfe;
+      background: var(--rm-soft);
+      color: var(--rm-cyan);
+      border: 1px solid var(--rm-line);
       padding: 2px 8px;
-      border-radius: 999px;
+      border-radius: 0;
       font-weight: 600;
     }
     main { max-width: 900px; width: 100%; margin: 0 auto; padding: 32px 20px; flex: 1; }
     .card {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 16px;
+      background: var(--rm-panel);
+      border: 1px solid var(--rm-line);
+      border-radius: 0;
       padding: 24px;
       margin-bottom: 24px;
-      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02);
+
     }
     .card-header {
       display: flex;
@@ -51,38 +54,40 @@
       align-items: center;
       margin-bottom: 16px;
       padding-bottom: 12px;
-      border-bottom: 1px solid #f1f5f9;
+      border-bottom: 1px solid var(--rm-line);
     }
     button {
       padding: 8px 14px;
       font-size: 13px;
       font-weight: 500;
-      border-radius: 8px;
+      border-radius: 0;
       cursor: pointer;
-      border: 1px solid #cbd5e1;
-      background: #ffffff;
-      color: #334155;
+      border: 1px solid var(--rm-line);
+      background: var(--rm-panel);
+      color: var(--rm-text);
     }
-    .btn-primary { background: #2563eb; color: #ffffff; border-color: #2563eb; }
-    .btn-primary:hover { background: #1d4ed8; }
-    .btn-dark { background: #0f172a; color: #ffffff; border-color: #0f172a; }
+    .btn-primary { background: var(--rm-fill); color: var(--rm-on-fill); border-color: var(--rm-cyan); }
+    .btn-primary:hover { background: var(--rm-fill); }
     input, select {
       padding: 8px 12px;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
+      border: 1px solid var(--rm-line);
+      border-radius: 0;
       font-size: 13px;
       outline: none;
     }
     .hash-row {
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 10px;
+      background: var(--rm-soft);
+      border: 1px solid var(--rm-line);
+      border-radius: 0;
       padding: 12px;
       margin-top: 10px;
       font-family: ui-monospace, monospace;
       font-size: 12px;
     }
-    .hash-val { color: #0f172a; word-break: break-all; margin-top: 4px; }
+    .hash-val { color: var(--rm-text); word-break: break-all; margin-top: 4px; }
+    .copy-btn { padding: 4px 10px; font-size: 11px; }
+    .hash-row > div:first-child { align-items: center; }
+    .card-header { flex-wrap: wrap; gap: 12px; }
   </style>
   <link rel="stylesheet" href="/apps/shared/app-theme.css">
 </head>
@@ -93,7 +98,7 @@
       <strong style="font-size: 15px;">Generador de Hashes & UUIDs</strong>
       <span class="badge">Pública</span>
     </div>
-    <div style="font-size: 12px; color: #64748b; font-family: monospace;">Apps // Crypto</div>
+    <div style="font-size: 12px; color: var(--rm-muted); font-family: monospace;">Apps // Crypto</div>
     <p>Genera UUIDs y calcula hashes SHA</p>
   </header>
 
@@ -102,7 +107,7 @@
       <div class="card-header">
         <div>
           <h2 style="font-size: 17px; font-weight: 700;">Generador de UUID v4</h2>
-          <p style="font-size: 12px; color: #64748b;">Generación criptográfica en masa.</p>
+          <p style="font-size: 12px; color: var(--rm-muted);">Generación criptográfica en masa.</p>
         </div>
         <div style="display: flex; gap: 8px; align-items: center;">
           <select id="uuid-count">
@@ -115,38 +120,38 @@
         </div>
       </div>
       <div id="uuid-box" style="font-family: ui-monospace, monospace; font-size: 13px; line-height: 2;"></div>
-      <button class="btn-dark" id="btn-copy-uuids" style="margin-top: 14px;">Copiar Lista</button>
+      <button id="btn-copy-uuids" style="margin-top: 14px;">Copiar Lista</button>
     </div>
 
     <div class="card">
       <div class="card-header">
         <div>
           <h2 style="font-size: 17px; font-weight: 700;">Calculadora de Hashes (SHA-256 / SHA-512 / SHA-1)</h2>
-          <p style="font-size: 12px; color: #64748b;">Calculado en tiempo real con Web Crypto API.</p>
+          <p style="font-size: 12px; color: var(--rm-muted);">Calculado en tiempo real con Web Crypto API.</p>
         </div>
       </div>
       <input type="text" id="hash-text" placeholder="Escribe cualquier texto aquí..." style="width: 100%; box-sizing: border-box; font-family: monospace;" value="ramonmenor.es" />
       
       <div class="hash-row">
-        <div style="display: flex; justify-content: space-between; color: #64748b;">
+        <div style="display: flex; justify-content: space-between; color: var(--rm-muted);">
           <strong>SHA-256</strong>
-          <span style="color: #2563eb; cursor: pointer;" onclick="navigator.clipboard.writeText(document.getElementById('sha256').textContent)">Copiar</span>
+          <button type="button" class="copy-btn" onclick="window.RMUI.copy(document.getElementById('sha256').textContent, 'Hash copiado')">Copiar</button>
         </div>
         <div class="hash-val" id="sha256">...</div>
       </div>
 
       <div class="hash-row">
-        <div style="display: flex; justify-content: space-between; color: #64748b;">
+        <div style="display: flex; justify-content: space-between; color: var(--rm-muted);">
           <strong>SHA-512</strong>
-          <span style="color: #2563eb; cursor: pointer;" onclick="navigator.clipboard.writeText(document.getElementById('sha512').textContent)">Copiar</span>
+          <button type="button" class="copy-btn" onclick="window.RMUI.copy(document.getElementById('sha512').textContent, 'Hash copiado')">Copiar</button>
         </div>
         <div class="hash-val" id="sha512" style="font-size: 11px;">...</div>
       </div>
 
       <div class="hash-row">
-        <div style="display: flex; justify-content: space-between; color: #64748b;">
+        <div style="display: flex; justify-content: space-between; color: var(--rm-muted);">
           <strong>SHA-1</strong>
-          <span style="color: #2563eb; cursor: pointer;" onclick="navigator.clipboard.writeText(document.getElementById('sha1').textContent)">Copiar</span>
+          <button type="button" class="copy-btn" onclick="window.RMUI.copy(document.getElementById('sha1').textContent, 'Hash copiado')">Copiar</button>
         </div>
         <div class="hash-val" id="sha1">...</div>
       </div>
@@ -168,7 +173,7 @@
       const c = parseInt(uuidCount.value, 10);
       let html = '';
       for (let i = 0; i < c; i++) {
-        html += `<div style="display: flex; justify-content: space-between; border-bottom: 1px solid #f1f5f9; padding: 4px 0;">
+        html += `<div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--rm-line); padding: 4px 0;">
           <span>${genUUID()}</span>
         </div>`;
       }

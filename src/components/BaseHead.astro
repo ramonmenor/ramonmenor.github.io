@@ -17,22 +17,20 @@ const { title, description } = Astro.props;
 
 <!-- PWA Manifest & Mobile Web App -->
 <link rel="manifest" href="/manifest.webmanifest" />
-<meta name="theme-color" content="#0f172a" />
+<meta name="theme-color" content="#03060a" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black" />
 <meta name="apple-mobile-web-app-title" content="RM Apps" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 
-<script is:inline>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js').catch((err) => {
-        console.warn('SW registration failed:', err);
-      });
-    });
-  }
-</script>
+<!-- Paleta, modo claro/oscuro, catálogo de apps (y service worker) y buscador rápido: compartidos con /apps -->
+<link rel="stylesheet" href="/apps/shared/tokens.css" />
+<script is:inline src="/apps/shared/theme.js"></script>
+<script is:inline src="/apps/shared/app-icons.js"></script>
+<script is:inline src="/apps/shared/auth-guard.js"></script>
+<script is:inline src="/apps/shared/quick-answers.js" defer></script>
+<script is:inline src="/apps/shared/command-palette.js" defer></script>
 
 <!-- Primary Meta Tags -->
 <title>{title}</title>
@@ -51,34 +49,6 @@ const { title, description } = Astro.props;
 <meta property="twitter:title" content={title} />
 <meta property="twitter:description" content={description} />
 
-<script is:inline>
-  (() => {
-    const storedTheme = typeof localStorage !== 'undefined' ? localStorage.getItem('theme') : null;
-    const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    const theme = storedTheme || (systemDark ? 'dark' : 'light');
-
-    if (theme === 'dark') {
-      document.documentElement.classList.add('dark');
-      document.documentElement.classList.remove('light');
-    } else {
-      document.documentElement.classList.remove('dark');
-      document.documentElement.classList.add('light');
-    }
-    // Listen to system changes if no explicit preference stored
-    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
-      if (!localStorage.getItem('theme')) {
-        if (e.matches) {
-          document.documentElement.classList.add('dark');
-          document.documentElement.classList.remove('light');
-        } else {
-          document.documentElement.classList.remove('dark');
-          document.documentElement.classList.add('light');
-        }
-      }
-    });
-  })();
-</script>
-
 <!-- Transición entre páginas: la pantalla nueva se abre desde el centro -->
 <style is:global>
   @view-transition { navigation: auto; }
@@ -87,5 +57,8 @@ const { title, description } = Astro.props;
   @keyframes rm-open {
     from { clip-path: circle(0% at 50% 50%); }
     to { clip-path: circle(150% at 50% 50%); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-new(root) { animation: none; }
   }
 </style>

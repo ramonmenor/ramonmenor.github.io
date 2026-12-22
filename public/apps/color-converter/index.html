@@ -4,58 +4,61 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Conversor de Colores — Ramón Menor</title>
-  <!-- Access Control Guard & Mobile Nav -->
-  <link rel="stylesheet" href="/apps/shared/app-nav.css">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <meta name="theme-color" content="#03060a">
+  <script src="/apps/shared/theme.js"></script>
   <script src="/apps/shared/app-icons.js"></script>
-<script src="/apps/shared/auth-guard.js"></script>
+  <script src="/apps/shared/auth-guard.js"></script>
+  <script src="/apps/shared/quick-answers.js" defer></script>
+  <script src="/apps/shared/command-palette.js" defer></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: #ffffff;
-      color: #0f172a;
+      background: var(--rm-bg);
+      color: var(--rm-text);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
     }
     header {
-      border-bottom: 1px solid #e2e8f0;
+      border-bottom: 1px solid var(--rm-line);
       padding: 12px 24px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      background: #f8fafc;
+      background: var(--rm-soft);
     }
-    .back-link { font-size: 13px; color: #2563eb; text-decoration: none; font-weight: 500; }
+    .back-link { font-size: 13px; color: var(--rm-cyan); text-decoration: none; font-weight: 500; }
     .badge {
       font-size: 11px;
-      background: #eff6ff;
-      color: #2563eb;
-      border: 1px solid #bfdbfe;
+      background: var(--rm-soft);
+      color: var(--rm-cyan);
+      border: 1px solid var(--rm-line);
       padding: 2px 8px;
-      border-radius: 999px;
+      border-radius: 0;
       font-weight: 600;
     }
     main { max-width: 900px; width: 100%; margin: 0 auto; padding: 32px 20px; flex: 1; }
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
     @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
     .card {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 16px;
+      background: var(--rm-panel);
+      border: 1px solid var(--rm-line);
+      border-radius: 0;
       padding: 24px;
     }
     .preview {
       width: 100%;
       height: 150px;
-      border-radius: 12px;
+      border-radius: 0;
       display: flex;
       align-items: center;
       justify-content: center;
       font-family: monospace;
       font-size: 18px;
       font-weight: bold;
-      color: white;
+      color: var(--rm-text);
       margin-bottom: 16px;
       box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
     }
@@ -64,9 +67,9 @@
       justify-content: space-between;
       align-items: center;
       padding: 10px 14px;
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 10px;
+      background: var(--rm-soft);
+      border: 1px solid var(--rm-line);
+      border-radius: 0;
       margin-bottom: 10px;
       font-family: monospace;
       font-size: 13px;
@@ -74,12 +77,18 @@
     button {
       padding: 5px 10px;
       font-size: 12px;
-      border-radius: 6px;
-      border: 1px solid #cbd5e1;
-      background: #ffffff;
+      border-radius: 0;
+      border: 1px solid var(--rm-line);
+      background: var(--rm-panel);
       cursor: pointer;
     }
-    button:hover { background: #f1f5f9; }
+    .swatch-input { flex: none; width: 44px; height: 44px; padding: 3px; background: var(--rm-field); border: 1px solid var(--rm-line-strong); cursor: pointer; }
+    .contrast-card { grid-column: 1 / -1; }
+    .contrast-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .contrast-grid > div { min-width: 0; }
+    .contrast-sample { display: flex; flex-direction: column; justify-content: center; gap: 6px; min-height: 120px; padding: 18px; border: 1px solid var(--rm-line); }
+    .contrast-ratio { margin-bottom: 12px; font-size: 34px; font-weight: 900; font-variant-numeric: tabular-nums; }
+    @media (max-width: 700px) { .contrast-grid { grid-template-columns: 1fr; } }
   </style>
   <link rel="stylesheet" href="/apps/shared/app-theme.css">
 </head>
@@ -90,45 +99,68 @@
       <strong style="font-size: 15px;">Conversor de Colores & Contraste</strong>
       <span class="badge">Pública</span>
     </div>
-    <div style="font-size: 12px; color: #64748b; font-family: monospace;">Apps // Colors</div>
+    <div style="font-size: 12px; color: var(--rm-muted); font-family: monospace;">Apps // Colors</div>
     <p>Convierte HEX, RGB y HSL con contraste WCAG</p>
   </header>
 
   <main>
     <div class="grid">
       <div class="card">
-        <div id="box-preview" class="preview" style="background-color: #2563eb;">#2563eb</div>
+        <div id="box-preview" class="preview" style="background-color: #22d3ee;">#22d3ee</div>
         <div style="display: flex; gap: 10px; align-items: center;">
-          <input type="color" id="picker" value="#2563eb" style="width: 44px; height: 44px; border: none; cursor: pointer; border-radius: 8px;" />
-          <input type="text" id="hex-text" value="#2563eb" style="flex: 1; padding: 10px; font-family: monospace; font-size: 14px; border: 1px solid #cbd5e1; border-radius: 8px; text-transform: uppercase;" />
+          <input type="color" id="picker" value="#22d3ee" class="swatch-input" aria-label="Elegir color" />
+          <input type="text" id="hex-text" value="#22d3ee" aria-label="Color en HEX" style="flex: 1; min-width: 0; padding: 10px; font-family: monospace; font-size: 14px; border: 1px solid var(--rm-line); border-radius: 0; text-transform: uppercase;" />
         </div>
       </div>
 
       <div class="card">
-        <h3 style="font-size: 14px; font-weight: 700; margin-bottom: 12px; color: #475569;">FORMATOS</h3>
+        <h3 style="font-size: 14px; font-weight: 700; margin-bottom: 12px; color: var(--rm-muted);">FORMATOS</h3>
         
         <div class="row">
           <div>
-            <span style="font-size: 10px; color: #64748b; display: block;">HEX</span>
-            <strong id="fmt-hex">#2563EB</strong>
+            <span style="font-size: 10px; color: var(--rm-muted); display: block;">HEX</span>
+            <strong id="fmt-hex"></strong>
           </div>
-          <button onclick="navigator.clipboard.writeText(document.getElementById('fmt-hex').textContent)">Copiar</button>
+          <button data-copy="fmt-hex">Copiar</button>
         </div>
 
         <div class="row">
           <div>
-            <span style="font-size: 10px; color: #64748b; display: block;">RGB</span>
-            <strong id="fmt-rgb">rgb(37, 99, 235)</strong>
+            <span style="font-size: 10px; color: var(--rm-muted); display: block;">RGB</span>
+            <strong id="fmt-rgb"></strong>
           </div>
-          <button onclick="navigator.clipboard.writeText(document.getElementById('fmt-rgb').textContent)">Copiar</button>
+          <button data-copy="fmt-rgb">Copiar</button>
         </div>
 
         <div class="row">
           <div>
-            <span style="font-size: 10px; color: #64748b; display: block;">HSL</span>
-            <strong id="fmt-hsl">hsl(221, 83%, 53%)</strong>
+            <span style="font-size: 10px; color: var(--rm-muted); display: block;">HSL</span>
+            <strong id="fmt-hsl"></strong>
           </div>
-          <button onclick="navigator.clipboard.writeText(document.getElementById('fmt-hsl').textContent)">Copiar</button>
+          <button data-copy="fmt-hsl">Copiar</button>
+        </div>
+      </div>
+
+      <div class="card contrast-card">
+        <h3 style="font-size: 14px; font-weight: 700; margin-bottom: 12px;">CONTRASTE WCAG</h3>
+        <div class="contrast-grid">
+          <div>
+            <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 12px;">
+              <input type="color" id="bg-picker" value="#03060a" class="swatch-input" aria-label="Elegir color de fondo" />
+              <input type="text" id="bg-text" value="#03060a" aria-label="Color de fondo en HEX" style="flex: 1; min-width: 0; padding: 10px; font-family: monospace; font-size: 14px; text-transform: uppercase;" />
+              <button type="button" id="btn-swap">Invertir</button>
+            </div>
+            <div id="contrast-sample" class="contrast-sample">
+              <span style="font-size: 24px; font-weight: 700;">Texto grande</span>
+              <span style="font-size: 14px;">Texto normal sobre el color de fondo</span>
+            </div>
+          </div>
+          <div>
+            <div class="contrast-ratio"><span id="ratio">—</span></div>
+            <div class="row"><span>Texto normal</span><strong id="wcag-normal"></strong></div>
+            <div class="row"><span>Texto grande</span><strong id="wcag-large"></strong></div>
+            <div class="row"><span>Iconos y bordes</span><strong id="wcag-ui"></strong></div>
+          </div>
         </div>
       </div>
     </div>
@@ -174,16 +206,74 @@
 
       preview.style.backgroundColor = hex;
       preview.textContent = hex.toLowerCase();
-      picker.value = hex;
+      // Texto blanco o negro, el que mejor se lea sobre el color
+      preview.style.color = ratioOf(rgb, { r: 0, g: 0, b: 0 }) >= ratioOf(rgb, { r: 255, g: 255, b: 255 }) ? '#000' : '#fff';
+      picker.value = fullHex(hex);
+      current = fullHex(hex);
       if (document.activeElement !== hexText) hexText.value = hex;
 
       fmtHex.textContent = hex.toUpperCase();
       fmtRgb.textContent = `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`;
       fmtHsl.textContent = `hsl(${hsl.h}, ${hsl.s}%, ${hsl.l}%)`;
+      updateContrast();
     }
 
+    // ---------- Contraste WCAG 2.x ----------
+    const bgPicker = document.getElementById('bg-picker');
+    const bgText = document.getElementById('bg-text');
+    let current = '#22d3ee';
+    let background = '#03060a';
+
+    function fullHex(hex) {
+      return '#' + (hex.length === 4 ? [...hex.slice(1)].map(c => c + c).join('') : hex.slice(1)).toLowerCase();
+    }
+    function luminance({ r, g, b }) {
+      const [x, y, z] = [r, g, b].map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+      return 0.2126 * x + 0.7152 * y + 0.0722 * z;
+    }
+    function ratioOf(a, b) {
+      const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+      return (hi + 0.05) / (lo + 0.05);
+    }
+    function grade(id, ratio, aa, aaa) {
+      const el = document.getElementById(id);
+      const pass = ratio >= aa;
+      el.textContent = aaa && ratio >= aaa ? '✓ AAA' : pass ? '✓ AA' : '✕ No cumple';
+      el.style.color = pass ? 'var(--rm-ok)' : 'var(--rm-danger)';
+    }
+    function updateContrast() {
+      const ratio = ratioOf(hexToRgb(current), hexToRgb(background));
+      // Se trunca, no se redondea: 4,499 no llega a AA
+      document.getElementById('ratio').textContent = (Math.floor(ratio * 100) / 100).toLocaleString('es', { minimumFractionDigits: 2 }) + ' : 1';
+      grade('wcag-normal', ratio, 4.5, 7);
+      grade('wcag-large', ratio, 3, 4.5);
+      grade('wcag-ui', ratio, 3);
+      const sample = document.getElementById('contrast-sample');
+      sample.style.color = current;
+      sample.style.backgroundColor = background;
+    }
+    function setBackground(hex) {
+      if (!hex.startsWith('#')) hex = '#' + hex;
+      if (!/^#([0-9A-Fa-f]{3}){1,2}$/.test(hex)) return;
+      background = fullHex(hex);
+      bgPicker.value = background;
+      if (document.activeElement !== bgText) bgText.value = background;
+      updateContrast();
+    }
+    bgPicker.addEventListener('input', e => setBackground(e.target.value));
+    bgText.addEventListener('input', e => setBackground(e.target.value.trim()));
+    document.getElementById('btn-swap').addEventListener('click', () => {
+      const [fg, bg] = [background, current];
+      update(fg);
+      setBackground(bg);
+    });
+    document.querySelectorAll('[data-copy]').forEach(btn => btn.addEventListener('click', () => {
+      window.RMUI.copy(document.getElementById(btn.dataset.copy).textContent);
+    }));
+
     picker.addEventListener('input', e => update(e.target.value));
-    hexText.addEventListener('input', e => update(e.target.value));
+    hexText.addEventListener('input', e => update(e.target.value.trim()));
+    update('#22d3ee');
   </script>
 </body>
 </html>

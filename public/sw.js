@@ -1,24 +1,41 @@
 // Ramón Menor - PWA Service Worker
-const CACHE_NAME = 'rm-hub-v4';
+const CACHE_NAME = 'rm-hub-v5';
 const STATIC_ASSETS = [
   '/',
-  '/cv',
+  '/myapps/',
+  '/cv/',
+  '/hud/',
   '/manifest.webmanifest',
   '/favicon.svg',
   '/icon-192.png',
   '/icon-512.png',
   '/apple-touch-icon.png',
+  '/apps/shared/app-icons.js',
+  '/apps/shared/app-theme.css',
   '/apps/shared/auth-guard.js',
-  '/apps/shared/app-nav.css',
-  '/apps/panel-control/',
-  '/apps/json-formatter/',
-  '/apps/sql-formatter/',
-  '/apps/hash-uuid/',
-  '/apps/color-converter/',
+  '/apps/shared/command-palette.js',
+  '/apps/shared/quick-answers.js',
+  '/apps/shared/theme.js',
+  '/apps/shared/tokens.css',
   '/apps/base64-converter/',
-  '/apps/notas-privadas/',
+  '/apps/calculadora-propinas/',
+  '/apps/color-converter/',
+  '/apps/contador-palabras/',
+  '/apps/contrasenas/',
+  '/apps/conversor-unidades/',
+  '/apps/diferencia-fechas/',
+  '/apps/dividir-cuenta/',
+  '/apps/habitos/',
+  '/apps/hash-uuid/',
+  '/apps/herramientas-externas/',
+  '/apps/json-formatter/',
+  '/apps/lorem-ipsum/',
   '/apps/mis-servidores/',
-  '/apps/dividir-cuenta/'
+  '/apps/notas-privadas/',
+  '/apps/panel-control/',
+  '/apps/pomodoro/',
+  '/apps/porcentajes/',
+  '/apps/sql-formatter/'
 ];
 
 // Install: Cache core static assets
@@ -26,9 +43,8 @@ self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(STATIC_ASSETS).catch((err) => {
-        console.warn('Some assets could not be precached:', err);
-      });
+      // Uno a uno: con addAll, un solo fallo dejaba la caché vacía
+      return Promise.allSettled(STATIC_ASSETS.map((url) => cache.add(url)));
     })
   );
 });
@@ -72,10 +88,19 @@ self.addEventListener('fetch', (event) => {
         const cached = await caches.match(event.request);
         if (cached) return cached;
 
+        // /apps/x/ y /apps/x/index.html son la misma página
+        const url = new URL(event.request.url);
+        if (url.origin === location.origin && url.pathname.endsWith('/index.html')) {
+          const page = await caches.match(url.pathname.replace(/index\.html$/, ''));
+          if (page) return page;
+        }
+
         // If requesting a page navigation, return cached home
         if (event.request.mode === 'navigate') {
-          return caches.match('/');
+          const home = await caches.match('/');
+          if (home) return home;
         }
+        return Response.error();
       })
   );
 });

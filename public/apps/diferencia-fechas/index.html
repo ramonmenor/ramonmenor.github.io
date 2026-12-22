@@ -4,32 +4,39 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Diferencia entre Fechas — Ramón Menor</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <meta name="theme-color" content="#03060a">
+  <script src="/apps/shared/theme.js"></script>
+  <script src="/apps/shared/app-icons.js"></script>
+  <script src="/apps/shared/auth-guard.js"></script>
+  <script src="/apps/shared/quick-answers.js" defer></script>
+  <script src="/apps/shared/command-palette.js" defer></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: #0a0a0a; color: #fff; min-height: 100vh; padding: 20px;
+      background: var(--rm-bg); color: var(--rm-text); min-height: 100vh; padding: 20px;
     }
     .container { max-width: 700px; margin: 0 auto; }
-    header { border-bottom: 1px solid #333; padding-bottom: 16px; margin-bottom: 24px; }
+    header { border-bottom: 1px solid var(--rm-line); padding-bottom: 16px; margin-bottom: 24px; }
     h1 { font-size: 28px; margin-bottom: 8px; }
-    .back { color: #3b82f6; text-decoration: none; font-size: 14px; }
+    .back { color: var(--rm-cyan); text-decoration: none; font-size: 14px; }
     .back:hover { text-decoration: underline; }
     .card {
-      background: #111; border: 1px solid #333; border-radius: 12px;
+      background: var(--rm-panel); border: 1px solid var(--rm-line); border-radius: 0;
       padding: 24px; margin-bottom: 20px;
     }
     label {
       display: block; font-size: 12px; text-transform: uppercase;
-      color: #888; font-weight: 600; margin-bottom: 8px;
+      color: var(--rm-muted); font-weight: 600; margin-bottom: 8px;
     }
     input[type="date"] {
-      width: 100%; padding: 12px; background: #0a0a0a;
-      border: 1px solid #444; border-radius: 8px; color: #fff; font-size: 16px;
+      width: 100%; padding: 12px; background: var(--rm-field);
+      border: 1px solid var(--rm-line); border-radius: 0; color: var(--rm-text); font-size: 16px;
     }
     .result {
-      background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
-      border-radius: 12px; padding: 32px; text-align: center;
+      background: var(--rm-tint);
+      border-radius: 0; padding: 32px; text-align: center;
     }
     .result-value { font-size: 44px; font-weight: 900; margin-bottom: 4px; }
     .result-label { font-size: 14px; opacity: 0.9; }
@@ -37,28 +44,22 @@
       display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 20px;
     }
     .breakdown-item {
-      background: rgba(0,0,0,0.2); border-radius: 8px; padding: 14px; text-align: center;
+      background: var(--rm-field); border: 1px solid var(--rm-line); border-radius: 0; padding: 14px; text-align: center;
     }
     .breakdown-value { font-size: 26px; font-weight: 700; }
-    .breakdown-label { font-size: 11px; color: rgba(255,255,255,0.7); text-transform: uppercase; }
+    .breakdown-label { font-size: 11px; color: var(--rm-muted); text-transform: uppercase; }
     .card-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    .btn {
-      margin-top: 12px; padding: 8px 16px; background: #333; border: none;
-      border-radius: 8px; color: #fff; cursor: pointer; font-size: 13px;
-    }
-    .btn:hover { background: #444; }
+    .btn { padding: 9px 16px; font-size: 12px; }
     @media (max-width: 500px) { .breakdown { grid-template-columns: 1fr; } .card-row { grid-template-columns: 1fr; } }
   </style>
   <link rel="stylesheet" href="/apps/shared/app-theme.css">
-  <script src="/apps/shared/app-icons.js"></script>
-<script src="/apps/shared/auth-guard.js"></script>
 </head>
 <body>
   <div class="container">
     <header>
       <a href="/myapps/" class="back">← My apps</a>
       <h1>Diferencia entre Fechas</h1>
-      <p style="color:#888;font-size:14px;">Calcula días, meses y años entre dos fechas</p>
+      <p style="color:var(--rm-muted);font-size:14px;">Calcula días, meses y años entre dos fechas</p>
     </header>
 
     <div class="card">
@@ -73,14 +74,14 @@
         </div>
       </div>
       <div style="display:flex;gap:8px;margin-top:12px;">
-        <button class="btn" onclick="todayTo1()">Hoy → Fecha 2</button>
-        <button class="btn" onclick="todayTo2()">Fecha 1 → Hoy</button>
+        <button class="btn" onclick="setToday(d1)">Fecha 1 = hoy</button>
+        <button class="btn" onclick="setToday(d2)">Fecha 2 = hoy</button>
       </div>
     </div>
 
     <div class="result">
       <div class="result-value" id="days">0 días</div>
-      <div class="result-label">de diferencia total</div>
+      <div class="result-label" id="weeks">de diferencia total</div>
       <div class="breakdown">
         <div class="breakdown-item">
           <div class="breakdown-value" id="years">0</div>
@@ -91,8 +92,8 @@
           <div class="breakdown-label">Meses</div>
         </div>
         <div class="breakdown-item">
-          <div class="breakdown-value" id="weeks">0</div>
-          <div class="breakdown-label">Semanas</div>
+          <div class="breakdown-value" id="restDays">0</div>
+          <div class="breakdown-label">Días</div>
         </div>
       </div>
     </div>
@@ -102,30 +103,38 @@
     const d1 = document.getElementById('date1');
     const d2 = document.getElementById('date2');
 
-    function fmt(v) { const s = new Date().toISOString().slice(0, 10); return s; }
-    d1.value = new Date(Date.now() - 365*864e5).toISOString().slice(0,10);
-    d2.value = fmt();
+    // Fecha local en formato YYYY-MM-DD (toISOString usa UTC y de madrugada daría el día anterior)
+    function iso(d) {
+      return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+    }
+    function setToday(field) { field.value = iso(new Date()); calculate(); }
+
+    const start = new Date();
+    start.setFullYear(start.getFullYear() - 1);
+    d1.value = iso(start);
+    d2.value = iso(new Date());
 
     function calculate() {
-      const a = new Date(d1.value);
-      const b = new Date(d2.value);
-      if (isNaN(a) || isNaN(b)) return;
+      if (!d1.value || !d2.value) return;
+      // De la más antigua a la más reciente, sin importar el orden en que se escriban
+      const [from, to] = [d1.value, d2.value].sort().map(v => new Date(v + 'T00:00:00Z'));
+      const days = Math.round((to - from) / 864e5);
 
-      const ms = Math.abs(b - a);
-      const days = Math.floor(ms / 864e5);
-      document.getElementById('days').textContent = `${days.toLocaleString('es')} días`;
+      let totalMonths = (to.getUTCFullYear() - from.getUTCFullYear()) * 12 + to.getUTCMonth() - from.getUTCMonth();
+      // Suma meses sin pasarse del último día: 31 ene + 1 mes = 28 feb
+      const addMonths = (n) => {
+        const last = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth() + n + 1, 0)).getUTCDate();
+        return Date.UTC(from.getUTCFullYear(), from.getUTCMonth() + n, Math.min(from.getUTCDate(), last));
+      };
+      if (addMonths(totalMonths) > to.getTime()) totalMonths--;
 
-      let years = Math.abs(b.getFullYear() - a.getFullYear());
-      let months = Math.abs(b.getMonth() - a.getMonth());
-      if (b.getDate() < a.getDate()) months--;
-      if (months < 0) { months += 12; years--; }
-      document.getElementById('years').textContent = years;
-      document.getElementById('months').textContent = months;
-      document.getElementById('weeks').textContent = Math.floor(days / 7);
+      const weeks = Math.floor(days / 7);
+      document.getElementById('days').textContent = `${days.toLocaleString('es')} ${days === 1 ? 'día' : 'días'}`;
+      document.getElementById('weeks').textContent = `de diferencia total · ${weeks.toLocaleString('es')} ${weeks === 1 ? 'semana' : 'semanas'} y ${days % 7} d`;
+      document.getElementById('years').textContent = Math.floor(totalMonths / 12);
+      document.getElementById('months').textContent = totalMonths % 12;
+      document.getElementById('restDays').textContent = Math.round((to.getTime() - addMonths(totalMonths)) / 864e5);
     }
-
-    function todayTo1() { d1.value = new Date().toISOString().slice(0,10); calculate(); }
-    function todayTo2() { d2.value = new Date().toISOString().slice(0,10); calculate(); }
 
     d1.addEventListener('input', calculate);
     d2.addEventListener('input', calculate);

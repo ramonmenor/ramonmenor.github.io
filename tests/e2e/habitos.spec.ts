@@ -7,7 +7,7 @@ test.describe('App Hábitos (/apps/habitos/)', () => {
 
   test('carga con los hábitos predeterminados y métricas', async ({ page }) => {
     // Comprobar título y métrica
-    await expect(page.locator('.main-title')).toHaveText('Hábitos');
+    await expect(page.locator('.rm-app-title')).toHaveText('Hábitos & Rutinas');
     await expect(page.locator('#metric-total')).toHaveText('6');
     await expect(page.locator('#metric-today')).toHaveText('0');
 

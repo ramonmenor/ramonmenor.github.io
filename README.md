@@ -12,7 +12,9 @@ El proyecto está diseñado bajo un modelo de **suite de herramientas desacoplad
 
 - **Hub Central (Astro)**: Dashboard oscuro (*Taller / Panel Personal*) que organiza las aplicaciones por categorías, muestra resúmenes en vivo y sincroniza accesos.
 - **Micro-Apps Autónomas (`/public/apps/`)**: Cada herramienta reside en su propio directorio independiente. Son aplicaciones client-side autónomas desarrolladas con tecnologías web estándar (HTML5, Vanilla JS, CSS3, Web APIs) sin atarse rígidamente al ciclo de vida del framework.
-- **Control de Acceso Cifrado (`auth-guard.js`)**: Sistema de permisos con PIN maestro (cifrado con SHA-256 en el cliente). Permite alternar cualquier aplicación entre **Pública** o **Privada** desde el [Panel de Control](/apps/panel-control/).
+- **Control de Acceso (`auth-guard.js`)**: Sistema de permisos con PIN maestro (se guarda solo su huella SHA-256; el contenido de las apps no se cifra). Permite alternar cualquier aplicación entre **Pública** o **Privada** desde el [Panel de Control](/apps/panel-control/).
+- **Paleta única (`shared/tokens.css`)**: Los colores de todas las páginas y apps salen de aquí, en versión oscura y clara. Para cambiar un color basta con tocar este archivo.
+- **Buscador rápido (`shared/command-palette.js`)**: Se abre con `⌘K` / `Ctrl+K`, con `/` o con el botón **Buscar**. Encuentra apps, enlaces guardados y acciones, y resuelve cálculos al vuelo (`80 + 21%`, `10 km a millas`, `días hasta 24/06`).
 - **PWA & Mobile-First**: Preparado para añadirse a la pantalla de inicio en smartphones (iOS / Android) y funcionar a pantalla completa sin barras del navegador.
 
 ---
@@ -20,8 +22,8 @@ El proyecto está diseñado bajo un modelo de **suite de herramientas desacoplad
 ## 🛠️ Catálogo de Aplicaciones
 
 ### Gestión Personal & Finanzas
-- **Dividir Cuenta & Ticket (`/apps/dividir-cuenta/`)**: Divide gastos de restaurantes por comensal y consumición. Incluye **escáner OCR de tickets** con la cámara o desde la galería (Tesseract.js), desglose individual y generador de resúmenes para WhatsApp y Bizum.
-- **Hábitos & Rutinas (`/apps/habitos/`)**: Rastreador de hábitos diarios con seguimiento visual de 7 días, contador de cumplimiento diario y persistencia local.
+- **Dividir Cuenta & Ticket (`/apps/dividir-cuenta/`)**: Apunta lo pedido, toca quién paga cada plato y mira el resultado en un ticket. Incluye **escáner OCR de tickets** con la cámara o desde la galería (Tesseract.js), desglose individual y generador de resúmenes para WhatsApp y Bizum.
+- **Hábitos & Rutinas (`/apps/habitos/`)**: Rastreador de hábitos diarios con seguimiento visual de 7 días, racha, contador de cumplimiento diario y persistencia local.
 - **Cuaderno Privado (`/apps/notas-privadas/`)**: Bloc de notas rápido con guardado persistente en `localStorage`, protegido bajo PIN maestro.
 
 ### Utilidades & Herramientas Dev

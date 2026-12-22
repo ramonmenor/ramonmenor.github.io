@@ -24,77 +24,75 @@ const skills = [
   <head>
     <BaseHead title={`CV — ${profile.name}`} description="Currículum Vitae de Ramón Menor — Desarrollador Web Full Stack" />
   </head>
-  <body class="bg-[#03060a] text-cyan-50 min-h-screen antialiased">
+  <body class="bg-void text-cyan-50 min-h-screen antialiased">
 
     <canvas id="field" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
 
     <div class="relative flex min-h-screen">
 
       <!-- Sidebar (escritorio) -->
-      <aside id="side" class="rm-side fixed z-[120] top-0 left-0 h-screen w-72 max-w-[85vw] flex flex-col border-r border-cyan-900/40 bg-[#03060a]/95 backdrop-blur-md transition-transform duration-300 -translate-x-full lg:translate-x-0 lg:w-64">
+      <aside id="side" class="rm-side fixed z-[120] top-0 left-0 h-screen w-72 max-w-[85vw] flex flex-col border-r border-cyan-900/40 bg-void/95 backdrop-blur-md transition-transform duration-300 -translate-x-full lg:translate-x-0 lg:w-64">
         <div class="p-6 flex-1 overflow-y-auto">
           <a href="/" class="flex items-center gap-2 mb-10 font-mono text-sm font-bold tracking-wide">
-            <span class="w-2 h-2 bg-cyan-400 shadow-[0_0_10px_#22d3ee]"></span>
+            <span class="w-2 h-2 bg-cyan-400 shadow-[0_0_10px_var(--rm-cyan)]"></span>
             ramonmenor<span class="text-cyan-600">/lab</span>
           </a>
 
           <nav class="space-y-1 font-mono text-xs uppercase tracking-wider">
-            <a href="/myapps/" class="block px-3 py-2 text-cyan-200/60 hover:text-cyan-300 transition-colors">My apps</a>
+            <a href="/myapps/" class="block px-3 py-2 text-cyan-200/70 hover:text-cyan-300 transition-colors">My apps</a>
+            <a href="/hud" class="block px-3 py-2 text-cyan-200/70 hover:text-cyan-300 transition-colors">HUD</a>
             <a href="/cv" class="block px-3 py-2 border-l-2 border-cyan-400 bg-cyan-400/10 text-cyan-300">CV</a>
           </nav>
         </div>
         <div class="mt-auto p-6 border-t border-cyan-900/40">
+          <button type="button" data-theme-toggle class="w-full mb-3 px-3 py-3 font-mono text-xs font-black uppercase tracking-[0.2em] text-cyan-300 border border-cyan-400/50 bg-cyan-400/5 hover:bg-cyan-400/15 transition-colors lg:hidden">◑ Claro</button>
           <button
             type="button"
-            class="close-system w-full px-3 py-3 font-mono text-xs font-black uppercase tracking-[0.25em] text-rose-300 border border-rose-400/40 bg-rose-400/5 hover:bg-rose-400/15 hover:shadow-[0_0_24px_rgba(251,113,133,0.35)] transition-all"
+            class="close-system w-full px-3 py-3 font-mono text-xs font-black uppercase tracking-[0.25em] text-rose-300 border border-rose-400/40 bg-rose-400/5 hover:bg-rose-400/15 hover:shadow-[0_0_24px_var(--rm-danger-line)] transition-all"
           >
             Cerrar sistema
           </button>
-          <p class="mt-4 font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-200/40 text-center">© 2026 RAMONMENOR.ES — Licencia libre / Código abierto</p>
+          <p class="mt-4 font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-200/70 text-center">© {new Date().getFullYear()} RAMONMENOR.ES — Licencia libre / Código abierto</p>
         </div>
       </aside>
 
       <main class="flex-1 lg:ml-64">
 
         <!-- Cabecera -->
-        <header class="sticky top-0 z-40 bg-[#03060a]/80 backdrop-blur-md border-b border-cyan-900/40 px-5 py-4 flex items-center justify-between gap-4">
-          <div>
+        <header class="sticky top-0 z-40 bg-void/80 backdrop-blur-md border-b border-cyan-900/40 px-4 sm:px-6 py-4 flex items-center gap-3">
+          <button id="menu-open" type="button" aria-label="Abrir menú" class="lg:hidden px-3 py-2 font-mono text-[11px] font-black uppercase tracking-[0.2em] text-cyan-300 border border-cyan-400/50 bg-cyan-400/5 whitespace-nowrap">☰ Menú</button>
+          <div class="flex-1 min-w-0">
             <p class="font-mono text-[10px] uppercase tracking-[0.3em] text-cyan-400 mb-1">● Currículum // Perfil</p>
             <h1 class="text-xl md:text-2xl font-black tracking-tight">{profile.name}</h1>
           </div>
-          <div class="hidden md:flex items-center gap-3">
-            <span id="clock" class="font-mono text-xs tracking-widest text-cyan-200/60 tabular-nums">--:--:--</span>
-            <button id="theme-toggle" type="button" aria-label="Cambiar modo claro y oscuro" class="px-3 py-2 font-mono text-[11px] font-black uppercase tracking-[0.2em] text-cyan-300 border border-cyan-400/50 bg-cyan-400/5">◐ Modo</button>
-          </div>
-          <button id="menu-open" type="button" aria-label="Abrir menú" class="lg:hidden px-3 py-2 font-mono text-[11px] font-black uppercase tracking-[0.2em] text-cyan-300 border border-cyan-400/50 bg-cyan-400/5">☰ Menú</button>
-          <nav class="lg:hidden flex items-center gap-4 font-mono text-[11px] uppercase tracking-wider">
-            <a href="/myapps/" class="text-cyan-200/60 hover:text-cyan-300">My apps</a>
-          </nav>
+          <span id="clock" class="hidden md:inline font-mono text-xs tracking-widest text-cyan-200/70 tabular-nums">--:--:--</span>
+          <button type="button" data-palette-open class="px-3 py-2 font-mono text-[11px] font-black uppercase tracking-[0.2em] text-cyan-300 border border-cyan-400/50 bg-cyan-400/5 hover:bg-cyan-400/15 transition-colors whitespace-nowrap">Buscar <span class="hidden lg:inline text-cyan-200/70" data-palette-key></span></button>
+          <button type="button" data-theme-toggle class="hidden lg:block px-3 py-2 font-mono text-[11px] font-black uppercase tracking-[0.2em] text-cyan-300 border border-cyan-400/50 bg-cyan-400/5 hover:bg-cyan-400/15 transition-colors whitespace-nowrap">◑ Claro</button>
         </header>
 
         <div class="px-5 md:px-8 py-8 max-w-4xl mx-auto space-y-6">
 
           <!-- Perfil -->
-          <section class="cv-card relative p-6 md:p-8 border border-cyan-500/30 bg-cyan-400/[0.03] shadow-[0_0_40px_rgba(34,211,238,0.08)]">
+          <section class="cv-card relative p-6 md:p-8 border border-cyan-500/30 bg-cyan-400/[0.03] shadow-[0_0_40px_var(--rm-soft)]">
             <span class="absolute -top-px -left-px w-5 h-5 border-t-2 border-l-2 border-cyan-300"></span>
             <span class="absolute -bottom-px -right-px w-5 h-5 border-b-2 border-r-2 border-cyan-300"></span>
 
             <p class="font-mono text-[10px] uppercase tracking-[0.3em] text-cyan-400 mb-3">Perfil</p>
-            <h2 class="text-3xl md:text-5xl font-black tracking-tighter text-white mb-2">{profile.name}</h2>
+            <h2 class="text-3xl md:text-5xl font-black tracking-tighter text-ink mb-2">{profile.name}</h2>
             <p class="text-lg text-cyan-100/70">{profile.title}</p>
-            <p class="font-mono text-xs uppercase tracking-widest text-cyan-200/50 mt-2">{profile.experience}</p>
+            <p class="font-mono text-xs uppercase tracking-widest text-cyan-200/70 mt-2">{profile.experience}</p>
 
             <dl class="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-px bg-cyan-900/40 border border-cyan-900/40 font-mono text-xs">
-              <div class="bg-[#03060a]/95 p-4">
-                <dt class="uppercase tracking-widest text-cyan-200/40 mb-2">Email</dt>
-                <dd><a href={`mailto:${profile.email}`} class="text-cyan-300 hover:text-white break-all">{profile.email}</a></dd>
+              <div class="bg-void/95 p-4">
+                <dt class="uppercase tracking-widest text-cyan-200/70 mb-2">Email</dt>
+                <dd><a href={`mailto:${profile.email}`} class="text-cyan-300 hover:text-ink break-all">{profile.email}</a></dd>
               </div>
-              <div class="bg-[#03060a]/95 p-4">
-                <dt class="uppercase tracking-widest text-cyan-200/40 mb-2">Web</dt>
+              <div class="bg-void/95 p-4">
+                <dt class="uppercase tracking-widest text-cyan-200/70 mb-2">Web</dt>
                 <dd class="text-cyan-100/80">{profile.web}</dd>
               </div>
-              <div class="bg-[#03060a]/95 p-4">
-                <dt class="uppercase tracking-widest text-cyan-200/40 mb-2">Ubicación</dt>
+              <div class="bg-void/95 p-4">
+                <dt class="uppercase tracking-widest text-cyan-200/70 mb-2">Ubicación</dt>
                 <dd class="text-cyan-100/80">{profile.location}</dd>
               </div>
             </dl>
@@ -107,11 +105,11 @@ const skills = [
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-px bg-cyan-900/40 border border-cyan-900/40">
               {skills.map((group, gi) => (
-                <div class="bg-[#03060a]/95 p-6 hover:bg-cyan-400/[0.04] transition-colors">
+                <div class="bg-void/95 p-6 hover:bg-cyan-400/[0.04] transition-colors">
                   <h3 class="font-mono text-[11px] uppercase tracking-widest text-cyan-300 mb-4">{group.category}</h3>
                   <ul class="flex flex-wrap gap-2">
                     {group.items.map((item) => (
-                      <li class="font-mono text-xs px-2.5 py-1.5 border border-cyan-500/25 bg-cyan-400/5 text-cyan-100/80 hover:border-cyan-300 hover:text-white transition-colors">{item}</li>
+                      <li class="font-mono text-xs px-2.5 py-1.5 border border-cyan-500/25 bg-cyan-400/5 text-cyan-100/80 hover:border-cyan-300 hover:text-ink transition-colors">{item}</li>
                     ))}
                   </ul>
                 </div>
@@ -121,7 +119,7 @@ const skills = [
 
           <!-- Acciones -->
           <section class="cv-card flex flex-col sm:flex-row items-stretch gap-3">
-            <a href={`mailto:${profile.email}`} class="flex-1 text-center font-mono text-xs font-black uppercase tracking-[0.25em] px-6 py-4 bg-cyan-400 text-black shadow-[0_0_30px_rgba(34,211,238,0.35)] hover:bg-white transition-colors">
+            <a href={`mailto:${profile.email}`} class="flex-1 text-center font-mono text-xs font-black uppercase tracking-[0.25em] px-6 py-4 bg-cyan-400 text-void shadow-[0_0_30px_var(--rm-glow)] hover:bg-cyan-300 transition-colors">
               Contactar →
             </a>
             <a href="/myapps/" class="flex-1 text-center font-mono text-xs uppercase tracking-[0.25em] px-6 py-4 border border-cyan-500/40 text-cyan-200/80 hover:border-cyan-300 hover:text-cyan-300 transition-colors">
@@ -156,12 +154,13 @@ const skills = [
       scrim.id = 'side-scrim';
       scrim.className = 'fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm hidden lg:hidden';
       document.body.appendChild(scrim);
-      function setMenu(open) {
+      function setMenu(open: boolean) {
         side?.classList.toggle('translate-x-0', open);
         side?.classList.toggle('-translate-x-full', !open);
         scrim.classList.toggle('hidden', !open);
       }
       menuOpen?.addEventListener('click', () => setMenu(true));
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
       scrim.addEventListener('click', () => setMenu(false));
       side?.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setMenu(false)));
       // Hora en vivo y modo claro / oscuro (se recuerda en este navegador)
@@ -169,18 +168,6 @@ const skills = [
       const tick = () => { if (clockEl) clockEl.textContent = new Date().toLocaleTimeString('es-ES'); };
       tick();
       setInterval(tick, 1000);
-
-      const themeBtn = document.getElementById('theme-toggle');
-      const applyTheme = (mode) => {
-        document.documentElement.dataset.theme = mode;
-        if (themeBtn) themeBtn.textContent = mode === 'light' ? '◑ Oscuro' : '◐ Modo';
-      };
-      applyTheme(localStorage.getItem('rm_theme') || 'dark');
-      themeBtn?.addEventListener('click', () => {
-        const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
-        localStorage.setItem('rm_theme', next);
-        applyTheme(next);
-      });
 
       // Cerrar sistema: quita la marca de sesión y vuelve a la portada
       document.querySelectorAll<HTMLButtonElement>('.close-system').forEach((btn) => {
@@ -195,6 +182,16 @@ const skills = [
       let w = 0, h = 0;
       type P = { x: number; y: number; vx: number; vy: number };
       let pts: P[] = [];
+
+      // Las partículas siguen el color del modo activo
+      let line = '', dot = '';
+      function readColors() {
+        const css = getComputedStyle(document.documentElement);
+        line = css.getPropertyValue('--c-cyan-400').trim();
+        dot = css.getPropertyValue('--c-cyan-200').trim();
+      }
+      window.addEventListener('rm_theme_changed', readColors);
+      readColors();
 
       function resize() {
         if (!canvas) return;
@@ -221,11 +218,11 @@ const skills = [
             const b = pts[j];
             const d = Math.hypot(a.x - b.x, a.y - b.y);
             if (d < 130) {
-              ctx.strokeStyle = `rgba(34,211,238,${0.12 * (1 - d / 130)})`;
+              ctx.strokeStyle = `rgb(${line} / ${0.12 * (1 - d / 130)})`;
               ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
             }
           }
-          ctx.fillStyle = 'rgba(165,243,252,0.5)';
+          ctx.fillStyle = `rgb(${dot} / 0.5)`;
           ctx.beginPath(); ctx.arc(a.x, a.y, 1.2, 0, Math.PI * 2); ctx.fill();
         }
         requestAnimationFrame(draw);

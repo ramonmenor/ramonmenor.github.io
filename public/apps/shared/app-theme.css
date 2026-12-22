@@ -1,286 +1,232 @@
-/* Tema compartido de las apps: mismo lenguaje visual que la portada y My apps */
-:root {
-  --rm-bg: #03060a;
-  --rm-panel: rgba(8, 20, 28, 0.78);
-  --rm-line: rgba(34, 211, 238, 0.2);
-  --rm-line-strong: rgba(34, 211, 238, 0.5);
-  --rm-cyan: #22d3ee;
-  --rm-text: #ecfeff;
-  --rm-muted: rgba(207, 250, 254, 0.6);
-}
+/* Tema compartido de las apps: mismo lenguaje visual que la portada y My apps.
+   Los colores salen de tokens.css; aquí solo se aplican. */
+@import url("/apps/shared/tokens.css");
 
 html, body {
-  background: var(--rm-bg) !important;
-  color: var(--rm-text) !important;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+  background-color: var(--rm-bg);
+  color: var(--rm-text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+body {
+  padding: 0;
   background-image:
-    linear-gradient(rgba(34,211,238,0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(34,211,238,0.035) 1px, transparent 1px) !important;
-  background-size: 48px 48px !important;
+    linear-gradient(var(--rm-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--rm-grid) 1px, transparent 1px);
+  background-size: 48px 48px;
 }
+/* Apps cuyo contenido va dentro de .container */
+.container { width: 100%; padding: 28px 20px 64px; }
 
-/* Cabecera y paneles claros de cada app pasan a oscuros */
-header, .panel, .card, .toolbar, .section-card, .app-row, .kpi-card {
-  background: var(--rm-panel) !important;
-  border-color: var(--rm-line) !important;
-  color: var(--rm-text) !important;
-  backdrop-filter: blur(10px);
-}
+::selection { background: var(--rm-fill); color: var(--rm-on-fill); }
+:focus-visible { outline: 2px solid var(--rm-cyan); outline-offset: 2px; }
 
-h1, h2, h3, strong { color: var(--rm-text) !important; }
-p, label, .muted, small { color: var(--rm-muted) !important; }
+h1, h2, h3, strong { color: var(--rm-text); }
+p, label, .muted, small { color: var(--rm-muted); }
+a { color: var(--rm-cyan); }
 
-/* Campos de entrada */
-input:not([type="checkbox"]):not([type="range"]):not([type="color"]),
+/* ---------- Campos de entrada ---------- */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
 select, textarea {
-  background: rgba(3, 6, 10, 0.85) !important;
-  color: var(--rm-text) !important;
-  border: 1px solid var(--rm-line) !important;
-  outline: none !important;
+  background: var(--rm-field);
+  color: var(--rm-text);
+  border: 1px solid var(--rm-line);
+  border-radius: 0;
+  outline: none;
 }
+input::placeholder, textarea::placeholder { color: var(--rm-muted); opacity: 0.75; }
 input:focus, select:focus, textarea:focus {
-  border-color: var(--rm-cyan) !important;
-  box-shadow: 0 0 16px rgba(34,211,238,0.22) !important;
+  border-color: var(--rm-cyan);
+  box-shadow: 0 0 16px var(--rm-glow);
 }
+input[type="checkbox"], input[type="radio"], input[type="range"] { accent-color: var(--rm-fill); }
 
-/* Botones: contorno cian, relleno al pasar el ratón */
+/* ---------- Botones: contorno; .btn-primary y .is-active van rellenos ---------- */
 button, .btn {
-  background: transparent !important;
-  color: var(--rm-cyan) !important;
-  border: 1px solid var(--rm-line-strong) !important;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  background: transparent;
+  color: var(--rm-cyan);
+  border: 1px solid var(--rm-line-strong);
+  border-radius: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  transition: background 0.2s, box-shadow 0.2s, color 0.2s;
-}
-button:hover {
-  background: rgba(34,211,238,0.1) !important;
-  box-shadow: 0 0 18px rgba(34,211,238,0.25);
-}
-
-/* Tablas, código y listas */
-pre, code {
-  background: rgba(3, 6, 10, 0.85) !important;
-  color: #a5f3fc !important;
-  border: 1px solid var(--rm-line) !important;
-}
-a { color: var(--rm-cyan); }
-a:hover { color: #fff; }
-
-/* Entrada de cada app: se abre desde el centro, igual que la portada */
-main, .container, .wrap {
-  animation: rm-app-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-@keyframes rm-app-in {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  main, .container, .wrap { animation: none; }
-}
-
-/* Enlace de vuelta del menú superior: mismo estilo en todas las apps */
-.back, .back-link, .btn-ghost {
-  display: inline-flex !important;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
-  font-size: 11px !important;
-  font-weight: 700 !important;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  text-decoration: none !important;
-  color: var(--rm-cyan) !important;
-  border: 1px solid var(--rm-line-strong) !important;
-  background: rgba(34,211,238,0.05) !important;
-}
-.back:hover, .back-link:hover, .btn-ghost:hover {
-  background: rgba(34,211,238,0.14) !important;
-  box-shadow: 0 0 18px rgba(34,211,238,0.25);
-  color: #fff !important;
-}
-
-/* ---------- Cabecera de cada app: igual que la de My apps en móvil ---------- */
-.rm-app-header {
-  position: sticky !important;
-  top: 0;
-  z-index: 50;
-  display: block !important;
-  height: auto !important;
-  padding: 16px 18px !important;
-  background: rgba(3, 6, 10, 0.92) !important;
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--rm-line) !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-}
-.rm-header-inner {
-  max-width: 1200px;
-  margin: 0 auto;
-  display: flex !important;
-  align-items: center;
-  gap: 18px;
-  min-width: 0;
-}
-.rm-menu-btn {
-  flex-shrink: 0;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
-  font-size: 12px !important;
-  font-weight: 800 !important;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  padding: 10px 16px !important;
-  color: var(--rm-cyan) !important;
-  border: 1px solid var(--rm-line-strong) !important;
-  background: rgba(34,211,238,0.04) !important;
   cursor: pointer;
+  transition: background 0.2s, box-shadow 0.2s, color 0.2s, border-color 0.2s;
 }
-.rm-title-wrap { display: flex; flex-direction: column; min-width: 0; flex: 1; }
-.rm-eyebrow {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
-  font-size: 10px !important;
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  color: var(--rm-cyan) !important;
-  margin: 0 0 6px !important;
+button:hover, .btn:hover { background: var(--rm-tint); box-shadow: 0 0 18px var(--rm-glow); }
+button:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+
+.btn-primary, .btn-solid, .btn-success, .btn-add, .btn-submit,
+button.active, button.selected {
+  background: var(--rm-fill);
+  color: var(--rm-on-fill);
+  border-color: var(--rm-fill);
+  font-weight: 700;
 }
-.rm-app-title {
-  font-size: 26px !important;
-  font-weight: 900 !important;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-  color: var(--rm-text) !important;
-  margin: 0 !important;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.btn-primary:hover, .btn-solid:hover, .btn-success:hover, .btn-add:hover, .btn-submit:hover,
+button.active:hover, button.selected:hover {
+  background: var(--rm-fill-hover);
+  color: var(--rm-on-fill);
 }
-.rm-app-desc {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
-  font-size: 12px !important;
-  color: var(--rm-muted) !important;
-  margin: 6px 0 0 !important;
-}
-@media (max-width: 640px) {
-  .rm-app-title { font-size: 22px !important; }
+.btn-danger { color: var(--rm-danger); border-color: var(--rm-danger-line); }
+.btn-danger:hover { background: var(--rm-danger-soft); box-shadow: none; }
+
+/* ---------- Código ---------- */
+pre, code {
+  background: var(--rm-field);
+  color: var(--rm-code);
+  border: 1px solid var(--rm-line);
 }
 
-/* ---------- Barra a pantalla completa, aunque la app esté dentro de un contenedor ---------- */
-.rm-app-header {
-  width: 100vw !important;
-  max-width: none !important;
-  margin-left: calc(50% - 50vw) !important;
-  margin-right: 0 !important;
-  padding: 16px 24px !important;
+/* ---------- Bloque de resultado destacado ---------- */
+.result, .result-box {
+  background: var(--rm-tint);
+  border: 1px solid var(--rm-line-strong);
+  color: var(--rm-text);
 }
-.rm-header-inner {
-  max-width: none !important;
-  margin: 0 !important;
+
+/* ---------- Cabecera de cada app (la construye auth-guard.js) ---------- */
+.rm-app-header {
+  position: sticky;
+  top: 0;
+  z-index: 900;
+  display: block;
   width: 100%;
-}
-
-/* ---------- Menú superior a 100% de ancho; el nombre de la app debajo de la línea ---------- */
-.rm-app-header {
-  display: block !important;
-  width: 100vw !important;
-  max-width: none !important;
-  margin-left: calc(50% - 50vw) !important;
-  margin-right: 0 !important;
-  padding: 0 !important;
-  background: rgba(3, 6, 10, 0.92) !important;
-  border-bottom: 1px solid var(--rm-line) !important;
+  margin: 0;
+  padding: env(safe-area-inset-top, 0px) 0 0;
+  background: var(--rm-bg);
+  border-bottom: 1px solid var(--rm-line);
 }
 .rm-bar {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
+  gap: 8px;
   padding: 12px 20px;
   border-bottom: 1px solid var(--rm-line);
 }
-.rm-bar .rm-menu-btn {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
-  font-size: 12px !important;
-  font-weight: 800 !important;
-  letter-spacing: 0.16em;
+.rm-bar-spacer { flex: 1; }
+.rm-bar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  padding: 10px 16px !important;
-  color: var(--rm-cyan) !important;
-  border: 1px solid var(--rm-line-strong) !important;
-  background: rgba(34,211,238,0.04) !important;
-  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  color: var(--rm-cyan);
+  background: var(--rm-soft);
+  border: 1px solid var(--rm-line-strong);
 }
-.rm-title-block {
-  padding: 18px 20px 20px;
-  max-width: 1200px;
-  margin: 0 auto;
-}
-.rm-title-block .rm-eyebrow {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
-  font-size: 10px !important;
+.rm-bar-btn:hover { background: var(--rm-tint); box-shadow: 0 0 18px var(--rm-glow); }
+.rm-bar-btn.is-danger { color: var(--rm-danger); border-color: var(--rm-danger-line); background: transparent; }
+.rm-bar-btn.is-danger:hover { background: var(--rm-danger-soft); box-shadow: none; }
+.rm-title-block { max-width: 1200px; margin: 0 auto; padding: 18px 20px 20px; }
+.rm-eyebrow {
+  margin: 0 0 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
   letter-spacing: 0.3em;
   text-transform: uppercase;
-  color: var(--rm-cyan) !important;
-  margin: 0 0 8px !important;
+  color: var(--rm-cyan);
 }
-.rm-title-block .rm-app-title {
-  font-size: 26px !important;
-  font-weight: 900 !important;
+.rm-app-title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 900;
+  line-height: 1.15;
   letter-spacing: -0.02em;
-  color: var(--rm-text) !important;
-  margin: 0 !important;
+  color: var(--rm-text);
 }
-.rm-title-block .rm-app-desc {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
-  font-size: 12px !important;
-  color: var(--rm-muted) !important;
-  margin: 8px 0 0 !important;
+.rm-app-desc {
+  margin: 8px 0 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  color: var(--rm-muted);
 }
-
-/* Botón de la barra: volver a My apps */
-.rm-bar .rm-back-btn {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
-  font-size: 12px !important;
-  font-weight: 800 !important;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  padding: 10px 16px !important;
-  color: var(--rm-cyan) !important;
-  border: 1px solid var(--rm-line-strong) !important;
-  background: rgba(34,211,238,0.04) !important;
-  text-decoration: none;
+@media (max-width: 640px) {
+  .rm-app-header { position: static; }
+  .rm-bar { padding: 10px 12px; }
+  .rm-bar-btn { padding: 0 11px; letter-spacing: 0.08em; }
+  .rm-bar-btn .rm-hide-sm { display: none; }
+  .rm-title-block { padding: 14px 12px 16px; }
+  .rm-app-title { font-size: 22px; }
+  .container { padding: 20px 12px 48px; }
 }
 
-/* Botones cuadrados, como en la portada y My apps (anula el redondeado de app-nav.css) */
-.rm-bar .rm-back-btn,
-.rm-back-btn,
-.rm-menu-btn,
-.rm-drawer-close,
-.rm-nav-item,
-.rm-app-badge {
-  border-radius: 0 !important;
+/* ---------- Portilla de PIN ---------- */
+.rm-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 99990;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: var(--rm-bg);
 }
-
-/* ---------- Modo claro (se activa desde el botón de modo; el oscuro es el predeterminado) ---------- */
-html[data-theme="light"] {
-  --rm-bg: #f4f8fa;
-  --rm-panel: rgba(255, 255, 255, 0.92);
-  --rm-line: rgba(8, 145, 178, 0.25);
-  --rm-line-strong: rgba(8, 145, 178, 0.6);
-  --rm-cyan: #0e7490;
-  --rm-text: #0c1a21;
-  --rm-muted: rgba(12, 26, 33, 0.6);
+.rm-gate-box {
+  width: min(400px, 100%);
+  padding: 34px 28px;
+  text-align: center;
+  background: var(--rm-surface);
+  border: 1px solid var(--rm-line-strong);
 }
-html[data-theme="light"] body { background: var(--rm-bg) !important; color: var(--rm-text) !important; }
-html[data-theme="light"] .rm-app-header { background: rgba(244, 248, 250, 0.94) !important; }
+.rm-gate-box h2 { margin: 0 0 8px; font-size: 20px; font-weight: 900; }
+.rm-gate-box p { margin: 0 0 20px; font-size: 13px; line-height: 1.55; }
+.rm-gate-box .rm-eyebrow { margin-bottom: 12px; font-size: 10px; }
+.rm-gate-form { display: flex; flex-direction: column; gap: 12px; }
+.rm-gate-form input[type="password"] {
+  width: 100%;
+  padding: 12px 14px;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: 0.25em;
+}
+.rm-gate-form label { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 12px; cursor: pointer; }
+.rm-gate-form button { padding: 13px; font-size: 12px; }
+.rm-gate-error { font-size: 12px; font-weight: 600; color: var(--rm-danger); }
+.rm-gate-back { display: inline-block; margin-top: 20px; font-size: 12px; }
 
-/* ---------- Iconos SVG compartidos ---------- */
-.rm-nav-item-icon svg { width: 18px; height: 18px; color: var(--rm-cyan); }
-.rm-nav-item-icon svg:empty { display: none; }
+/* ---------- Aviso breve (sustituye a los alert del navegador) ---------- */
+.rm-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  z-index: 99999;
+  max-width: calc(100vw - 32px);
+  padding: 12px 18px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  color: var(--rm-text);
+  background: var(--rm-surface);
+  border: 1px solid var(--rm-line-strong);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+  transform: translateX(-50%);
+}
 
 /* ---------- Efecto de entrada de cada app (igual que el CV) ---------- */
 .rm-enter { animation: rm-app-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes rm-app-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .rm-enter { animation: none; }
+}
+
+/* ---------- Ajustes comunes en móvil ---------- */
+@media (max-width: 768px) {
+  .editor-grid, .workspace {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: auto;
+  }
+  .workspace .panel, .grid > .panel { min-height: 220px; }
+  .toolbar button, .toolbar select { min-height: 40px; }
 }

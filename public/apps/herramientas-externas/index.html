@@ -4,16 +4,19 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Herramientas Externas — Ramón Menor</title>
-  <!-- Access Control Guard & Mobile Nav -->
-  <link rel="stylesheet" href="/apps/shared/app-nav.css">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <meta name="theme-color" content="#03060a">
+  <script src="/apps/shared/theme.js"></script>
   <script src="/apps/shared/app-icons.js"></script>
-<script src="/apps/shared/auth-guard.js"></script>
+  <script src="/apps/shared/auth-guard.js"></script>
+  <script src="/apps/shared/quick-answers.js" defer></script>
+  <script src="/apps/shared/command-palette.js" defer></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: #080d16;
-      color: #f1f5f9;
+      background: var(--rm-bg);
+      color: var(--rm-text);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
@@ -25,25 +28,6 @@
       padding: 30px 20px 80px;
       flex: 1;
     }
-    .header-area {
-      margin-bottom: 24px;
-    }
-    .overline {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 11px;
-      letter-spacing: 0.15em;
-      text-transform: uppercase;
-      color: #64748b;
-      margin-bottom: 6px;
-    }
-    .main-title {
-      font-size: 32px;
-      font-weight: 800;
-      color: #ffffff;
-      letter-spacing: -0.02em;
-      line-height: 1;
-    }
-
     /* Layout: Left Form + Right Grid */
     .tools-layout {
       display: grid;
@@ -53,9 +37,9 @@
     }
 
     .form-card {
-      background: #0c1322;
-      border: 1px solid #172338;
-      border-radius: 20px;
+      background: var(--rm-panel);
+      border: 1px solid var(--rm-line);
+      border-radius: 0;
       padding: 24px;
       display: flex;
       flex-direction: column;
@@ -66,55 +50,11 @@
       font-size: 11px;
       letter-spacing: 0.15em;
       text-transform: uppercase;
-      color: #64748b;
+      color: var(--rm-muted);
     }
-    .input-field {
-      width: 100%;
-      padding: 12px 16px;
-      border-radius: 12px;
-      background: #090e18;
-      border: 1px solid #162236;
-      color: #ffffff;
-      font-size: 14px;
-      outline: none;
-      font-family: inherit;
-      transition: border-color 0.15s ease;
-    }
-    .input-field:focus {
-      border-color: #00f0ff;
-    }
-    .input-field::placeholder {
-      color: #475569;
-    }
-    .btn-submit {
-      background: #00e5ff;
-      color: #080d16;
-      border: none;
-      font-weight: 700;
-      font-size: 13px;
-      padding: 12px 24px;
-      border-radius: 12px;
-      cursor: pointer;
-      transition: all 0.15s ease;
-      font-family: inherit;
-      box-shadow: 0 0 15px -3px rgba(0, 229, 255, 0.3);
-      align-self: flex-start;
-    }
-    .btn-submit:active {
-      transform: scale(0.98);
-      background: #00c8e0;
-    }
-    .btn-cancel {
-      background: transparent;
-      color: #64748b;
-      border: 1px solid #1e2e4a;
-      font-weight: 600;
-      font-size: 13px;
-      padding: 12px 18px;
-      border-radius: 12px;
-      cursor: pointer;
-      display: none;
-    }
+    .input-field { width: 100%; padding: 12px 16px; font-size: 14px; font-family: inherit; }
+    .btn-submit, .btn-cancel { padding: 12px 18px; font-size: 12px; }
+    .btn-cancel { display: none; color: var(--rm-muted); border-color: var(--rm-line); }
 
     /* Right Cards Grid */
     .tools-grid {
@@ -123,9 +63,9 @@
       gap: 16px;
     }
     .tool-card {
-      background: #0c1322;
-      border: 1px solid #172338;
-      border-radius: 18px;
+      background: var(--rm-panel);
+      border: 1px solid var(--rm-line);
+      border-radius: 0;
       padding: 18px 20px;
       display: flex;
       flex-direction: column;
@@ -134,7 +74,7 @@
       transition: border-color 0.15s ease;
     }
     .tool-card:hover {
-      border-color: #243550;
+      border-color: var(--rm-line);
     }
     .tool-card-header {
       display: flex;
@@ -146,7 +86,7 @@
       font-size: 10px;
       letter-spacing: 0.15em;
       text-transform: uppercase;
-      color: #64748b;
+      color: var(--rm-muted);
     }
     .tool-actions {
       display: flex;
@@ -155,37 +95,25 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 11px;
     }
-    .btn-action {
-      background: none;
-      border: none;
-      color: #64748b;
-      cursor: pointer;
-      font-family: inherit;
-      padding: 2px 4px;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
-    .btn-action:hover {
-      color: #00f0ff;
-    }
-    .btn-delete:hover {
-      color: #f43f5e;
-    }
+    .btn-action { padding: 5px 8px; font-size: 11px; color: var(--rm-muted); border: 0; }
+    .btn-action:hover { color: var(--rm-cyan); box-shadow: none; }
+    .btn-delete:hover { color: var(--rm-danger); background: var(--rm-danger-soft); }
     .tool-title {
       font-size: 16px;
       font-weight: 700;
-      color: #ffffff;
+      color: var(--rm-text);
       margin-bottom: 4px;
+      overflow-wrap: anywhere;
     }
     .tool-desc {
       font-size: 13px;
-      color: #64748b;
+      color: var(--rm-muted);
       line-height: 1.4;
     }
     .tool-link {
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 12px;
-      color: #00f0ff;
+      color: var(--rm-cyan);
       text-decoration: none;
       font-weight: 600;
       display: inline-flex;
@@ -216,12 +144,6 @@
   </header>
 
   <main>
-    <div class="header-area">
-      <div class="overline">ACCESOS DIRECTOS</div>
-      <h1 class="main-title">Herramientas externas</h1>
-      <p>Accesos directos a servicios externos</p>
-    </div>
-
     <div class="tools-layout">
       <!-- Formulario para agregar / editar -->
       <form id="form-tool" class="form-card">
@@ -261,6 +183,7 @@
 
   <script>
     const STORAGE_KEY = 'rm_external_tools_state';
+    const esc = window.RMUI.escapeHtml;
 
     const DEFAULT_TOOLS = [
       {
@@ -309,7 +232,7 @@
 
     function sanitizeUrl(raw) {
       let u = raw.trim();
-      if (!u.startsWith('http://') && !u.startsWith('https://')) {
+      if (!/^https?:\/\//i.test(u)) {
         u = 'https://' + u;
       }
       return u;
@@ -321,7 +244,7 @@
       container.innerHTML = '';
 
       if (tools.length === 0) {
-        container.innerHTML = '<div style="color: #64748b; font-size: 13px; font-family: monospace; grid-column: 1 / -1; padding: 20px;">No hay accesos directos aún. Crea el primero desde el formulario.</div>';
+        container.innerHTML = '<div style="color: var(--rm-muted); font-size: 13px; font-family: monospace; grid-column: 1 / -1; padding: 20px;">No hay accesos directos aún. Crea el primero desde el formulario.</div>';
         return;
       }
 
@@ -338,11 +261,11 @@
               </div>
             </div>
             <div style="margin-top: 10px;">
-              <div class="tool-title">${tool.title}</div>
-              <div class="tool-desc">${tool.desc || ''}</div>
+              <div class="tool-title">${esc(tool.title)}</div>
+              <div class="tool-desc">${esc(tool.desc || '')}</div>
             </div>
           </div>
-          <a href="${sanitizeUrl(tool.url)}" target="_blank" rel="noopener noreferrer" class="tool-link">
+          <a href="${esc(sanitizeUrl(tool.url))}" target="_blank" rel="noopener noreferrer" class="tool-link">
             Abrir ↗
           </a>
         `;

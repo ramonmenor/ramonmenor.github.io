@@ -4,42 +4,45 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Formateador SQL — Ramón Menor</title>
-  <!-- Access Control Guard & Mobile Nav -->
-  <link rel="stylesheet" href="/apps/shared/app-nav.css">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <meta name="theme-color" content="#03060a">
+  <script src="/apps/shared/theme.js"></script>
   <script src="/apps/shared/app-icons.js"></script>
-<script src="/apps/shared/auth-guard.js"></script>
+  <script src="/apps/shared/auth-guard.js"></script>
+  <script src="/apps/shared/quick-answers.js" defer></script>
+  <script src="/apps/shared/command-palette.js" defer></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: #ffffff;
-      color: #0f172a;
+      background: var(--rm-bg);
+      color: var(--rm-text);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
     }
     header {
-      border-bottom: 1px solid #e2e8f0;
+      border-bottom: 1px solid var(--rm-line);
       padding: 12px 24px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      background: #f8fafc;
+      background: var(--rm-soft);
     }
     .back-link {
       font-size: 13px;
-      color: #2563eb;
+      color: var(--rm-cyan);
       text-decoration: none;
       font-weight: 500;
     }
     .back-link:hover { text-decoration: underline; }
     .badge {
       font-size: 11px;
-      background: #eff6ff;
-      color: #2563eb;
-      border: 1px solid #bfdbfe;
+      background: var(--rm-soft);
+      color: var(--rm-cyan);
+      border: 1px solid var(--rm-line);
       padding: 2px 8px;
-      border-radius: 999px;
+      border-radius: 0;
       font-weight: 600;
     }
     main {
@@ -57,26 +60,25 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
+      background: var(--rm-soft);
+      border: 1px solid var(--rm-line);
       padding: 10px 16px;
-      border-radius: 12px;
+      border-radius: 0;
       margin-bottom: 16px;
     }
     button {
       padding: 8px 14px;
       font-size: 13px;
       font-weight: 500;
-      border-radius: 8px;
+      border-radius: 0;
       cursor: pointer;
-      border: 1px solid #cbd5e1;
-      background: #ffffff;
-      color: #334155;
+      border: 1px solid var(--rm-line);
+      background: var(--rm-panel);
+      color: var(--rm-text);
     }
-    button:hover { background: #f1f5f9; }
-    .btn-primary { background: #2563eb; color: #ffffff; border-color: #2563eb; }
-    .btn-primary:hover { background: #1d4ed8; }
-    .btn-dark { background: #0f172a; color: #ffffff; border-color: #0f172a; }
+    button:hover { background: var(--rm-soft); }
+    .btn-primary { background: var(--rm-fill); color: var(--rm-on-fill); border-color: var(--rm-cyan); }
+    .btn-primary:hover { background: var(--rm-fill); }
     .workspace {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -90,17 +92,17 @@
     .panel {
       display: flex;
       flex-direction: column;
-      border: 1px solid #e2e8f0;
-      border-radius: 14px;
+      border: 1px solid var(--rm-line);
+      border-radius: 0;
       overflow: hidden;
     }
     .panel-header {
       padding: 10px 16px;
-      background: #f8fafc;
-      border-bottom: 1px solid #e2e8f0;
+      background: var(--rm-soft);
+      border-bottom: 1px solid var(--rm-line);
       font-size: 12px;
       font-weight: 600;
-      color: #64748b;
+      color: var(--rm-muted);
       display: flex;
       justify-content: space-between;
     }
@@ -121,8 +123,8 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 12px;
       line-height: 1.6;
-      background: #0f172a;
-      color: #f8fafc;
+      background: var(--rm-field);
+      color: var(--rm-text);
       overflow: auto;
       white-space: pre-wrap;
     }
@@ -136,20 +138,20 @@
       <strong style="font-size: 15px;">Formateador SQL</strong>
       <span class="badge">Pública</span>
     </div>
-    <div style="font-size: 12px; color: #64748b; font-family: monospace;">Apps // SQL</div>
+    <div style="font-size: 12px; color: var(--rm-muted); font-family: monospace;">Apps // SQL</div>
     <p>Formatea y ordena consultas SQL</p>
   </header>
 
   <main>
     <div class="toolbar">
       <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-        <button class="btn-primary" id="btn-format">✨ Formatear SQL</button>
+        <button class="btn-primary" id="btn-format">Formatear SQL</button>
         <button id="btn-minify">Una sola línea</button>
         <button id="btn-sample">Cargar ejemplo</button>
-        <button id="btn-clear" style="color: #dc2626;">Limpiar</button>
+        <button id="btn-clear" class="btn-danger">Limpiar</button>
       </div>
       <div>
-        <button class="btn-dark" id="btn-copy">Copiar Resultado</button>
+        <button id="btn-copy">Copiar Resultado</button>
       </div>
     </div>
 
@@ -165,7 +167,7 @@
       <div class="panel">
         <div class="panel-header">
           <span>SQL FORMATEADO</span>
-          <span style="color: #10b981;">Estándar ANSI</span>
+          <span>Palabras clave en mayúsculas</span>
         </div>
         <pre id="sql-output">// El SQL formateado aparecerá aquí...</pre>
       </div>
@@ -180,36 +182,102 @@
 
     const sample = `select u.id, u.nombre, u.email, count(p.id) as pedidos from usuarios u left join pedidos p on u.id = p.usuario_id where u.activo = 1 group by u.id, u.nombre, u.email order by pedidos desc limit 10;`;
 
-    const keywords = [
-      'SELECT', 'FROM', 'WHERE', 'AND', 'OR', 'LEFT JOIN', 'RIGHT JOIN', 'INNER JOIN', 'FULL JOIN', 'JOIN',
-      'ON', 'GROUP BY', 'HAVING', 'ORDER BY', 'LIMIT', 'OFFSET', 'UNION', 'INSERT INTO', 'VALUES',
-      'UPDATE', 'SET', 'DELETE FROM', 'AS', 'COUNT', 'SUM', 'AVG', 'MIN', 'MAX', 'DESC', 'ASC'
-    ];
+    // Empiezan línea nueva (las más largas primero, para que LEFT JOIN no se parta en dos)
+    const CLAUSES = ['LEFT OUTER JOIN', 'RIGHT OUTER JOIN', 'FULL OUTER JOIN', 'LEFT JOIN', 'RIGHT JOIN', 'INNER JOIN', 'FULL JOIN', 'CROSS JOIN',
+      'INSERT INTO', 'DELETE FROM', 'UNION ALL', 'GROUP BY', 'ORDER BY', 'SELECT', 'FROM', 'WHERE', 'JOIN', 'HAVING', 'LIMIT', 'OFFSET',
+      'UNION', 'EXCEPT', 'INTERSECT', 'VALUES', 'UPDATE', 'SET', 'RETURNING', 'WITH'];
+    const WORDS = ['AND', 'OR', 'ON', 'AS', 'IN', 'IS', 'NOT', 'NULL', 'LIKE', 'ILIKE', 'BETWEEN', 'EXISTS', 'DISTINCT', 'CASE', 'WHEN', 'THEN',
+      'ELSE', 'END', 'ASC', 'DESC', 'USING', 'OVER', 'PARTITION BY', 'COUNT', 'SUM', 'AVG', 'MIN', 'MAX', 'COALESCE', 'CAST', 'TRUE', 'FALSE'];
+    const phrase = (list) => list.map(k => k.replace(/ /g, '\\s+')).join('|');
+    // Textos, identificadores entre comillas y comentarios se dejan intactos
+    const CH = '[\\w$\\u00C0-\\u024F]';
+    const TOKEN = new RegExp([
+      `'(?:[^']|'')*'`, `"[^"]*"`, '`[^`]*`', `--[^\\n]*`, `/\\*[\\s\\S]*?\\*/`,
+      `(?:${phrase(CLAUSES)})(?!${CH})`, `(?:${phrase(WORDS)})(?!${CH})`, `${CH}+(?:\\.${CH}+)*(?:\\.\\*)?`,
+      `\\s+`, `<=|>=|<>|!=|\\|\\||::`, `[\\s\\S]`
+    ].join('|'), 'gi');
+
+    function tokenize(sql) {
+      return (sql.match(TOKEN) || []).filter(x => x.trim()).map(text => {
+        const upper = text.toUpperCase().replace(/\s+/g, ' ');
+        if (CLAUSES.includes(upper)) return { type: 'clause', text: upper };
+        if (WORDS.includes(upper)) return { type: 'word', text: upper };
+        if (/^(--|\/\*)/.test(text)) return { type: 'comment', text };
+        return { type: 'other', text };
+      }).map((tok, i, all) => {
+        // «-1» tras un operador, una coma o una palabra clave es un signo, no una resta
+        const before = all[i - 1];
+        const unary = /^[-+]$/.test(tok.text) && (!before || before.type !== 'other' || /^[^\w\u00C0-\u024F'"`)]+$/.test(before.text));
+        return unary ? { ...tok, unary } : tok;
+      });
+    }
+
+    function needsSpace(prev, tok) {
+      if (!prev || prev.unary || prev.text === '(' || prev.text === '::' || [',', ')', ';', '::'].includes(tok.text)) return false;
+      // Llamadas a función pegadas al paréntesis: COUNT(…), lower(…)
+      if (tok.text === '(') return !/^(COUNT|SUM|AVG|MIN|MAX|COALESCE|CAST|EXISTS)$/.test(prev.text) && !(prev.type === 'other' && /^[\w$.]+$/.test(prev.text));
+      return true;
+    }
+
+    function oneLine(sql) {
+      let out = '', prev = null;
+      tokenize(sql).forEach(tok => {
+        // Un comentario «--» se comería el resto de la línea
+        const text = tok.text.startsWith('--') ? `/* ${tok.text.slice(2).trim()} */` : tok.text;
+        out += (needsSpace(prev, tok) ? ' ' : '') + text;
+        prev = tok;
+      });
+      return out;
+    }
+
+    function pretty(sql) {
+      let out = '', prev = null, depth = 0, clause = '', between = false;
+      const stack = [];
+      const pad = () => '  '.repeat(stack.filter(Boolean).length);
+      const tokens = tokenize(sql);
+      tokens.forEach((tok, i) => {
+        const inCall = stack.length > 0 && !stack[stack.length - 1];
+        const line = (extra = '') => { out = out.trimEnd() + (out.trim() ? '\n' : '') + pad() + extra; };
+        if (tok.type === 'clause' && !inCall) {
+          line();
+          out += tok.text;
+          clause = tok.text;
+        } else if (tok.type === 'comment') {
+          line(out.trim() ? '  ' : '');
+          out += tok.text + '\n' + pad() + '  ';
+          prev = null;
+          return;
+        } else if (!inCall && ['AND', 'OR'].includes(tok.text) && !between) {
+          line('  ');
+          out += tok.text;
+        } else if (tok.text === ')') {
+          const sub = stack.pop();
+          if (sub) line();
+          out += ')';
+        } else {
+          const afterTable = ['INSERT INTO', 'VALUES'].includes(clause);
+          const space = tok.text === '(' && afterTable ? out && !out.endsWith('(') : needsSpace(prev, tok);
+          out += (space && !/\s$/.test(out) ? ' ' : '') + tok.text;
+        }
+        if (tok.text === '(') stack.push(tokens[i + 1]?.text === 'SELECT');
+        if (tok.text === 'BETWEEN') between = true;
+        else if (tok.text === 'AND') between = false;
+        if (tok.text === ',' && !inCall && ['SELECT', 'SET'].includes(clause)) line('  ');
+        if (tok.text === ';') { out += '\n'; clause = ''; }
+        prev = tok;
+      });
+      return out.trim();
+    }
 
     function format() {
-      let t = input.value.trim();
+      const t = input.value.trim();
       charCount.textContent = `${t.length} caracteres`;
-      if (!t) {
-        output.textContent = '// El SQL formateado aparecerá aquí...';
-        return;
-      }
-      t = t.replace(/\s+/g, ' ');
-      keywords.forEach(kw => {
-        const re = new RegExp(`\\b${kw}\\b`, 'gi');
-        t = t.replace(re, kw);
-      });
-      keywords.forEach(kw => {
-        const re = new RegExp(`\\s+(${kw})\\s+`, 'g');
-        t = t.replace(re, `\n$1 `);
-      });
-      t = t.replace(/,\s*/g, ',\n  ');
-      output.textContent = t;
+      output.textContent = t ? pretty(t) : '// El SQL formateado aparecerá aquí...';
     }
 
     document.getElementById('btn-format').addEventListener('click', format);
     document.getElementById('btn-minify').addEventListener('click', () => {
-      let t = input.value.trim().replace(/\s+/g, ' ');
-      output.textContent = t;
+      output.textContent = oneLine(input.value);
     });
     document.getElementById('btn-sample').addEventListener('click', () => {
       input.value = sample;

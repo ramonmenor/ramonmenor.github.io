@@ -1,5 +1,9 @@
 import typography from '@tailwindcss/typography';
 
+// Colores definidos en public/apps/shared/tokens.css: así cambian solos entre modo claro y oscuro
+const token = (name) => `rgb(var(--c-${name}) / <alpha-value>)`;
+const shades = (color, list) => Object.fromEntries(list.map((n) => [n, token(`${color}-${n}`)]));
+
 /** @type {import('tailwindcss').Config} */
 export default {
 	darkMode: 'class',
@@ -45,6 +49,10 @@ export default {
 				'scale-in': 'scaleIn 0.3s ease-out',
 			},
 			colors: {
+				void: token('void'), // fondo de la web
+				ink: token('ink'), // blanco sobre oscuro, casi negro sobre claro
+				cyan: shades('cyan', [50, 100, 200, 300, 400, 500, 600, 900]),
+				rose: shades('rose', [300, 400]),
 				accent: {
 					cyan: '#00f0ff',
 					amber: '#f59e0b',

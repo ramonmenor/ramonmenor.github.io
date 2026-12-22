@@ -4,623 +4,382 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dividir Cuenta & Ticket — Ramón Menor</title>
-  <!-- Access Control Guard & Mobile Nav -->
-  <link rel="stylesheet" href="/apps/shared/app-nav.css">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <meta name="theme-color" content="#03060a">
+  <script src="/apps/shared/theme.js"></script>
   <script src="/apps/shared/app-icons.js"></script>
-<script src="/apps/shared/auth-guard.js"></script>
+  <script src="/apps/shared/auth-guard.js"></script>
+  <script src="/apps/shared/quick-answers.js" defer></script>
+  <script src="/apps/shared/command-palette.js" defer></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: #f8fafc;
-      color: #0f172a;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
+    [hidden] { display: none !important; }
+    body { min-height: 100vh; }
+
+    /* Papel del ticket: en oscuro, un papel teñido que no deslumbra; en claro, blanco */
+    :root { --paper: #11303a; --ink: #f0fafc; --ink-soft: #a9c7cf; --ink-line: rgba(169, 199, 207, 0.4); --ink-off: #fda4af; }
+    html[data-theme="light"] { --paper: #ffffff; --ink: #08161c; --ink-soft: #45606a; --ink-line: rgba(8, 22, 28, 0.38); --ink-off: #a3123a; }
+
     main {
-      max-width: 900px;
-      width: 100%;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 380px;
+      gap: 40px;
+      align-items: start;
+      max-width: 1200px;
       margin: 0 auto;
-      padding: 20px 16px 80px;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-    }
-    .card {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 20px;
-      padding: 20px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.02);
-    }
-    .card-title {
-      font-size: 16px;
-      font-weight: 800;
-      color: #0f172a;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 14px;
-    }
-    .card-title-icon {
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
-      background: #f0fdf4;
-      color: #16a34a;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 14px;
+      padding: 28px 20px 72px;
     }
 
-    /* Person Chips */
-    .people-wrap {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .person-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 12px;
-      background: #f1f5f9;
-      border: 1px solid #e2e8f0;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 600;
-      color: #1e293b;
-    }
-    .person-remove {
-      background: none;
-      border: none;
-      color: #94a3b8;
-      cursor: pointer;
-      font-size: 14px;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      padding: 0 2px;
-    }
-    .person-remove:hover { color: #dc2626; }
+    /* ---------- Izquierda: la mesa y lo pedido ---------- */
+    .table { background: var(--rm-surface); border: 1px solid var(--rm-line); }
+    .block { padding: 24px; }
+    .block + .block { border-top: 1px solid var(--rm-line); }
+    .block-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+    h2 { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
+    .hint { margin-top: 4px; font-size: 13px; line-height: 1.5; color: var(--rm-muted); }
 
-    /* Inputs & Forms */
-    .input-row {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    input, select {
-      padding: 10px 14px;
-      border: 1px solid #cbd5e1;
-      border-radius: 12px;
-      font-size: 14px;
-      outline: none;
-      background: #ffffff;
-      font-family: inherit;
-    }
-    input:focus, select:focus {
-      border-color: #2563eb;
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
-    }
+    input { min-width: 0; height: 42px; padding: 0 12px; font: inherit; font-size: 15px; }
     .btn {
-      padding: 10px 16px;
-      border-radius: 12px;
-      font-size: 13px;
-      font-weight: 600;
-      border: none;
-      cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      transition: all 0.15s ease;
+      min-height: 42px;
+      padding: 0 16px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
       touch-action: manipulation;
     }
-    .btn-primary { background: #0f172a; color: #ffffff; }
-    .btn-primary:active { background: #1e293b; }
-    .btn-secondary { background: #f1f5f9; color: #334155; border: 1px solid #e2e8f0; }
-    .btn-secondary:active { background: #e2e8f0; }
-    .btn-success { background: #16a34a; color: #ffffff; }
-    .btn-success:active { background: #15803d; }
-    .btn-danger { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+    .btn.btn-quiet { min-height: 36px; padding: 0; color: var(--rm-muted); border: 0; }
+    .btn.btn-quiet:hover { color: var(--rm-danger); background: none; box-shadow: none; }
+    .icon-btn {
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      font-size: 12px;
+      color: var(--rm-muted);
+      background: none;
+      border: 0;
+    }
+    .icon-btn:hover { color: var(--rm-danger); background: var(--rm-danger-soft); box-shadow: none; }
 
-    /* Items List */
-    .items-list {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      margin-top: 14px;
-    }
-    .item-card {
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 14px;
-      padding: 12px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    .item-main {
-      flex: 1;
+    /* Personas */
+    .people { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .person { display: inline-flex; align-items: center; max-width: 100%; background: var(--rm-tint); }
+    .person-name {
       min-width: 0;
-    }
-    .item-name {
-      font-size: 14px;
-      font-weight: 700;
-      color: #0f172a;
-      white-space: nowrap;
+      min-height: 38px;
+      padding: 0 6px 0 14px;
       overflow: hidden;
       text-overflow: ellipsis;
-    }
-    .item-assigned {
-      font-size: 12px;
-      color: #64748b;
-      margin-top: 2px;
-    }
-    .item-price {
-      font-size: 15px;
-      font-weight: 800;
-      color: #0f172a;
       white-space: nowrap;
-    }
-    .item-del {
-      background: none;
-      border: none;
-      color: #94a3b8;
-      cursor: pointer;
-      font-size: 16px;
-      padding: 4px;
-    }
-    .item-del:hover { color: #dc2626; }
-
-    /* Results Grid */
-    .diner-results-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 12px;
-    }
-    .diner-card {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 16px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-    .diner-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding-bottom: 10px;
-      border-bottom: 1px solid #f1f5f9;
-      margin-bottom: 10px;
-    }
-    .diner-name {
+      font-family: inherit;
       font-size: 15px;
-      font-weight: 700;
-      color: #0f172a;
-    }
-    .diner-total {
-      font-size: 20px;
-      font-weight: 900;
-      color: #16a34a;
-    }
-    .diner-breakdown {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      font-size: 12px;
-      color: #64748b;
-    }
-    .diner-breakdown-row {
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    /* Floating summary bar */
-    .floating-summary {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: rgba(255, 255, 255, 0.95);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border-top: 1px solid #e2e8f0;
-      padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px));
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      z-index: 900;
-    }
-    .summary-text {
-      display: flex;
-      flex-direction: column;
-    }
-    .summary-total {
-      font-size: 18px;
-      font-weight: 900;
-      color: #0f172a;
-    }
-    .summary-sub {
-      font-size: 11px;
-      color: #64748b;
-    }
-
-    /* Assign chips in Add item */
-    .assign-chip-group {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 6px;
-    }
-    .assign-chip {
-      padding: 6px 12px;
-      border-radius: 8px;
-      font-size: 12px;
       font-weight: 600;
-      background: #f1f5f9;
-      border: 1px solid #e2e8f0;
-      color: #475569;
-      cursor: pointer;
-      user-select: none;
-      transition: all 0.1s ease;
+      letter-spacing: 0;
+      text-transform: none;
+      color: var(--rm-text);
+      border: 0;
     }
-    .assign-chip.selected {
-      background: #0f172a;
-      color: #ffffff;
-      border-color: #0f172a;
-    }
+    .person-name:hover { background: none; box-shadow: none; text-decoration: underline; text-underline-offset: 3px; }
+    .person-name:last-child { padding-right: 14px; }
+    .person-edit { width: 150px; height: 38px; }
+    .add-person { display: flex; gap: 8px; margin-top: 12px; max-width: 420px; }
+    .add-person input { flex: 1; }
 
-    /* Ticket Scanner Modal */
-    .scanner-modal-backdrop {
-      display: none;
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: rgba(15, 23, 42, 0.7);
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
-      z-index: 1000;
+    /* Lo pedido: una línea por plato, como en la comanda */
+    .lines { margin-top: 14px; list-style: none; }
+    .line {
+      display: grid;
+      grid-template-columns: minmax(130px, 1fr) minmax(0, 1.6fr) 84px 32px;
       align-items: center;
-      justify-content: center;
-      padding: 16px;
+      gap: 6px 16px;
+      padding: 12px 0;
+      border-top: 1px solid var(--rm-line);
     }
-    .scanner-modal-backdrop.open {
-      display: flex;
-    }
-    .scanner-modal {
-      background: #ffffff;
-      border-radius: 20px;
-      max-width: 600px;
-      width: 100%;
-      max-height: 90vh;
-      display: flex;
-      flex-direction: column;
-      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
+    .line-name { font-size: 15px; font-weight: 600; line-height: 1.35; color: var(--rm-text); overflow-wrap: anywhere; }
+    .line-qty { display: block; font-size: 13px; font-weight: 400; color: var(--rm-muted); }
+    .line-price { font-size: 15px; font-weight: 700; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .line.is-new { animation: line-in 1.4s ease-out; }
+    @keyframes line-in { from { background: var(--rm-tint); } to { background: transparent; } }
+    .empty { padding: 22px 0; border-top: 1px solid var(--rm-line); font-size: 14px; color: var(--rm-muted); }
+
+    .who { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      max-width: 130px;
+      min-height: 32px;
+      padding: 0 10px;
       overflow: hidden;
-    }
-    .scanner-modal-header {
-      padding: 16px 20px;
-      border-bottom: 1px solid #e2e8f0;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .scanner-modal-body {
-      padding: 16px 20px;
-      overflow-y: auto;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .scanner-modal-footer {
-      padding: 14px 20px;
-      border-top: 1px solid #e2e8f0;
-      display: flex;
-      justify-content: flex-end;
-      gap: 10px;
-      background: #f8fafc;
-    }
-    .scanner-tabs {
-      display: flex;
-      gap: 6px;
-      background: #f1f5f9;
-      padding: 4px;
-      border-radius: 12px;
-    }
-    .scanner-tab {
-      flex: 1;
-      padding: 8px 12px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-family: inherit;
       font-size: 13px;
       font-weight: 600;
-      border-radius: 8px;
-      border: none;
-      background: transparent;
-      cursor: pointer;
-      color: #64748b;
+      letter-spacing: 0;
+      text-transform: none;
+      color: var(--rm-muted);
+      border-color: var(--rm-line);
+      touch-action: manipulation;
     }
-    .scanner-tab.active {
-      background: #ffffff;
-      color: #0f172a;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
-    }
-    .ocr-progress-box {
-      display: none;
-      padding: 20px;
-      background: #f8fafc;
-      border: 1px dashed #cbd5e1;
-      border-radius: 14px;
-      text-align: center;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-    }
-    .ocr-progress-box.active {
-      display: flex;
-    }
-    .ocr-progress-bar-bg {
-      width: 100%;
-      height: 8px;
-      background: #e2e8f0;
-      border-radius: 999px;
-      overflow: hidden;
-    }
-    .ocr-progress-bar-fill {
-      height: 100%;
-      width: 0%;
-      background: #4338ca;
-      transition: width 0.2s ease;
-    }
-    .scanned-item-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: #f8fafc;
-      padding: 8px 12px;
-      border-radius: 12px;
-      border: 1px solid #e2e8f0;
-    }
-    .scanned-item-row input[type="text"] {
-      flex: 2;
-      padding: 6px 10px;
-      font-size: 13px;
-    }
-    .scanned-item-row input[type="number"] {
-      padding: 6px 8px;
-      font-size: 13px;
-    }
+    .chip:hover { color: var(--rm-text); box-shadow: none; }
+    .chip[aria-pressed="true"] { color: var(--rm-text); background: var(--rm-tint); border-color: var(--rm-cyan); }
 
+    .add-line {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 72px 110px auto;
+      align-items: end;
+      gap: 8px;
+      padding-top: 16px;
+      border-top: 1px solid var(--rm-line);
+    }
+    .field { display: grid; gap: 6px; min-width: 0; font-size: 13px; color: var(--rm-muted); }
+    .field input { width: 100%; }
+
+    .tips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .tips .chip { min-height: 42px; padding: 0 16px; font-size: 14px; }
+    .tip-other { display: inline-flex; align-items: center; gap: 8px; margin-left: 8px; font-size: 14px; color: var(--rm-muted); }
+    .tip-other input { width: 92px; }
+
+    /* ---------- Derecha: el ticket ---------- */
+    .side { position: sticky; top: var(--side-top, 196px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    .ticket-shadow { filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.28)); }
+    html[data-theme="light"] .ticket-shadow { filter: drop-shadow(0 0 1px rgba(12, 26, 33, 0.5)) drop-shadow(0 8px 18px rgba(12, 26, 33, 0.14)); }
+    .ticket {
+      padding: 34px 24px 32px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--ink);
+      background: var(--paper);
+      --cut: #0000, #000 1deg 89deg, #0000 90deg;
+      -webkit-mask:
+        conic-gradient(from 135deg at top, var(--cut)) top / 14px 51% repeat-x,
+        conic-gradient(from -45deg at bottom, var(--cut)) bottom / 14px 51% repeat-x;
+      mask:
+        conic-gradient(from 135deg at top, var(--cut)) top / 14px 51% repeat-x,
+        conic-gradient(from -45deg at bottom, var(--cut)) bottom / 14px 51% repeat-x;
+    }
+    .ticket h2 { font-size: 17px; text-align: center; color: var(--ink); }
+    .ticket-meta { text-align: center; font-size: 12px; color: var(--ink-soft); }
+    .payer { padding: 14px 0; border-top: 1px dashed var(--ink-line); }
+    .payer:first-child { margin-top: 16px; }
+    .row { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
+    .row > :first-child { min-width: 0; overflow-wrap: anywhere; }
+    .row > :last-child { flex: none; font-variant-numeric: tabular-nums; }
+    .payer-head { font-size: 18px; font-weight: 800; }
+    .payer .row:not(.payer-head) { font-size: 12px; color: var(--ink-soft); }
+    .sums { padding-top: 14px; border-top: 1px dashed var(--ink-line); }
+    .sum-total { margin-top: 4px; font-size: 22px; font-weight: 800; }
+    .ticket-bizum { margin-top: 12px; padding: 8px 10px; text-align: center; font-weight: 700; color: var(--paper); background: var(--ink); }
+    .ticket-check { margin-top: 12px; text-align: center; font-size: 12px; color: var(--ink-soft); }
+    .ticket-check.is-off { font-weight: 700; color: var(--ink-off); }
+
+    .send { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .send-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .send-actions .btn-primary { flex: 1 1 auto; }
+    .send .btn-quiet { justify-self: start; }
+
+    /* Total siempre a mano en el móvil, donde el ticket queda debajo */
+    .bottom-bar { display: none; }
+
+    /* ---------- Escanear ticket ---------- */
+    .modal { position: fixed; inset: 0; z-index: 1000; display: none; align-items: center; justify-content: center; padding: 16px; background: var(--rm-scrim); }
+    .modal.open { display: flex; }
+    .modal-box { display: flex; flex-direction: column; width: 100%; max-width: 600px; max-height: 90dvh; background: var(--rm-surface); border: 1px solid var(--rm-line-strong); }
+    .modal-head, .modal-foot { display: flex; align-items: center; gap: 10px; padding: 16px 20px; }
+    .modal-head { justify-content: space-between; }
+    .modal-foot { justify-content: flex-end; flex-wrap: wrap; border-top: 1px solid var(--rm-line); }
+    .modal-body { flex: 1; display: grid; align-content: start; gap: 16px; padding: 4px 20px 20px; overflow-y: auto; }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; }
+    .tab { min-height: 42px; font-family: inherit; font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--rm-muted); border: 0; border-bottom: 2px solid var(--rm-line); }
+    .tab:hover { color: var(--rm-text); background: none; box-shadow: none; }
+    .tab.active, .tab.active:hover { color: var(--rm-text); background: none; border-color: var(--rm-cyan); }
+    .panel-photo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 8px; }
+    .panel-text { display: grid; gap: 10px; justify-items: start; }
+    .panel-text textarea { width: 100%; padding: 12px; font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
+    .ocr { display: none; grid-column: 1 / -1; gap: 10px; font-size: 14px; }
+    .ocr.active { display: grid; }
+    .ocr-track { height: 6px; background: var(--rm-tint); }
+    .ocr-fill { width: 0; height: 100%; background: var(--rm-fill); transition: width 0.2s ease; }
+    .found { display: grid; gap: 8px; }
+    .scan-row { display: grid; grid-template-columns: 20px 58px minmax(0, 1fr) 92px 32px; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--rm-line); }
+    .scan-row input:not([type="checkbox"]) { width: 100%; padding: 0 8px; }
+    .scan-row input[type="checkbox"] { width: 18px; height: 18px; padding: 0; cursor: pointer; }
+
+    @media (max-width: 960px) {
+      main { grid-template-columns: minmax(0, 1fr); gap: 28px; max-width: 680px; padding-bottom: 116px; }
+      .side { position: static; }
+      .ticket-shadow, .send { width: 100%; max-width: 460px; margin: 0 auto; }
+      .bottom-bar {
+        position: fixed;
+        inset: auto 0 0;
+        z-index: 900;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+        background: var(--rm-surface);
+        border-top: 1px solid var(--rm-line-strong);
+      }
+      .bar-total { display: block; font-size: 20px; font-weight: 800; line-height: 1.2; color: var(--rm-text); font-variant-numeric: tabular-nums; }
+      .bar-count { font-size: 13px; color: var(--rm-muted); }
+    }
     @media (max-width: 640px) {
-      main { padding: 12px 12px 80px; gap: 14px; }
-      .card { padding: 16px; border-radius: 16px; }
-      .diner-results-grid { grid-template-columns: 1fr; }
-      .scanner-modal { max-height: 95vh; border-radius: 16px; }
-      .scanned-item-row { flex-wrap: wrap; gap: 6px; }
-      .scanned-item-row input[type="text"] { width: 100%; }
+      main { padding: 16px 12px 116px; }
+      .block { padding: 20px 16px; }
+      input { height: 44px; font-size: 16px; } /* menos de 16 px hace zoom en iOS */
+      .line { grid-template-columns: minmax(0, 1fr) auto 32px; gap: 8px 10px; padding: 14px 0; }
+      .line .who { grid-column: 1 / -1; grid-row: 2; }
+      .chip { min-height: 36px; }
+      .add-line { grid-template-columns: 72px minmax(0, 1fr) auto; }
+      .add-line .field-name { grid-column: 1 / -1; }
+      .tip-other { margin-left: 0; }
+      .scan-row { grid-template-columns: 20px 58px minmax(0, 1fr) 32px; }
+      .scan-row .scanned-name { grid-column: 2 / -1; grid-row: 2; }
     }
+    @media (prefers-reduced-motion: reduce) { .line.is-new { animation: none; } }
   </style>
   <link rel="stylesheet" href="/apps/shared/app-theme.css">
 </head>
 <body>
   <header>
-    <!-- Managed by auth-guard.js -->
-    <p>Reparte la cuenta entre comensales y Bizum</p>
+    <!-- La monta auth-guard.js -->
+    <p>Apunta lo pedido y mira cuánto paga cada uno</p>
   </header>
 
   <main>
-    <!-- Paso 1: Comensales -->
-    <section class="card">
-      <div class="card-title">
-        <span class="card-title-icon">👥</span>
-        <span>1. ¿Quiénes son los comensales?</span>
-      </div>
+    <div class="table">
+      <section class="block" aria-labelledby="t-people">
+        <h2 id="t-people">En la mesa</h2>
+        <p class="hint">Toca un nombre para cambiarlo.</p>
+        <div class="people" id="people-list"></div>
+        <form id="form-add-person" class="add-person">
+          <input type="text" id="input-person-name" placeholder="Nombre" aria-label="Nombre de la persona" maxlength="40" autocomplete="off" required>
+          <button type="submit" class="btn">Añadir persona</button>
+        </form>
+      </section>
 
-      <div class="people-wrap" id="people-list">
-        <!-- Rendered by JS -->
-      </div>
-
-      <form id="form-add-person" class="input-row">
-        <input type="text" id="input-person-name" placeholder="Nombre (ej. Lucía, Carlos...)" style="flex: 1; min-width: 180px;" required />
-        <button type="submit" class="btn btn-primary">
-          + Añadir Persona
-        </button>
-      </form>
-    </section>
-
-    <!-- Paso 2: Platos y Bebidas -->
-    <section class="card">
-      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;">
-        <div class="card-title" style="margin-bottom: 0;">
-          <span class="card-title-icon">🍽️</span>
-          <span>2. Platos, Bebidas & Consumiciones</span>
+      <section class="block" aria-labelledby="t-items">
+        <div class="block-head">
+          <h2 id="t-items">Lo que habéis pedido</h2>
+          <button type="button" id="btn-open-scanner" class="btn">Escanear ticket</button>
         </div>
-        <button type="button" id="btn-open-scanner" class="btn" style="background: #eef2ff; color: #4338ca; border: 1px solid #c7d2fe; font-size: 13px;">
-          📸 Escanear Ticket
-        </button>
-      </div>
+        <p class="hint" id="items-hint">Todo se reparte entre todos. Toca un nombre si el plato es solo suyo.</p>
+        <ul class="lines" id="items-container"></ul>
+        <form id="form-add-item" class="add-line">
+          <label class="field field-name">Plato o bebida
+            <input type="text" id="input-item-name" autocomplete="off" required>
+          </label>
+          <label class="field">Unidades
+            <input type="number" id="input-item-qty" value="1" min="1" max="50" inputmode="numeric" required>
+          </label>
+          <label class="field">Precio unidad
+            <input type="number" id="input-item-price" placeholder="0,00" step="0.01" min="0" inputmode="decimal" required>
+          </label>
+          <button type="submit" class="btn btn-primary">Añadir</button>
+        </form>
+      </section>
 
-      <form id="form-add-item" style="display: flex; flex-direction: column; gap: 12px; background: #f8fafc; padding: 14px; border-radius: 14px; border: 1px solid #e2e8f0;">
-        <div class="input-row">
-          <input type="text" id="input-item-name" placeholder="Nombre (ej. Hamburguesa, Cañas...)" style="flex: 2; min-width: 160px;" required />
-          <input type="number" id="input-item-price" placeholder="Precio €" step="0.01" min="0" style="flex: 1; min-width: 90px;" required />
-          <input type="number" id="input-item-qty" value="1" min="1" max="50" style="width: 70px;" title="Cantidad" required />
-        </div>
-
-        <div>
-          <label style="font-size: 12px; font-weight: 700; color: #475569;">¿Quién ha consumido esto?</label>
-          <div class="assign-chip-group" id="assign-chips-container">
-            <button type="button" class="assign-chip selected" data-target="all">Todos (Compartido)</button>
-            <!-- Dynamic diner chips rendered by JS -->
+      <section class="block" aria-labelledby="t-tip">
+        <div class="block-head">
+          <h2 id="t-tip">Propina</h2>
+          <div class="tips">
+            <button type="button" class="chip tip-btn" data-tip="0">Sin propina</button>
+            <button type="button" class="chip tip-btn" data-tip="5">5 %</button>
+            <button type="button" class="chip tip-btn" data-tip="10">10 %</button>
+            <label class="tip-other">Otra, en €
+              <input type="number" id="input-tip-custom" placeholder="0,00" step="0.5" min="0" inputmode="decimal">
+            </label>
           </div>
         </div>
+      </section>
+    </div>
 
-        <button type="submit" class="btn btn-primary" style="align-self: flex-start; margin-top: 4px;">
-          + Añadir a la cuenta
-        </button>
-      </form>
-
-      <!-- Lista de platos añadidos -->
-      <div class="items-list" id="items-container">
-        <!-- Rendered by JS -->
+    <aside class="side" id="side">
+      <div class="ticket-shadow">
+        <section class="ticket" id="ticket" aria-labelledby="t-ticket">
+          <h2 id="t-ticket">Cuánto paga cada uno</h2>
+          <p class="ticket-meta" id="footer-count"></p>
+          <div id="diner-results"></div>
+          <div class="sums">
+            <div class="row" id="row-subtotal"><span>Platos y bebidas</span><span id="sum-subtotal"></span></div>
+            <div class="row" id="row-tip"><span id="sum-tip-label">Propina</span><span id="sum-tip"></span></div>
+            <div class="row sum-total"><span>Total</span><span id="footer-total">0,00 €</span></div>
+          </div>
+          <p class="ticket-bizum" id="ticket-bizum" hidden></p>
+          <p class="ticket-check" id="match-status" role="status"></p>
+        </section>
       </div>
-    </section>
 
-    <!-- Paso 3: Propina o Descuentos opcionales -->
-    <section class="card">
-      <div class="card-title">
-        <span class="card-title-icon">💡</span>
-        <span>3. Propina o Extras</span>
-      </div>
-
-      <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center;">
-        <div style="display: flex; gap: 6px;">
-          <button type="button" class="btn btn-secondary tip-btn active" data-tip="0">0%</button>
-          <button type="button" class="btn btn-secondary tip-btn" data-tip="5">5%</button>
-          <button type="button" class="btn btn-secondary tip-btn" data-tip="10">10%</button>
+      <div class="send">
+        <label class="field">Teléfono para el Bizum (opcional)
+          <input type="tel" id="input-bizum-phone" placeholder="612 345 678" autocomplete="tel">
+        </label>
+        <div class="send-actions">
+          <button type="button" id="btn-copy-whatsapp" class="btn btn-primary">Copiar para WhatsApp</button>
+          <button type="button" id="btn-share" class="btn">Compartir</button>
         </div>
-        <div style="display: flex; align-items: center; gap: 6px;">
-          <span style="font-size: 13px; color: #64748b;">o Fija (€):</span>
-          <input type="number" id="input-tip-custom" placeholder="0.00" step="0.5" min="0" style="width: 90px; padding: 6px 10px;" />
-        </div>
+        <button type="button" id="btn-reset" class="btn btn-quiet">Vaciar la cuenta</button>
       </div>
-    </section>
-
-    <!-- Paso 4: Desglose por Comensal & Compartir -->
-    <section class="card" style="border: 2px solid #bbf7d0; background: #fafdfb;">
-      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;">
-        <div class="card-title" style="margin-bottom: 0;">
-          <span class="card-title-icon">🧾</span>
-          <span>Desglose: ¿Cuánto paga cada uno?</span>
-        </div>
-        <div style="display: flex; gap: 8px;">
-          <button id="btn-copy-whatsapp" class="btn btn-success" style="font-size: 12px;">
-            📋 Copiar para WhatsApp
-          </button>
-          <button id="btn-share" class="btn btn-primary" style="font-size: 12px;">
-            📤 Compartir
-          </button>
-        </div>
-      </div>
-
-      <div style="margin-bottom: 14px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-        <span style="font-size: 12px; color: #475569; font-weight: 600;">Teléfono para Bizum (opcional):</span>
-        <input type="tel" id="input-bizum-phone" placeholder="Ej. 612 345 678" style="padding: 6px 10px; font-size: 13px;" />
-      </div>
-
-      <div class="diner-results-grid" id="diner-results">
-        <!-- Rendered by JS -->
-      </div>
-
-      <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
-        <span id="match-status" style="font-size: 12px; font-weight: 700; color: #16a34a;">
-          ✓ Suma exacta comprobada
-        </span>
-        <button id="btn-reset" class="btn btn-danger" style="font-size: 12px; padding: 6px 12px;">
-          Reiniciar cuenta
-        </button>
-      </div>
-    </section>
+    </aside>
   </main>
 
-  <!-- Modal Escanear Ticket -->
-  <div id="modal-ticket-scanner" class="scanner-modal-backdrop">
-    <div class="scanner-modal">
-      <div class="scanner-modal-header">
-        <div style="font-weight: 800; font-size: 16px; color: #0f172a; display: flex; align-items: center; gap: 8px;">
-          <span>📸</span>
-          <span>Escanear Ticket de Restaurante</span>
-        </div>
-        <button type="button" id="btn-close-scanner" style="background:none; border:none; font-size: 18px; color: #94a3b8; cursor: pointer; padding: 4px;">✕</button>
+  <div id="modal-ticket-scanner" class="modal">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="t-scan">
+      <div class="modal-head">
+        <h2 id="t-scan">Escanear ticket</h2>
+        <button type="button" id="btn-close-scanner" class="icon-btn" aria-label="Cerrar">✕</button>
       </div>
-
-      <div class="scanner-modal-body">
-        <!-- Tabs: Foto vs Texto -->
-        <div class="scanner-tabs">
-          <button type="button" class="scanner-tab active" id="tab-scan-photo">📷 Foto / Cámara</button>
-          <button type="button" class="scanner-tab" id="tab-scan-text">📝 Pegar Texto</button>
+      <div class="modal-body">
+        <div class="tabs">
+          <button type="button" class="tab active" id="tab-scan-photo">Con una foto</button>
+          <button type="button" class="tab" id="tab-scan-text">Pegando el texto</button>
         </div>
 
-        <!-- Panel Foto -->
-        <div id="panel-scan-photo" style="display: flex; flex-direction: column; gap: 12px;">
-          <input type="file" id="input-ticket-camera" accept="image/*" capture="environment" style="display:none;" />
-          <input type="file" id="input-ticket-gallery" accept="image/*" style="display:none;" />
-
-          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-            <button type="button" id="btn-trigger-camera" class="btn btn-primary" style="flex: 1; min-width: 140px; padding: 12px;">
-              📸 Hacer Foto con Cámara
-            </button>
-            <button type="button" id="btn-trigger-gallery" class="btn btn-secondary" style="flex: 1; min-width: 140px; padding: 12px;">
-              🖼️ Subir Imagen de Galería
-            </button>
-          </div>
-
-          <!-- Estado / Progreso OCR -->
-          <div id="ocr-status-box" class="ocr-progress-box">
-            <div style="font-size: 13px; font-weight: 700; color: #4338ca;" id="ocr-status-text">Iniciando reconocimiento óptico...</div>
-            <div class="ocr-progress-bar-bg">
-              <div id="ocr-progress-bar" class="ocr-progress-bar-fill"></div>
-            </div>
-            <div style="font-size: 11px; color: #64748b;" id="ocr-status-sub">Analizando líneas y precios...</div>
+        <div id="panel-scan-photo" class="panel-photo">
+          <input type="file" id="input-ticket-camera" accept="image/*" capture="environment" hidden>
+          <input type="file" id="input-ticket-gallery" accept="image/*" hidden>
+          <button type="button" id="btn-trigger-camera" class="btn btn-primary">Hacer foto</button>
+          <button type="button" id="btn-trigger-gallery" class="btn">Subir imagen</button>
+          <div id="ocr-status-box" class="ocr" role="status">
+            <span id="ocr-status-text"></span>
+            <div class="ocr-track"><div id="ocr-progress-bar" class="ocr-fill"></div></div>
           </div>
         </div>
 
-        <!-- Panel Pegar Texto -->
-        <div id="panel-scan-text" style="display: none; flex-direction: column; gap: 10px;">
-          <textarea id="textarea-ticket-raw" rows="6" placeholder="Pega aquí el texto del ticket o cuenta...&#10;Ejemplo:&#10;1 Pizza Margarita  9.50&#10;2 Cervezas  5.00&#10;1 Tarta de Queso  4.50" style="width: 100%; border-radius: 12px; border: 1px solid #cbd5e1; padding: 10px; font-family: monospace; font-size: 13px;"></textarea>
-          <button type="button" id="btn-parse-text" class="btn btn-secondary" style="align-self: flex-start;">
-            🔍 Extraer Platos y Precios
-          </button>
+        <div id="panel-scan-text" class="panel-text" hidden>
+          <textarea id="textarea-ticket-raw" rows="6" aria-label="Texto del ticket" placeholder="1 Pizza Margarita  9,50&#10;2 Cervezas  5,00&#10;1 Tarta de queso  4,50"></textarea>
+          <button type="button" id="btn-parse-text" class="btn btn-primary">Leer platos</button>
         </div>
 
-        <!-- Vista previa de platos detectados -->
-        <div id="detected-items-section" style="display: none; flex-direction: column; gap: 10px; margin-top: 6px;">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span style="font-size: 13px; font-weight: 700; color: #1e293b;" id="detected-count-label">Platos detectados</span>
-            <button type="button" id="btn-add-manual-row" class="btn btn-secondary" style="padding: 4px 8px; font-size: 11px;">
-              + Añadir línea
-            </button>
+        <div id="detected-items-section" class="found" hidden>
+          <div class="block-head">
+            <strong id="detected-count-label"></strong>
+            <button type="button" id="btn-add-manual-row" class="btn">Añadir línea</button>
           </div>
-
-          <div id="detected-items-list" style="display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto; padding-right: 2px;">
-            <!-- Filas detectadas -->
-          </div>
+          <p class="hint">Cada importe es el de la línea entera, como en el ticket.</p>
+          <div id="detected-items-list"></div>
         </div>
       </div>
-
-      <div class="scanner-modal-footer">
-        <button type="button" id="btn-cancel-scanner" class="btn btn-secondary">Cancelar</button>
-        <button type="button" id="btn-apply-scanned-items" class="btn btn-success" disabled>
-          + Añadir seleccionados a la cuenta
-        </button>
+      <div class="modal-foot">
+        <button type="button" id="btn-cancel-scanner" class="btn">Cancelar</button>
+        <button type="button" id="btn-apply-scanned-items" class="btn btn-primary" disabled>Añadir a la cuenta</button>
       </div>
     </div>
   </div>
 
-  <!-- Barra fija inferior con total -->
-  <div class="floating-summary">
-    <div class="summary-text">
-      <span class="summary-total" id="footer-total">0.00 €</span>
-      <span class="summary-sub" id="footer-count">0 comensales · 0 consumiciones</span>
-    </div>
-    <button id="btn-scroll-results" class="btn btn-primary" style="padding: 8px 14px; font-size: 13px;">
-      Ver Desglose ↓
-    </button>
+  <div class="bottom-bar">
+    <div><span class="bar-total" id="bar-total"></span><span class="bar-count" id="bar-count"></span></div>
+    <button type="button" id="btn-scroll-results" class="btn btn-primary">Ver el reparto</button>
   </div>
 
   <script>
     const STORAGE_KEY = 'rm_split_bill_state';
+    const esc = window.RMUI.escapeHtml;
+    const euros = (n) => n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
 
     let state = {
       people: ['Ramón', 'Amigo 1', 'Amigo 2'],
@@ -649,297 +408,221 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
 
-    // Render People Chips
+    // Personas: el nombre es un botón que se convierte en campo para cambiarlo
     function renderPeople() {
-      const container = document.getElementById('people-list');
-      if (!container) return;
-      container.innerHTML = '';
-
-      state.people.forEach(person => {
-        const chip = document.createElement('div');
-        chip.className = 'person-chip';
-        chip.innerHTML = `
-          <span>👤 ${person}</span>
-          ${state.people.length > 1 ? '<button type="button" class="person-remove" data-name="' + person + '" title="Eliminar comensal">✕</button>' : ''}
-        `;
-        container.appendChild(chip);
-      });
-
-      // Bind remove
-      container.querySelectorAll('.person-remove').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          const target = e.currentTarget;
-          const name = target.getAttribute('data-name');
-          if (!name) return;
-          state.people = state.people.filter(p => p !== name);
-          // Clean from items
-          state.items.forEach(item => {
-            item.assignedTo = item.assignedTo.filter(p => p !== name);
-            if (item.assignedTo.length === 0) item.assignedTo = ['all'];
-          });
-          saveState();
-          renderAll();
-        });
-      });
-
-      renderAssignChips();
+      const box = document.getElementById('people-list');
+      box.innerHTML = state.people.map((p, i) => `
+        <span class="person" data-i="${i}">
+          <button type="button" class="person-name" title="Cambiar el nombre">${esc(p)}</button>
+          ${state.people.length > 1 ? `<button type="button" class="icon-btn person-remove" aria-label="Quitar a ${esc(p)}">✕</button>` : ''}
+        </span>`).join('');
     }
 
-    // Render Assign Chips in Add Item Form
-    function renderAssignChips() {
-      const container = document.getElementById('assign-chips-container');
-      if (!container) return;
-      const currentSelected = getSelectedAssignees();
-
-      container.innerHTML = `
-        <button type="button" class="assign-chip ${currentSelected.includes('all') ? 'selected' : ''}" data-target="all">
-          Todos (Compartido)
-        </button>
-      `;
-
-      state.people.forEach(person => {
-        const isSel = currentSelected.includes(person);
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'assign-chip' + (isSel ? ' selected' : '');
-        btn.setAttribute('data-target', person);
-        btn.textContent = person;
-        container.appendChild(btn);
+    function removePerson(name) {
+      state.people = state.people.filter(p => p !== name);
+      state.items.forEach(item => {
+        item.assignedTo = item.assignedTo.filter(p => p !== name);
+        if (item.assignedTo.length === 0) item.assignedTo = ['all'];
       });
+      update();
+    }
 
-      // Bind chip clicks
-      container.querySelectorAll('.assign-chip').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          const target = e.currentTarget.getAttribute('data-target');
-          if (target === 'all') {
-            container.querySelectorAll('.assign-chip').forEach(c => c.classList.remove('selected'));
-            btn.classList.add('selected');
-          } else {
-            const allBtn = container.querySelector('[data-target="all"]');
-            if (allBtn) allBtn.classList.remove('selected');
-            btn.classList.toggle('selected');
-
-            // If none selected, default to all
-            const anySel = container.querySelector('.assign-chip.selected');
-            if (!anySel && allBtn) {
-              allBtn.classList.add('selected');
-            }
+    function editPerson(holder) {
+      const i = Number(holder.dataset.i), old = state.people[i];
+      const input = document.createElement('input');
+      input.className = 'person-edit';
+      input.maxLength = 40;
+      input.value = old;
+      input.setAttribute('aria-label', `Nuevo nombre para ${old}`);
+      holder.replaceChildren(input);
+      input.focus();
+      input.select();
+      let done = false;
+      const finish = (save) => {
+        if (done) return;
+        done = true;
+        const name = input.value.trim();
+        if (save && name && name !== old) {
+          if (nameTaken(name)) window.RMUI.toast(`Ya hay alguien que se llama ${name}`);
+          else {
+            state.people[i] = name;
+            state.items.forEach(item => { item.assignedTo = item.assignedTo.map(p => p === old ? name : p); });
           }
-        });
+        }
+        update();
+      };
+      input.addEventListener('blur', () => finish(true));
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+        if (e.key === 'Escape') finish(false);
       });
     }
 
-    function getSelectedAssignees() {
-      const container = document.getElementById('assign-chips-container');
-      if (!container) return ['all'];
-      const selected = Array.from(container.querySelectorAll('.assign-chip.selected')).map(c => c.getAttribute('data-target') || '');
-      return selected.length > 0 ? selected : ['all'];
-    }
+    // «all» está reservado: así se guarda «entre todos»
+    const nameTaken = (name) => name === 'all' || state.people.includes(name);
 
-    // Render Items List
-    function renderItems() {
-      const container = document.getElementById('items-container');
-      if (!container) return;
-      container.innerHTML = '';
-
-      if (state.items.length === 0) {
-        container.innerHTML = '<div style="text-align: center; color: #94a3b8; font-size: 13px; padding: 16px;">No hay platos añadidos todavía.</div>';
+    // Lo pedido
+    function renderItems(newId) {
+      const box = document.getElementById('items-container');
+      document.getElementById('items-hint').hidden = !state.items.length || state.people.length < 2;
+      if (!state.items.length) {
+        box.innerHTML = '<li class="empty">Todavía no hay nada. Escribe el primer plato o escanea el ticket.</li>';
         return;
       }
-
-      state.items.forEach(item => {
-        const assignedText = item.assignedTo.includes('all')
-          ? 'Para todos'
-          : 'Consumido por: ' + item.assignedTo.join(', ');
-
-        const totalItemPrice = item.price * item.qty;
-
-        const row = document.createElement('div');
-        row.className = 'item-card';
-        row.innerHTML = `
-          <div class="item-main">
-            <div class="item-name">${item.qty > 1 ? item.qty + 'x ' : ''}${item.name}</div>
-            <div class="item-assigned">${assignedText}</div>
-          </div>
-          <div style="display: flex; align-items: center; gap: 10px;">
-            <div class="item-price">${totalItemPrice.toFixed(2)} €</div>
-            <button type="button" class="item-del" data-id="${item.id}" title="Eliminar">✕</button>
-          </div>
-        `;
-        container.appendChild(row);
-      });
-
-      // Bind delete item
-      container.querySelectorAll('.item-del').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          const id = Number(e.currentTarget.getAttribute('data-id'));
-          state.items = state.items.filter(i => i.id !== id);
-          saveState();
-          renderAll();
-        });
-      });
+      box.innerHTML = state.items.map((item, i) => {
+        const chip = (target, label) => `<button type="button" class="chip" data-who="${esc(target)}" aria-pressed="${item.assignedTo.includes(target)}">${esc(label)}</button>`;
+        return `
+        <li class="line${item.id === newId ? ' is-new' : ''}" data-i="${i}">
+          <span class="line-name">${esc(item.name)}${item.qty > 1 ? `<span class="line-qty">${item.qty} × ${euros(item.price)}</span>` : ''}</span>
+          <div class="who" role="group" aria-label="Quién paga ${esc(item.name)}">${state.people.length > 1 ? chip('all', 'Todos') + state.people.map(p => chip(p, p)).join('') : ''}</div>
+          <span class="line-price">${euros(item.price * item.qty)}</span>
+          <button type="button" class="icon-btn item-del" aria-label="Quitar ${esc(item.name)}">✕</button>
+        </li>`;
+      }).join('');
     }
 
-    // Calculate Breakdown per person
+    // «Todos» y los nombres se excluyen; si no queda nadie, vuelve a ser de todos
+    function toggleWho(item, who) {
+      if (who === 'all') { item.assignedTo = ['all']; return; }
+      const now = item.assignedTo.filter(p => p !== 'all');
+      const next = now.includes(who) ? now.filter(p => p !== who) : [...now, who];
+      item.assignedTo = next.length === 0 || next.length === state.people.length ? ['all'] : next;
+    }
+
     function calculate() {
       const results = {};
-
-      state.people.forEach(p => {
-        results[p] = { total: 0, items: [] };
-      });
-
+      state.people.forEach(p => { results[p] = { total: 0, items: [] }; });
       let subtotal = 0;
 
       state.items.forEach(item => {
-        const itemTotalPrice = item.price * item.qty;
-        subtotal += itemTotalPrice;
-
+        const cost = item.price * item.qty;
+        subtotal += cost;
         const diners = item.assignedTo.includes('all') ? state.people : item.assignedTo;
-        if (diners.length === 0) return;
-
-        const perDiner = itemTotalPrice / diners.length;
-
-        diners.forEach(diner => {
-          if (results[diner]) {
-            results[diner].total += perDiner;
-            const fraction = diners.length > 1 ? ' (1/' + diners.length + ')' : '';
-            results[diner].items.push({
-              name: (item.qty > 1 ? item.qty + 'x ' : '') + item.name + fraction,
-              cost: perDiner,
-              fractionText: fraction
-            });
-          }
-        });
-      });
-
-      // Calculate Tip
-      let tipTotal = 0;
-      if (state.tipCustom > 0) {
-        tipTotal = state.tipCustom;
-      } else if (state.tipPercent > 0) {
-        tipTotal = subtotal * (state.tipPercent / 100);
-      }
-
-      if (tipTotal > 0 && state.people.length > 0) {
-        const tipPerPerson = tipTotal / state.people.length;
-        state.people.forEach(p => {
-          results[p].total += tipPerPerson;
+        diners.forEach(p => {
+          if (!results[p]) return;
+          results[p].total += cost / diners.length;
           results[p].items.push({
-            name: 'Propina (' + (state.tipPercent > 0 ? state.tipPercent + '%' : 'Fija') + ')',
-            cost: tipPerPerson,
-            fractionText: ''
+            name: (item.qty > 1 ? item.qty + 'x ' : '') + item.name + (diners.length > 1 ? ' (1/' + diners.length + ')' : ''),
+            cost: cost / diners.length
           });
         });
-      }
-
-      const grandTotal = subtotal + tipTotal;
-      return { results, subtotal, tipTotal, grandTotal };
-    }
-
-    // Render Diner Results Grid
-    function renderResults() {
-      const calc = calculate();
-      const results = calc.results;
-      const subtotal = calc.subtotal;
-      const tipTotal = calc.tipTotal;
-      const grandTotal = calc.grandTotal;
-
-      const container = document.getElementById('diner-results');
-      if (!container) return;
-      container.innerHTML = '';
-
-      let sumOfShares = 0;
-
-      state.people.forEach(person => {
-        const data = results[person];
-        sumOfShares += data.total;
-
-        const card = document.createElement('div');
-        card.className = 'diner-card';
-
-        let itemsHtml = '';
-        data.items.forEach(it => {
-          itemsHtml += `
-            <div class="diner-breakdown-row">
-              <span>${it.name}</span>
-              <span style="font-weight: 600;">${it.cost.toFixed(2)} €</span>
-            </div>
-          `;
-        });
-
-        card.innerHTML = `
-          <div>
-            <div class="diner-header">
-              <span class="diner-name">👤 ${person}</span>
-              <span class="diner-total">${data.total.toFixed(2)} €</span>
-            </div>
-            <div class="diner-breakdown">
-              ${itemsHtml}
-            </div>
-          </div>
-        `;
-        container.appendChild(card);
       });
 
-      // Update footer bar
-      const footTotal = document.getElementById('footer-total');
-      const footCount = document.getElementById('footer-count');
-      if (footTotal) footTotal.textContent = grandTotal.toFixed(2) + ' €';
-      if (footCount) footCount.textContent = state.people.length + ' comensales · ' + state.items.length + ' platos' + (tipTotal > 0 ? ' (+' + tipTotal.toFixed(2) + '€ propina)' : '');
-
-      // Check match
-      const diff = Math.abs(grandTotal - sumOfShares);
-      const matchEl = document.getElementById('match-status');
-      if (matchEl) {
-        if (diff < 0.05) {
-          matchEl.textContent = '✓ Suma exacta comprobada (Total: ' + grandTotal.toFixed(2) + ' €)';
-          matchEl.style.color = '#16a34a';
-        } else {
-          matchEl.textContent = '⚠️ Descuadre de redondeo: ' + (grandTotal - sumOfShares).toFixed(2) + ' €';
-          matchEl.style.color = '#ea580c';
-        }
+      const tipTotal = state.tipCustom > 0 ? state.tipCustom : subtotal * ((state.tipPercent || 0) / 100);
+      const tipLabel = state.tipCustom > 0 ? 'Propina' : 'Propina (' + state.tipPercent + ' %)';
+      if (tipTotal > 0) {
+        state.people.forEach(p => {
+          results[p].total += tipTotal / state.people.length;
+          results[p].items.push({ name: tipLabel, cost: tipTotal / state.people.length });
+        });
       }
+
+      // Reparto en céntimos enteros: 10 € entre 3 son 3,34 + 3,33 + 3,33, y la suma cuadra siempre
+      const grandTotal = Math.round((subtotal + tipTotal) * 100) / 100;
+      const shares = state.people.map(p => ({ p, exact: results[p].total * 100, cents: Math.floor(results[p].total * 100 + 1e-6) }));
+      let pending = Math.round(grandTotal * 100) - shares.reduce((sum, x) => sum + x.cents, 0);
+      shares.slice().sort((a, b) => (b.exact - b.cents) - (a.exact - a.cents)).forEach(x => {
+        if (pending > 0) { x.cents++; pending--; }
+      });
+      shares.forEach(x => { results[x.p].total = x.cents / 100; });
+
+      return { results, subtotal, tipTotal, tipLabel, grandTotal };
     }
 
-    function renderAll() {
+    // El ticket
+    function renderResults() {
+      const { results, subtotal, tipTotal, tipLabel, grandTotal } = calculate();
+      const row = (a, b, cls = '') => `<div class="row ${cls}"><span>${esc(a)}</span><span>${euros(b)}</span></div>`;
+
+      document.getElementById('diner-results').innerHTML = state.people.map(p => `
+        <div class="payer">${row(p, results[p].total, 'payer-head')}${results[p].items.map(it => row(it.name, it.cost)).join('')}</div>`).join('');
+
+      const n = state.people.length, m = state.items.length;
+      const count = `${n} ${n === 1 ? 'persona' : 'personas'}, ${m} ${m === 1 ? 'plato' : 'platos'}`;
+      document.getElementById('footer-count').textContent = count;
+      document.getElementById('bar-count').textContent = count;
+      document.getElementById('footer-total').textContent = euros(grandTotal);
+      document.getElementById('bar-total').textContent = euros(grandTotal);
+      document.getElementById('row-subtotal').hidden = document.getElementById('row-tip').hidden = !(tipTotal > 0);
+      document.getElementById('sum-subtotal').textContent = euros(subtotal);
+      document.getElementById('sum-tip-label').textContent = tipLabel;
+      document.getElementById('sum-tip').textContent = euros(tipTotal);
+
+      const phone = (state.bizumPhone || '').trim();
+      const bizum = document.getElementById('ticket-bizum');
+      bizum.hidden = !phone;
+      bizum.textContent = `Bizum al ${phone}`;
+
+      const diff = grandTotal - state.people.reduce((sum, p) => sum + results[p].total, 0);
+      const ok = Math.abs(diff) < 0.005, check = document.getElementById('match-status');
+      check.textContent = ok ? '✓ Suma exacta comprobada' : `No cuadra por ${euros(diff)}`;
+      check.classList.toggle('is-off', !ok);
+    }
+
+    function renderTip() {
+      document.querySelectorAll('.tip-btn').forEach(b => {
+        b.setAttribute('aria-pressed', String(!state.tipCustom && Number(b.dataset.tip) === (state.tipPercent || 0)));
+      });
+      const other = document.getElementById('input-tip-custom');
+      if (document.activeElement !== other) other.value = state.tipCustom || '';
+    }
+
+    function renderAll(newId) {
       renderPeople();
-      renderItems();
+      renderItems(newId);
+      renderTip();
       renderResults();
     }
 
-    // Generate Share text
-    function getShareText() {
-      const calc = calculate();
-      const results = calc.results;
-      const grandTotal = calc.grandTotal;
-
-      let text = '🧾 *Cuenta del Restaurante*\n';
-      text += 'Total: *' + grandTotal.toFixed(2) + ' €* (' + state.people.length + ' personas)\n\n';
-
-      state.people.forEach(p => {
-        const data = results[p];
-        text += '• *' + p + '*: *' + data.total.toFixed(2) + ' €*\n';
-        const itemNames = data.items.map(i => i.name).join(', ');
-        text += '  _' + itemNames + '_\n';
-      });
-
-      if (state.bizumPhone && state.bizumPhone.trim().length > 0) {
-        text += '\n📲 Bizum a: *' + state.bizumPhone.trim() + '*\n';
-      }
-      text += '\nCalculado con: https://ramonmenor.es/apps/dividir-cuenta/';
-      return text;
+    function update(newId) {
+      saveState();
+      renderAll(newId);
     }
 
-    // Event Handlers
+    function getShareText() {
+      const { results, grandTotal } = calculate();
+      let text = '🧾 *Cuenta del restaurante*\n';
+      text += 'Total: *' + euros(grandTotal) + '* (' + state.people.length + (state.people.length === 1 ? ' persona' : ' personas') + ')\n\n';
+      state.people.forEach(p => {
+        text += '• *' + p + '*: *' + euros(results[p].total) + '*\n';
+        if (results[p].items.length) text += '  _' + results[p].items.map(i => i.name).join(', ') + '_\n';
+      });
+      if ((state.bizumPhone || '').trim()) text += '\n📲 Bizum a: *' + state.bizumPhone.trim() + '*\n';
+      return text + '\nCalculado con: https://ramonmenor.es/apps/dividir-cuenta/';
+    }
+
+    // ---------- Acciones ----------
+    document.getElementById('people-list').addEventListener('click', (e) => {
+      const holder = e.target.closest('.person');
+      if (!holder) return;
+      if (e.target.closest('.person-remove')) removePerson(state.people[Number(holder.dataset.i)]);
+      else if (e.target.closest('.person-name')) editPerson(holder);
+    });
+
     document.getElementById('form-add-person').addEventListener('submit', (e) => {
       e.preventDefault();
       const input = document.getElementById('input-person-name');
       const name = input.value.trim();
-      if (name && !state.people.includes(name)) {
-        state.people.push(name);
-        input.value = '';
-        saveState();
-        renderAll();
+      if (!name) return;
+      if (nameTaken(name)) { window.RMUI.toast(`Ya hay alguien que se llama ${name}`); return; }
+      state.people.push(name);
+      input.value = '';
+      update();
+    });
+
+    document.getElementById('items-container').addEventListener('click', (e) => {
+      const line = e.target.closest('.line');
+      if (!line) return;
+      const i = Number(line.dataset.i), chip = e.target.closest('.chip');
+      if (e.target.closest('.item-del')) {
+        state.items.splice(i, 1);
+        update();
+      } else if (chip) {
+        const who = chip.dataset.who;
+        toggleWho(state.items[i], who);
+        update();
+        // Se ha vuelto a pintar la lista: el foco sigue en el mismo nombre
+        [...document.querySelectorAll(`.line[data-i="${i}"] .chip`)].find(c => c.dataset.who === who)?.focus({ preventScroll: true });
       }
     });
 
@@ -948,112 +631,74 @@
       const nameInput = document.getElementById('input-item-name');
       const priceInput = document.getElementById('input-item-price');
       const qtyInput = document.getElementById('input-item-qty');
-
-      const name = nameInput.value.trim();
-      const price = parseFloat(priceInput.value);
-      const qty = parseInt(qtyInput.value) || 1;
-      const assigned = getSelectedAssignees();
-
-      if (name && !isNaN(price) && price >= 0) {
-        state.items.push({
-          id: Date.now(),
-          name: name,
-          price: price,
-          qty: qty,
-          assignedTo: assigned
-        });
-        nameInput.value = '';
-        priceInput.value = '';
-        qtyInput.value = '1';
-
-        // Reset assignee chips to all
-        const container = document.getElementById('assign-chips-container');
-        if (container) {
-          container.querySelectorAll('.assign-chip').forEach(c => c.classList.remove('selected'));
-          const allBtn = container.querySelector('[data-target="all"]');
-          if (allBtn) allBtn.classList.add('selected');
-        }
-
-        saveState();
-        renderAll();
-        nameInput.focus();
-      }
+      const name = nameInput.value.trim(), price = parseFloat(priceInput.value);
+      if (!name || isNaN(price) || price < 0) return;
+      const id = Date.now();
+      state.items.push({ id, name, price, qty: parseInt(qtyInput.value, 10) || 1, assignedTo: ['all'] });
+      nameInput.value = '';
+      priceInput.value = '';
+      qtyInput.value = '1';
+      update(id);
+      nameInput.focus();
     });
 
-    // Tip buttons
     document.querySelectorAll('.tip-btn').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        document.querySelectorAll('.tip-btn').forEach(b => b.classList.remove('active', 'btn-primary'));
-        const target = e.currentTarget;
-        target.classList.add('active', 'btn-primary');
-        state.tipPercent = parseInt(target.getAttribute('data-tip') || '0');
+      btn.addEventListener('click', () => {
+        state.tipPercent = Number(btn.dataset.tip);
         state.tipCustom = 0;
-        const customInput = document.getElementById('input-tip-custom');
-        if (customInput) customInput.value = '';
         saveState();
+        renderTip();
         renderResults();
       });
     });
 
     document.getElementById('input-tip-custom').addEventListener('input', (e) => {
       const val = parseFloat(e.target.value);
-      if (!isNaN(val) && val >= 0) {
-        state.tipCustom = val;
-        state.tipPercent = 0;
-        document.querySelectorAll('.tip-btn').forEach(b => b.classList.remove('active', 'btn-primary'));
-      } else {
-        state.tipCustom = 0;
-      }
+      state.tipCustom = val > 0 ? val : 0;
+      if (state.tipCustom) state.tipPercent = 0;
       saveState();
+      renderTip();
       renderResults();
     });
 
     document.getElementById('input-bizum-phone').addEventListener('input', (e) => {
       state.bizumPhone = e.target.value;
       saveState();
+      renderResults();
     });
 
-    // Copy to WhatsApp
     document.getElementById('btn-copy-whatsapp').addEventListener('click', () => {
-      const text = getShareText();
-      navigator.clipboard.writeText(text).then(() => {
-        alert('📋 ¡Resumen copiado! Ya puedes pegarlo directamente en tu grupo de WhatsApp.');
-      });
+      window.RMUI.copy(getShareText(), 'Resumen copiado: pégalo en WhatsApp');
     });
 
-    // Native Web Share
     document.getElementById('btn-share').addEventListener('click', async () => {
       const text = getShareText();
-      if (navigator.share) {
-        try {
-          await navigator.share({
-            title: 'Cuenta del Restaurante',
-            text: text
-          });
-        } catch (e) {}
-      } else {
-        navigator.clipboard.writeText(text).then(() => {
-          alert('Tu navegador no soporta compartir nativo. ¡Texto copiado al portapapeles!');
-        });
-      }
+      if (!navigator.share) { window.RMUI.copy(text, 'Este navegador no puede compartir: texto copiado'); return; }
+      try { await navigator.share({ title: 'Cuenta del restaurante', text }); } catch (e) {}
     });
 
-    // Reset button
     document.getElementById('btn-reset').addEventListener('click', () => {
-      if (confirm('¿Deseas reiniciar la cuenta y borrar los platos añadidos?')) {
-        state.items = [];
-        state.tipPercent = 0;
-        state.tipCustom = 0;
-        saveState();
-        renderAll();
-      }
+      if (!confirm('¿Vaciar la cuenta? Se borran los platos y la propina; las personas se quedan.')) return;
+      state.items = [];
+      state.tipPercent = 0;
+      state.tipCustom = 0;
+      update();
     });
 
-    // Scroll to results button
     document.getElementById('btn-scroll-results').addEventListener('click', () => {
-      const resultsEl = document.getElementById('diner-results');
-      if (resultsEl) resultsEl.scrollIntoView({ behavior: 'smooth' });
+      const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      document.getElementById('ticket').scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
     });
+
+    // El ticket acompaña al desplazarse. Si es más alto que la pantalla, se ancla por abajo
+    // para que siempre se llegue a ver el total y los botones.
+    const side = document.getElementById('side');
+    function placeSide() {
+      const head = document.querySelector('.rm-app-header')?.offsetHeight || 0;
+      side.style.setProperty('--side-top', Math.min(head + 20, innerHeight - side.offsetHeight - 20) + 'px');
+    }
+    new ResizeObserver(placeSide).observe(side);
+    window.addEventListener('resize', placeSide);
 
     // ==========================================
     // TICKET SCANNER & RECEIPT PARSER (OCR)
@@ -1063,28 +708,25 @@
     function openScannerModal() {
       const modal = document.getElementById('modal-ticket-scanner');
       if (modal) modal.classList.add('open');
+      document.getElementById('tab-scan-photo').focus();
     }
 
     function closeScannerModal() {
       const modal = document.getElementById('modal-ticket-scanner');
-      if (modal) modal.classList.remove('open');
+      if (!modal?.classList.contains('open')) return;
+      modal.classList.remove('open');
+      document.getElementById('btn-open-scanner').focus();
     }
 
     function parseReceiptText(rawText) {
       if (!rawText) return [];
       const lines = rawText.split('\n').map(l => l.trim()).filter(Boolean);
       const detected = [];
-      const ignorePatterns = [
-        /total/i, /subtotal/i, /base\s*imp/i, /iva/i, /i\.v\.a/i, /factura/i,
-        /simplificada/i, /ticket/i, /mesa/i, /camarero/i, /fecha/i, /hora/i,
-        /tarjeta/i, /visa/i, /mastercard/i, /efectivo/i, /cambio/i, /entregado/i,
-        /gracias/i, /visita/i, /cif/i, /nif/i, /tel/i, /tel[ée]fono/i,
-        /operaci[oó]n/i, /autorizac/i, /terminal/i, /propina/i, /atendido/i,
-        /dto/i, /descuento/i, /le\s+atendio/i, /comensales/i
-      ];
+      // Palabras completas: si no, «Pastel» caería por «tel» y «Olivas» por «iva»
+      const ignored = /\b(sub)?total\b|\bbase\s*imp|\biva\b|\bi\.v\.a|\bfactura|\bsimplificada\b|\bticket\b|\bmesa\b|\bcamarer[oa]\b|\bfecha\b|\bhora\b|\btarjeta\b|\bvisa\b|\bmastercard\b|\befectivo\b|\bcambio\b|\bentregado\b|\bgracias\b|\bvisita\b|\b[cn]if\b|\btel\b|\btel[eé]fono|\boperaci[oó]n|\bautorizac|\bterminal\b|\bpropina\b|\batendido\b|\bdto\b|\bdescuento|\ble\s+atendi|\bcomensales\b/i;
 
       lines.forEach((line) => {
-        if (ignorePatterns.some(p => p.test(line))) return;
+        if (ignored.test(line)) return;
 
         // Match price format: 12,50 or 12.50 or 12,50€ at line end or middle
         const priceMatch = line.match(/(?:^|\s)(\d{1,4}[.,]\d{2})(?:\s*€|\s*eur)?\s*$/i) ||
@@ -1105,6 +747,9 @@
           name = qtyMatch[2].trim();
         }
 
+        // «2 Cañas 2,50 5,00»: el último número es el importe; el de antes, el precio por unidad
+        name = name.replace(/\s+\d{1,4}[.,]\d{2}\s*$/, '');
+
         // Clean punctuation and noise
         name = name.replace(/^[-–—.:*#\s]+|[-–—.:*#\s]+$/g, '').trim();
 
@@ -1112,7 +757,7 @@
           detected.push({
             id: Date.now() + Math.random(),
             name: name,
-            price: price,
+            total: price,
             qty: qty,
             selected: true
           });
@@ -1128,11 +773,11 @@
       const selected = scannedItems.filter(i => i.selected);
 
       if (countLabel) {
-        countLabel.textContent = 'Platos detectados (' + selected.length + ' de ' + scannedItems.length + ' seleccionados)';
+        countLabel.textContent = selected.length + ' de ' + scannedItems.length + (scannedItems.length === 1 ? ' plato' : ' platos');
       }
       if (applyBtn) {
         applyBtn.disabled = selected.length === 0;
-        applyBtn.textContent = '+ Añadir ' + selected.length + ' plato' + (selected.length !== 1 ? 's' : '') + ' a la cuenta';
+        applyBtn.textContent = selected.length ? 'Añadir ' + selected.length + (selected.length === 1 ? ' plato' : ' platos') : 'Añadir a la cuenta';
       }
     }
 
@@ -1144,26 +789,23 @@
       container.innerHTML = '';
 
       if (scannedItems.length === 0) {
-        section.style.display = 'none';
+        section.hidden = true;
         updateScannedHeaderAndButton();
         return;
       }
 
-      section.style.display = 'flex';
+      section.hidden = false;
       updateScannedHeaderAndButton();
 
       scannedItems.forEach((item, index) => {
         const row = document.createElement('div');
-        row.className = 'scanned-item-row';
+        row.className = 'scan-row';
         row.innerHTML = `
-          <input type="checkbox" ${item.selected ? 'checked' : ''} data-index="${index}" class="scanned-check" style="cursor: pointer; width: 18px; height: 18px;" />
-          <input type="number" min="1" max="50" value="${item.qty}" data-index="${index}" class="scanned-qty" style="width: 55px;" title="Cantidad" />
-          <input type="text" value="${item.name}" data-index="${index}" class="scanned-name" placeholder="Nombre del plato" />
-          <div style="display: flex; align-items: center; gap: 4px;">
-            <input type="number" step="0.01" min="0" value="${item.price.toFixed(2)}" data-index="${index}" class="scanned-price" style="width: 80px;" placeholder="0.00" />
-            <span style="font-size: 13px; font-weight: 700; color: #64748b;">€</span>
-          </div>
-          <button type="button" data-index="${index}" class="scanned-remove" style="background:none; border:none; color:#94a3b8; cursor:pointer; font-size: 16px; padding: 2px 6px;">✕</button>
+          <input type="checkbox" ${item.selected ? 'checked' : ''} data-index="${index}" class="scanned-check" aria-label="Incluir esta línea">
+          <input type="number" min="1" max="50" value="${item.qty}" data-index="${index}" class="scanned-qty" aria-label="Unidades">
+          <input type="text" value="${esc(item.name)}" data-index="${index}" class="scanned-name" aria-label="Plato">
+          <input type="number" step="0.01" min="0" value="${item.total.toFixed(2)}" data-index="${index}" class="scanned-price" aria-label="Importe de la línea en euros">
+          <button type="button" data-index="${index}" class="icon-btn scanned-remove" aria-label="Quitar esta línea">✕</button>
         `;
         container.appendChild(row);
       });
@@ -1194,7 +836,7 @@
       container.querySelectorAll('.scanned-price').forEach(inp => {
         inp.addEventListener('input', (e) => {
           const idx = Number(e.target.getAttribute('data-index'));
-          scannedItems[idx].price = parseFloat(e.target.value) || 0;
+          scannedItems[idx].total = parseFloat(e.target.value) || 0;
         });
       });
 
@@ -1218,7 +860,7 @@
         callback();
       };
       script.onerror = () => {
-        alert('No se pudo cargar el motor OCR. Revisa tu conexión a internet.');
+        window.RMUI.toast('No se ha podido cargar el lector. Revisa la conexión.');
         const statusBox = document.getElementById('ocr-status-box');
         if (statusBox) statusBox.classList.remove('active');
       };
@@ -1230,28 +872,26 @@
       const statusBox = document.getElementById('ocr-status-box');
       const statusText = document.getElementById('ocr-status-text');
       const progressBar = document.getElementById('ocr-progress-bar');
-      const statusSub = document.getElementById('ocr-status-sub');
 
       if (statusBox) statusBox.classList.add('active');
       if (progressBar) progressBar.style.width = '10%';
-      if (statusText) statusText.textContent = 'Cargando motor de reconocimiento OCR...';
-      if (statusSub) statusSub.textContent = 'Esto solo tarda unos segundos...';
+      if (statusText) statusText.textContent = 'Preparando el lector. Tarda unos segundos.';
 
       loadTesseract(async () => {
         try {
-          if (statusText) statusText.textContent = 'Analizando ticket...';
+          if (statusText) statusText.textContent = 'Leyendo el ticket';
           const worker = await window.Tesseract.createWorker('spa+eng');
           
           const ret = await worker.recognize(file);
           await worker.terminate();
 
           if (progressBar) progressBar.style.width = '100%';
-          if (statusText) statusText.textContent = '¡Lectura completada!';
-          if (statusSub) statusSub.textContent = 'Separando nombres y precios...';
+          if (statusText) statusText.textContent = 'Ticket leído';
 
           const items = parseReceiptText(ret.data.text);
           if (items.length === 0) {
-            alert('No se detectaron platos automáticamente. Puedes revisar el texto en la pestaña "Pegar Texto" o añadir líneas manualmente.');
+            window.RMUI.toast('No he encontrado platos con precio. Revisa el texto leído.');
+            document.getElementById('tab-scan-text').click();
             const textarea = document.getElementById('textarea-ticket-raw');
             if (textarea) textarea.value = ret.data.text;
           }
@@ -1263,7 +903,7 @@
           }, 800);
         } catch (err) {
           console.error(err);
-          alert('Error al leer el ticket: ' + (err.message || err));
+          window.RMUI.toast('No se ha podido leer la foto. Prueba con otra o pega el texto.');
           if (statusBox) statusBox.classList.remove('active');
         }
       });
@@ -1273,20 +913,21 @@
     document.getElementById('btn-open-scanner').addEventListener('click', openScannerModal);
     document.getElementById('btn-close-scanner').addEventListener('click', closeScannerModal);
     document.getElementById('btn-cancel-scanner').addEventListener('click', closeScannerModal);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeScannerModal(); });
 
     // Tab switching
     document.getElementById('tab-scan-photo').addEventListener('click', () => {
       document.getElementById('tab-scan-photo').classList.add('active');
       document.getElementById('tab-scan-text').classList.remove('active');
-      document.getElementById('panel-scan-photo').style.display = 'flex';
-      document.getElementById('panel-scan-text').style.display = 'none';
+      document.getElementById('panel-scan-photo').hidden = false;
+      document.getElementById('panel-scan-text').hidden = true;
     });
 
     document.getElementById('tab-scan-text').addEventListener('click', () => {
       document.getElementById('tab-scan-text').classList.add('active');
       document.getElementById('tab-scan-photo').classList.remove('active');
-      document.getElementById('panel-scan-photo').style.display = 'none';
-      document.getElementById('panel-scan-text').style.display = 'flex';
+      document.getElementById('panel-scan-photo').hidden = true;
+      document.getElementById('panel-scan-text').hidden = false;
     });
 
     // Camera and Gallery triggers
@@ -1323,7 +964,7 @@
       if (!textarea) return;
       const items = parseReceiptText(textarea.value);
       if (items.length === 0) {
-        alert('No se encontraron líneas con precio. Introduce platos con formato "Nombre Precio", ej. "1 Pizza 10.50".');
+        window.RMUI.toast('No hay líneas con precio. Escribe una por plato: 1 Pizza 10,50');
       }
       scannedItems = items;
       renderScannedItems();
@@ -1333,12 +974,13 @@
     document.getElementById('btn-add-manual-row').addEventListener('click', () => {
       scannedItems.push({
         id: Date.now() + Math.random(),
-        name: 'Nuevo plato',
-        price: 1.00,
+        name: '',
+        total: 0,
         qty: 1,
         selected: true
       });
       renderScannedItems();
+      [...document.querySelectorAll('.scanned-name')].pop().focus();
     });
 
     // Apply scanned items to main state
@@ -1349,15 +991,14 @@
       selected.forEach(item => {
         state.items.push({
           id: Date.now() + Math.random(),
-          name: item.name || 'Consumición',
-          price: item.price || 0,
+          name: item.name || 'Sin nombre',
+          price: (item.total || 0) / (item.qty || 1),
           qty: item.qty || 1,
           assignedTo: ['all']
         });
       });
 
-      saveState();
-      renderAll();
+      update();
       closeScannerModal();
 
       // Reset scanner state

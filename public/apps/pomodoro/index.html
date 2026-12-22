@@ -4,16 +4,19 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Temporizador Pomodoro — Ramón Menor</title>
-  <!-- Access Control Guard & Mobile Nav -->
-  <link rel="stylesheet" href="/apps/shared/app-nav.css">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <meta name="theme-color" content="#03060a">
+  <script src="/apps/shared/theme.js"></script>
   <script src="/apps/shared/app-icons.js"></script>
-<script src="/apps/shared/auth-guard.js"></script>
+  <script src="/apps/shared/auth-guard.js"></script>
+  <script src="/apps/shared/quick-answers.js" defer></script>
+  <script src="/apps/shared/command-palette.js" defer></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: #080d16;
-      color: #f1f5f9;
+      background: var(--rm-bg);
+      color: var(--rm-text);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
@@ -25,24 +28,6 @@
       padding: 30px 20px 80px;
       flex: 1;
     }
-    .header-area {
-      margin-bottom: 24px;
-    }
-    .overline {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 11px;
-      letter-spacing: 0.15em;
-      text-transform: uppercase;
-      color: #22d3ee;
-      margin-bottom: 6px;
-    }
-    .main-title {
-      font-size: 28px;
-      font-weight: 800;
-      color: #ffffff;
-      letter-spacing: -0.02em;
-    }
-
     /* Grid Layout */
     .pomodoro-grid {
       display: grid;
@@ -52,11 +37,10 @@
     }
 
     .card {
-      background: #0e1524;
-      border: 1px solid #1a263a;
-      border-radius: 20px;
+      background: var(--rm-panel);
+      border: 1px solid var(--rm-line);
+      border-radius: 0;
       padding: 24px;
-      box-shadow: 0 10px 30px -10px rgba(0,0,0,0.5);
     }
 
     /* Timer card top */
@@ -66,40 +50,16 @@
       justify-content: space-between;
       margin-bottom: 30px;
     }
-    .mode-pills {
-      display: inline-flex;
-      gap: 6px;
-      background: #090e18;
-      padding: 4px;
-      border-radius: 12px;
-      border: 1px solid #172236;
-    }
-    .mode-pill {
-      border: none;
-      background: transparent;
-      color: #64748b;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      padding: 6px 14px;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: all 0.15s ease;
-      font-family: inherit;
-    }
-    .mode-pill.active {
-      background: rgba(6, 182, 212, 0.15);
-      color: #22d3ee;
-      border: 1px solid rgba(6, 182, 212, 0.35);
-    }
+    .mode-pills { display: inline-flex; gap: 6px; }
+    .mode-pill { padding: 8px 14px; font-size: 11px; font-weight: 700; color: var(--rm-muted); border-color: var(--rm-line); }
+    .mode-pill.active, .mode-pill.active:hover { color: var(--rm-text); background: var(--rm-tint); border-color: var(--rm-cyan); }
     .cycles-counter {
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 13px;
-      color: #64748b;
+      color: var(--rm-muted);
     }
     .cycles-counter span {
-      color: #22d3ee;
+      color: var(--rm-cyan);
       font-weight: 700;
     }
 
@@ -111,27 +71,27 @@
     .time-digits {
       font-size: 88px;
       font-weight: 900;
-      color: #ffffff;
+      color: var(--rm-text);
       font-variant-numeric: tabular-nums;
       line-height: 1;
       letter-spacing: 0.02em;
-      text-shadow: 0 0 40px rgba(34, 211, 238, 0.15);
+      text-shadow: 0 0 40px var(--rm-glow);
     }
 
     /* Progress bar */
     .progress-bar-bg {
       width: 100%;
       height: 4px;
-      background: #162236;
-      border-radius: 999px;
+      background: var(--rm-line);
+      border-radius: 0;
       overflow: hidden;
       margin-bottom: 30px;
     }
     .progress-bar-fill {
       height: 100%;
       width: 100%;
-      background: #00f0ff;
-      border-radius: 999px;
+      background: var(--rm-fill);
+      border-radius: 0;
       transition: width 0.3s ease;
     }
 
@@ -142,38 +102,7 @@
       justify-content: center;
       gap: 12px;
     }
-    .btn {
-      padding: 12px 28px;
-      border-radius: 12px;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      border: none;
-      transition: all 0.15s ease;
-      font-family: inherit;
-      touch-action: manipulation;
-    }
-    .btn-primary {
-      background: #00e5ff;
-      color: #070d18;
-      box-shadow: 0 0 20px -3px rgba(0, 229, 255, 0.4);
-    }
-    .btn-primary:active {
-      transform: scale(0.98);
-      background: #00c8e0;
-    }
-    .btn-secondary {
-      background: #141f33;
-      color: #94a3b8;
-      border: 1px solid #1e2e4a;
-    }
-    .btn-secondary:hover {
-      color: #f1f5f9;
-      border-color: #2b4166;
-    }
-    .btn-secondary:active {
-      background: #0f1827;
-    }
+    .btn { min-width: 130px; padding: 13px 24px; font-size: 13px; font-weight: 700; touch-action: manipulation; }
 
     /* Right Config Card */
     .config-title {
@@ -181,7 +110,7 @@
       font-size: 11px;
       letter-spacing: 0.15em;
       text-transform: uppercase;
-      color: #64748b;
+      color: var(--rm-muted);
       margin-bottom: 24px;
     }
     .setting-group {
@@ -197,18 +126,18 @@
     .setting-label {
       font-size: 14px;
       font-weight: 600;
-      color: #94a3b8;
+      color: var(--rm-muted);
     }
     .setting-value {
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 14px;
       font-weight: 700;
-      color: #00f0ff;
+      color: var(--rm-cyan);
       min-width: 30px;
       text-align: right;
     }
     .setting-value.green {
-      color: #34d399;
+      color: var(--rm-ok);
     }
 
     /* Range slider custom styling */
@@ -217,8 +146,8 @@
       appearance: none;
       width: 100%;
       height: 6px;
-      background: #162236;
-      border-radius: 999px;
+      background: var(--rm-line);
+      border-radius: 0;
       outline: none;
       margin: 8px 0;
     }
@@ -228,26 +157,26 @@
       width: 18px;
       height: 18px;
       border-radius: 50%;
-      background: #00f0ff;
+      background: var(--rm-fill);
       cursor: pointer;
-      box-shadow: 0 0 10px rgba(0, 240, 255, 0.6);
+      box-shadow: 0 0 10px var(--rm-glow);
       transition: transform 0.1s ease;
     }
     input[type=range]::-webkit-slider-thumb:hover {
       transform: scale(1.15);
     }
     #slider-break::-webkit-slider-thumb {
-      background: #34d399;
-      box-shadow: 0 0 10px rgba(52, 211, 153, 0.6);
+      background: var(--rm-ok);
+      box-shadow: 0 0 10px var(--rm-glow);
     }
 
     .config-desc {
       font-size: 13px;
-      color: #64748b;
+      color: var(--rm-muted);
       line-height: 1.6;
       margin-top: 24px;
       padding-top: 20px;
-      border-top: 1px solid #162236;
+      border-top: 1px solid var(--rm-line);
     }
 
     @media (max-width: 768px) {
@@ -271,12 +200,6 @@
   </header>
 
   <main>
-    <div class="header-area">
-      <div class="overline">UTILIDAD</div>
-      <h1 class="main-title">Temporizador Pomodoro</h1>
-      <p>Temporizador de enfoque y descansos</p>
-    </div>
-
     <div class="pomodoro-grid">
       <!-- Left Card: Main Timer -->
       <section class="card">
@@ -342,6 +265,7 @@
     let remainingSeconds = totalSeconds;
     let isRunning = false;
     let timerInterval = null;
+    let endsAt = 0; // hora de fin: el navegador frena los intervalos en segundo plano, el reloj no
     let completedCycles = 0;
 
     // Load saved settings
@@ -418,11 +342,7 @@
 
       const pct = (remainingSeconds / totalSeconds) * 100;
       progressEl.style.width = pct + '%';
-      if (currentMode === 'focus') {
-        progressEl.style.background = '#00f0ff';
-      } else {
-        progressEl.style.background = '#34d399';
-      }
+      progressEl.style.background = currentMode === 'focus' ? 'var(--rm-fill)' : 'var(--rm-ok)';
 
       cyclesEl.textContent = completedCycles;
     }
@@ -450,38 +370,32 @@
       if (currentMode === 'focus') {
         completedCycles++;
         saveSettings();
-        alert('🎉 ¡Bloque de enfoque completado! Tómate un respiro.');
+        window.RMUI.toast('Bloque de enfoque completado. Tómate un respiro.');
         switchMode('break');
       } else {
-        alert('⚡ Pausa terminada. ¡A por otro bloque de enfoque!');
+        window.RMUI.toast('Pausa terminada. A por otro bloque de enfoque.');
         switchMode('focus');
       }
     }
 
     function tick() {
-      if (remainingSeconds > 0) {
-        remainingSeconds--;
-        updateUI();
-      } else {
-        onTimerFinish();
-      }
+      remainingSeconds = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+      updateUI();
+      if (remainingSeconds === 0) onTimerFinish();
     }
 
     function startTimer() {
       isRunning = true;
+      endsAt = Date.now() + remainingSeconds * 1000;
       toggleBtn.textContent = 'Pausar';
-      toggleBtn.style.background = '#141f33';
-      toggleBtn.style.color = '#f1f5f9';
-      toggleBtn.style.boxShadow = 'none';
-      timerInterval = setInterval(tick, 1000);
+      toggleBtn.classList.remove('btn-primary');
+      timerInterval = setInterval(tick, 250);
     }
 
     function pauseTimer() {
       isRunning = false;
       toggleBtn.textContent = 'Empezar';
-      toggleBtn.style.background = '#00e5ff';
-      toggleBtn.style.color = '#070d18';
-      toggleBtn.style.boxShadow = '0 0 20px -3px rgba(0, 229, 255, 0.4)';
+      toggleBtn.classList.add('btn-primary');
       clearInterval(timerInterval);
     }
 

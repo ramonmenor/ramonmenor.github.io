@@ -4,23 +4,26 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Panel de Control — Ramón Menor</title>
-  <!-- Access Control Guard & Mobile Nav -->
-  <link rel="stylesheet" href="/apps/shared/app-nav.css">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <meta name="theme-color" content="#03060a">
+  <script src="/apps/shared/theme.js"></script>
   <script src="/apps/shared/app-icons.js"></script>
-<script src="/apps/shared/auth-guard.js"></script>
+  <script src="/apps/shared/auth-guard.js"></script>
+  <script src="/apps/shared/quick-answers.js" defer></script>
+  <script src="/apps/shared/command-palette.js" defer></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
-      --bg: #03060a;
-      --panel: rgba(8, 20, 28, 0.7);
-      --line: rgba(34, 211, 238, 0.18);
-      --line-strong: rgba(34, 211, 238, 0.45);
-      --cyan: #22d3ee;
-      --cyan-soft: rgba(165, 243, 252, 0.7);
-      --text: #ecfeff;
-      --muted: rgba(207, 250, 254, 0.55);
-      --rose: #fb7185;
-      --emerald: #34d399;
+      --bg: var(--rm-bg);
+      --panel: var(--rm-panel);
+      --line: var(--rm-line);
+      --line-strong: var(--rm-line-strong);
+      --cyan: var(--rm-cyan);
+      --cyan-soft: var(--rm-code);
+      --text: var(--rm-text);
+      --muted: var(--rm-muted);
+      --rose: var(--rm-danger);
+      --emerald: var(--rm-ok);
     }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -29,36 +32,8 @@
       min-height: 100vh;
       display: flex;
       flex-direction: column;
-      background-image:
-        linear-gradient(rgba(34,211,238,0.035) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(34,211,238,0.035) 1px, transparent 1px);
-      background-size: 48px 48px;
     }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-
-    /* Header */
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 50;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
-      padding: 14px 24px;
-      background: rgba(3, 6, 10, 0.75);
-      backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--line);
-    }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .brand-dot {
-      width: 8px; height: 8px; background: var(--cyan);
-      box-shadow: 0 0 10px var(--cyan);
-    }
-    .brand h1 { font-family: ui-monospace, monospace; font-size: 14px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
-    .brand p { font-family: ui-monospace, monospace; font-size: 11px; color: var(--muted); letter-spacing: 0.08em; }
-    .header-actions { display: flex; align-items: center; gap: 8px; }
 
     .btn {
       display: inline-flex; align-items: center; gap: 6px;
@@ -70,13 +45,13 @@
       background: transparent; color: var(--cyan);
       transition: background 0.2s, color 0.2s, box-shadow 0.2s, border-color 0.2s;
     }
-    .btn:hover { background: rgba(34,211,238,0.08); box-shadow: 0 0 18px rgba(34,211,238,0.2); }
+    .btn:hover { background: var(--rm-soft); box-shadow: 0 0 18px var(--rm-glow); }
     .btn-ghost { border-color: var(--line); color: var(--muted); }
     .btn-ghost:hover { color: var(--text); border-color: var(--line-strong); }
-    .btn-danger { border-color: rgba(251,113,133,0.5); color: var(--rose); }
-    .btn-danger:hover { background: rgba(251,113,133,0.08); box-shadow: 0 0 18px rgba(251,113,133,0.2); }
-    .btn-solid { background: var(--cyan); color: #03060a; border-color: var(--cyan); }
-    .btn-solid:hover { background: #fff; color: #03060a; box-shadow: 0 0 24px rgba(34,211,238,0.4); }
+    .btn-danger { border-color: var(--rm-danger-line); color: var(--rose); }
+    .btn-danger:hover { background: var(--rm-danger-soft); box-shadow: 0 0 18px var(--rm-danger-soft); }
+    .btn-solid { background: var(--cyan); color: var(--rm-on-fill); border-color: var(--cyan); }
+    .btn-solid:hover { background: var(--rm-fill-hover); color: var(--rm-on-fill); box-shadow: 0 0 24px var(--rm-glow); }
     .btn-sm { padding: 6px 10px; font-size: 10px; }
 
     main {
@@ -121,16 +96,16 @@
     .app-row {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
       padding: 14px 16px;
-      background: rgba(3, 6, 10, 0.6);
+      background: var(--rm-field);
       border: 1px solid var(--line);
       transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
     }
-    .app-row:hover { border-color: var(--line-strong); box-shadow: 0 0 22px rgba(34,211,238,0.08); transform: translateX(2px); }
+    .app-row:hover { border-color: var(--line-strong); box-shadow: 0 0 22px var(--rm-soft); transform: translateX(2px); }
     .app-info { display: flex; align-items: center; gap: 14px; min-width: 240px; flex: 1; }
     .app-icon {
       width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;
       font-size: 18px; font-family: ui-monospace, monospace; font-weight: 700;
-      border: 1px solid var(--line); background: rgba(34,211,238,0.06);
+      border: 1px solid var(--line); background: var(--rm-soft);
     }
     .app-title-group h3 { font-size: 15px; font-weight: 700; }
     .app-path { font-family: ui-monospace, monospace; font-size: 11px; color: var(--muted); margin-top: 2px; }
@@ -143,8 +118,8 @@
       font-family: ui-monospace, monospace; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
       border: 1px solid;
     }
-    .badge-public { color: var(--emerald); border-color: rgba(52,211,153,0.4); background: rgba(52,211,153,0.08); }
-    .badge-private { color: var(--rose); border-color: rgba(251,113,133,0.4); background: rgba(251,113,133,0.08); }
+    .badge-public { color: var(--emerald); border-color: currentColor; background: var(--rm-ok-soft); }
+    .badge-private { color: var(--rose); border-color: var(--rm-danger-line); background: var(--rm-danger-soft); }
 
     /* Switch */
     .switch-control { display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; font-family: ui-monospace, monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
@@ -152,14 +127,14 @@
     .switch input { opacity: 0; width: 0; height: 0; }
     .slider {
       position: absolute; inset: 0; cursor: pointer;
-      background: rgba(34,211,238,0.12); border: 1px solid var(--line-strong);
+      background: var(--rm-tint); border: 1px solid var(--line-strong);
       transition: background 0.2s, box-shadow 0.2s;
     }
     .slider:before {
       position: absolute; content: ""; height: 14px; width: 14px; left: 3px; top: 3px;
       background: var(--cyan); transition: transform 0.2s, background 0.2s;
     }
-    input:checked + .slider { background: rgba(251,113,133,0.18); border-color: rgba(251,113,133,0.6); box-shadow: 0 0 14px rgba(251,113,133,0.25); }
+    input:checked + .slider { background: var(--rm-danger-soft); border-color: var(--rm-danger-line); box-shadow: 0 0 14px var(--rm-danger-soft); }
     input:checked + .slider:before { transform: translateX(22px); background: var(--rose); }
 
     /* Forms */
@@ -168,25 +143,25 @@
     .form-group label { font-family: ui-monospace, monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0.16em; color: var(--muted); }
     .form-group input {
       padding: 11px 14px;
-      background: rgba(3,6,10,0.8);
+      background: var(--rm-field);
       border: 1px solid var(--line);
       color: var(--text);
       font-family: ui-monospace, monospace; font-size: 14px;
       outline: none; transition: border-color 0.2s, box-shadow 0.2s;
     }
-    .form-group input::placeholder { color: rgba(207,250,254,0.3); }
-    .form-group input:focus { border-color: var(--cyan); box-shadow: 0 0 16px rgba(34,211,238,0.2); }
+    .form-group input::placeholder { color: var(--rm-muted); }
+    .form-group input:focus { border-color: var(--cyan); box-shadow: 0 0 16px var(--rm-glow); }
 
     .toast {
       display: none; margin-top: 14px; padding: 10px 14px;
       font-family: ui-monospace, monospace; font-size: 12px; font-weight: 700;
       border: 1px solid;
     }
-    .toast-success { color: var(--emerald); border-color: rgba(52,211,153,0.4); background: rgba(52,211,153,0.08); }
-    .toast-error { color: var(--rose); border-color: rgba(251,113,133,0.4); background: rgba(251,113,133,0.08); }
+    .toast-success { color: var(--emerald); border-color: currentColor; background: var(--rm-ok-soft); }
+    .toast-error { color: var(--rose); border-color: var(--rm-danger-line); background: var(--rm-danger-soft); }
 
     pre {
-      background: rgba(3,6,10,0.8);
+      background: var(--rm-field);
       border: 1px solid var(--line);
       color: var(--cyan-soft);
       padding: 16px;
@@ -199,7 +174,6 @@
     @keyframes enter { to { opacity: 1; transform: translateY(0); } }
 
     @media (max-width: 640px) {
-      header { padding: 12px 16px; }
       main { padding: 20px 12px 48px; gap: 16px; }
       .kpi-grid { grid-template-columns: 1fr; }
       .kpi-value { font-size: 28px; }
@@ -212,22 +186,14 @@
     @media (prefers-reduced-motion: reduce) {
       .enter { animation: none; opacity: 1; transform: none; }
     }
+    .app-icon svg { width: 20px; height: 20px; color: var(--cyan); }
+    .switch input:focus-visible + .slider { outline: 2px solid var(--cyan); outline-offset: 2px; }
   </style>
   <link rel="stylesheet" href="/apps/shared/app-theme.css">
 </head>
 <body>
   <header>
-    <div class="brand">
-      <span class="brand-dot"></span>
-      <div>
-        <h1>Panel de control</h1>
-        <p>ramonmenor.es // Control de acceso por aplicación</p>
-      </div>
-    </div>
-    <div class="header-actions">
-      <a href="/myapps/" class="btn btn-ghost">← My apps</a>
-      <button id="btn-lock" class="btn btn-danger" title="Cierra la sesión privada en este navegador">🔒 Bloquear</button>
-    </div>
+    <p>Permisos, PIN maestro y respaldo de tus aplicaciones</p>
   </header>
 
   <main>
@@ -242,7 +208,7 @@
         <span class="kpi-value" id="kpi-public" style="color: var(--emerald);">0</span>
       </div>
       <div class="kpi-card">
-        <span class="kpi-label">Privadas · con PIN 🔒</span>
+        <span class="kpi-label">Privadas · con PIN</span>
         <span class="kpi-value" id="kpi-private" style="color: var(--rose);">0</span>
       </div>
     </div>
@@ -323,7 +289,7 @@
         row.className = 'app-row';
         row.innerHTML = `
           <div class="app-info">
-            <div class="app-icon">${app.icon}</div>
+            <div class="app-icon" data-icon="${app.id}"></div>
             <div class="app-title-group">
               <h3>${app.title}</h3>
               <div class="app-path">${app.path}</div>
@@ -332,7 +298,7 @@
 
           <div class="app-controls">
             <span class="badge ${app.isPrivate ? 'badge-private' : 'badge-public'}" id="badge-${app.id}">
-              ${app.isPrivate ? '🔒 Privada' : '● Pública'}
+              ${app.isPrivate ? 'Privada' : 'Pública'}
             </span>
 
             <label class="switch-control" title="Alternar entre pública y privada">
@@ -343,11 +309,12 @@
               </div>
             </label>
 
-            <a href="${app.path}" class="btn btn-ghost btn-sm" target="_blank">Probar ↗</a>
+            <a href="${app.path}index.html" class="btn btn-ghost btn-sm" target="_blank" rel="noopener">Probar ↗</a>
           </div>
         `;
 
         container.appendChild(row);
+        window.RMIcons.mount(row);
 
         const checkbox = row.querySelector(`#toggle-${app.id}`);
         checkbox.addEventListener('change', (e) => {
@@ -357,10 +324,6 @@
         });
       });
     }
-
-    document.getElementById('btn-lock').addEventListener('click', () => {
-      window.RMAccess.lock();
-    });
 
     document.getElementById('btn-all-public').addEventListener('click', () => {
       if (confirm('¿Deseas poner todas las aplicaciones como públicas (sin PIN)?')) {
@@ -379,9 +342,7 @@
 
     document.getElementById('btn-copy-config').addEventListener('click', () => {
       const json = window.RMApps.exportConfig();
-      navigator.clipboard.writeText(json).then(() => {
-        alert('Configuración JSON copiada al portapapeles');
-      });
+      window.RMUI.copy(json, 'Configuración copiada');
     });
 
     const formPin = document.getElementById('form-change-pin');
