@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taller Olmo, carpintería a medida</title>
+<meta name="description" content="Estanterías, mesas y armarios de madera maciza hechos a medida en Vitoria. Diseña tu estantería y ve el precio.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="stylesheet" href="../../shared/web.css">
+<style>
+  :root { --monte: #1f3a30; --hueso: #edf1ea; --fresno: #dcc196; --m1: #dcc196; --m2: #c7a873; --nav: var(--monte); --foco: #ffb84d; }
+  body { font: 400 18px/1.6 "Albert Sans", sans-serif; color: var(--hueso); background: var(--monte); }
+  h1, h2, h3 { font-family: "Brygada 1918", serif; font-weight: 500; line-height: 1.04; letter-spacing: -.02em; } h1 { font-size: clamp(44px, 6vw, 92px); } h2 { font-size: clamp(34px, 4.2vw, 62px); } h3 { font-size: 28px; }
+  header { display: flex; justify-content: space-between; align-items: baseline; padding: 26px clamp(20px, 5vw, 72px); } .logo { font: 500 30px "Brygada 1918", serif; text-decoration: none; } .nav { display: flex; gap: 30px; } .nav a { text-decoration: none; opacity: .85; } .nav a:hover { opacity: 1; text-decoration: underline; text-underline-offset: 6px; }
+  .p { padding-inline: clamp(20px, 5vw, 72px); }
+  .inicio { display: grid; grid-template-columns: 1fr minmax(330px, 26vw); gap: 0 60px; padding-block: 30px 0; } .inicio h1 { grid-column: 1 / -1; max-width: 12em; margin-bottom: 38px; }
+  .escena { background: #2b4b3f; min-height: 520px; display: grid; align-items: end; padding: 30px 30px 0; } .escena svg { width: 100%; height: clamp(420px, 80vh, 660px); }
+  .mandos { display: grid; align-content: space-between; gap: 20px; } .mandos label:not(.radio) { display: grid; grid-template-columns: 1fr auto; font-weight: 600; } .mandos input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--fresno); margin-top: 8px; height: 24px; }
+  .maderas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; } .maderas span { display: block; padding-top: 58px; font-size: 15px; background: linear-gradient(var(--c), var(--c)) top / 100% 50px no-repeat; } .maderas input:checked + span { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 5px; }
+  .precio { border-top: 1px solid #7e978b; padding-top: 18px; } .precio b { font: 500 58px/1 "Brygada 1918", serif; display: block; } .boton { display: inline-block; background: var(--fresno); color: #1b2c24; font-weight: 700; padding: 15px 26px; text-decoration: none; margin-top: 16px; } .boton:hover { background: #f0dab4; }
+  .maciza { background: var(--hueso); color: #1b2c24; margin-top: 90px; padding-block: 100px; display: grid; grid-template-columns: 1fr 1fr; gap: 70px; align-items: center; } .maciza p { max-width: 32em; margin-top: 20px; } .maciza dl { display: grid; grid-template-columns: auto 1fr; gap: 12px 26px; margin-top: 30px; } .maciza dt { font-weight: 700; }
+  .encargos { padding-block: 100px; } .encargos ul { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 50px 40px; margin-top: 46px; } .encargos li:nth-child(4) { grid-column: 2 / 4; } .encargos svg { width: 100%; height: 230px; background: #2b4b3f; margin-bottom: 16px; } .encargos p { opacity: .85; }
+  .taller { background: var(--fresno); color: #1b2c24; padding-block: 90px; display: grid; grid-template-columns: 1fr 1fr; gap: 60px; } .taller form { display: grid; gap: 18px; } .taller label { font-weight: 600; } .taller input, .taller textarea { display: block; width: 100%; background: transparent; border: 0; border-bottom: 2px solid #1b2c24; padding: 9px 0; } .taller button { background: var(--monte); color: #fff; font-weight: 700; padding: 15px 26px; justify-self: start; } .taller p { max-width: 28em; margin-top: 18px; }
+  footer { padding-block: 34px; display: flex; flex-wrap: wrap; gap: 8px 44px; }
+  @media (max-width: 860px) { .inicio, .maciza, .encargos ul, .taller { grid-template-columns: 1fr; } .encargos li:nth-child(4) { grid-column: auto; } .escena { min-height: 0; padding: 18px 14px 0; margin-bottom: 26px; } .escena svg { height: 340px; } .maciza { margin-top: 60px; padding-block: 70px; } }
+</style>
+</head>
+<body>
+<header><a class="logo" href="#">Taller Olmo</a><nav class="nav"><a href="#maderas">Maderas</a><a href="#encargos">Encargos</a><a href="#taller">El taller</a></nav></header>
+<main>
+  <section class="inicio p"><h1>Una estantería que mide lo que mide tu pared</h1>
+    <div class="escena"><svg id="mueble" role="img" preserveAspectRatio="xMidYMax meet"></svg></div>
+    <form class="mandos" id="f">
+      <label>Ancho <span data-v="w"></span><input type="range" name="w" min="60" max="280" step="5" value="180"></label>
+      <label>Alto <span data-v="h"></span><input type="range" name="h" min="80" max="260" step="5" value="205"></label>
+      <label>Fondo <span data-v="f"></span><input type="range" name="f" min="20" max="45" step="1" value="30"></label>
+      <label>Baldas <span data-v="n"></span><input type="range" name="n" min="2" max="7" value="5"></label>
+      <fieldset><legend><strong>Madera</strong></legend><div class="maderas" id="mad"></div></fieldset>
+      <div class="precio" role="status"><b id="eu"></b><span id="det"></span><br><a class="boton" href="#taller">Encargar esta</a></div>
+    </form></section>
+  <section class="maciza p" id="maderas"><div><h2>Madera maciza, y sabemos de qué monte sale</h2><p>Compramos el tronco en tablones y lo dejamos secar dos años en el patio. Nada de aglomerado: por eso pesa, por eso cruje un poco el primer invierno y por eso la heredará alguien.</p><dl><dt>Fresno</dt><dd>Claro y elástico. Aguanta libros sin curvarse.</dd><dt>Roble</dt><dd>El más duro. Se oscurece despacio.</dd><dt>Nogal</dt><dd>Oscuro de nacimiento. No se tiñe nunca.</dd><dt>Haya</dt><dd>Lisa y barata. Buena para niños.</dd></dl></div>
+    <svg viewBox="0 0 460 460" id="anillos" role="img" aria-label="Corte de un tronco con sus anillos"></svg></section>
+  <section class="encargos p" id="encargos"><h2>Lo último que ha salido del taller</h2><ul>
+    <li><svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMax meet"><g fill="#dcc196"><path d="M30 70h340v16H30z"/><path d="M60 86h14l-8 110H50zM326 86h14l10 110h-16z"/></g><path fill="#c7a873" d="M74 96h252v12H74z"/></svg><h3>Mesa para doce</h3><p>Roble, 320 × 100 cm. Entró por la ventana con una polea.</p></li>
+    <li><svg viewBox="0 0 260 200" preserveAspectRatio="xMidYMax meet"><path fill="#7a4e2d" d="M50 20h160v176H50z"/><path fill="#5d381d" d="M127 20h6v176h-6z"/><path fill="#dcc196" d="M112 96h8v26h-8zM140 96h8v26h-8z"/></svg><h3>Armario bajo escalera</h3><p>Nogal. Cada puerta tiene una altura.</p></li>
+    <li><svg viewBox="0 0 260 200" preserveAspectRatio="xMidYMax meet"><g fill="#e8d3ae"><path d="M80 110h100v12H80zM84 122h10v74H84zM166 122h10v74h-10zM84 20h10v92H84zM166 20h10v92h-10zM94 34h72v10H94zM94 62h72v10H94z"/></g></svg><h3>Seis sillas iguales</h3><p>Haya. Iguales a la séptima, que era de su abuela.</p></li>
+    <li><p>Cada pieza lleva una marca con el año y el nombre de quien la hizo. Si algún día se rompe, vuelve aquí y la arregla la misma persona. Entregamos en unas ocho semanas en Álava, Vizcaya, Guipúzcoa y La Rioja.</p></li></ul></section>
+  <section class="taller p" id="taller"><div><h2>Ven a oler la madera</h2><p>Estamos en el polígono de Jundiz, en Vitoria, de martes a sábado por la mañana. Trae las medidas, una foto de la pared y la idea, aunque sea un garabato.</p></div>
+    <form data-ok="Gracias, {nombre}. Te contestamos en dos días con un dibujo."><label>Nombre<input name="nombre" required></label><label>Correo<input name="correo" type="email" required></label><label>Qué necesitas<textarea name="idea" id="idea" rows="3" required></textarea></label><button>Enviar encargo</button></form></section>
+</main>
+<footer class="p"><span>Taller Olmo, carpintería desde 1987</span><span>Polígono de Jundiz, Vitoria-Gasteiz</span></footer>
+<script src="../../shared/web.js"></script>
+<script>
+  const { $, $$, eur, calc, azar } = W, M = [['Fresno', '#dcc196', '#c4a571', 1], ['Roble', '#b98a54', '#9d7140', 1.18], ['Nogal', '#76492b', '#5b351c', 1.55], ['Haya', '#e6c6a4', '#d0a983', .88]];
+  $('#mad').innerHTML = M.map((m, i) => `<label class="radio"><input type="radio" name="m" value="${i}" ${i ? '' : 'checked'}><span style="--c:${m[1]}">${m[0]}</span></label>`).join('');
+  calc($('#f'), (v) => {
+    const w = +v.w, h = +v.h, f = +v.f, n = +v.n, [N, a, b, k] = M[v.m], g = 4, cols = Math.max(1, Math.round(w / 75)), P = [], D = ['#e9e4d4', '#a9482f', '#3f6d8c', '#d8a53a', '#5b7a4c', '#23302b'];
+    for (const x of ['w', 'h', 'f']) $(`[data-v=${x}]`).textContent = `${v[x]} cm`; $('[data-v=n]').textContent = n;
+    const y = (i) => i * (h - g) / (n - 1), cx = (i) => i * (w - g) / cols;
+    P.push(`<rect width="${w}" height="${h}" fill="${b}" opacity=".45"/>`);
+    for (let r = 0; r < n - 1; r++) for (let c = 0; c < cols; c++) { let x = cx(c) + g + 1, fin = cx(c + 1) - 1, base = y(r + 1), hh = y(1) - g, s = r * 31 + c * 17; if (azar(s) < .3) { const q = Math.min(hh * .7, 16); P.push(`<path d="M${x + 14} ${base}h${q}l3 ${-q}h${-q - 6}z" fill="${D[1]}"/><path d="M${x + 14 + q / 2} ${base - q}q-14 ${-hh * .1 - 6} -8 ${-Math.min(18, hh - q)}M${x + 14 + q / 2} ${base - q}q12 -4 9 ${-Math.min(15, hh - q)}" stroke="#7fa06a" stroke-width="3" fill="none"/>`); continue; } fin -= azar(s + 5) * 28; while (x < fin - 5) { const a1 = 3 + azar(++s) * 4, al = hh * (.6 + .32 * azar(s + 3)); P.push(`<rect x="${x}" y="${base - al}" width="${a1 - .5}" height="${al}" fill="${D[Math.floor(azar(s + 9) * 6)]}"/>`); x += a1; } }
+    for (let i = 0; i < n; i++) P.push(`<rect y="${y(i)}" width="${w}" height="${g}" fill="${a}"/><rect y="${y(i) + g - 1}" width="${w}" height="1" fill="${b}"/>`); for (let i = 0; i <= cols; i++) P.push(`<rect x="${cx(i)}" width="${g}" height="${h}" fill="${a}"/><rect x="${cx(i) + g - 1}" width="1" height="${h}" fill="${b}"/>`);
+    const s = $('#mueble'); s.setAttribute('viewBox', `${w / 2 - 150} ${h - 268} 300 268`); s.setAttribute('aria-label', `Estantería de ${N.toLowerCase()} de ${w} por ${h} centímetros con ${n} baldas`); s.innerHTML = P.join('');
+    const m2 = (n * w * f + (cols + 1) * h * f) / 1e4, p = Math.round((180 + m2 * 265 * k) / 10) * 10; $('#eu').textContent = eur(p); $('#det').textContent = `${m2.toFixed(1).replace('.', ',')} m² de ${N.toLowerCase()} macizo. Montaje e IVA incluidos.`; $('#idea').value = `Estantería de ${N.toLowerCase()}, ${w} × ${h} × ${f} cm, ${n} baldas.`;
+  });
+  $('#anillos').innerHTML = `<circle cx="230" cy="230" r="222" fill="#5d4229"/>` + Array.from({ length: 24 }, (_, i) => { const r = 210 - i * 8.6 - azar(i) * 3; return `<ellipse cx="${230 + i * .9}" cy="${230 - i * .7}" rx="${r}" ry="${r * (.96 + azar(i + 4) * .04)}" fill="${i % 2 ? '#dcc196' : '#cfae7a'}" transform="rotate(${i * 13} 230 230)"/>`; }).join('') + '<path d="M250 214 410 150M250 214 120 330" stroke="#8a6338" stroke-width="3"/>';
+</script>
+</body>
+</html>
