@@ -67,7 +67,8 @@
     }
     out.push({
       title: 'Cerrar sistema', hint: 'Acción', words: 'salir portada',
-      run: window.RMSystem.close,
+      // Sin depender de auth-guard.js: la caché puede servir una versión anterior
+      run: () => { sessionStorage.setItem('rm_system_active', 'closing'); location.href = '/'; },
     });
     return out;
   }

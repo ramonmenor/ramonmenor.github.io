@@ -92,6 +92,10 @@ self.addEventListener('fetch', (event) => {
         const cached = await caches.match(event.request);
         if (cached) return cached;
 
+        // El mismo archivo con otra versión (?v=) sirve sin conexión
+        const other = await caches.match(event.request, { ignoreSearch: true });
+        if (other) return other;
+
         // /apps/x/ y /apps/x/index.html son la misma página
         const url = new URL(event.request.url);
         if (url.origin === location.origin && url.pathname.endsWith('/index.html')) {
