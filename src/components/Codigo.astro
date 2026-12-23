@@ -1,0 +1,25 @@
+---
+// Bloque de código con botón de copiar. `prosa` es para encargos en lenguaje normal: parte las líneas en vez de desplazarse.
+interface Props {
+  texto: string;
+  archivo?: string;
+  prosa?: boolean;
+}
+
+const { texto, archivo, prosa = false } = Astro.props;
+const etiqueta = `Copiar: ${archivo ?? texto.split("\n")[0].slice(0, 60)}`;
+const boton = "shrink-0 min-h-11 px-3 text-xs font-semibold text-cyan-300 hover:bg-cyan-400/10 transition-colors";
+---
+
+<div class="border border-cyan-500/30 bg-[var(--rm-field)]">
+  {archivo && (
+    <div class="flex items-center gap-2 border-b border-cyan-500/20">
+      <p class="flex-1 min-w-0 px-4 font-mono text-xs text-cyan-200/70 break-all">{archivo}</p>
+      <button type="button" data-copiar={texto} aria-label={etiqueta} class={boton}>Copiar</button>
+    </div>
+  )}
+  <div class="flex items-start gap-2">
+    <pre tabindex={prosa ? undefined : 0} class:list={["flex-1 min-w-0 px-4 py-3 font-mono text-[13px] leading-relaxed text-[var(--rm-code)]", prosa ? "whitespace-pre-wrap break-words" : "overflow-x-auto"]}><code>{texto}</code></pre>
+    {!archivo && <button type="button" data-copiar={texto} aria-label={etiqueta} class={boton}>Copiar</button>}
+  </div>
+</div>

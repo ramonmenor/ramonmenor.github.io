@@ -1,0 +1,847 @@
+---
+import BaseHead from "../components/BaseHead.astro";
+import Codigo from "../components/Codigo.astro";
+
+const descripcion = "Guía práctica para programar con Claude Code, Codex y otros agentes: cómo pedir, cómo comprobar y qué no delegar.";
+
+// Fecha de la última comprobación contra la documentación oficial. Cámbiala al repasar las órdenes.
+const revisado = "23 de diciembre de 2026";
+
+const agentes = [
+  { id: "claude", nombre: "Claude Code" },
+  { id: "codex", nombre: "Codex" },
+] as const;
+
+const secciones = [
+  { id: "encargo", titulo: "El encargo" },
+  { id: "orden", titulo: "El orden de trabajo" },
+  { id: "frases", titulo: "Encargos para copiar" },
+  { id: "instrucciones", titulo: "Lo que debe saber siempre" },
+  { id: "comprobar", titulo: "Que se compruebe solo" },
+  { id: "permisos", titulo: "Hasta dónde le dejas" },
+  { id: "crecer", titulo: "Cuando ya te manejas" },
+  { id: "comparar", titulo: "Lo mejor de cada uno" },
+  { id: "otros", titulo: "Otros agentes" },
+  { id: "tuerce", titulo: "Cuando se tuerce" },
+];
+
+// `código` entre acentos graves, lo demás es texto
+const t = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/`([^`]+)`/g, "<code>$1</code>");
+
+// ---------- Constructor de encargos ----------
+// `duda` es lo que el agente tiene que adivinar cuando falta esa parte
+const partes = [
+  { id: "que", titulo: "Qué quieres" },
+  { id: "donde", titulo: "Dónde mirar" },
+  { id: "limites", titulo: "Qué no debe tocar" },
+  { id: "fin", titulo: "Cuándo está terminado" },
+];
+const ejemplos = [
+  {
+    nombre: "Arreglar un fallo",
+    textos: [
+      "Arregla el login.",
+      "Falla al volver a entrar con la sesión caducada. Mira cómo se renueva el token en src/auth/.",
+      "No cambies la base de datos ni añadas librerías.",
+      "Escribe primero una prueba que falle por esto. Has terminado cuando pasen esa y todas las demás.",
+    ],
+    dudas: ["Qué es lo que falla y en qué archivo", "Si puede instalar librerías o tocar la base de datos", "Cuándo dejar de trabajar"],
+  },
+  {
+    nombre: "Añadir una función",
+    textos: [
+      "Añade un modo oscuro.",
+      "Los colores están en shared/tokens.css. Guarda la elección igual que settings.js guarda el idioma.",
+      "Sin librerías, y sin retocar los colores del modo claro.",
+      "Has terminado cuando se recuerde al recargar la página. Enséñame una captura de cada modo.",
+    ],
+    dudas: ["De dónde salen los colores y dónde se guarda la elección", "Si puede retocar lo que ya funciona", "Cuándo dejar de trabajar"],
+  },
+  {
+    nombre: "Entender código ajeno",
+    textos: [
+      "Explícame cómo funcionan los pagos.",
+      "Empieza en src/pagos/ y sigue una compra desde el botón hasta el recibo.",
+      "Solo leer: no cambies nada.",
+      "Acaba con la lista de archivos por orden de uso y con lo que no te haya quedado claro.",
+    ],
+    dudas: ["Por dónde empezar y hasta dónde llegar", "Si además quieres que cambie algo", "Qué forma debe tener la respuesta"],
+  },
+];
+
+// ---------- Orden de trabajo ----------
+type Variante = { texto?: string; codigo?: string; prosa?: boolean };
+const pasos: { titulo: string; texto: string; codigo?: string; prosa?: boolean; claude?: Variante; codex?: Variante }[] = [
+  {
+    titulo: "Que lea antes de tocar",
+    texto: "Pídele que te explique la parte que vas a cambiar. Si la explicación está mal, el cambio también lo habría estado, y te enteras gratis.",
+    codigo: "Explícame cómo se guarda el tema claro u oscuro. No cambies nada.",
+    prosa: true,
+  },
+  {
+    titulo: "Un plan, si no cabe en una frase",
+    texto: "Con `/plan` estudia el código y propone los pasos antes de escribir. Para cambiar un texto o un color, sáltatelo.",
+    codigo: "/plan añade un modo de alto contraste",
+    prosa: true,
+  },
+  {
+    titulo: "Déjale trabajar, pero mira el primer minuto",
+    texto: "Los malos caminos se ven pronto. `Esc` lo para y puedes corregirle el rumbo.",
+    claude: { texto: "`Esc` dos veces, con la línea vacía, abre `/rewind`: vuelve a un mensaje anterior y recupera también los archivos. No deshace lo que cambien las órdenes de terminal, así que haz un commit antes de empezar." },
+    codex: { texto: "`Esc` dos veces, con la línea vacía, te deja reescribir tu mensaje anterior y seguir desde ahí. Para poder deshacer los cambios en los archivos, haz un commit antes de empezar." },
+  },
+  {
+    titulo: "Pide pruebas, no promesas",
+    texto: "«Todo funciona» no dice nada. Pide la orden que ha lanzado con su salida, o una captura.",
+    claude: { texto: "`/verify` arranca la app, la usa y mira el resultado.", codigo: "/verify" },
+    codex: { codigo: "Lanza las pruebas, abre la página y enséñame la salida y una captura.", prosa: true },
+  },
+  {
+    titulo: "Revisión, commit y conversación nueva",
+    texto: "Primero lo revisa un agente y después lees tú el diff. Un commit por tarea, y `/clear` antes de la siguiente para no arrastrar la anterior.",
+    claude: { texto: "`/code-review` lo hace un agente que no ha visto la conversación, así que no da nada por bueno.", codigo: "/code-review" },
+    codex: { texto: "`/review` te deja elegir: lo que aún no tiene commit, un commit concreto o la rama entera.", codigo: "/review" },
+  },
+];
+
+// ---------- Encargos para copiar ----------
+const frases: { cuando: string; texto?: string; claude?: string; codex?: string; nota: string }[] = [
+  {
+    cuando: "Aún no lo tienes claro",
+    texto: "Quiero añadir reservas a esta web, pero no lo tengo pensado. Hazme preguntas hasta que puedas escribir la especificación y guárdala en SPEC.md.",
+    nota: "Después abre una conversación nueva y pídele que construya lo que dice `SPEC.md`.",
+  },
+  {
+    cuando: "Algo falla",
+    texto: "Al pulsar Guardar sale este error:\n[pega el error entero]\nEscribe una prueba que falle por lo mismo, arregla la causa y enséñame la prueba pasando. No escondas el error.",
+    nota: "Sin la última frase, a veces el arreglo consiste en que el aviso deje de salir.",
+  },
+  {
+    cuando: "Quieres la versión completa",
+    texto: "Monta la página de ajustes de la captura. Hazla entera: estado vacío, errores, guardado y manejo con teclado, no solo la maqueta.",
+    nota: "Si no dices el alcance, lo normal es que haga lo mínimo que cumple.",
+  },
+  {
+    cuando: "Quieres comparar el resultado con lo pedido",
+    texto: "Que un subagente compare los cambios con SPEC.md: qué falta, qué sobra y qué caso límite no tiene prueba. Nada de estilo.",
+    nota: "A quien le pides fallos siempre encuentra alguno. Por eso conviene dejar el estilo fuera.",
+  },
+  {
+    cuando: "Se equivoca dos veces en lo mismo",
+    claude: "Es la segunda vez que pasa esto. Dime por qué y propón la línea que habría que añadir a CLAUDE.md para que no se repita.",
+    codex: "Es la segunda vez que pasa esto. Dime por qué y propón la línea que habría que añadir a AGENTS.md para que no se repita.",
+    nota: "Así el archivo de instrucciones crece con tropiezos reales.",
+  },
+];
+
+// ---------- Archivo de instrucciones: el que tendría esta misma web ----------
+const instrucciones = `# Órdenes
+- Arrancar: npm run dev (puerto 4321)
+- Una sola prueba: npx playwright test tests/e2e/home.spec.ts
+- Compilar: npm run build
+
+# Normas
+- Los colores salen de public/apps/shared/tokens.css.
+- Cada app es un index.html suelto en public/apps/, fuera de Astro.
+
+# Ojo
+- El menú lateral está repetido en cada página de src/pages/. Si cambias uno, cámbialos todos.
+- Una app nueva se da de alta en myapps.astro, hud.astro, auth-guard.js, app-icons.js y sw.js.`;
+
+// ---------- Comprobaciones, de la más blanda a la más estricta ----------
+const hookStop = `{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "npx tsc --noEmit 1>&2 || exit 2" }
+        ]
+      }
+    ]
+  }
+}`;
+
+// ---------- Permisos ----------
+const modos = {
+  claude: [
+    { nombre: "Manual", hace: "Lee sin preguntar. Consulta antes de editar o lanzar órdenes.", para: "Código delicado o que no conoces" },
+    { nombre: "Aceptar ediciones", hace: "Edita sin preguntar. Consulta el resto de órdenes.", para: "Cuando vas mirando cada cambio" },
+    { nombre: "Plan", hace: "Investiga y propone, sin editar.", para: "Antes de un cambio grande" },
+    { nombre: "Auto", hace: "Trabaja sin preguntar. Otro modelo vigila cada acción y frena las peligrosas.", para: "El día a día. Es el de partida en la terminal" },
+    { nombre: "Sin permisos", hace: "No pregunta nada.", para: "Solo en un contenedor de usar y tirar" },
+  ],
+  codex: [
+    { nombre: "Solo lectura", hace: "Lee y responde. Pide permiso para lo demás.", para: "Preguntar y planificar" },
+    { nombre: "Auto", hace: "Edita y ejecuta dentro de la carpeta, sin red. Pide permiso para salir de ahí.", para: "El día a día" },
+    { nombre: "Acceso total", hace: "Sin caja de arena y con red.", para: "Solo en un contenedor de usar y tirar" },
+  ],
+};
+const reglas = {
+  claude: `{
+  "permissions": {
+    "ask": ["Bash(git push *)"],
+    "deny": [
+      "Read(./.env)",
+      "Read(./secrets/**)"
+    ]
+  }
+}`,
+  codex: `prefix_rule(
+    pattern = ["git", "push"],
+    decision = "prompt",
+    justification = "Publicar lo confirmo yo",
+)`,
+};
+
+// ---------- Piezas avanzadas ----------
+const piezas = [
+  {
+    cuando: "Repites el mismo encargo cada semana",
+    pieza: "Skill",
+    texto: "Una carpeta con los pasos escritos. El agente la abre únicamente cuando hace falta.",
+    claude: ".claude/skills/publicar/SKILL.md",
+    codex: ".agents/skills/publicar/SKILL.md",
+    notaClaude: "Se llama con `/publicar`.",
+    notaCodex: "Se llama con `$publicar`. Ponle un nombre claro, porque Codex la elige por el nombre.",
+  },
+  {
+    cuando: "Lo que necesita está en otra aplicación",
+    pieza: "MCP",
+    texto: "Lo conecta a tus tareas, documentos o errores. Empieza por uno: cada servidor ocupa contexto.",
+    claude: "claude mcp add --transport http notion https://mcp.notion.com/mcp",
+    codex: "codex mcp add notion --url https://mcp.notion.com/mcp",
+  },
+  {
+    cuando: "Hay partes que no dependen entre sí",
+    pieza: "Subagentes",
+    texto: "Trabajan a la vez y te devuelven un resumen. Ganas tiempo o una mirada nueva a cambio de gastar más; la respuesta no sale más lista.",
+    claude: "Usa un subagente por carpeta para buscar textos sin traducir.",
+    codex: "Usa un subagente por carpeta para buscar textos sin traducir.",
+  },
+  {
+    cuando: "Quieres dos tareas a la vez en el mismo proyecto",
+    pieza: "Worktree",
+    texto: "Una copia de la carpeta con su propia rama, para que dos agentes no se pisen los archivos.",
+    claude: "claude --worktree arreglar-login",
+    codex: "/worktree",
+  },
+  {
+    cuando: "Quieres lanzarlo desde un script",
+    pieza: "Modo sin conversación",
+    texto: "Recibe el encargo, responde y termina.",
+    claude: 'cat error.log | claude -p "¿Qué está fallando aquí?"',
+    codex: 'npm test 2>&1 | codex exec "Resume los fallos y su causa probable"',
+  },
+];
+
+// ---------- Comparación ----------
+const mejor = {
+  claude: [
+    ["Volver atrás", "`/rewind` recupera la conversación y los archivos de un mensaje anterior."],
+    ["Trabajar sin interrumpirte", "En modo auto, un segundo modelo revisa cada acción en vez de preguntarte a ti."],
+    ["Comprobar usando la app", "`/verify` la arranca y mira qué pasa, que es donde no llegan las pruebas."],
+    ["Cambios enormes", "`/batch` parte el trabajo en entre 5 y 30 piezas y las reparte."],
+  ],
+  codex: [
+    ["Caja de arena de serie", "El sistema operativo le impide escribir fuera de la carpeta y salir a internet hasta que tú lo abras."],
+    ["Revisar lo que elijas", "`codex review` revisa una rama, un commit o lo que tengas a medias, también desde un script."],
+    ["Automatizar sin sustos", "`codex exec` arranca en solo lectura. Si quieres que escriba, se lo tienes que decir."],
+    ["Mudarte", "`/import` se trae tu configuración de Claude Code o de Cursor."],
+  ],
+};
+const equivalencias = [
+  ["Instalar en Mac y Linux", "curl -fsSL https://claude.ai/install.sh | bash", "curl -fsSL https://chatgpt.com/codex/install.sh | sh"],
+  ["Empezar", "claude", "codex"],
+  ["Normas del proyecto", "CLAUDE.md o AGENTS.md", "AGENTS.md"],
+  ["Crear ese archivo", "/init", "/init"],
+  ["Planificar", "/plan", "/plan"],
+  ["Cambiar permisos", "Mayús + Tab", "/permissions"],
+  ["Cuánto piensa", "/effort", "/model"],
+  ["Revisar los cambios", "/code-review", "/review"],
+  ["Fijar un objetivo", "/goal", "/goal"],
+  ["Empezar de cero", "/clear", "/clear"],
+  ["Retomar una conversación", "/resume", "/resume"],
+  ["Ver el gasto", "/usage", "/usage"],
+  ["Desde un script", 'claude -p "…"', 'codex exec "…"'],
+  ["Configuración del proyecto", ".claude/settings.json", ".codex/config.toml"],
+];
+
+const otros = [
+  { nombre: "Antigravity CLI", orden: "agy", de: "Google", texto: "Sustituye a Gemini CLI en las cuentas personales desde el 18 de junio de 2026. Lee `AGENTS.md` y `GEMINI.md`.", url: "https://antigravity.google/docs/getting-started/" },
+  { nombre: "OpenCode", orden: "opencode", de: "Código abierto", texto: "Conectas el proveedor que quieras con `/connect` y eliges modelo con `/models`. Lee `AGENTS.md`.", url: "https://opencode.ai/docs/" },
+  { nombre: "GitHub Copilot CLI", orden: "copilot", de: "GitHub", texto: "Tiene sentido si ya pagas Copilot. Lee `AGENTS.md` y `CLAUDE.md`.", url: "https://docs.github.com/en/copilot/concepts/agents/copilot-cli/about-copilot-cli" },
+  { nombre: "Grok Build", orden: "grok", de: "xAI", texto: "Terminal y aplicación de escritorio. Lee `AGENTS.md` y `CLAUDE.md`.", url: "https://docs.grok.com/build/overview" },
+];
+
+const problemas: { pasa: string; texto?: string; claude?: string; codex?: string }[] = [
+  { pasa: "Dice que ha acabado y no es verdad", texto: "No tenía con qué comprobarlo. Dale una prueba, una compilación o una captura que mirar." },
+  { pasa: "Ha hecho otra cosa", texto: "Le faltaba un dato que solo sabías tú. Añádelo al encargo y, si vale para siempre, al archivo de instrucciones." },
+  { pasa: "Le corriges dos veces y sigue igual", texto: "No corrijas una tercera: relee sus dos intentos fallidos en cada turno. `/clear` y un encargo nuevo con lo que has aprendido." },
+  { pasa: "Se salta una norma escrita", texto: "Acorta el archivo, que la norma se pierde entre las demás. Si no admite excepciones, conviértela en un hook." },
+  {
+    pasa: "Pregunta a cada paso",
+    claude: "Cambia de modo con Mayús + Tab. Si prefieres seguir en Manual, `/fewer-permission-prompts` da paso libre a las órdenes de lectura que más repites.",
+    codex: "Mira en qué modo estás con `/permissions`. Cuando te pida permiso para una orden de fiar, añádela a la lista permitida.",
+  },
+  { pasa: "Gasta demasiado", texto: "`/usage` te dice cuánto llevas. Suele ser una conversación larga con tareas mezcladas: cada mensaje la vuelve a enviar entera." },
+];
+
+const fuentes = [
+  ["Claude Code: buenas prácticas", "https://code.claude.com/docs/en/best-practices"],
+  ["Claude Code: modos de permisos", "https://code.claude.com/docs/en/permission-modes"],
+  ["Claude Code: lista de comandos", "https://code.claude.com/docs/en/commands"],
+  ["Codex: buenas prácticas", "https://learn.chatgpt.com/guides/best-practices"],
+  ["Codex: permisos y seguridad", "https://learn.chatgpt.com/docs/agent-approvals-security"],
+  ["Codex: comandos de la terminal", "https://learn.chatgpt.com/docs/developer-commands?surface=cli"],
+  ["AGENTS.md, el formato común", "https://agents.md/"],
+];
+
+const boton = "px-3 py-2 font-mono text-[11px] font-black uppercase tracking-[0.2em] text-cyan-300 border border-cyan-400/50 bg-cyan-400/5 hover:bg-cyan-400/15 transition-colors whitespace-nowrap";
+const h2 = "text-2xl font-black tracking-tight text-balance xl:sticky xl:top-32 xl:self-start";
+const seccion = "seccion mt-20 pt-8 border-t border-cyan-900/40 grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-6 xl:grid-cols-[14rem_minmax(0,1fr)]";
+const prosa = "max-w-[68ch] text-[17px] leading-relaxed text-cyan-100/80";
+---
+
+<!doctype html>
+<html lang="es" class="dark" data-agente="claude">
+  <head>
+    <BaseHead title="Programar con IA · Ramon Menor" description={descripcion} />
+    <!-- Antes de pintar: agente elegido en la URL (?con=codex) o la última vez -->
+    <script is:inline>
+      (function () {
+        var con = new URLSearchParams(location.search).get('con');
+        try { con = con || localStorage.getItem('rm_ia_agente'); } catch (e) {}
+        if (con === 'codex') document.documentElement.dataset.agente = 'codex';
+      })();
+    </script>
+  </head>
+  <body class="bg-void text-cyan-50 min-h-screen antialiased">
+    <div class="relative flex min-h-screen">
+
+      <!-- Sidebar -->
+      <aside id="side" class="rm-side fixed z-[120] top-0 left-0 h-screen w-72 max-w-[85vw] flex flex-col border-r border-cyan-900/40 bg-void/95 backdrop-blur-md transition-transform duration-300 -translate-x-full lg:translate-x-0 lg:w-64">
+        <div class="p-6 flex-1 overflow-y-auto">
+          <a href="/" class="flex items-center gap-2 mb-10 font-mono text-sm font-bold tracking-wide">
+            <span class="w-2 h-2 bg-cyan-400 shadow-[0_0_10px_var(--rm-cyan)]"></span>
+            ramonmenor<span class="text-cyan-600">/lab</span>
+          </a>
+
+          <nav class="space-y-1 font-mono text-xs uppercase tracking-wider">
+            <a href="/myapps/" class="block px-3 py-2 text-cyan-200/70 hover:text-cyan-300 transition-colors">My apps</a>
+            <a href="/catalogo/" class="block px-3 py-2 text-cyan-200/70 hover:text-cyan-300 transition-colors">Catálogo</a>
+            <a href="/programar-con-ia/" aria-current="page" class="block px-3 py-2 border-l-2 border-cyan-400 bg-cyan-400/10 text-cyan-300">Programar con IA</a>
+            <a href="/hud" class="block px-3 py-2 text-cyan-200/70 hover:text-cyan-300 transition-colors">HUD</a>
+            <a href="/cv" class="block px-3 py-2 text-cyan-200/70 hover:text-cyan-300 transition-colors">CV</a>
+          </nav>
+
+          <nav class="mt-10" aria-labelledby="indice-titulo">
+            <div id="indice-titulo" class="font-mono text-[10px] uppercase tracking-[0.3em] text-cyan-200/70 mb-3 px-3">En esta guía</div>
+            {secciones.map((s) => <a href={`#${s.id}`} class="indice block px-3 py-1.5 text-sm text-cyan-200/70 hover:text-cyan-300 transition-colors">{s.titulo}</a>)}
+          </nav>
+        </div>
+        <div class="mt-auto p-6 border-t border-cyan-900/40">
+          <button type="button" data-theme-toggle class="w-full mb-3 px-3 py-3 font-mono text-xs font-black uppercase tracking-[0.2em] text-cyan-300 border border-cyan-400/50 bg-cyan-400/5 hover:bg-cyan-400/15 transition-colors lg:hidden">◑ Claro</button>
+          <button
+            type="button"
+            class="close-system w-full px-3 py-3 font-mono text-xs font-black uppercase tracking-[0.25em] text-rose-300 border border-rose-400/40 bg-rose-400/5 hover:bg-rose-400/15 hover:shadow-[0_0_24px_var(--rm-danger-line)] transition-all"
+          >
+            Cerrar sistema
+          </button>
+        </div>
+      </aside>
+
+      <!-- Main -->
+      <main class="guia flex-1 min-w-0 lg:ml-64">
+
+        <header class="sticky top-0 z-40 bg-void/90 backdrop-blur-md border-b border-cyan-900/40 px-4 sm:px-6 py-3 sm:py-5">
+          <div class="flex flex-wrap items-center gap-3">
+            <button id="menu-open" type="button" aria-label="Abrir menú" class={`lg:hidden ${boton}`}>☰ Menú</button>
+            <h1 class="flex-1 min-w-0 text-xl sm:text-3xl font-black tracking-tighter">Programar con IA</h1>
+            <fieldset class="agentes w-full sm:w-auto grid grid-cols-2 border border-cyan-400/50">
+              <legend class="sr-only">Ver las órdenes de</legend>
+              {agentes.map((a) => (
+                <label class="agente relative flex items-center justify-center min-h-10 px-4 text-sm font-semibold cursor-pointer whitespace-nowrap">
+                  <input type="radio" name="agente" value={a.id} checked={a.id === "claude"} class="sr-only" />
+                  {a.nombre}
+                </label>
+              ))}
+            </fieldset>
+            <button type="button" data-palette-open class={`hidden md:block ${boton}`}>Buscar <span class="hidden xl:inline text-cyan-200/70" data-palette-key></span></button>
+            <button type="button" data-theme-toggle class={`hidden lg:block ${boton}`}>◑ Claro</button>
+          </div>
+        </header>
+
+        <div class="px-4 sm:px-6 pt-10 pb-24 max-w-[78rem]">
+          <p class="max-w-3xl text-2xl sm:text-4xl font-bold tracking-tight leading-tight text-balance">Tú decides qué hace falta y cómo se comprueba. El agente escribe el código de en medio.</p>
+          <p class={`mt-5 ${prosa}`}>Un agente como Claude Code o Codex lee tu proyecto, edita los archivos y lanza las órdenes. Lo que no puede leer es lo que tienes en la cabeza: todo lo que no digas, lo adivina.</p>
+
+          <!-- El encargo -->
+          <section id="encargo" class="seccion mt-12" aria-labelledby="h-encargo">
+            <div class="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+              <div>
+                <h2 id="h-encargo" class="text-2xl font-black tracking-tight">El encargo</h2>
+                <p class="mt-1 text-cyan-100/80">Añade las partes que faltan y mira qué deja de adivinar.</p>
+              </div>
+              <div class="flex flex-wrap gap-2" role="group" aria-label="Ejemplos">
+                {ejemplos.map((e, i) => <button type="button" class="ejemplo min-h-10 px-3 text-sm font-semibold text-cyan-300 border border-cyan-400/40 hover:bg-cyan-400/10 transition-colors" data-ejemplo={i} aria-pressed={i === 0 ? "true" : "false"}>{e.nombre}</button>)}
+              </div>
+            </div>
+
+            <div class="mt-6 grid lg:grid-cols-2 border border-cyan-500/40">
+              <div class="divide-y divide-cyan-500/20">
+                {partes.map((p, i) => (
+                  <div class="parte px-4 py-3" data-parte={i}>
+                    <label class="flex items-center gap-3 min-h-8 font-bold cursor-pointer w-fit">
+                      <input type="checkbox" class="w-5 h-5 accent-[var(--rm-fill)]" checked={i === 0} />
+                      {p.titulo}
+                    </label>
+                    <textarea rows="2" aria-label={p.titulo} spellcheck="false" class="mt-1.5 block w-full px-3 py-2 text-base leading-snug bg-[var(--rm-field)] text-cyan-50 border border-cyan-500/30 focus:outline-none focus:border-cyan-300 resize-y">{ejemplos[0].textos[i]}</textarea>
+                  </div>
+                ))}
+              </div>
+              <div class="flex flex-col border-t lg:border-t-0 lg:border-l border-cyan-500/40 bg-[var(--rm-field)]">
+                <div class="p-5 lg:min-h-[15.5rem]">
+                  <p class="font-mono text-xs text-cyan-200/70"><span class="solo-claude">Lo que lee Claude Code</span><span class="solo-codex">Lo que lee Codex</span></p>
+                  <p id="salida" class="mt-3 font-mono text-[15px] leading-relaxed text-[var(--rm-code)] whitespace-pre-wrap break-words">{ejemplos[0].textos[0]}</p>
+                </div>
+                <div class="dudas flex-1 border-t border-cyan-500/40 p-5 min-h-[9.5rem]" aria-live="polite">
+                  <p id="dudas-titulo" class="font-bold">Le toca adivinar 3 cosas</p>
+                  <ul id="dudas-lista" class="mt-2 space-y-1 text-cyan-100/80">
+                    {ejemplos[0].dudas.map((d) => <li>{d}</li>)}
+                  </ul>
+                </div>
+                <button type="button" id="copiar-encargo" class="min-h-12 px-5 text-left font-bold bg-[var(--rm-fill)] text-[var(--rm-on-fill)] hover:bg-[var(--rm-fill-hover)] transition-colors">Copiar encargo</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Orden de trabajo -->
+          <section id="orden" class={seccion} aria-labelledby="h-orden">
+            <h2 id="h-orden" class={h2}>El orden de trabajo</h2>
+            <ol class="space-y-10">
+              {pasos.map((p, i) => (
+                <li class="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3">
+                  <span class="font-mono text-xl font-black text-cyan-300 tabular-nums" aria-hidden="true">{i + 1}</span>
+                  <div>
+                    <h3 class="text-xl font-bold tracking-tight">{p.titulo}</h3>
+                    <p class={`mt-2 ${prosa}`} set:html={t(p.texto)} />
+                    {p.codigo && <div class="mt-4 max-w-2xl"><Codigo texto={p.codigo} prosa={p.prosa} /></div>}
+                    {agentes.map((a) => p[a.id] && (
+                      <div class={`solo-${a.id}`}>
+                        {p[a.id]!.texto && <p class={`mt-3 ${prosa}`} set:html={t(p[a.id]!.texto!)} />}
+                        {p[a.id]!.codigo && <div class="mt-4 max-w-2xl"><Codigo texto={p[a.id]!.codigo!} prosa={p[a.id]!.prosa} /></div>}
+                      </div>
+                    ))}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          <!-- Encargos para copiar -->
+          <section id="frases" class={seccion} aria-labelledby="h-frases">
+            <h2 id="h-frases" class={h2}>Encargos para copiar</h2>
+            <div class="space-y-9">
+              {frases.map((f) => (
+                <div class="max-w-3xl">
+                  <h3 class="text-lg font-bold">{f.cuando}</h3>
+                  <div class="mt-3">
+                    {f.texto && <Codigo texto={f.texto} prosa />}
+                    {f.claude && <div class="solo-claude"><Codigo texto={f.claude} prosa /></div>}
+                    {f.codex && <div class="solo-codex"><Codigo texto={f.codex} prosa /></div>}
+                  </div>
+                  <p class="mt-2 text-cyan-100/80" set:html={t(f.nota)} />
+                </div>
+              ))}
+              <p class={prosa}>
+                <strong class="text-cyan-50">Adjunta en vez de describir.</strong> Escribe <code>@</code> y la ruta para señalar un archivo, y pega la captura del fallo o del diseño directamente en el mensaje.
+              </p>
+            </div>
+          </section>
+
+          <!-- Instrucciones -->
+          <section id="instrucciones" class={seccion} aria-labelledby="h-instrucciones">
+            <h2 id="h-instrucciones" class={h2}>Lo que debe saber siempre</h2>
+            <div>
+              <p class={prosa}>
+                Va en <code class="solo-claude">CLAUDE.md</code><code class="solo-codex">AGENTS.md</code>, un archivo en la raíz del proyecto que se lee al empezar cada conversación. <code>/init</code> te escribe un borrador y tu trabajo es quitarle líneas.
+              </p>
+              <p class={`mt-4 ${prosa}`}>Antes de añadir una, pregúntate si el agente lo encontraría leyendo el código. Si la respuesta es sí, sobra.</p>
+
+              <div class="mt-7 grid gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+                <div class="min-w-0">
+                  <p class="mb-3 font-bold">El de esta web podría ser así</p>
+                  <div class="solo-claude"><Codigo texto={instrucciones} archivo="CLAUDE.md" prosa /></div>
+                  <div class="solo-codex"><Codigo texto={instrucciones} archivo="AGENTS.md" prosa /></div>
+                </div>
+                <div class="space-y-6">
+                  <div>
+                    <h3 class="font-bold text-[var(--rm-ok)]">Escríbelo</h3>
+                    <ul class="lista mt-2 text-cyan-100/80">
+                      <li>La orden exacta para lanzar una prueba</li>
+                      <li>Decisiones que se tomaron hablando</li>
+                      <li>Código que engaña: parece muerto y no lo está</li>
+                      <li>Lo que ya has corregido dos veces</li>
+                    </ul>
+                  </div>
+                  <div>
+                    <h3 class="font-bold text-[var(--rm-danger)]">Déjalo fuera</h3>
+                    <ul class="lista mt-2 text-cyan-100/80">
+                      <li>El mapa de carpetas</li>
+                      <li>«Escribe código limpio»</li>
+                      <li>IMPORTANTE en mayúsculas</li>
+                      <li>Claves y contraseñas</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+              <p class={`mt-7 ${prosa}`}>
+                <strong class="text-cyan-50">Si usas los dos,</strong> basta con un <code>AGENTS.md</code>: Claude Code lo lee cuando no hay <code>CLAUDE.md</code>. Si necesitas ambos, escribe <code>@AGENTS.md</code> dentro de <code>CLAUDE.md</code> para que lo incluya.
+              </p>
+              <p class={`mt-4 ${prosa}`}>
+                <span class="solo-claude">Procura no pasar de 200 líneas. Se carga entero en todas las tareas, también en las que no lo necesitan.</span>
+                <span class="solo-codex">Codex deja de añadir archivos de instrucciones al llegar a 32 KB en total. Uno corto y exacto le sirve más que uno largo lleno de vaguedades.</span>
+              </p>
+            </div>
+          </section>
+
+          <!-- Comprobar -->
+          <section id="comprobar" class={seccion} aria-labelledby="h-comprobar">
+            <h2 id="h-comprobar" class={h2}>Que se compruebe solo</h2>
+            <div>
+              <p class={prosa}>El agente para cuando el trabajo parece acabado. Si le das algo que responda «bien» o «mal», lo lanza, lee el error y lo arregla sin que estés delante. Hay cuatro formas, de la más blanda a la más estricta.</p>
+              <dl class="mt-8 space-y-9">
+                <div>
+                  <dt class="text-lg font-bold">Pedírselo en el encargo</dt>
+                  <dd class="mt-3 max-w-2xl"><Codigo texto="Lanza las pruebas al acabar y sigue hasta que pasen todas." prosa /></dd>
+                </div>
+                <div>
+                  <dt class="text-lg font-bold">Fijar un objetivo</dt>
+                  <dd class="mt-3 max-w-2xl">
+                    <Codigo texto="/goal todas las pruebas pasan y la compilación no da avisos" prosa />
+                    <p class="mt-2 text-cyan-100/80">
+                      <span class="solo-claude">Otro modelo mira después de cada turno si se ha cumplido. Para tareas largas que dejas trabajando.</span>
+                      <span class="solo-codex">Se queda fijo en la conversación mientras dura el trabajo. Para tareas largas que dejas trabajando.</span>
+                    </p>
+                  </dd>
+                </div>
+                <div>
+                  <dt class="text-lg font-bold">Obligarle con un hook</dt>
+                  <dd class="mt-3 max-w-2xl">
+                    <p class="mb-3 text-cyan-100/80">Lo ejecuta el programa y no el modelo, así que no se le puede olvidar. Este no le deja terminar mientras haya errores de tipos.</p>
+                    <div class="solo-claude"><Codigo texto={hookStop} archivo=".claude/settings.json" /></div>
+                    <div class="solo-codex">
+                      <Codigo texto={hookStop} archivo=".codex/hooks.json" />
+                      <p class="mt-2 text-cyan-100/80">Codex no lo usa hasta que lo revisas y lo apruebas en <code>/hooks</code>.</p>
+                    </div>
+                  </dd>
+                </div>
+                <div>
+                  <dt class="text-lg font-bold">Repetirlo en el servidor</dt>
+                  <dd class="mt-2 max-w-2xl text-cyan-100/80">Las mismas pruebas en GitHub Actions y la rama principal protegida. Ahí el agente no decide nada: lo apruebas tú.</dd>
+                </div>
+              </dl>
+            </div>
+          </section>
+
+          <!-- Permisos -->
+          <section id="permisos" class={seccion} aria-labelledby="h-permisos">
+            <h2 id="h-permisos" class={h2}>Hasta dónde le dejas</h2>
+            <div>
+              <p class={prosa}>
+                <span class="solo-claude">Se cambia con <kbd>Mayús</kbd> + <kbd>Tab</kbd> en mitad de la conversación.</span>
+                <span class="solo-codex">Se cambia con <code>/permissions</code> en mitad de la conversación.</span>
+                Aprobar todo a mano parece lo más seguro, pero a la décima pregunta ya no las lees.
+              </p>
+              {agentes.map((a) => (
+                <dl class={`solo-${a.id} mt-6 border-t border-cyan-500/30`}>
+                  {modos[a.id].map((m) => (
+                    <div class="grid gap-x-6 gap-y-1 py-3 border-b border-cyan-500/20 md:grid-cols-[10rem_minmax(0,1.3fr)_minmax(0,1fr)]">
+                      <dt class="font-bold">{m.nombre}</dt>
+                      <dd class="text-cyan-100/80">{m.hace}</dd>
+                      <dd class="text-cyan-300">{m.para}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ))}
+
+              <div class="mt-10 grid gap-8 lg:grid-cols-2">
+                <div class="min-w-0">
+                  <h3 class="text-lg font-bold">Lo que no tiene excepciones, a la configuración</h3>
+                  <div class="solo-claude">
+                    <p class="mt-2 mb-3 text-cyan-100/80">Estas reglas valen en todos los modos: no abrir las claves y preguntar siempre antes de subir código. Frenan al agente, no a un script que abra el archivo.</p>
+                    <Codigo texto={reglas.claude} archivo=".claude/settings.json" />
+                  </div>
+                  <div class="solo-codex">
+                    <p class="mt-2 mb-3 text-cyan-100/80">Con esta regla te pregunta siempre antes de subir código.</p>
+                    <Codigo texto={reglas.codex} archivo="~/.codex/rules/default.rules" />
+                  </div>
+                </div>
+                <div>
+                  <h3 class="text-lg font-bold">Lo que no se delega</h3>
+                  <ul class="lista mt-2 text-cyan-100/80">
+                    <li>Publicar, borrar datos y mover dinero: lo confirmas tú, cada vez.</li>
+                    <li>Las claves no se pegan en la conversación. Que las lea el programa desde su sitio.</li>
+                    <li>Una web o un comentario pueden llevar órdenes escondidas para el agente. Si lee cosas de fuera, dale menos permisos.</li>
+                    <li>Código que no entiendes no entra. Pídele que te lo explique hasta que lo entiendas.</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Crecer -->
+          <section id="crecer" class={seccion} aria-labelledby="h-crecer">
+            <h2 id="h-crecer" class={h2}>Cuando ya te manejas</h2>
+            <div>
+              <p class={prosa}>Nada de esto hace falta el primer día. Añade cada pieza cuando notes el problema que resuelve.</p>
+              <div class="mt-8 space-y-9">
+                {piezas.map((p) => (
+                  <div class="max-w-3xl">
+                    <h3 class="text-lg font-bold">{p.cuando}: <span class="text-cyan-300">{p.pieza.toLowerCase().replace("mcp", "MCP")}</span></h3>
+                    <p class="mt-1 text-cyan-100/80">{p.texto}</p>
+                    {agentes.map((a) => {
+                      const nota = a.id === "claude" ? p.notaClaude : p.notaCodex;
+                      return (
+                        <div class={`solo-${a.id} mt-3`}>
+                          <Codigo texto={p[a.id]} prosa />
+                          {nota && <p class="mt-2 text-cyan-100/80" set:html={t(nota)} />}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          <!-- Comparar -->
+          <section id="comparar" class={seccion} aria-labelledby="h-comparar">
+            <h2 id="h-comparar" class={h2}>Lo mejor de cada uno</h2>
+            <div>
+              <p class={prosa}>Se parecen más de lo que se diferencian, y lo que aprendes con uno sirve para el otro. Esto es lo que merece la pena aprovechar de cada uno.</p>
+              <div class="mt-8 grid gap-10 md:grid-cols-2">
+                {agentes.map((a) => (
+                  <div>
+                    <h3 class="text-xl font-black tracking-tight text-cyan-300">{a.nombre}</h3>
+                    <dl class="mt-3 space-y-4">
+                      {mejor[a.id].map(([titulo, texto]) => (
+                        <div>
+                          <dt class="font-bold">{titulo}</dt>
+                          <dd class="text-cyan-100/80" set:html={t(texto)} />
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                ))}
+              </div>
+
+              <h3 class="mt-12 text-lg font-bold">Juntos: uno escribe y el otro revisa</h3>
+              <p class={`mt-2 ${prosa}`}>El segundo no sabe cómo se llegó hasta ahí, así que mira el código y no las intenciones. Desde la rama con los cambios:</p>
+              <div class="mt-4 max-w-3xl space-y-3">
+                <Codigo texto="codex review --base main" archivo="Lo ha escrito Claude Code" />
+                <Codigo texto={'claude -p "Revisa los cambios de esta rama contra main. Solo fallos, nada de estilo."'} archivo="Lo ha escrito Codex" prosa />
+              </div>
+
+              <h3 class="mt-12 text-lg font-bold" id="tabla">La misma orden en cada uno</h3>
+              <div class="mt-3">
+                <table class="w-full table-fixed text-left border-collapse [overflow-wrap:anywhere]" aria-labelledby="tabla">
+                  <thead>
+                    <tr class="border-b border-cyan-500/40">
+                      <th scope="col" class="w-[30%] py-2 pr-3 sm:pr-6 font-bold">Para</th>
+                      <th scope="col" class="py-2 pr-3 sm:pr-6 font-bold">Claude Code</th>
+                      <th scope="col" class="py-2 font-bold">Codex</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {equivalencias.map(([para, claude, codex]) => (
+                      <tr class="border-b border-cyan-500/20 align-top">
+                        <th scope="row" class="py-2.5 pr-3 sm:pr-6 font-normal text-[15px] sm:text-base leading-snug text-cyan-100/80">{para}</th>
+                        <td class="py-2.5 pr-3 sm:pr-6 font-mono text-xs sm:text-[13px] text-[var(--rm-code)]">{claude}</td>
+                        <td class="py-2.5 font-mono text-xs sm:text-[13px] text-[var(--rm-code)]">{codex}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p class={`mt-6 ${prosa}`}><strong class="text-cyan-50">¿Y el modelo?</strong> Empieza con el que venga puesto. Los nombres cambian cada pocos meses; el encargo y las comprobaciones pesan más. Si una tarea se le resiste, sube antes el esfuerzo que el modelo.</p>
+            </div>
+          </section>
+
+          <!-- Otros -->
+          <section id="otros" class={seccion} aria-labelledby="h-otros">
+            <h2 id="h-otros" class={h2}>Otros agentes</h2>
+            <ul class="border-t border-cyan-500/30">
+              {otros.map((o) => (
+                <li class="grid gap-x-6 gap-y-1 py-4 border-b border-cyan-500/20 md:grid-cols-[13rem_minmax(0,1fr)]">
+                  <div>
+                    <a href={o.url} rel="noopener" class="font-bold text-cyan-300 underline underline-offset-4 decoration-cyan-500/50 hover:decoration-cyan-300">{o.nombre}</a>
+                    <p class="text-sm text-cyan-200/70">{o.de}, <code>{o.orden}</code></p>
+                  </div>
+                  <p class="text-cyan-100/80" set:html={t(o.texto)} />
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <!-- Problemas -->
+          <section id="tuerce" class={seccion} aria-labelledby="h-tuerce">
+            <h2 id="h-tuerce" class={h2}>Cuando se tuerce</h2>
+            <div>
+              <dl class="border-t border-cyan-500/30">
+                {problemas.map((p) => (
+                  <div class="grid gap-x-6 gap-y-1 py-4 border-b border-cyan-500/20 md:grid-cols-[15rem_minmax(0,1fr)]">
+                    <dt class="font-bold">{p.pasa}</dt>
+                    <dd class="text-cyan-100/80">
+                      {p.texto && <span set:html={t(p.texto)} />}
+                      {p.claude && <span class="solo-claude" set:html={t(p.claude)} />}
+                      {p.codex && <span class="solo-codex" set:html={t(p.codex)} />}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+
+              <div class="mt-14">
+                <h3 class="text-lg font-bold">De dónde sale esto</h3>
+                <p class="mt-2 max-w-[68ch] text-cyan-100/80">Órdenes contrastadas con la documentación oficial el {revisado}. Cambian a menudo: si alguna no existe, escribe <code>/</code> dentro del agente y mira la lista.</p>
+                <ul class="mt-4 grid gap-x-8 sm:grid-cols-2">
+                  {fuentes.map(([nombre, url]) => <li><a href={url} rel="noopener" class="inline-block py-1.5 text-cyan-300 underline underline-offset-4 decoration-cyan-500/50 hover:decoration-cyan-300">{nombre}</a></li>)}
+                </ul>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <style is:global>
+      /* Cada orden existe en dos versiones y se ve la del agente elegido */
+      html[data-agente="claude"] .solo-codex,
+      html[data-agente="codex"] .solo-claude { display: none; }
+
+      .guia section { scroll-margin-top: 8.5rem; }
+      .guia :not(pre) > code, .guia kbd {
+        padding: 0.1em 0.35em;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.88em;
+        color: var(--rm-code);
+        background: var(--rm-tint);
+        overflow-wrap: anywhere;
+      }
+      .guia .lista li { padding: 0.35rem 0; border-top: 1px solid var(--rm-line); }
+      .guia .lista li:first-child { border-top: 0; }
+
+      .agente { color: var(--rm-muted); }
+      .agente:hover { color: var(--rm-cyan); }
+      .agente:has(:checked) { color: var(--rm-on-fill); background: var(--rm-fill); }
+      .agente:has(:focus-visible) { outline: 2px solid var(--rm-text); outline-offset: 2px; }
+      .ejemplo[aria-pressed="true"] { background: var(--rm-tint); border-color: var(--rm-cyan); }
+      .indice[aria-current] { color: var(--rm-cyan); box-shadow: inset 2px 0 0 var(--rm-cyan); }
+
+      .parte textarea { field-sizing: content; min-height: 3.75rem; }
+      .parte:has(input:not(:checked)) textarea { opacity: 0.55; }
+      .parte textarea:focus { opacity: 1 !important; }
+      .dudas { box-shadow: inset 4px 0 0 var(--rm-warn); }
+      .dudas.resuelto { box-shadow: inset 4px 0 0 var(--rm-ok); }
+    </style>
+
+    <script id="datos-ejemplos" type="application/json" is:inline set:html={JSON.stringify(ejemplos)} />
+
+    <script>
+      // ---------- Menú en móvil y cierre, como en My apps ----------
+      const side = document.getElementById('side');
+      const scrim = document.createElement('div');
+      scrim.className = 'fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm hidden lg:hidden';
+      document.body.appendChild(scrim);
+      function setMenu(open: boolean) {
+        side?.classList.toggle('translate-x-0', open);
+        side?.classList.toggle('-translate-x-full', !open);
+        scrim.classList.toggle('hidden', !open);
+      }
+      document.getElementById('menu-open')?.addEventListener('click', () => setMenu(true));
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
+      scrim.addEventListener('click', () => setMenu(false));
+      side?.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setMenu(false)));
+      document.querySelectorAll<HTMLButtonElement>('.close-system').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          sessionStorage.removeItem('rm_system_active');
+          location.href = '/';
+        });
+      });
+
+      // ---------- Agente elegido: cambia todas las órdenes de la página ----------
+      const raiz = document.documentElement;
+      document.querySelectorAll<HTMLInputElement>('input[name="agente"]').forEach((r) => {
+        r.checked = r.value === raiz.dataset.agente;
+        r.addEventListener('change', () => {
+          // Al cambiar varía el alto de lo que hay encima: se conserva en pantalla la sección que se estaba leyendo
+          const ancla = [...document.querySelectorAll<HTMLElement>('.guia section')].filter((s) => s.getBoundingClientRect().top < innerHeight / 2).pop();
+          const antes = ancla?.getBoundingClientRect().top ?? 0;
+          raiz.dataset.agente = r.value;
+          if (ancla) window.scrollBy({ top: ancla.getBoundingClientRect().top - antes, behavior: 'instant' });
+          try { localStorage.setItem('rm_ia_agente', r.value); } catch (e) {}
+          const url = new URL(location.href);
+          r.value === 'codex' ? url.searchParams.set('con', 'codex') : url.searchParams.delete('con');
+          history.replaceState(null, '', url);
+        });
+      });
+
+      // ---------- Copiar ----------
+      const copiar = (texto: string) => (window as unknown as { RMUI: { copy: (t: string) => void } }).RMUI.copy(texto);
+      document.querySelectorAll<HTMLButtonElement>('[data-copiar]').forEach((b) => b.addEventListener('click', () => copiar(b.dataset.copiar!)));
+
+      // ---------- Constructor de encargos ----------
+      const ejemplos: { textos: string[]; dudas: string[] }[] = JSON.parse(document.getElementById('datos-ejemplos')!.textContent!);
+      const partes = [...document.querySelectorAll<HTMLElement>('.parte')].map((el) => ({
+        casilla: el.querySelector<HTMLInputElement>('input')!,
+        texto: el.querySelector<HTMLTextAreaElement>('textarea')!,
+      }));
+      const botones = [...document.querySelectorAll<HTMLButtonElement>('.ejemplo')];
+      const salida = document.getElementById('salida')!;
+      const titulo = document.getElementById('dudas-titulo')!;
+      const lista = document.getElementById('dudas-lista')!;
+      let actual = 0;
+
+      const puesta = (p: (typeof partes)[number]) => p.casilla.checked && p.texto.value.trim() !== '';
+
+      function pintar() {
+        salida.textContent = partes.filter(puesta).map((p) => p.texto.value.trim()).join('\n') || 'Nada todavía. Empieza por decir qué quieres.';
+        const dudas = partes[0] && !puesta(partes[0]) ? ['Qué quieres'] : [];
+        partes.slice(1).forEach((p, i) => { if (!puesta(p)) dudas.push(ejemplos[actual].dudas[i]); });
+        titulo.textContent = dudas.length ? `Le toca adivinar ${dudas.length} ${dudas.length === 1 ? 'cosa' : 'cosas'}` : 'No le queda nada que adivinar';
+        lista.replaceChildren(...(dudas.length ? dudas : ['Cópialo, cámbiale los detalles por los tuyos y pégaselo.']).map((d) => {
+          const li = document.createElement('li');
+          li.textContent = d;
+          return li;
+        }));
+        titulo.parentElement!.classList.toggle('resuelto', !dudas.length);
+      }
+
+      partes.forEach((p) => {
+        p.casilla.addEventListener('change', pintar);
+        // Escribir en una parte la añade
+        p.texto.addEventListener('input', () => { p.casilla.checked = p.texto.value.trim() !== ''; pintar(); });
+      });
+      botones.forEach((b, i) => b.addEventListener('click', () => {
+        actual = i;
+        botones.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+        partes.forEach((p, j) => { p.texto.value = ejemplos[i].textos[j]; p.casilla.checked = j === 0; });
+        pintar();
+      }));
+      document.getElementById('copiar-encargo')!.addEventListener('click', () => copiar(salida.textContent!));
+      // El navegador puede recordar casillas y textos al volver atrás
+      window.addEventListener('pageshow', pintar);
+
+      // ---------- Índice: marca la sección que se está leyendo ----------
+      const enlaces = new Map([...document.querySelectorAll<HTMLAnchorElement>('.indice')].map((a) => [a.hash.slice(1), a]));
+      const apartados = [...document.querySelectorAll<HTMLElement>('.guia section')];
+      const vigia = new IntersectionObserver(() => {
+        const leyendo = apartados.filter((s) => s.getBoundingClientRect().top < innerHeight * 0.3).pop();
+        enlaces.forEach((a, id) => { id === leyendo?.id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); });
+      }, { rootMargin: '-25% 0px -70% 0px' });
+      apartados.forEach((s) => vigia.observe(s));
+    </script>
+  </body>
+</html>

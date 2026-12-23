@@ -51,6 +51,14 @@ Diecisiete piezas originales sin librerías. Cada una convierte un objeto de dia
 
 ---
 
+## 🤖 Programar con IA (`/programar-con-ia/`)
+
+Guía práctica para trabajar con agentes de código. El selector **Claude Code / Codex** cambia todas las órdenes de la página (se recuerda, y se puede enlazar con `?con=codex`), y el constructor de encargos enseña qué tiene que adivinar el agente cuando falta información.
+
+- **Contenido (`src/pages/programar-con-ia.astro`)**: textos y órdenes están en listas al principio del archivo. Al repasarlos contra la documentación oficial, cambia también la fecha `revisado`.
+
+---
+
 ## 🔒 Control de Acceso & Privacidad
 
 1. **Sin servidores externos para tus datos**: Todas las notas, servidores, hábitos y configuraciones se almacenan exclusivamente en el navegador (`localStorage` / `sessionStorage`).

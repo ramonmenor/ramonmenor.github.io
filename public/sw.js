@@ -5,6 +5,7 @@ const STATIC_ASSETS = [
   '/myapps/',
   '/catalogo/',
   '/catalogo/indice.json',
+  '/programar-con-ia/',
   '/cv/',
   '/hud/',
   '/manifest.webmanifest',
