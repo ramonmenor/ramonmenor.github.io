@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menú abanico</title>
+<meta name="description" content="Un menú que se abre como un abanico, varilla a varilla, y que al agitarse se lleva las letras de la página.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/pieza.css">
+<style>
+  @font-face { font-family: "Yeseva"; src: url("../shared/fonts/yeseva-one.woff2") format("woff2"); font-display: swap; }
+  :root { --sol: #ffc93c; --carmin: #b3122f; --tinta: #1b0a10; }
+  html, body { height: 100%; }
+  body { background: var(--sol); color: var(--tinta); font: 500 19px/1.5 "Instrument Sans", system-ui, sans-serif; overflow: hidden; }
+  .texto { position: absolute; inset: clamp(26px, 5vh, 56px) clamp(20px, 5vw, 76px) auto; z-index: 1; }
+  h1 { font: 400 clamp(54px, 10.5vw, 168px)/.92 "Yeseva", Georgia, serif; letter-spacing: -.02em; }
+  h1 .palabra { display: inline-block; white-space: nowrap; }
+  h1 i { font-style: normal; display: inline-block; will-change: transform; }
+  .texto p { max-width: 27em; margin-top: 16px; min-height: 4.5em; }
+
+  .abanico { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  nav a { position: absolute; left: 0; top: 0; transform-origin: 0 0; color: #fff; text-decoration: none; font: 400 var(--letra)/1 "Yeseva", serif; white-space: nowrap; padding: 10px 6px; pointer-events: auto; }
+  nav[data-abierto="false"] a { visibility: hidden; }
+  nav a span { display: block; } nav a:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
+  nav a[aria-current="page"] span { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
+  .clavillo { position: absolute; width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 50%; border: 0; background: transparent; pointer-events: auto; touch-action: none; }
+  .clavillo:focus-visible { outline: 4px solid var(--tinta); outline-offset: 2px; }
+  .mandos { position: absolute; z-index: 3; left: clamp(20px, 5vw, 76px); bottom: 78px; display: flex; flex-direction: column; gap: 10px; }
+  .mandos button { border: 0; background: var(--tinta); color: #fff; padding: 0 18px; height: 42px; font-weight: 600; font-size: 16px; }
+  .mandos button:hover { background: var(--carmin); } .mandos button:focus-visible { outline: 3px solid var(--carmin); outline-offset: 3px; }
+  @media (max-width: 760px) { .mandos { left: auto; right: 14px; bottom: 14px; flex-direction: row; } }
+</style>
+</head>
+<body>
+<main class="texto"><h1 id="titulo"></h1><p id="cuerpo" aria-live="polite"></p></main>
+<div class="abanico" id="zona">
+  <canvas id="lienzo" aria-hidden="true"></canvas>
+  <nav id="menu" aria-label="Partes del abanico" data-abierto="false"></nav>
+  <button type="button" class="clavillo" id="clavillo" aria-expanded="false" aria-controls="menu"><span class="oculto">Abrir el menú</span></button>
+</div>
+<div class="mandos"><button type="button" id="abrir">Abrir</button><button type="button" id="aire">Dar aire</button></div>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s), quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const lim = (v, a, b) => Math.min(b, Math.max(a, v)), TAU = Math.PI * 2;
+  const PARTES = [
+    ['Abanico', 'Portada', 'Cada varilla es un enlace. Ábrelo desde el clavillo, arrastrándolo o con el botón, y luego agítalo cerca de estas letras.'],
+    ['El país', 'El país', 'Es la tela. Se pliega entre varilla y varilla, y es lo único que da aire de verdad.'],
+    ['Las varillas', 'Las varillas', 'Sostienen el país. Aquí cada tres llevan un enlace, por eso el menú se despliega contando.'],
+    ['Las guardas', 'Las guardas', 'La primera y la última. Son más gruesas para que el abanico sobreviva dentro de un bolso.'],
+    ['La fuente', 'La fuente', 'La parte desnuda de las varillas, la que no tapa la tela. En los buenos va calada a mano.'],
+    ['El clavillo', 'El clavillo', 'El pasador que las une. Si se pierde ya no tienes un abanico, tienes un montón de palitos.'],
+    ['El golpe', 'El golpe', 'Cerrarlo de un golpe seco quiere decir que la conversación ha terminado.'],
+  ];
+  const n = PARTES.length, POR = 3, V = n * POR;     // enlaces, varillas por enlace, varillas
+  const cv = $('#lienzo'), cx = cv.getContext('2d'), menu = $('#menu');
+  let W, H, px, py, R, r0, abierto = 0, vel = 0, meta = 0, agita = 0, fase = 0, activo = 0, encima = -1, letras = [], sube = new Float32Array(n), viento = 0;
+
+  PARTES.forEach(([t, corto], i) => {
+    const a = document.createElement('a'); a.href = `#${i}`; a.innerHTML = `<span>${corto}</span>`;
+    a.addEventListener('click', (e) => { e.preventDefault(); ir(i); });
+    a.addEventListener('pointerenter', () => { encima = i; }); a.addEventListener('pointerleave', () => { encima = -1; });
+    a.addEventListener('focus', () => { encima = i; }); a.addEventListener('blur', () => { encima = -1; });
+    menu.append(a);
+  });
+
+  function ir(i) {
+    activo = i; [...menu.children].forEach((a, k) => (k === i ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+    const h = $('#titulo'); h.textContent = ''; h.setAttribute('aria-label', PARTES[i][0]); letras = [];
+    PARTES[i][0].split(' ').forEach((p, k, todas) => {
+      const s = document.createElement('span'); s.className = 'palabra'; s.setAttribute('aria-hidden', 'true');
+      [...p].forEach((c) => { const l = document.createElement('i'); l.textContent = c; s.append(l); letras.push({ el: l, x: quieto ? 0 : (Math.random() - .5) * 260, y: quieto ? 0 : 160 + Math.random() * 120, a: 0, vx: 0, vy: 0, va: (Math.random() - .5) * .2, m: .7 + Math.random() * .7 }); });
+      h.append(s); if (k < todas.length - 1) h.append(' ');
+    });
+    $('#cuerpo').textContent = PARTES[i][2]; situar();
+  }
+  function situar() { letras.forEach((l) => { const r = l.el.offsetParent ? l.el : null; if (r) { const q = l.el.getBoundingClientRect(); l.cx = q.left + q.width / 2 - l.x; l.cy = q.top + q.height / 2 - l.y; } }); }
+
+  function medir() {
+    W = innerWidth; H = innerHeight; const d = Math.min(devicePixelRatio || 1, 2);
+    cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0);
+    const movil = W < 760; R = movil ? Math.min(W * .485, H * .5) : Math.min(W * .36, H * .72); r0 = R * .43;
+    px = movil ? W / 2 : W * .61; py = H - (movil ? 104 : 74);
+    $('#clavillo').style.left = px + 'px'; $('#clavillo').style.top = py + 'px';
+    menu.style.setProperty('--letra', `${lim((R - r0) * .128, 13, 37)}px`); situar();
+  }
+
+  // De cerrado (apoyado a la izquierda) a abierto del todo: 0 es a la derecha y se cuenta en sentido antihorario
+  const INI = Math.PI * 1.04, VUELO = Math.PI * 1.08;
+  const ang = (u, a) => INI - VUELO * a * u;
+  const pt = (a, r) => [px + Math.cos(a) * r, py - Math.sin(a) * r];
+
+  function pintar(a) {
+    cx.clearRect(0, 0, W, H);
+    cx.save(); cx.translate(9, 13); cx.globalAlpha = .2; cx.fillStyle = '#7a3b00'; cx.beginPath(); cx.moveTo(px, py);
+    for (let i = 0; i <= V; i++) cx.lineTo(...pt(ang(i / V, a) + (i ? 0 : .03), R)); cx.closePath(); cx.fill(); cx.restore();
+    // Varillas desnudas: la fuente, calada
+    for (let i = 0; i <= V; i++) {
+      const g = i === 0 || i === V, t = ang(i / V, a), w = g ? 10 : 5.4;
+      cx.save(); cx.translate(px, py); cx.rotate(-t);
+      cx.fillStyle = g ? '#2a0d14' : i % 2 ? '#4a1a22' : '#5c2530';
+      cx.beginPath(); cx.moveTo(-26, -w * .55); cx.lineTo(r0 + 8, -w); cx.lineTo(r0 + 8, w); cx.lineTo(-26, w * .55); cx.fill();
+      if (!g) { cx.fillStyle = 'rgba(255,201,60,.9)'; for (let k = 1; k < 5; k++) { cx.beginPath(); cx.arc(r0 * (.32 + k * .14), 0, 1.7, 0, TAU); cx.fill(); } }
+      cx.restore();
+    }
+    // País: cada tramo entre varillas hace un pliegue
+    const luz = 1 - Math.pow(a, .7);
+    for (let i = 0; i < V; i++) {
+      const k = Math.floor(i / POR), ex = sube[k] * 16, c = [];
+      for (let s = 0; s < 2; s++) {
+        const a0 = ang((i + s / 2) / V, a), a1 = ang((i + s / 2 + .5) / V, a), f0 = s ? -3 : 0, f1 = s ? 0 : -3;
+        cx.beginPath(); cx.moveTo(...pt(a0, r0 + ex)); cx.lineTo(...pt(a0, R + ex + f0)); cx.lineTo(...pt(a1, R + ex + f1)); cx.lineTo(...pt(a1, r0 + ex)); cx.closePath();
+        const b = (k % 2 ? 0 : 9) + sube[k] * 20 + (s ? -15 - luz * 26 : 6);
+        cx.fillStyle = `rgb(${179 + b * 1.6},${18 + b * .5},${47 + b * .6})`; cx.fill();
+      }
+    }
+    // Lunares: van pintados en la tela, así que se estrechan al plegarse
+    cx.save();
+    for (let f = 0; f < 5; f++) {
+      const rr = r0 + (R - r0) * (.1 + f * .2), m = Math.round(16 + f * 3);
+      for (let i = 0; i < m; i++) {
+        const u = (i + (f % 2 ? .75 : .25)) / m, k = Math.floor(u * n); if (u >= 1) continue;
+        const [x, y] = pt(ang(u, a), rr + sube[k] * 16), t = ang(u, a);
+        cx.fillStyle = f < 4 ? 'rgba(255,255,255,.14)' : '#fff'; cx.beginPath(); cx.ellipse(x, y, R * .017, Math.max(.6, R * .017 * Math.pow(a, .6)), -t, 0, TAU); cx.fill();
+      }
+    }
+    cx.restore();
+    // Puntilla en el borde
+    cx.fillStyle = '#1b0a10';
+    for (let i = 0; i < V * 2; i++) { const u = (i + .5) / (V * 2), k = Math.floor(u * n), [x, y] = pt(ang(u, a), R + sube[k] * 16 + 1); cx.beginPath(); cx.ellipse(x, y, R * .021, Math.max(1, R * .033 * a), -ang(u, a), 0, TAU); cx.fill(); }
+    for (const u of [0, 1]) { cx.save(); cx.translate(px, py); cx.rotate(-ang(u, a)); cx.fillStyle = '#2a0d14'; cx.beginPath(); cx.roundRect(r0 - 14, -8, R - r0 + 30, 15, 7); cx.fill(); cx.restore(); }
+    cx.fillStyle = '#1b0a10'; cx.beginPath(); cx.arc(px, py, 15, 0, TAU); cx.fill(); cx.fillStyle = '#ffc93c'; cx.beginPath(); cx.arc(px, py, 8, 0, TAU); cx.fill(); cx.fillStyle = '#fff3c4'; cx.beginPath(); cx.arc(px - 2.5, py - 2.5, 2.6, 0, TAU); cx.fill();
+    // Enlaces siguiendo a su varilla central; los de la izquierda se giran para que se lean del derecho
+    [...menu.children].forEach((l, i) => {
+      const t = ang((i + .5) / n, a), izq = Math.cos(t) < 0, [x, y] = pt(t, (izq ? R - (R - r0) * .15 : r0 + (R - r0) * .05) + sube[i] * 16);
+      l.style.transform = `translate(${x}px, ${y}px) rotate(${izq ? Math.PI - t : -t}rad) translateY(-50%)`; l.style.opacity = lim((a - (i + .4) / n * .8) * 7, 0, 1);
+    });
+  }
+
+  function fotograma() {
+    const estado = meta > .5;
+    vel = (vel + (meta - abierto) * .045) * .8; abierto = quieto ? meta : lim(abierto + vel, 0, 1.03);
+    agita *= .955; fase += .34; const vaiven = Math.sin(fase) * agita;
+    viento = viento * .8 + Math.cos(fase) * agita * 2.2 * abierto;
+    for (let i = 0; i < n; i++) sube[i] += ((encima === i && estado ? 1 : 0) - sube[i]) * .2;
+    pintar(Math.max(.035, abierto * (1 - Math.abs(vaiven) * .16)));
+    for (const l of letras) {
+      const dx = l.cx + l.x - px, dy = l.cy + l.y - (py - R * .6), d = Math.hypot(dx, dy) + 80, f = Math.max(0, agita * abierto - .16) * 1500 / d;
+      l.vx += (dx / d * f * 1.3 + viento * .55) / l.m - l.x * .021; l.vy += (dy / d * f * 1.1 - f * .12) / l.m - l.y * .021; l.va += (viento * .012 + (l.m - 1) * f * .012) / l.m - l.a * .03;
+      l.vx *= .87; l.vy *= .87; l.va *= .88; l.x += l.vx; l.y += l.vy; l.a += l.va;
+      l.el.style.transform = quieto ? '' : `translate(${l.x.toFixed(1)}px, ${l.y.toFixed(1)}px) rotate(${l.a.toFixed(3)}rad)`;
+    }
+    requestAnimationFrame(fotograma);
+  }
+
+  function poner(v) {
+    meta = v; const si = v > .5; menu.dataset.abierto = si;
+    $('#clavillo').setAttribute('aria-expanded', si); $('#clavillo span').textContent = si ? 'Cerrar el menú' : 'Abrir el menú'; $('#abrir').textContent = si ? 'Cerrar' : 'Abrir';
+  }
+  $('#abrir').addEventListener('click', () => poner(meta > .5 ? 0 : 1));
+  $('#aire').addEventListener('click', () => { if (meta < .5) poner(1); setTimeout(() => { agita = 1.25; }, abierto > .8 ? 0 : 450); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && meta > .5) { poner(0); $('#clavillo').focus(); } });
+
+  // Arrastrar desde el clavillo abre a medida; un toque lo alterna
+  let coge = null; const bot = $('#clavillo');
+  bot.addEventListener('pointerdown', (e) => { coge = { x: e.clientX, y: e.clientY, m: false }; bot.setPointerCapture(e.pointerId); });
+  bot.addEventListener('pointermove', (e) => { if (!coge) return; if (Math.hypot(e.clientX - coge.x, e.clientY - coge.y) > 14) coge.m = true; if (coge.m) { let t = Math.atan2(py - e.clientY, e.clientX - px); if (t < -Math.PI / 2) t += TAU; poner(lim((INI - t) / VUELO, 0, 1)); } });
+  bot.addEventListener('pointerup', () => { if (coge?.m) poner(meta > .4 ? 1 : 0); setTimeout(() => { coge = null; }); });
+  bot.addEventListener('click', () => { if (!coge?.m) poner(meta > .5 ? 0 : 1); });
+
+  // Mover el puntero deprisa por encima también lo agita
+  let ux = 0, ut = 0, us = 0;
+  addEventListener('pointermove', (e) => {
+    const t = performance.now(), v = (e.clientX - ux) / Math.max(8, t - ut), s = Math.sign(v);
+    if (meta > .5 && !quieto && Math.abs(v) > 1.1 && s !== us && Math.hypot(e.clientX - px, e.clientY - py) < R * 1.35) agita = Math.min(1.25, agita + .42);
+    if (Math.abs(v) > .4) us = s; ux = e.clientX; ut = t;
+  });
+
+  addEventListener('resize', medir); medir(); ir(0); document.fonts?.ready.then(situar);
+  if (quieto) poner(1); else setTimeout(() => poner(1), 700);
+  fotograma();
+})();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

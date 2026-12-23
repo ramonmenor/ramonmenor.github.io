@@ -1,4 +1,4 @@
-// Buscador rápido (⌘K / Ctrl+K o la tecla «/»): abre cualquier app, resuelve cálculos y lanza acciones.
+// Buscador rápido (⌘K / Ctrl+K o la tecla «/»): abre cualquier app o pieza del catálogo, resuelve cálculos y lanza acciones.
 // Necesita auth-guard.js (catálogo), quick-answers.js y app-icons.js.
 (function () {
   // La portada es solo la pantalla de activación
@@ -10,7 +10,8 @@
   let root, input, list, items = [], index = 0, lastFocus = null;
 
   const PAGES = [
-    { title: 'My apps', hint: 'Catálogo completo', href: '/myapps/', words: 'inicio catalogo aplicaciones' },
+    { title: 'My apps', hint: 'Todas las apps', href: '/myapps/', words: 'inicio aplicaciones' },
+    { title: 'Catálogo', hint: 'Landings y componentes', href: '/catalogo/', words: 'landings componentes piezas ejemplos' },
     { title: 'HUD', hint: 'Panel privado', href: '/hud/', words: 'panel sci-fi' },
     { title: 'CV', hint: 'Perfil y contacto', href: '/cv/', words: 'curriculum perfil contacto' },
     { title: 'Panel de Control', hint: 'Permisos y PIN', href: '/apps/panel-control/index.html', icon: 'panel-control', words: 'permisos pin privacidad ajustes' },
@@ -35,6 +36,20 @@
     return (Array.isArray(saved) ? saved : []).filter((t) => /^https?:\/\//i.test(t.url || '')).map((t) => ({
       title: String(t.title), hint: 'Enlace ↗', href: t.url, external: true, icon: 'herramientas-externas', words: `${t.desc || ''} ${t.url}`,
     }));
+  }
+
+  // Las piezas del catálogo se piden una sola vez, al abrir el buscador, y solo salen al buscar
+  let pieces = null;
+  function loadPieces() {
+    if (pieces) return;
+    pieces = [];
+    fetch('/catalogo/indice.json').then((r) => (r.ok ? r.json() : [])).then((all) => {
+      pieces = all.map((p) => ({
+        title: p.titulo, hint: p.tipo, href: `/catalogo/${p.slug}/index.html`, piece: true,
+        words: `catalogo ${p.categoria} ${p.objeto} ${p.regla} ${p.desc}`,
+      }));
+      if (!root.hidden && input.value) render();
+    }).catch(() => { pieces = null; });
   }
 
   function actions() {
@@ -86,8 +101,9 @@
       title: r.value, hint: 'Copiar', sub: r.label, swatch: r.swatch, group: 'Respuesta', answer: true,
       run: () => window.RMUI.copy(r.value, `Copiado: ${r.value}`),
     }));
-    const found = [...apps(), ...links(), ...PAGES, ...actions()]
-      .map((item) => ({ item, s: score(item, terms) })).filter((x) => x.s > 0)
+    const found = [...apps(), ...links(), ...PAGES, ...(pieces || []), ...actions()]
+      // Las piezas pesan menos: «tema» debe cambiar el tema, no abrir «Tema persiana»
+      .map((item) => ({ item, s: score(item, terms) * (item.piece ? 0.4 : 1) })).filter((x) => x.s > 0)
       .sort((a, b) => b.s - a.s).map((x) => ({ ...x.item, group: 'Resultados' }));
     return [...answers, ...found];
   }
@@ -247,6 +263,7 @@
       if (el !== root && !el.inert) { el.inert = true; inert.push(el); }
     });
     root.hidden = false;
+    loadPieces();
     document.documentElement.style.overflow = 'hidden';
     input.value = '';
     index = 0;

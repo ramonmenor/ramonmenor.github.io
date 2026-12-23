@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La Zurcidora</title>
+<meta name="description" content="Un taller de arreglos cuya página viene rota: se cose pasando la aguja de un lado a otro del roto.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/pieza.css">
+<style>
+  @font-face { font-family: "Young Serif"; src: url("../shared/fonts/young-serif.woff2") format("woff2"); font-display: swap; }
+  :root { --indigo: #24407a; --hondo: #162a55; --hilo: #fff; --rosa: #ff8fa8; --mostaza: #f5b92e; }
+  body { font: 500 19px/1.55 "Instrument Sans", system-ui, sans-serif; color: #fff; overflow-x: hidden; background-color: var(--indigo);
+    background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.075) 0 1px, transparent 1px 4px), repeating-linear-gradient(0deg, rgba(8,16,48,.16) 0 1px, transparent 1px 3px); }
+  h1, h2 { font-family: "Young Serif", Georgia, serif; font-weight: 400; line-height: 1; letter-spacing: -.025em; text-wrap: balance; }
+  section { position: relative; padding: 0 clamp(20px, 6vw, 96px); }
+
+  .portada { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding-block: 60px 90px; }
+  .portada h1 { font-size: clamp(56px, min(11.6vw, 21vh), 196px); line-height: .95; }
+  .portada p { max-width: 30em; margin-top: 40px; }
+  #roto { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; cursor: none; }
+  #roto .zona { fill: transparent; }
+  .caja { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-top: 28px; position: relative; z-index: 3; align-self: flex-start; }
+  .caja button { min-height: 44px; }
+  .bobina { width: 44px; height: 44px; padding: 0; border: 0; background: none; border-radius: 6px; }
+  .bobina svg { width: 100%; height: 100%; display: block; }
+  .bobina[aria-checked="true"] { box-shadow: 0 0 0 3px #fff; }
+  .liso { border: 2px dashed #fff; background: var(--hondo); padding: 10px 18px; font-weight: 600; border-radius: 4px; }
+  .liso:hover { background: #fff; color: var(--hondo); }
+  :is(button, input, canvas):focus-visible { outline: 3px solid var(--mostaza); outline-offset: 4px; }
+
+  .nombre { padding-block: 90px 120px; background: #f7f7f2; color: var(--hondo); }
+  .nombre h2, .largo h2, .maneras h2 { font-size: clamp(44px, 6.6vw, 104px); max-width: 10em; }
+  .nombre .fila { display: grid; grid-template-columns: minmax(260px, .75fr) minmax(0, 1.25fr); gap: clamp(28px, 5vw, 80px); margin-top: 40px; align-items: start; }
+  .nombre label { display: block; font-weight: 700; margin: 26px 0 8px; }
+  .nombre input { width: 100%; border: 0; border-bottom: 3px dashed var(--indigo); background: transparent; font: 400 38px/1.2 "Young Serif", serif; padding: 6px 0; border-radius: 0; }
+  .nombre canvas { width: 100%; height: auto; aspect-ratio: 16/11; display: block; background: var(--hondo); }
+  .nombre .liso { border-color: var(--indigo); color: #fff; margin-top: 24px; } .nombre .liso:hover { color: var(--hondo); }
+
+  .largo { padding-block: 110px 120px; }
+  .largo p { max-width: 32em; margin-top: 22px; }
+  #medida { width: 100%; height: clamp(230px, 40vh, 380px); margin-top: 34px; display: block; touch-action: none; cursor: crosshair; background: rgba(9,18,50,.38); border-radius: 3px; }
+  .resultado { font: 400 clamp(24px, 3vw, 42px)/1.2 "Young Serif", serif; margin-top: 22px; min-height: 2.4em; }
+
+  .maneras { padding-block: 100px 130px; background: var(--rosa); color: #4b0d25; }
+  .maneras ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin-top: 50px; }
+  .maneras li { padding: 0 clamp(16px, 2.4vw, 40px); border-left: 3px dashed #4b0d25; } .maneras li:first-child { padding-left: 0; border: 0; }
+  .maneras svg { width: 100%; max-width: 230px; height: 130px; display: block; margin-bottom: 18px; }
+  .maneras h3 { font: 400 29px/1.1 "Young Serif", serif; margin-bottom: 8px; }
+
+  /* Pie: etiqueta de composición cosida */
+  .pie { padding-block: 90px 130px; display: grid; justify-items: center; }
+  .etiqueta { background: #fff; color: #1b1f2a; width: min(420px, 100%); padding: 34px 30px 28px; font-size: 16px; line-height: 1.5; box-shadow: 0 10px 0 -4px rgba(8,14,40,.35); position: relative; }
+  .etiqueta::before { content: ""; position: absolute; inset: 9px 12px auto; border-top: 3px dashed var(--indigo); }
+  .etiqueta b { font: 400 34px/1 "Young Serif", serif; display: block; margin-bottom: 14px; } .etiqueta svg { width: 100%; height: 48px; margin: 16px 0 12px; }
+
+  @media (max-width: 760px) { .nombre .fila, .maneras ul { grid-template-columns: 1fr; } .maneras li, .maneras li:first-child { border: 0; border-top: 3px dashed #4b0d25; padding: 26px 0; } .portada h1 { font-size: 17.4vw; } }
+</style>
+</head>
+<body>
+<section class="portada">
+  <h1 id="titular">Perdona, la página ha llegado con un roto</h1>
+  <p>En La Zurcidora eso no es una avería, es un encargo. Pasa la aguja de un lado a otro del roto y ciérralo tú.</p>
+  <svg id="roto" role="img" aria-label="Un roto cruza el titular"></svg>
+  <div class="caja"><div role="radiogroup" aria-label="Color del hilo" id="hilos" style="display:flex;gap:10px"></div><button type="button" class="liso" id="solo">Que lo cosa ella</button><span id="estado" aria-live="polite"></span></div>
+</section>
+
+<section class="nombre">
+  <h2>Tu nombre, en puntadas</h2>
+  <div class="fila">
+    <div><p>Es bordado hitomezashi: cada hilera de puntadas empieza dentro o fuera de la tela. Aquí lo deciden las letras. Vocal, empieza fuera. Consonante, dentro. Cada nombre sale con su propio dibujo.</p>
+      <label for="quien">¿Cómo te llamas?</label><input id="quien" maxlength="28" autocomplete="off" spellcheck="false" value="Remedios">
+      <button type="button" class="liso" id="bajar">Guardar el patrón</button></div>
+    <canvas id="patron" width="1280" height="880" role="img" aria-label="Patrón de bordado generado con tu nombre"></canvas>
+  </div>
+</section>
+
+<section class="largo">
+  <h2>Enséñanos cómo es el roto</h2>
+  <p>Dibújalo a tamaño real, más o menos. Cobramos por centímetro, y los sietes cuentan como dos rotos porque se cosen como dos rotos.</p>
+  <canvas id="medida" tabindex="0" aria-label="Zona para dibujar el roto. Con las flechas izquierda y derecha también cambia el largo"></canvas>
+  <p class="resultado" id="resultado" aria-live="polite">Dibuja encima de la tela.</p>
+</section>
+
+<section class="maneras">
+  <h2>Que no se note, o que se note mucho</h2>
+  <ul>
+    <li><svg viewBox="0 0 230 130" aria-hidden="true"><path d="M0 65h230" stroke="#4b0d25" stroke-width="2" stroke-dasharray="1 9" stroke-linecap="round"/></svg><h3>Zurcido invisible</h3><p>Sacamos hilo del dobladillo y rehacemos la trama. Para trajes y para disgustos.</p></li>
+    <li><svg viewBox="0 0 230 130" aria-hidden="true"><g stroke="#4b0d25" stroke-width="5" stroke-linecap="round"><path d="M40 20v90M60 20v90M80 20v90M100 20v90M120 20v90M140 20v90M160 20v90" stroke-dasharray="11 9"/><path d="M30 30h144M30 50h144M30 70h144M30 90h144" stroke-dasharray="11 9" stroke-dashoffset="10"/></g></svg><h3>Remiendo a la vista</h3><p>Hilo gordo, color que canta y puntada contada. El pantalón sale con más historia de la que trajo.</p></li>
+    <li><svg viewBox="0 0 230 130" aria-hidden="true"><path d="M62 18h108v94H62z" fill="#24407a"/><path d="M62 18h108v94H62z" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="12 8" stroke-linecap="round" transform="translate(11.6 6.5) scale(.9)"/><path d="M116 44l7 14 16 2-12 11 3 16-14-8-14 8 3-16-12-11 16-2z" fill="#f5b92e"/></svg><h3>Parche con intención</h3><p>Para rodillas de seis años. Traed también la otra rodilla, que va detrás.</p></li>
+  </ul>
+</section>
+
+<section class="pie"><div class="etiqueta"><b>La Zurcidora</b>Taller de arreglos. 60 % paciencia, 35 % hilo, 5 % dedal.
+  <svg viewBox="0 0 340 48" fill="none" stroke="#1b1f2a" stroke-width="3" stroke-linejoin="round" aria-hidden="true"><path d="M6 14l6 26h36l6-26M6 14c8 7 16 7 24 0s16-7 24 0"/><path d="M92 6h38v36H92zM111 24m-13 0a13 13 0 1 0 26 0a13 13 0 1 0-26 0"/><path d="M166 40h50l-7-24h-22c-12 0-20 10-21 24zM188 24h20"/><path d="M272 6l20 36h-40zM250 6l44 36M294 6l-44 36"/></svg>
+  Lavar cuando haga falta. No tirar. Taller inventado para el catálogo de Ramón Menor.</div></section>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s), NS = 'http://www.w3.org/2000/svg';
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const lim = (v, a, b) => Math.min(b, Math.max(a, v));
+  const ruido = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+
+  // ---------- El roto ----------
+  const HILOS = [['Blanco', '#ffffff'], ['Mostaza', '#f5b92e'], ['Rosa', '#ff8fa8'], ['Verde', '#5fd6a0']];
+  let hilo = HILOS[1][1];
+  HILOS.forEach(([n, c], i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'bobina'; b.setAttribute('role', 'radio'); b.setAttribute('aria-label', n); b.setAttribute('aria-checked', i === 1); b.tabIndex = i === 1 ? 0 : -1;
+    b.innerHTML = `<svg viewBox="0 0 44 44"><rect x="8" y="5" width="28" height="6" rx="2" fill="#e8c28c"/><rect x="8" y="33" width="28" height="6" rx="2" fill="#c99a5b"/><rect x="11" y="11" width="22" height="22" fill="${c}"/><path d="M11 16l22-3M11 21l22-3M11 26l22-3M11 31l22-3" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/></svg>`;
+    b.addEventListener('click', () => { hilo = c; [...$('#hilos').children].forEach((o) => { o.setAttribute('aria-checked', o === b); o.tabIndex = o === b ? 0 : -1; }); });
+    b.addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); const o = $('#hilos').children[(i + d + HILOS.length) % HILOS.length]; o.click(); o.focus(); });
+    $('#hilos').append(b);
+  });
+
+  const svg = $('#roto'), PASO = 15; let W, H, n, eje = [], abre = [], tope = [], puntos = [], aguja = { x: 0, y: 0, a: 0, ve: false }, ladoPrev = 0;
+  svg.innerHTML = `<defs><pattern id="forro" width="46" height="46" patternUnits="userSpaceOnUse" patternTransform="rotate(18)"><rect width="46" height="46" fill="#d63a55"/><path d="M0 23h46M23 0v46" stroke="#ffb3bf" stroke-width="9" opacity=".55"/><path d="M0 7h46M7 0v46" stroke="#7a1228" stroke-width="3"/></pattern>
+    <filter id="hondo" x="-5%" y="-30%" width="110%" height="160%"><feGaussianBlur stdDeviation="7"/></filter><clipPath id="hueco"><path/></clipPath></defs>
+    <path id="agujero" fill="url(#forro)"/><g clip-path="url(#hueco)"><path id="caida" fill="none" stroke="#1d0410" stroke-width="20" opacity=".6" filter="url(#hondo)"/></g>
+    <path id="flecos" fill="none" stroke="#c3d2f2" stroke-width="1.6" stroke-linecap="round"/><path id="orillo" fill="none" stroke="#8fa8dd" stroke-width="2.4"/>
+    <g id="puntadas" fill="none" stroke-linecap="round" stroke-width="4.5"></g><path id="hebra" fill="none" stroke-width="3" stroke-linecap="round"/>
+    <g id="aguja" style="display:none"><path d="M0 0L-9 -3.6L-64 -5.5Q-72 0 -64 5.5L-9 3.6z" fill="#eef3f8" stroke="#5a6b88" stroke-width="1.5"/><path d="M-62 0h12" stroke="#5a6b88" stroke-width="3" stroke-linecap="round"/></g><rect class="zona" width="100%" height="100%"/>`;
+  const el = (id) => svg.querySelector('#' + id);
+
+  function medir() {
+    const r = svg.getBoundingClientRect(); if (W === r.width && Math.abs(H - r.height) < 90) return;
+    W = r.width; H = r.height; n = Math.ceil(W * .92 / PASO);
+    const t = $('#titular'), c = t.offsetTop + t.offsetHeight * .52, amp = Math.min(62, t.offsetHeight * .17);
+    eje = []; tope = []; puntos = [];
+    for (let i = 0; i <= n; i++) {
+      const u = i / n;
+      eje.push([W * .04 + i * PASO, c + t.offsetHeight * .2 * (u - .5) + Math.sin(u * 7.5) * 26 + (ruido(i) - .5) * 15]);
+      tope.push(Math.pow(Math.sin(Math.PI * lim(u, 0, 1)), .55) * amp * (.72 + ruido(i + 40) * .5));
+    }
+    abre = tope.slice(); $('#estado').textContent = ''; pintar();
+  }
+  const lado = (i, s) => [eje[i][0], eje[i][1] + s * (abre[i] + (ruido(i * 3 + s) - .5) * Math.min(9, abre[i] * .5))];
+  const poli = (a) => a.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('');
+
+  function pintar() {
+    const a = eje.map((_, i) => lado(i, -1)), b = eje.map((_, i) => lado(i, 1)), forma = poli(a) + poli(b.slice().reverse()).replace('M', 'L') + 'Z';
+    el('agujero').setAttribute('d', forma); svg.querySelector('#hueco path').setAttribute('d', forma);
+    el('caida').setAttribute('d', poli(a)); el('orillo').setAttribute('d', poli(a) + poli(b));
+    let f = '';
+    for (let i = 1; i < n; i++) for (const s of [-1, 1]) for (let k = 0; k < 3; k++) {
+      if (abre[i] < 5) continue;
+      const p = lado(i, s), q = 5 + ruido(i * 7 + k * 3 + s) * 15 * Math.min(1, abre[i] / 24), x = p[0] + (k - 1) * 5;
+      f += `M${x.toFixed(1)} ${p[1].toFixed(1)}q${((ruido(i + k * 9) - .5) * 9).toFixed(1)} ${(-s * q * .6).toFixed(1)} ${((ruido(i * 5 + k) - .5) * 12).toFixed(1)} ${(-s * q).toFixed(1)}`;
+    }
+    el('flecos').setAttribute('d', f);
+    el('puntadas').innerHTML = puntos.map(({ i, c }) => {
+      const p = lado(i, -1), q = lado(Math.min(n, i + 1), 1);
+      return `<path d="M${p[0]} ${p[1] - 11}L${q[0]} ${q[1] + 11}" stroke="rgba(6,12,36,.4)" transform="translate(2 3)"/><path d="M${p[0]} ${p[1] - 11}L${q[0]} ${q[1] + 11}" stroke="${c}"/>`;
+    }).join('');
+    const u = puntos[puntos.length - 1];
+    if (aguja.ve && u) { const q = lado(Math.min(n, u.i + 1), 1), mx = (q[0] + aguja.x) / 2, my = Math.max(q[1], aguja.y) + 46; el('hebra').setAttribute('d', `M${q[0]} ${q[1] + 11}Q${mx} ${my} ${aguja.x - Math.cos(aguja.a) * 62} ${aguja.y - Math.sin(aguja.a) * 62}`); el('hebra').setAttribute('stroke', u.c); } else el('hebra').setAttribute('d', '');
+    el('aguja').style.display = aguja.ve ? '' : 'none';
+    el('aguja').setAttribute('transform', `translate(${aguja.x} ${aguja.y}) rotate(${aguja.a * 180 / Math.PI})`);
+  }
+
+  // Cada puntada tira de la tela a su alrededor
+  function coser(i) {
+    i = lim(Math.round(i), 1, n - 1);
+    if (puntos.some((p) => Math.abs(p.i - i) < 2)) return;
+    puntos.push({ i, c: hilo }); mover();
+    const hechos = eje.filter((_, k) => puntos.some((p) => Math.abs(p.i - k) <= 2)).length / eje.length;
+    $('#estado').textContent = hechos > .93 ? 'Cosido. Ha quedado mejor que nueva' : '';
+    svg.setAttribute('aria-label', hechos > .93 ? 'El roto está cosido' : 'Un roto cruza el titular');
+  }
+  let vivo = 0;
+  function mover() {
+    if (vivo) return;
+    vivo = requestAnimationFrame(function paso() {
+      let q = 0;
+      for (let i = 0; i <= n; i++) {
+        let d = 99; for (const p of puntos) d = Math.min(d, Math.abs(p.i - i));
+        const meta = tope[i] * lim((d - .6) / 7, .02, 1), v = (meta - abre[i]) * (quieto ? 1 : .16);
+        abre[i] += v; q = Math.max(q, Math.abs(v));
+      }
+      pintar(); vivo = q > .04 ? requestAnimationFrame(paso) : 0;
+    });
+  }
+  const iDe = (x) => (x - W * .04) / PASO;
+  svg.addEventListener('pointermove', (e) => {
+    const r = svg.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, dx = x - aguja.x, dy = y - aguja.y;
+    if (aguja.ve && Math.hypot(dx, dy) > 3) { let d = Math.atan2(dy, dx) - aguja.a; d = Math.atan2(Math.sin(d), Math.cos(d)); aguja.a += d * .3; }
+    aguja.x = x; aguja.y = y; aguja.ve = e.pointerType === 'mouse' || e.pressure > 0;
+    const i = lim(Math.round(iDe(x)), 0, n), s = Math.sign(y - eje[i][1]);
+    if (ladoPrev && s && s !== ladoPrev && Math.abs(dy) < 260) coser(i);
+    // Seguir el roto a lo largo también cose: con el dedo es más cómodo que ir en zigzag
+    else if (Math.abs(y - eje[i][1]) < tope[i] + 14 && Math.abs(dx) > 0 && i % 3 === 0) coser(i);
+    ladoPrev = s || ladoPrev; if (!vivo) pintar();
+  });
+  svg.addEventListener('pointerleave', () => { aguja.ve = false; ladoPrev = 0; pintar(); });
+  $('#solo').addEventListener('click', (e) => {
+    if (puntos.length > n / 4) { puntos = []; $('#estado').textContent = ''; $('#solo').textContent = 'Que lo cosa ella'; return mover(); }
+    let i = 1; e.target.textContent = 'Descoserlo';
+    (function sig() { coser(i); i += 3; if (i < n) setTimeout(sig, quieto ? 0 : 45); else coser(n - 1); })();
+  });
+
+  // ---------- Hitomezashi con el nombre ----------
+  const lienzo = $('#patron'), px = lienzo.getContext('2d'); let visto = 0;
+  function bits(nombre) {
+    const l = nombre.toLowerCase().normalize('NFD').replace(/[^a-z]/g, '') || 'roto';
+    return [...l].map((c, i) => ({ v: 'aeiou'.includes(c) ? 1 : 0, w: (c.charCodeAt(0) + i) % 2 }));
+  }
+  function patron(parte = 1) {
+    const b = bits($('#quien').value), P = 40, C = 1280 / P, F = 880 / P, l = b.length;
+    px.fillStyle = '#162a55'; px.fillRect(0, 0, 1280, 880);
+    // Zonas cerradas por las puntadas: dos colores por paridad
+    for (let y = 0; y < F; y++) for (let x = 0; x < C; x++) {
+      if ((x + y) / (C + F) > parte) continue;
+      let q = 0; for (let k = 1; k <= x; k++) q ^= (y + b[k % l].v) % 2; for (let k = 1; k <= y; k++) q ^= (b[(k * 3 + 1) % l].w) % 2;
+      if (q) { px.fillStyle = '#2f56a8'; px.fillRect(x * P, y * P, P, P); }
+    }
+    px.lineCap = 'round'; px.lineWidth = 7; px.strokeStyle = '#fff'; px.beginPath();
+    for (let x = 1; x < C; x++) for (let y = b[x % l].v; y < F; y += 2) if ((x + y) / (C + F) < parte) { px.moveTo(x * P, y * P + 5); px.lineTo(x * P, y * P + P - 5); }
+    for (let y = 1; y < F; y++) for (let x = b[(y * 3 + 1) % l].w; x < C; x += 2) if ((x + y) / (C + F) < parte) { px.moveTo(x * P + 5, y * P); px.lineTo(x * P + P - 5, y * P); }
+    px.stroke();
+  }
+  function bordar() { cancelAnimationFrame(visto); if (quieto) return patron(1); const t0 = performance.now(); (function p(t) { const u = lim((t - t0) / 900, 0, 1); patron(u * 1.02); if (u < 1) visto = requestAnimationFrame(p); })(t0); }
+  $('#quien').addEventListener('input', bordar);
+  new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { bordar(); o.disconnect(); } }, { threshold: .3 }).observe(lienzo);
+  $('#bajar').addEventListener('click', () => { const a = document.createElement('a'); a.download = `patron-${$('#quien').value.trim().toLowerCase().replace(/\s+/g, '-') || 'sin-nombre'}.png`; a.href = lienzo.toDataURL('image/png'); a.click(); });
+
+  // ---------- Medir el roto ----------
+  const m = $('#medida'), mx = m.getContext('2d'); let raya = [], dibuja = false;
+  const CM = 96 / 2.54; // píxeles CSS por centímetro
+  function medirRoto() {
+    const d = Math.min(devicePixelRatio || 1, 2), w = m.clientWidth, h = m.clientHeight; if (m.width !== w * d) { m.width = w * d; m.height = h * d; } mx.setTransform(d, 0, 0, d, 0, 0); mx.clearRect(0, 0, w, h);
+    mx.strokeStyle = 'rgba(255,255,255,.6)'; mx.lineWidth = 1.5; mx.fillStyle = 'rgba(255,255,255,.8)'; mx.font = '600 13px "Instrument Sans", sans-serif';
+    for (let c = 0; c * CM < w; c++) { mx.beginPath(); mx.moveTo(c * CM + 1, h); mx.lineTo(c * CM + 1, h - (c % 5 ? 9 : 18)); mx.stroke(); if (c % 5 === 0 && c) mx.fillText(c, c * CM + 6, h - 12); }
+    if (raya.length < 2) return;
+    let L = 0, giros = 0; for (let i = 1; i < raya.length; i++) L += Math.hypot(raya[i][0] - raya[i - 1][0], raya[i][1] - raya[i - 1][1]);
+    const s = raya.filter((_, i) => i % 6 === 0); for (let i = 2; i < s.length; i++) { const a = Math.atan2(s[i - 1][1] - s[i - 2][1], s[i - 1][0] - s[i - 2][0]), b = Math.atan2(s[i][1] - s[i - 1][1], s[i][0] - s[i - 1][0]); if (Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a))) > 1.1) giros++; }
+    mx.lineJoin = mx.lineCap = 'round'; const tira = (c, g) => { mx.strokeStyle = c; mx.lineWidth = g; mx.beginPath(); raya.forEach((p, i) => (i ? mx.lineTo(...p) : mx.moveTo(...p))); mx.stroke(); };
+    tira('#9db3e2', 17); tira('#d63a55', 12);
+    if (!dibuja) { let q = 0; mx.strokeStyle = hilo; mx.lineWidth = 4; for (let i = 1; i < raya.length; i++) { const [a, b] = [raya[i - 1], raya[i]], e = Math.hypot(b[0] - a[0], b[1] - a[1]); q += e; if (q > 13 && e) { q = 0; const nx = -(b[1] - a[1]) / e, ny = (b[0] - a[0]) / e; mx.beginPath(); mx.moveTo(b[0] + nx * 14 - ny * 4, b[1] + ny * 14 + nx * 4); mx.lineTo(b[0] - nx * 14 + ny * 4, b[1] - ny * 14 - nx * 4); mx.stroke(); } } }
+    const cm = L / CM, siete = giros > 0, precio = 4 + cm * .9 * (siete ? 2 : 1), f = (v) => v.toFixed(1).replace('.', ',');
+    $('#resultado').textContent = `${f(cm)} cm${siete ? ', y es un siete' : ''}. Zurcirlo son ${Math.round(precio)} €${cm > 45 ? '. ¿Seguro que no quieres otro pantalón?' : cm < 2 ? ', y casi da para esperar aquí.' : ' y dos días.'}`;
+  }
+  const pos = (e) => { const r = m.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  m.addEventListener('pointerdown', (e) => { dibuja = true; raya = [pos(e)]; m.setPointerCapture(e.pointerId); });
+  m.addEventListener('pointermove', (e) => { if (!dibuja) return; const p = pos(e), u = raya[raya.length - 1]; if (Math.hypot(p[0] - u[0], p[1] - u[1]) > 3) { raya.push(p); medirRoto(); } });
+  ['pointerup', 'pointercancel'].forEach((k) => m.addEventListener(k, () => { if (!dibuja) return; dibuja = false; medirRoto(); }));
+  let tecla = 0;
+  m.addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault(); tecla = lim(tecla + d, 1, Math.floor(m.clientWidth / CM) - 2); raya = Array.from({ length: tecla * 9 + 1 }, (_, i) => [30 + i * CM / 9, m.clientHeight * .45 + Math.sin(i / 9) * 5]); medirRoto(); });
+
+  addEventListener('resize', () => { medir(); medirRoto(); });
+  const listo = () => { W = 0; medir(); medirRoto(); patron(0); };
+  document.fonts?.ready.then(listo); listo();
+})();
+</script>
+<script src="../shared/pieza.js" data-pos="abajo-derecha"></script>
+</body>
+</html>

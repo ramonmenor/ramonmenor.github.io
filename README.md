@@ -40,6 +40,16 @@ El proyecto está diseñado bajo un modelo de **suite de herramientas desacoplad
 
 ---
 
+## 🧺 Catálogo de Landings & Componentes (`/catalogo/`)
+
+Doce piezas originales sin librerías. Cada una convierte un objeto de diario en interfaz con una sola regla: un toldo que da sombra para leer, avisos que son servilletas, una bufanda que mide la lectura.
+
+- **Piezas (`public/catalogo/<slug>/`)**: un `index.html` que solo comparte con las demás las fuentes y la barra del catálogo, con `previa.webp` y `previa.mp4` para la tarjeta. Con `?limpio` en la URL se oculta la barra del catálogo.
+- **Datos (`src/data/catalogo.json`)**: de aquí salen la página, el buscador rápido y la navegación entre piezas. Para añadir una pieza, crea su carpeta y su entrada en este archivo.
+- **Fuentes (`public/catalogo/shared/fonts/`)**: alojadas en el propio sitio, con sus licencias en `LICENCIAS.md`.
+
+---
+
 ## 🔒 Control de Acceso & Privacidad
 
 1. **Sin servidores externos para tus datos**: Todas las notas, servidores, hábitos y configuraciones se almacenan exclusivamente en el navegador (`localStorage` / `sessionStorage`).

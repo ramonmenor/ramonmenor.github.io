@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ida y vuelta</title>
+<meta name="description" content="Una línea de autobús que se lee dos veces: bajando vas al mar y subiendo vuelves a casa.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/pieza.css">
+<style>
+  @font-face { font-family: "Overpass"; src: url("../shared/fonts/overpass.woff2") format("woff2"); font-weight: 300 900; font-display: swap; }
+  :root { --azul: #0a4fa3; --tinta: #14181f; --linea: #ffc400; }
+  body { font: 500 19px/1.5 "Overpass", "DIN Alternate", sans-serif; color: var(--tinta); background: #c9a94e; overflow-x: hidden; }
+  main { position: relative; overflow: clip; }
+  #tierra, #via, #luces { position: absolute; inset: 0 0 auto; width: 100%; display: block; }
+  #tierra canvas { display: block; width: 100%; }
+  .noche { position: fixed; inset: 0; pointer-events: none; background: #10184a; mix-blend-mode: multiply; opacity: 0; z-index: 2; }
+  .tarde { position: fixed; inset: 0; pointer-events: none; background: linear-gradient(#ff9a4d, #ff4f6d); mix-blend-mode: soft-light; opacity: 0; z-index: 2; }
+  #luces { z-index: 3; opacity: 0; mix-blend-mode: screen; pointer-events: none; }
+
+  .bus { position: absolute; left: 0; top: 0; width: 58px; height: 140px; margin: -70px 0 0 -29px; z-index: 4; will-change: transform; pointer-events: none; }
+  .bus svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(7px 9px 5px rgba(0,0,0,.4)); }
+  .faros { position: absolute; left: 50%; top: 88%; width: 300px; height: 340px; margin-left: -150px; opacity: 0; background: radial-gradient(ellipse 45% 95% at 50% 0, rgba(255,240,190,.72), rgba(255,235,170,.2) 55%, transparent 75%); clip-path: polygon(44% 0, 56% 0, 96% 100%, 4% 100%); mix-blend-mode: screen; }
+
+  .parada { position: relative; min-height: 118vh; z-index: 5; display: grid; align-items: center; padding: 60px clamp(16px, 5vw, 80px); }
+  .cartel { width: min(470px, 40vw); }
+  .parada:nth-of-type(even) .cartel { justify-self: end; }
+  /* Cartel de carretera: chapa, borde y dos patas */
+  .placa { position: relative; background: #fff; border-radius: 14px; padding: 24px 28px 26px; box-shadow: inset 0 0 0 5px #fff, inset 0 0 0 9px var(--tinta), 8px 10px 0 rgba(10,12,20,.28); }
+  .placa h2 { font-weight: 800; font-size: clamp(32px, 3.6vw, 52px); line-height: 1; letter-spacing: -.02em; text-wrap: balance; }
+  .placa dl { display: flex; gap: 20px; font-weight: 700; font-size: 18px; margin-bottom: 14px; }
+  .placa dd { font-variant-numeric: tabular-nums; }
+  .placa p { margin-top: 14px; font-size: clamp(18px, 1.5vw, 21px); line-height: 1.45; }
+  .placa.azul { background: var(--azul); color: #fff; box-shadow: inset 0 0 0 5px var(--azul), inset 0 0 0 9px #fff, 8px 10px 0 rgba(10,12,20,.28); }
+  .vuelta, .placa dl.vuelta { display: none; } .es-vuelta .ida, .es-vuelta .placa dl.ida { display: none; } .es-vuelta .vuelta { display: block; } .es-vuelta .placa dl.vuelta { display: flex; }
+  .cambia { animation: cambia .5s ease both; } @keyframes cambia { from { transform: rotateX(88deg); } }
+
+  .portada { min-height: 100svh; }
+  .portada .cartel { width: min(640px, 52vw); }
+  .portada h1 { font-weight: 900; font-size: clamp(58px, 8.4vw, 132px); line-height: .94; letter-spacing: -.045em; }
+  .portada .placa { padding: 32px 36px 34px; }
+  .portada p { max-width: 26em; }
+  .boton { display: inline-block; margin-top: 22px; background: var(--linea); color: var(--tinta); border: 0; padding: 15px 22px; font-weight: 800; border-radius: 8px; font-size: 18px; }
+  .boton:hover { background: #ffd84d; } .boton:focus-visible { outline: 4px solid var(--tinta); outline-offset: 3px; } .azul .boton:focus-visible { outline-color: #fff; }
+
+  .billete { position: fixed; right: 18px; bottom: 18px; z-index: 20; width: 316px; background: #ffd9df; color: #7a0f2a; padding: 14px 16px 12px; font-size: 14px; line-height: 1.25; transform: rotate(-1.5deg); -webkit-mask: radial-gradient(circle 7px at 0 50%, transparent 98%, #000) 0 0/51% 100% no-repeat, radial-gradient(circle 7px at 100% 50%, transparent 98%, #000) 100% 0/51% 100% no-repeat; mask: radial-gradient(circle 7px at 0 50%, transparent 98%, #000) 0 0/51% 100% no-repeat, radial-gradient(circle 7px at 100% 50%, transparent 98%, #000) 100% 0/51% 100% no-repeat; }
+  .billete b { font-weight: 900; font-size: 20px; letter-spacing: -.02em; display: block; }
+  .fila { display: grid; grid-template-columns: 50px repeat(6, 1fr); align-items: center; margin-top: 7px; font-weight: 700; }
+  .fila i { width: 22px; height: 22px; border-radius: 50%; justify-self: center; border: 2px dotted #7a0f2a88; }
+  .fila i.pica { background: var(--tinta); border: 0; box-shadow: inset 2px 3px 3px #000; animation: pica .28s cubic-bezier(.3, 2, .5, 1); }
+  @keyframes pica { from { transform: scale(1.9); } }
+
+  @media (max-width: 760px) {
+    .cartel, .portada .cartel { width: min(74vw, 330px); } .placa, .portada .placa { padding: 20px 22px 22px; }
+    .portada h1 { font-size: 17vw; } .billete { width: 208px; right: 10px; bottom: 10px; padding: 9px 12px; font-size: 12px; } .billete b { font-size: 15px; } .fila { grid-template-columns: 40px repeat(6, 1fr); margin-top: 4px; } .fila i { width: 15px; height: 15px; }
+    .bus { width: 46px; height: 112px; margin: -56px 0 0 -23px; } .parada { align-items: start; padding-top: 16vh; min-height: 110vh; }
+  }
+  @media (prefers-reduced-motion: reduce) { .cambia, .fila i.pica { animation: none; } }
+</style>
+</head>
+<body>
+<main id="ruta">
+  <div id="tierra" aria-hidden="true"></div>
+  <svg id="via" aria-hidden="true"></svg>
+  <canvas id="luces" aria-hidden="true"></canvas>
+  <div class="tarde" aria-hidden="true"></div><div class="noche" aria-hidden="true"></div>
+  <div class="bus" aria-hidden="true"><div class="faros"></div>
+    <svg viewBox="0 0 58 140"><rect x="-4" y="112" width="8" height="14" rx="3" fill="#14181f"/><rect x="54" y="112" width="8" height="14" rx="3" fill="#14181f"/><rect x="2" y="2" width="54" height="136" rx="11" fill="#fff"/><rect x="2" y="26" width="54" height="16" fill="#0a4fa3"/><rect x="2" y="42" width="54" height="7" fill="#ffc400"/><rect x="14" y="58" width="30" height="24" rx="4" fill="#d6dce4"/><path d="M18 64h22M18 70h22M18 76h22" stroke="#9aa6b5" stroke-width="2"/><rect x="18" y="92" width="22" height="14" rx="3" fill="#d6dce4"/><path d="M7 122Q29 114 51 122L49 134Q29 139 9 134z" fill="#1c2430"/><path d="M10 125Q24 119 34 120L22 135Q14 135 11 133z" fill="#5a7089"/><rect x="8" y="3" width="9" height="4" rx="2" fill="#d3202b"/><rect x="41" y="3" width="9" height="4" rx="2" fill="#d3202b"/></svg></div>
+
+  <section class="parada portada" data-parada="0"><div class="cartel"><div class="placa azul">
+    <dl class="ida"><dd>07:10</dd><dt>Villar del Cierzo, 768&nbsp;m</dt></dl><dl class="vuelta"><dd>23:15</dd><dt>Villar del Cierzo, 768&nbsp;m</dt></dl>
+    <div class="ida"><h1>Ida y vuelta</h1><p>Un coche de línea al día. Baja por la página y te lleva al mar. Sube y te trae, pero ya no será la misma página.</p><button class="boton" type="button" data-ir="1">Subir al autobús</button></div>
+    <div class="vuelta"><h1>Ya estás en casa</h1><p>Llegas con la maleta llena de arena y la lista de cosas que hacer sin tocar. Mañana sale otro a las siete y diez.</p><button class="boton" type="button" id="otra">Sacar otro billete</button></div>
+  </div></div></section>
+
+  <section class="parada" data-parada="1"><div class="cartel"><div class="placa">
+    <dl class="ida"><dd>07:34</dd><dt>km 21</dt></dl><dl class="vuelta"><dd>22:51</dd><dt>km 21</dt></dl><h2>Cruce de la Gasolinera</h2>
+    <p class="ida">Diez minutos. El café es malo, pero nadie ha dormido bastante como para notarlo.</p><p class="vuelta">El mismo café. Ahora sabe a que queda poco, y alguien paga el de todos.</p></div></div></section>
+
+  <section class="parada" data-parada="2"><div class="cartel"><div class="placa">
+    <dl class="ida"><dd>08:02</dd><dt>km 48</dt></dl><dl class="vuelta"><dd>22:20</dd><dt>km 48</dt></dl><h2>Las Eras</h2>
+    <p class="ida">Las viñas pasan hacia atrás. Tú vas mirando hacia delante, por si ya se viera algo.</p><p class="vuelta">Las viñas no se han movido. De noche solo se ve tu cara en el cristal, bastante más morena.</p></div></div></section>
+
+  <section class="parada" data-parada="3"><div class="cartel"><div class="placa">
+    <dl class="ida"><dd>08:40</dd><dt>1.012&nbsp;m</dt></dl><dl class="vuelta"><dd>21:42</dd><dt>1.012&nbsp;m</dt></dl><h2>Puerto de la Cabra</h2>
+    <p class="ida">Desde aquí arriba alguien dice siempre que ya huele a sal. Es mentira, y siempre funciona.</p><p class="vuelta">El último sitio desde el que se ve el mar. El conductor levanta el pie y nadie dice nada.</p></div></div></section>
+
+  <section class="parada" data-parada="4"><div class="cartel"><div class="placa">
+    <dl class="ida"><dd>09:21</dd><dt>km 117</dt></dl><dl class="vuelta"><dd>21:04</dd><dt>km 117</dt></dl><h2>Salinas Viejas</h2>
+    <p class="ida">No sube ni baja nadie, pero el autobús para igual. Los flamencos hacen como que no miran.</p><p class="vuelta">Se ponen rosas a esta hora. Todo el autobús hace la misma foto movida, y todos la guardan.</p></div></div></section>
+
+  <section class="parada" data-parada="5"><div class="cartel"><div class="placa azul">
+    <dl class="ida"><dd>09:55</dd><dt>0 m</dt></dl><dl class="vuelta"><dd>20:30</dd><dt>0 m</dt></dl><h2>Cala Perdida</h2>
+    <p class="ida">Fin de línea. El coche espera aquí hasta las ocho y media.</p><p class="vuelta">Las ocho y media. El motor ya está en marcha y tú todavía llevas el bañador mojado. Toca subir.</p>
+    <button class="boton vuelta" type="button" data-ir="-1">Volver a casa</button></div></div></section>
+</main>
+
+<aside class="billete" aria-label="Tu billete"><b>Cierzo – Cala Perdida</b>Autocares inventados para este catálogo
+  <div class="fila" id="fIda"><span>Ida</span></div><div class="fila" id="fVuelta"><span>Vuelta</span></div></aside>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s), root = document.documentElement;
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const paradas = [...document.querySelectorAll('.parada')], main = $('#ruta'), bus = $('.bus');
+  const semilla = (s) => () => ((s = Math.imul(s ^ (s >>> 15), 2246822519) ^ Math.imul(s ^ (s >>> 13), 3266489917)) >>> 0) / 4294967296;
+  let W, H, alto, vuelta = false, giro = 0, dir = 1, yBus = 0;
+  let picados = [new Set([0]), new Set()];
+
+  // La carretera es una función de la altura: así el autobús siempre sabe dónde está
+  const amp = () => (W < 760 ? W * .3 : W * .085);
+  const base = () => (W < 760 ? W * .68 : W * .5);
+  function via(y) {
+    const u = y / H, serp = Math.exp(-Math.pow((y / alto - .57) / .075, 2));
+    return base() + Math.sin(u * 2.1 + .8) * amp() * .75 + Math.sin(u * 11) * amp() * .55 * serp + Math.sin(u * .9) * amp() * .3;
+  }
+
+  // ---------- El suelo visto desde el aire ----------
+  const TIERRAS = [
+    { base: '#c9a94e', p: ['#d9b95a', '#c39b3e', '#e2c873', '#a98a3c', '#8d9a4a'], t: ['surco', 'surco', 'liso', 'olivo'] },
+    { base: '#c4a44b', p: ['#e0c266', '#cfae4f', '#b8923a', '#9aa653', '#c97f45'], t: ['surco', 'olivo', 'surco', 'liso'] },
+    { base: '#b5794a', p: ['#b96f43', '#a65f38', '#cd8a55', '#7f8b3e', '#c89a5a'], t: ['vina', 'vina', 'olivo', 'surco'] },
+    { base: '#5f7440', p: ['#546a38', '#6b8047', '#4a5f33', '#7b8450', '#5d7340'], t: ['pino', 'pino', 'pino', 'liso'] },
+    { base: '#cbbfae', p: ['#f3c6cc', '#f8f3ee', '#e79ba8', '#b7d6d6', '#f7dfe0', '#d67e93'], t: ['sal'] },
+    { base: '#ecd9a6', p: ['#ecd9a6'], t: ['mar'] },
+  ];
+  function pintarTierra() {
+    const caja = $('#tierra'); caja.textContent = '';
+    paradas.forEach((s, i) => {
+      const h = s.offsetHeight, k = Math.min(devicePixelRatio || 1, 1.5), c = document.createElement('canvas');
+      c.width = W * k; c.height = Math.ceil(h * k); c.style.height = h + 'px'; caja.append(c);
+      const x = c.getContext('2d'); x.scale(k, k);
+      const r = semilla(97 + i * 31), T = TIERRAS[i], sal = T.t[0] === 'sal';
+      x.fillStyle = T.base; x.fillRect(0, 0, W, h);
+      if (T.t[0] === 'mar') return mar(x, h, r);
+      const cw = sal ? 118 : 215, ch = sal ? 78 : 165, cols = Math.ceil(W / cw) + 2, filas = Math.ceil(h / ch) + 1, jit = sal ? 9 : 78;
+      const P = []; // esquinas movidas: dan parcelas irregulares que encajan
+      for (let f = 0; f <= filas; f++) { P[f] = []; for (let q = 0; q <= cols; q++) P[f][q] = [(q - .6) * cw + (r() - .5) * jit + f * (sal ? 14 : 24) - 60, f * ch + (f === 0 || f === filas ? 0 : (r() - .5) * jit)]; }
+      for (let f = 0; f < filas; f++) for (let q = 0; q < cols; q++) {
+        const a = P[f][q], b = P[f][q + 1], d = P[f + 1][q + 1], e = P[f + 1][q], cx = (a[0] + d[0]) / 2, cy = (a[1] + d[1]) / 2;
+        x.save(); x.beginPath(); x.moveTo(...a); x.lineTo(...b); x.lineTo(...d); x.lineTo(...e); x.closePath();
+        x.fillStyle = T.p[r() * T.p.length | 0]; x.fill(); x.strokeStyle = sal ? '#fffaf4' : 'rgba(70,52,20,.32)'; x.lineWidth = sal ? 9 : 3; x.stroke(); x.clip();
+        x.translate(cx, cy); x.rotate(r() * 3.14); trama(x, T.t[r() * T.t.length | 0], r); x.restore();
+      }
+      if (i === 0) pueblo(x, W < 760 ? W * .55 : W * .72, h * .46, r);
+      if (i === 1) { pueblo(x, W < 760 ? W * .2 : W * .3, h * .82, r, 5); }
+      if (i === 3) curvas(x, h);
+      if (i === 4) { x.fillStyle = '#ff6f8f'; for (let n = 0; n < 60; n++) { const px = W * .2 + r() * W * .3, py = h * .62 + r() * h * .2; x.beginPath(); x.ellipse(px, py, 4, 2.4, r() * 3, 0, 7); x.fill(); } }
+    });
+  }
+  function trama(x, tipo, r) {
+    const R = 230;
+    if (tipo === 'surco') { x.strokeStyle = 'rgba(90,64,14,.2)'; x.lineWidth = 2; for (let v = -R; v < R; v += 9) { x.beginPath(); x.moveTo(-R, v); x.lineTo(R, v + 6); x.stroke(); } }
+    if (tipo === 'olivo') for (let a = -R; a < R; a += 27) for (let b = -R; b < R; b += 27) { x.fillStyle = 'rgba(40,40,14,.28)'; punto(x, a + 4, b + 5, 7); x.fillStyle = r() > .5 ? '#6f7d43' : '#7f8d50'; punto(x, a, b, 6.5 + r() * 2); }
+    if (tipo === 'vina') for (let v = -R; v < R; v += 15) { x.strokeStyle = '#5d7a2e'; x.lineWidth = 6; x.setLineDash([9, 4]); x.beginPath(); x.moveTo(-R, v); x.lineTo(R, v); x.stroke(); x.setLineDash([]); }
+    if (tipo === 'pino') for (let n = 0; n < 150; n++) { const a = (r() - .5) * 2 * R, b = (r() - .5) * 2 * R, q = 7 + r() * 9; x.fillStyle = 'rgba(16,26,8,.35)'; punto(x, a + 5, b + 6, q); x.fillStyle = ['#3f5a2c', '#4d6b35', '#5b7a3e'][r() * 3 | 0]; punto(x, a, b, q); x.fillStyle = 'rgba(190,215,130,.22)'; punto(x, a - q * .25, b - q * .3, q * .5); }
+  }
+  const punto = (x, a, b, q) => { x.beginPath(); x.arc(a, b, q, 0, 7); x.fill(); };
+  const casas = [];
+  function pueblo(x, cx, cy, r, filas = 13) {
+    const n = filas === 13 ? 74 : 9;
+    for (let i = 0; i < n; i++) {
+      const a = i * 2.4, d = Math.sqrt(i) * (W < 760 ? 21 : 31), px = cx + Math.cos(a) * d * 1.25, py = cy + Math.sin(a) * d, w = 24 + r() * 18, h = 20 + r() * 12;
+      x.save(); x.translate(px, py); x.rotate(Math.round(a) * .16 + r() * .2);
+      x.fillStyle = 'rgba(40,24,10,.35)'; x.fillRect(-w / 2 + 5, -h / 2 + 7, w, h);
+      x.fillStyle = ['#c65f3a', '#b5512f', '#d47a4e', '#a84a2c'][r() * 4 | 0]; x.fillRect(-w / 2, -h / 2, w, h / 2); x.fillStyle = 'rgba(0,0,0,.16)'; x.fillRect(-w / 2, 0, w, h / 2);
+      x.fillStyle = ['#c65f3a', '#d47a4e'][r() * 2 | 0]; x.globalAlpha = .55; x.fillRect(-w / 2, 0, w, h / 2); x.restore();
+      casas.push([px, py, filas === 13 ? 0 : 1]);
+    }
+    if (filas === 13) { x.fillStyle = 'rgba(40,24,10,.4)'; x.fillRect(cx - 12, cy - 4, 62, 40); x.fillStyle = '#e8d6b0'; x.fillRect(cx - 24, cy - 18, 62, 38); x.fillStyle = '#c9b184'; x.fillRect(cx - 24, cy, 62, 20); x.fillStyle = '#b5512f'; x.fillRect(cx - 40, cy - 14, 24, 28); }
+  }
+  function curvas(x, h) {
+    x.strokeStyle = 'rgba(235,225,180,.28)'; x.lineWidth = 2;
+    for (let n = 1; n < 12; n++) { x.beginPath(); for (let a = 0; a <= 6.4; a += .08) { const q = n * 46 * (1 + .16 * Math.sin(a * 3 + 1) + .08 * Math.sin(a * 7)); x.lineTo(W * .2 + Math.cos(a) * q * 1.25, h * .46 + Math.sin(a) * q); } x.stroke(); }
+  }
+  function mar(x, h, r) {
+    const orilla = (a, d) => h * d + Math.sin(a / 130) * 24 + Math.sin(a / 47 + d * 20) * 8;
+    [['#e6cf97', .3], ['#cfe6d3', .52], ['#7cc9c4', .56], ['#37a5b4', .66], ['#1b7fa0', .8], ['#0f6288', .93]].forEach(([c, d], i) => {
+      x.fillStyle = c; x.beginPath(); x.moveTo(0, h); for (let a = 0; a <= W + 8; a += 8) x.lineTo(a, orilla(a, d)); x.lineTo(W + 8, h); x.fill();
+      if (i > 0 && i < 4) { x.strokeStyle = 'rgba(255,255,255,.75)'; x.lineWidth = 5 - i; x.stroke(); }
+    });
+    const c = ['#e2373b', '#1c8f7a', '#ffc400', '#0a4fa3', '#f28a3a'];
+    for (let n = 0; n < (W < 760 ? 12 : 34); n++) { const a = r() * W, b = orilla(a, .47) - r() * h * .13, q = 13; if (Math.abs(a - via(alto - h + b)) < 50) continue; x.fillStyle = 'rgba(60,40,10,.25)'; punto(x, a + 8, b + 9, q); for (let s = 0; s < 8; s++) { x.fillStyle = s % 2 ? '#fff' : c[n % 5]; x.beginPath(); x.moveTo(a, b); x.arc(a, b, q, s * .785, s * .785 + .8); x.fill(); } }
+  }
+
+  function pintarVia() {
+    let d = ''; const fin = alto - H * .46;
+    for (let y = -40; y <= fin; y += 14) d += `${d ? 'L' : 'M'}${via(y).toFixed(1)} ${y}`;
+    const g = W < 760 ? 60 : 84, xf = via(fin);
+    const svg = $('#via'); svg.setAttribute('width', W); svg.setAttribute('height', alto); svg.style.height = alto + 'px';
+    svg.innerHTML = `<g fill="none" stroke-linejoin="round" stroke-linecap="round"><circle cx="${xf}" cy="${fin}" r="${g * .95}" fill="#4a4d55" stroke="#efe6cf" stroke-width="5"/><path d="${d}" stroke="rgba(60,44,16,.35)" stroke-width="${g + 20}"/><path d="${d}" stroke="#efe6cf" stroke-width="${g + 2}"/><path d="${d}" stroke="#4a4d55" stroke-width="${g - 5}"/><path d="${d}" stroke="#fff" stroke-width="3" stroke-dasharray="24 22" stroke-linecap="butt"/><circle cx="${xf}" cy="${fin}" r="${g * .2}" fill="#efe6cf" stroke="none"/></g>`;
+  }
+  // Ventanas y farolas: solo se ven cuando cae la noche
+  function pintarLuces() {
+    const c = $('#luces'), h = paradas[0].offsetHeight + paradas[1].offsetHeight; c.width = W; c.height = h; c.style.height = h + 'px';
+    const x = c.getContext('2d'), r = semilla(5);
+    casas.forEach(([a, b, s]) => { if (r() < .35) return; const y = b + (s ? paradas[0].offsetHeight : 0), g = x.createRadialGradient(a, y, 0, a, y, 26); g.addColorStop(0, 'rgba(255,205,110,.95)'); g.addColorStop(.16, 'rgba(255,180,80,.6)'); g.addColorStop(1, 'rgba(255,150,50,0)'); x.fillStyle = g; x.fillRect(a - 26, y - 26, 52, 52); });
+  }
+
+  function medir() {
+    if (W === root.clientWidth && Math.abs(H - innerHeight) < 130) return; // en móvil, la barra del navegador no obliga a redibujar
+    W = root.clientWidth; H = innerHeight; alto = main.offsetHeight; casas.length = 0;
+    pintarTierra(); pintarVia(); pintarLuces();
+  }
+
+  function sentido(v) {
+    if (v === vuelta) return;
+    vuelta = v; dir = v ? -1 : 1;
+    if (!v) picados = [new Set([0]), new Set()];
+    document.body.classList.toggle('es-vuelta', v);
+    document.querySelectorAll('.placa').forEach((p) => { p.classList.remove('cambia'); void p.offsetWidth; p.classList.add('cambia'); });
+    billete();
+  }
+  function billete() {
+    ['#fIda', '#fVuelta'].forEach((s, f) => { const fila = $(s); while (fila.children.length < 7) fila.append(document.createElement('i')); [...fila.querySelectorAll('i')].forEach((n, i) => n.classList.toggle('pica', picados[f].has(f ? 5 - i : i))); });
+  }
+
+  function fotograma() {
+    const max = root.scrollHeight - innerHeight, y = scrollY, p = Math.min(1, Math.max(0, y / max));
+    const meta = H * .4 + p * (alto - H * .86);
+    yBus = quieto ? meta : yBus + (meta - yBus) * .12;
+    if (!vuelta && p > .992) { picados[0].add(5); sentido(true); picados[1].add(5); billete(); }
+    const i = paradas.findIndex((s) => yBus >= s.offsetTop && yBus < s.offsetTop + s.offsetHeight);
+    const lista = picados[vuelta ? 1 : 0];
+    if (i >= 0 && !lista.has(i)) { lista.add(i); billete(); }
+    const pend = Math.atan2(via(yBus + 30) - via(yBus - 30), 60);
+    const obj = dir > 0 ? 0 : Math.PI; giro = quieto ? obj : giro + (obj - giro) * .055;
+    bus.style.transform = `translate(${via(yBus).toFixed(1)}px, ${yBus.toFixed(1)}px) rotate(${(giro - pend).toFixed(4)}rad)`;
+    const n = vuelta ? Math.min(1, Math.max(0, 1 - p)) : 0;
+    $('.tarde').style.opacity = vuelta ? Math.max(0, .85 - n * 1.5).toFixed(3) : 0;
+    $('.noche').style.opacity = (Math.min(1, n * 1.5) * .84).toFixed(3);
+    $('.faros').style.opacity = Math.min(1, n * 2).toFixed(3);
+    $('#luces').style.opacity = Math.max(0, (n - .3) * 1.6).toFixed(3);
+    requestAnimationFrame(fotograma);
+  }
+
+  const ir = (a) => scrollTo({ top: a, behavior: quieto ? 'auto' : 'smooth' });
+  document.querySelectorAll('[data-ir]').forEach((b) => b.addEventListener('click', () => { const i = +b.dataset.ir; ir(i > 0 ? paradas[1].offsetTop : paradas[4].offsetTop); }));
+  $('#otra').addEventListener('click', () => { sentido(false); $('[data-ir="1"]').focus({ preventScroll: true }); });
+  addEventListener('resize', medir);
+  medir(); billete(); yBus = H * .4; fotograma();
+})();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

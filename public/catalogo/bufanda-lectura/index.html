@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bufanda de lectura</title>
+<meta name="description" content="Una barra de progreso de lectura que teje una bufanda al bajar y la desteje al subir.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/pieza.css">
+<style>
+  @font-face { font-family: "Zilla"; src: url("../shared/fonts/zilla-slab-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+  @font-face { font-family: "Zilla"; src: url("../shared/fonts/zilla-slab-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+  :root { --fondo: #dfe3f3; --tinta: #251640; --lado: clamp(74px, 21vw, 300px); }
+  body { background: var(--fondo); color: var(--tinta); font: 500 21px/1.62 "Zilla", Georgia, serif; overflow-x: hidden; }
+  #bufanda { position: fixed; top: 0; left: clamp(4px, 5vw, 90px); width: var(--lado); height: 100vh; height: 100lvh; z-index: 2; pointer-events: none; }
+  main { margin-left: calc(var(--lado) + clamp(16px, 11vw, 190px)); padding: 0 clamp(18px, 6vw, 110px) 0 0; max-width: 1080px; }
+  header { min-height: 92svh; display: grid; align-content: center; padding: 60px 0 30px; }
+  h1 { margin: 0; } h1 canvas { width: 100%; height: auto; display: block; }
+  header p { max-width: 27em; margin-top: 30px; font-size: 23px; line-height: 1.5; }
+  section { padding: 40px 0 90px; max-width: 34em; }
+  h2 { font-size: clamp(34px, 4.2vw, 60px); line-height: 1.02; letter-spacing: -.025em; margin-bottom: 20px; }
+  section p + p { margin-top: 1em; }
+  .remate { min-height: 74svh; padding-bottom: 150px; }
+  .remate button { margin-top: 26px; border: 0; background: var(--tinta); color: #fff; font-weight: 700; padding: 15px 22px; border-radius: 30px; font-size: 19px; }
+  .remate button:hover { background: #b3263c; } .remate button:focus-visible { outline: 3px solid #b3263c; outline-offset: 3px; }
+  @media (max-width: 760px) { body { font-size: 18px; } :root { --lado: 88px; } #bufanda { left: 0; } main { margin-left: 98px; } header p { font-size: 19px; } }
+</style>
+</head>
+<body>
+<canvas id="bufanda" role="progressbar" aria-label="Lectura" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></canvas>
+<main>
+  <header><h1><span class="oculto">Esto se lee tejiendo</span><canvas id="rotulo" aria-hidden="true"></canvas></h1>
+    <p>Baja y la bufanda crece punto a punto. Sube y se desteje. Cuando llegues al final tendrás el artículo entero alrededor del cuello.</p></header>
+  <section data-color="0"><h2>Montar los puntos</h2><p>Toda labor empieza con una hilera que no parece nada. Son los puntos montados en la aguja, sin dibujo todavía, y es el momento en que casi todo el mundo decide si sigue o lo deja en un cajón.</p><p>Con los textos pasa igual. Una barra de progreso normal te dice cuánto llevas. Esta te enseña lo que has hecho, que anima bastante más cuando aún queda mucho.</p></section>
+  <section data-color="1"><h2>Cambiar de lana</h2><p>Cada apartado de esta página tiene su color y su dibujo. Al pasar de uno a otro se corta la hebra, se anuda la siguiente y se sigue como si nada.</p><p>Por eso, si vuelves más tarde, te orientas de un vistazo: lo de los rombos ya lo leíste, lo de las olas te suena, y del resto no hay ni un punto. Un tramo largo es un apartado largo. No hace falta leyenda.</p></section>
+  <section data-color="2"><h2>Deshacer sin drama</h2><p>Si subes a releer algo, la bufanda se desteje hasta donde estés. La hebra sale rizada, porque la lana se acuerda de la forma que tuvo, y vuelve al ovillo.</p><p>Quien teje deshace a menudo y no le da importancia. Releer un párrafo tampoco es un retroceso, aunque las barras de progreso se empeñen en dibujarlo así.</p></section>
+  <section data-color="3"><h2>El ovillo no engaña</h2><p>Abajo tienes la lana que queda. Es la parte más útil y la que más se copia mal: no mide lo leído, mide lo que falta. Cuando el ovillo es como una nuez, ya merece la pena terminar.</p><p>También sirve para lo contrario. Si al abrir un artículo el ovillo es del tamaño de un melón, lo mejor es guardarlo para el domingo.</p></section>
+  <section data-color="4" class="remate"><h2>Rematar</h2><p>Último tramo. Se cierran los puntos uno sobre otro, se esconde el cabo y se cortan los flecos a ojo, que nunca salen iguales.</p><p>Ya está. Has tejido <b id="cuenta">0</b> puntos. Si quieres, te la llevas puesta.</p><button type="button" id="guardar">Rematar y guardar la bufanda</button></section>
+</main>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s), root = document.documentElement, quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const lim = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  // Lanas: [fondo, dibujo, segundo dibujo] y un motivo por apartado, en rejilla de puntos
+  const LANAS = [['#b3263c', '#ffe9d6', '#f0a63a'], ['#23479a', '#ffffff', '#f0a63a'], ['#12766b', '#ffe07a', '#ffffff'], ['#e08a1e', '#5b1730', '#fff3dc'], ['#6a2b80', '#ffb3c7', '#ffffff']];
+  const MOTIVO = [
+    ['................', '..1...1...1...1.', '.111.111.111.111', '..1...1...1...1.', '................', '2...2...2...2...', '................', '................'],
+    ['.......11.......', '......1111......', '.....11..11.....', '....11.22.11....', '...11.2222.11...', '....11.22.11....', '.....11..11.....', '......1111......', '.......11.......', '1..............1'],
+    ['................', '..11......11....', '.1..1....1..1...', '1....1..1....1..', '......11......11', '................', '....22......22..', '................'],
+    ['................', '...11.....11....', '..1111...1111...', '..11111.11111...', '...111111111....', '....1111111.....', '.....11111......', '......111.......', '.......1........', '................', '2.2.2.2.2.2.2.2.'],
+    ['................', '.......1........', '...1...1...1....', '....1..1..1.....', '.....1.1.1......', '..1111121111....', '.....1.1.1......', '....1..1..1.....', '...1...1...1....', '.......1........', '................', '.2...2...2...2..'],
+  ];
+  const cv = $('#bufanda'), cx = cv.getContext('2d'), COL = 16; let W, H, ANCHO, X0, pw, ph, filas, total, cortes = [], hecho = 0, vel = 0, rizo = 0, lana, FIN;
+
+  function medir() {
+    const d = Math.min(devicePixelRatio || 1, 2); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0);
+    ANCHO = Math.min(W * .74, 196); X0 = (W - ANCHO) / 2; pw = ANCHO / COL; ph = pw * .8; FIN = Math.min(innerHeight, H) - Math.max(86, ANCHO * .62); filas = Math.floor(FIN / ph); total = filas * COL;
+    // La frontera entre colores cae donde empieza cada apartado
+    const max = root.scrollHeight - innerHeight; cortes = [...document.querySelectorAll('section')].map((s, i) => (i ? Math.round(lim((s.offsetTop - innerHeight * .55) / max) * filas) : 0));
+    lana = document.createElement('canvas'); lana.width = ANCHO * d + 8; lana.height = (filas + 2) * ph * d; const x = lana.getContext('2d'); x.scale(d, d);
+    for (let f = 0; f < filas; f++) for (let c = 0; c < COL; c++) punto(x, c * pw, f * ph, pw, ph, color(f, c));
+  }
+  function tramo(f) { let k = 0; while (k < cortes.length - 1 && f >= cortes[k + 1]) k++; return k; }
+  function color(f, c) { const k = tramo(f), m = MOTIVO[k], n = f - cortes[k], v = n < 2 ? '.' : m[(n - 2) % m.length][c]; return LANAS[k][v === '1' ? 1 : v === '2' ? 2 : 0]; }
+  // Un punto del derecho: dos hebras en V, con volumen
+  function punto(x, a, b, w, h, col) {
+    for (const s of [-1, 1]) {
+      x.save(); x.translate(a + w / 2 + s * w * .235, b + h * .62); x.rotate(s * -.5); x.fillStyle = col; x.beginPath(); x.ellipse(0, 0, w * .27, h * .82, 0, 0, 7); x.fill();
+      x.fillStyle = 'rgba(0,0,0,.2)'; x.beginPath(); x.ellipse(s * -w * .1, h * .12, w * .12, h * .62, 0, 0, 7); x.fill(); x.fillStyle = 'rgba(255,255,255,.2)'; x.beginPath(); x.ellipse(s * w * .09, -h * .16, w * .07, h * .42, 0, 0, 7); x.fill(); x.restore();
+    }
+  }
+
+  function pintar() {
+    cx.clearRect(0, 0, W, H); const n = Math.floor(hecho * total), f = Math.floor(n / COL), resto = n % COL, y = f * ph, d = lana.width / (ANCHO + 8 / Math.min(devicePixelRatio || 1, 2)), k = tramo(Math.min(f, filas - 1)), col = LANAS[k][0], p = hecho;
+    const der = f % 2 === 0, ex = der ? X0 + resto * pw : X0 + ANCHO - resto * pw, ey = y + ph * .9;            // se teje en zigzag, como de verdad
+    // Sombra y tela ya tejida
+    cx.fillStyle = 'rgba(37,22,64,.14)'; cx.fillRect(X0 + 9, 0, ANCHO, y + ph);
+    const dp = Math.min(devicePixelRatio || 1, 2);
+    if (f) cx.drawImage(lana, 0, 0, ANCHO * dp, y * dp, X0, 0, ANCHO, y);
+    if (resto && f < filas) { const sx = der ? 0 : (COL - resto) * pw; cx.drawImage(lana, sx * dp, y * dp, resto * pw * dp, ph * 1.3 * dp, X0 + sx, y, resto * pw, ph * 1.3); }
+    // Ovillo: encoge con la lana gastada (raíz cúbica, que es volumen)
+    const R = Math.cbrt(1 - p * .985) * Math.min(ANCHO * .33, 58), ox = X0 + ANCHO * .5 + Math.sin(p * 40) * 7, oy = Math.min(innerHeight, H) - R - 14;
+    // Hebra de la aguja al ovillo; al destejer se riza
+    cx.strokeStyle = 'rgba(37,22,64,.18)'; cx.lineWidth = pw * .42; cx.lineCap = cx.lineJoin = 'round'; const hebra = (o) => { cx.beginPath(); const N = 46; for (let i = 0; i <= N; i++) { const t = i / N, bx = ex + (ox + R * .6 - ex) * t + Math.sin(t * 3.14) * (der ? 1 : -1) * 18, by = ey + (oy - ey) * t, z = Math.sin(t * 3.14) * rizo * 9; cx.lineTo(bx + Math.sin(t * 60 + hecho * 300) * z + o, by + Math.cos(t * 60 + hecho * 300) * z * .7 + o); } cx.stroke(); };
+    if (p < .995) { hebra(4); cx.strokeStyle = col; hebra(0); }
+    if (R > 5) {
+      cx.save(); cx.translate(ox, oy); cx.fillStyle = 'rgba(37,22,64,.18)'; cx.beginPath(); cx.ellipse(5, R * .96, R, R * .22, 0, 0, 7); cx.fill();
+      cx.beginPath(); cx.arc(0, 0, R, 0, 7); cx.fillStyle = col; cx.fill(); cx.clip(); cx.rotate(p * 26);
+      for (let g = 0; g < 4; g++) { cx.save(); cx.rotate(g * .85); for (let i = -6; i <= 6; i++) { cx.strokeStyle = i % 2 ? 'rgba(0,0,0,.17)' : 'rgba(255,255,255,.17)'; cx.lineWidth = R * .07; cx.beginPath(); cx.ellipse(i * R * .1, 0, R * .5, R * 1.02, 0, g * .5 - 1.1, g * .5 + 1.1); cx.stroke(); } cx.restore(); }
+      cx.restore();
+    }
+    // Agujas: una sujeta los puntos, la otra trabaja en la punta
+    const aguja = (x1, y1, x2, y2) => { const g = cx.createLinearGradient(x1, y1, x1 + 3, y1 + 8); g.addColorStop(0, '#f6dcae'); g.addColorStop(1, '#a8743a'); cx.strokeStyle = g; cx.lineWidth = Math.max(5, pw * .62); cx.beginPath(); cx.moveTo(x1, y1); cx.lineTo(x2, y2); cx.stroke(); cx.fillStyle = '#b3263c'; cx.beginPath(); cx.arc(x1, y1, pw * .62, 0, 7); cx.fill(); };
+    if (f < filas || p < 1) { const t = quieto ? 0 : Math.sin(n * 1.57) * 4; aguja(X0 + ANCHO + W * .1, ey + 5, X0 - 9, ey + 2); aguja(ex + (der ? -1 : 1) * W * .34, ey + 30 + t, ex + (der ? 1 : -1) * 10, ey - 6 - t * .5); }
+  }
+
+  let ultimo = -1;
+  function fotograma() {
+    const max = root.scrollHeight - innerHeight, meta = lim(scrollY / max), a = hecho; hecho = quieto ? meta : Math.abs(meta - hecho) < .00004 ? meta : hecho + (meta - hecho) * .14;
+    vel = hecho - a; rizo += ((vel < -.0002 ? 1 : 0) - rizo) * (vel < 0 ? .2 : .06);
+    if (hecho !== ultimo || rizo > .01) { pintar(); ultimo = hecho; cv.setAttribute('aria-valuenow', Math.round(meta * 100)); $('#cuenta').textContent = Math.floor(hecho * total).toLocaleString('es-ES'); }
+    requestAnimationFrame(fotograma);
+  }
+
+  // Título de punto: se escribe en pequeño y cada píxel pasa a ser un punto
+  function rotulo() {
+    const c = $('#rotulo'), movil = innerWidth < 760, lin = movil ? ['ESTO', 'SE LEE', 'TEJIENDO'] : ['ESTO SE LEE', 'TEJIENDO'], alto = 15, F = lin.length * alto + 3, m = document.createElement('canvas'), x = m.getContext('2d', { willReadFrequently: true }); x.font = '700 16px "Zilla"';
+    const C = Math.ceil(Math.max(...lin.map((l) => x.measureText(l).width))) + 5; m.width = C; m.height = F; x.font = '700 16px "Zilla"'; x.textBaseline = 'alphabetic'; lin.forEach((l, i) => x.fillText(l, 2, 13 + i * alto));
+    const px = x.getImageData(0, 0, C, F).data, w = 1600 / C, h = w * .84; c.width = 1600; c.height = F * h + 10; const k = c.getContext('2d');
+    for (let f = 0; f < F; f++) for (let q = 0; q < C; q++) { const on = px[(f * C + q) * 4 + 3] > 112, l = Math.floor(f / alto); punto(k, q * w, f * h, w, h, on ? '#fff4e2' : LANAS[Math.min(4, l)][0]); }
+  }
+
+  $('#guardar').addEventListener('click', () => {
+    const e = 3, c = document.createElement('canvas'), m = 30, fl = 60; c.width = (ANCHO + m * 2) * e; c.height = (filas * ph + fl * 2 + m) * e; const x = c.getContext('2d'); x.scale(e, e); x.fillStyle = '#dfe3f3'; x.fillRect(0, 0, c.width, c.height); x.lineCap = 'round';
+    for (let q = 0; q < COL; q++) for (const [y, s, col] of [[fl + 8, -1, LANAS[0][0]], [fl + filas * ph, 1, LANAS[4][0]]]) { x.strokeStyle = col; x.lineWidth = pw * .34; for (let z = 0; z < 2; z++) { x.beginPath(); x.moveTo(m + (q + .5) * pw, y); x.quadraticCurveTo(m + (q + .5) * pw + z * 4 - 2, y + s * 20, m + (q + .3 + z * .4) * pw, y + s * (34 + (q * 7 + z * 5) % 11)); x.stroke(); } }
+    for (let f = 0; f < filas; f++) for (let q = 0; q < COL; q++) punto(x, m + q * pw, fl + f * ph, pw, ph, color(f, q));
+    const a = document.createElement('a'); a.download = 'mi-bufanda.png'; a.href = c.toDataURL('image/png'); a.click();
+  });
+  const listo = () => { medir(); rotulo(); ultimo = -1; };
+  let ancho = innerWidth; addEventListener('resize', () => { if (innerWidth !== ancho || innerWidth > 760) { ancho = innerWidth; listo(); } });
+  document.fonts?.load('700 16px "Zilla"').then(listo); listo(); fotograma();
+})();
+</script>
+<script src="../shared/pieza.js" data-pos="abajo-derecha"></script>
+</body>
+</html>

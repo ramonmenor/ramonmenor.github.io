@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Llaves Tomás</title>
+<meta name="description" content="Una cerrajería cuya página talla una llave con tu forma de leer: donde te paras, la fresa muerde más.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/pieza.css">
+<style>
+  @font-face { font-family: "Shoulders"; src: url("../shared/fonts/big-shoulders.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
+  :root { --fieltro: #7c1f2d; --hondo: #4e101b; --laton: #e2b04a; --brillo: #ffe6a3; --sombra: #8d5f14; --cal: #fff4e4; --lado: clamp(190px, 25vw, 380px); }
+  body { font: 500 19px/1.58 "Instrument Sans", system-ui, sans-serif; color: var(--cal); background: var(--fieltro); overflow-x: hidden; }
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: radial-gradient(120% 90% at 78% 30%, #96303f, var(--fieltro) 45%, var(--hondo)); }
+  h1, h2 { font-family: "Shoulders", Impact, sans-serif; font-weight: 900; line-height: .84; letter-spacing: -.012em; text-wrap: balance; }
+  main { padding-left: clamp(20px, 6vw, 100px); padding-right: calc(var(--lado) + 20px); }
+  section { min-height: 82vh; display: grid; align-content: center; padding: 70px 0; }
+  h1 { font-size: clamp(66px, 11.4vw, 186px); }
+  h2 { font-size: clamp(50px, 7vw, 112px); }
+  section p { max-width: 32em; margin-top: 26px; }
+  section p + p { margin-top: 14px; }
+  .portada { min-height: 100svh; }
+
+  /* La llave y la fresa, siempre a la vista */
+  .banco { position: fixed; top: 0; right: 0; bottom: 0; width: var(--lado); pointer-events: none; z-index: 3; }
+  .banco svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .banco canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  .bombin { min-height: 0; padding: 60px clamp(20px, 6vw, 100px) 120px; position: relative; z-index: 4; background: linear-gradient(transparent, var(--hondo) 160px); }
+  .bombin h2 { max-width: 9em; }
+  .bombin > p { max-width: 34em; margin-top: 22px; }
+  .corte { width: 100%; height: auto; display: block; margin-top: 34px; overflow: visible; touch-action: pan-y; }
+  .mandos { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; align-items: center; }
+  .mandos button { border: 0; background: var(--laton); color: #2b0a10; font-weight: 700; padding: 16px 24px; border-radius: 40px; }
+  .mandos button:hover { background: var(--brillo); } .mandos button[hidden] { display: none; }
+  .mandos button.otro { background: transparent; color: var(--cal); box-shadow: inset 0 0 0 2px var(--laton); }
+  button:focus-visible, #llaveCorte:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+  .numero { font: 800 34px/1 "Shoulders", sans-serif; letter-spacing: .06em; color: var(--brillo); }
+  small { display: block; margin-top: 50px; font-size: 15px; max-width: 38em; color: #f3cfc9; }
+
+  .puerta { position: fixed; inset: 0; z-index: 60; display: none; perspective: 1500px; background: #ffd98a; color: #3a1208; }
+  .puerta.abierta { display: block; }
+  .dentro { position: absolute; inset: 0; display: grid; place-content: center; justify-items: start; padding: 24px clamp(20px, 10vw, 190px); }
+  .dentro h2 { font-size: clamp(64px, 13vw, 210px); } .dentro p { max-width: 30em; margin: 22px 0 26px; }
+  .dentro .mandos button { background: #3a1208; color: #ffe6a3; } .dentro .mandos .otro { background: transparent; color: #3a1208; box-shadow: inset 0 0 0 2px #3a1208; } .dentro .numero { color: inherit; }
+  .hoja { position: absolute; inset: 0; transform-origin: 0 50%; background: linear-gradient(90deg, rgba(0,0,0,.35), transparent 12%), repeating-linear-gradient(90deg, #5a1721 0 11.8%, #3d0c14 11.8% 12%); }
+  .hoja::after { content: ""; position: absolute; right: 5%; top: 50%; width: 54px; height: 54px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe6a3, #b07c1f 70%); }
+  .abierta .hoja { animation: abre 1.7s .15s cubic-bezier(.6, 0, .2, 1) both; }
+  @keyframes abre { to { transform: rotateY(102deg); visibility: hidden; } }
+
+  @media (max-width: 700px) {
+    :root { --lado: 108px; } body { font-size: 17px; } main { padding-right: calc(var(--lado) + 4px); }
+    h1 { font-size: 18.5vw; } main h2 { font-size: 12.5vw; } .bombin h2 { font-size: 15vw; }
+  }
+  @media (prefers-reduced-motion: reduce) { .abierta .hoja { animation-duration: .01s; } }
+</style>
+</head>
+<body>
+<div class="banco" aria-hidden="true"><svg id="banco" viewBox="0 0 300 900" preserveAspectRatio="xMidYMid meet"></svg><canvas id="chispas"></canvas></div>
+
+<main id="texto">
+  <section class="portada"><h1 id="inicio" tabindex="-1" style="outline:0">Esta llave la estás cortando tú</h1>
+    <p>Baja despacio y mira la fresa. Donde te pares a leer, muerde; por donde pases corriendo, apenas marca. Al final de la página tendrás una llave que solo has podido hacer tú.</p></section>
+  <section><h2>Se me ha quedado la puerta cerrada</h2>
+    <p>Es la frase que más oímos, casi siempre en zapatillas. Nueve de cada diez puertas están solo de golpe, sin la llave echada, y se abren en cinco minutos sin romper nada.</p>
+    <p>Si alguien te dice por teléfono que hay que taladrar, sin haberla visto, cuelga.</p></section>
+  <section><h2>Una copia es una copia de tu casa</h2>
+    <p>Copiamos con la llave original delante. La copia de una copia arrastra los errores de las dos, y a la tercera ya hay que tirar del pomo y rezar un poco.</p>
+    <p>Las de seguridad piden tarjeta. No es por fastidiar: es para que no las copie quien se la encuentre.</p></section>
+  <section><h2>Cambia el bombín, no la puerta</h2>
+    <p>Si te mudas, no sabes cuántas llaves de tu casa hay por ahí: la de la inquilina, la del pintor, la de aquella vecina que regaba. Un bombín nuevo las jubila todas en veinte minutos.</p></section>
+  <section><h2>Una sola llave para todo</h2>
+    <p>Portal, trastero, garaje y tu casa. Se llama amaestrar, y consiste en que varias cerraduras se pongan de acuerdo en reconocer la misma llave, sin que la del vecino abra la tuya.</p>
+    <p>La que llevas a la derecha está casi terminada. Queda limpiarle las rebabas.</p></section>
+</main>
+
+<section class="bombin" id="bombin">
+  <h2>Hemos hecho la cerradura a tu llave</h2>
+  <p>Esto es un bombín cortado por la mitad. Mete la llave: cada diente levanta un perno y, cuando todos coinciden en la línea, el cilindro gira.</p>
+  <svg class="corte" id="corte" viewBox="0 0 1200 430" role="img" aria-label="Sección de un bombín con seis pernos"></svg>
+  <div class="mandos"><button type="button" id="meter">Meter la llave</button><button type="button" id="girar" hidden>Girar la llave</button><span class="numero" id="numero"></span></div>
+  <small>Cerrajería inventada para el catálogo de Ramón Menor. La llave que descargas es un dibujo: no abre nada, que sepamos.</small>
+</section>
+
+<div class="puerta" id="puerta" role="dialog" aria-modal="true" aria-labelledby="pasa">
+  <div class="dentro"><h2 id="pasa">Pasa, estás en tu casa</h2><p>No hay otra llave igual, porque nadie ha leído esta página como tú. Los números son la altura de tus seis dientes.</p>
+    <div class="mandos"><button type="button" id="guardar">Guardar mi llave</button><button type="button" class="otro" id="cerrar">Salir y cortar otra</button><span class="numero" id="numero2"></span></div></div>
+  <div class="hoja" aria-hidden="true"></div>
+</div>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s), root = document.documentElement;
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const N = 120, LARGO = 560, FONDO = 46;          // muestras del filo, longitud de la hoja y corte máximo
+  const corte = new Float32Array(N);               // cuánto ha mordido la fresa en cada punto
+  const lim = (v, a, b) => Math.min(b, Math.max(a, v));
+  let abierto = false;
+
+  // ---------- Dibujo de la llave (vertical en el banco, tumbada en el bombín) ----------
+  const DEF = `<linearGradient id="lat" x1="0" x2="1"><stop offset="0" stop-color="#8d5f14"/><stop offset=".28" stop-color="#ffe6a3"/><stop offset=".55" stop-color="#e2b04a"/><stop offset="1" stop-color="#a87420"/></linearGradient>`;
+  // x: filo tallado a la izquierda. La punta queda abajo.
+  function filo() {
+    let d = '';
+    for (let i = 0; i < N; i++) d += `L${(corte[i]).toFixed(1)} ${(i / (N - 1) * LARGO).toFixed(1)}`;
+    return d;
+  }
+  const hoja = () => `M0 -34L-14 -34L-14 -14L0 -8${filo()}L30 ${LARGO + 34}L74 ${LARGO + 8}L88 ${LARGO - 14}L88 -8L102 -14L102 -34Z`;
+  const cabeza = '<path fill-rule="evenodd" d="M44-236C104-236 134-194 134-140 134-92 112-62 102-34H-14C-24-62-46-92-46-140-46-194-16-236 44-236zM44-212a22 22 0 1 0 .1 0z" fill="url(#lat)" stroke="#5e3d08" stroke-width="2"/><path d="M44-150c44 0 62-10 70 8M44-128c40 0 54-8 64 6" stroke="#8d5f14" stroke-width="0" fill="none"/><text x="44" y="-104" text-anchor="middle" font-family="Shoulders, Impact, sans-serif" font-weight="900" font-size="38" fill="#6b4409" letter-spacing="1">TOMÁS</text>';
+
+  $('#banco').innerHTML = `<defs>${DEF}</defs>
+    <g transform="translate(120 262)">
+      <g>${cabeza}<path id="hoja" fill="url(#lat)" stroke="#5e3d08" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M58 -20V${LARGO - 6}M70 -20V${LARGO - 14}" stroke="#7d530f" stroke-width="5" stroke-linecap="round" opacity=".75"/></g>
+      <g id="fresa"><g id="disco"></g><circle r="9" fill="#2c3138"/></g>
+    </g>`;
+  let dientes = '';
+  for (let i = 0; i < 30; i++) { const a = i / 30 * Math.PI * 2, b = a + .1, R = 62; dientes += `${i ? 'L' : 'M'}${Math.cos(a) * R} ${Math.sin(a) * R}L${Math.cos(b) * (R - 8)} ${Math.sin(b) * (R - 8)}`; }
+  $('#disco').innerHTML = `<path d="${dientes}Z" fill="#c9d0d8" stroke="#59616b" stroke-width="2"/><circle r="44" fill="none" stroke="#8c95a0" stroke-width="3"/><path d="M-30 0H30M0-30V30" stroke="#8c95a0" stroke-width="5"/><circle r="17" fill="#737c87"/>`;
+
+  // ---------- Fresar: el tiempo que pasas en cada altura es la profundidad ----------
+  const cv = $('#chispas'), cx = cv.getContext('2d'); let W = 1, H = 1; const chispas = [];
+  const medir = () => { W = cv.width = cv.offsetWidth; H = cv.height = cv.offsetHeight; };
+  addEventListener('resize', medir); medir();
+  let yF = 0, antes = performance.now(), rueda = 0;
+
+  const profundo = (i) => corte[lim(Math.round(i), 0, N - 1)];
+  function fotograma(t) {
+    const dt = Math.min(50, t - antes); antes = t;
+    const fin = $('#bombin').offsetTop - innerHeight * .75;
+    const p = lim(scrollY / fin, 0, 1), i = p * (N - 1);
+    yF += (p * LARGO - yF) * (quieto ? 1 : .25);
+    let come = 0;
+    if (scrollY < fin + 20 && !abierto && !document.hidden) {
+      for (let k = Math.max(0, Math.floor(i - 9)); k <= Math.min(N - 1, i + 9); k++) {
+        // Fresa en V: muerde en el centro y deja las paredes inclinadas
+        const tope = FONDO - Math.abs(k - i) * 5.2;
+        if (corte[k] < tope) { const v = Math.min(tope - corte[k], dt * .0075 * (1 - corte[k] / (FONDO + 10))); corte[k] += v; come += v; }
+      }
+    }
+    if (come > .01) $('#hoja').setAttribute('d', hoja());
+    rueda += dt * (come > .01 ? .9 : .12);
+    const morder = profundo(yF / LARGO * (N - 1));
+    $('#fresa').setAttribute('transform', `translate(${(-58 + morder).toFixed(1)} ${yF.toFixed(1)})`);
+    if (!quieto) $('#disco').setAttribute('transform', `rotate(${(rueda % 360).toFixed(1)})`);
+    $('.banco').style.opacity = lim(1 - (scrollY - fin) / (innerHeight * .4), 0, 1);
+
+    cx.clearRect(0, 0, W, H);
+    if (!quieto) {
+      const e = Math.min(W / 300, H / 900), ox = (W - 300 * e) / 2 + (120 + morder) * e, oy = (H - 900 * e) / 2 + (262 + yF) * e;
+      if (come > .05) for (let n = 0; n < 3; n++) chispas.push([ox, oy, -1 - Math.random() * 5, -2.5 + Math.random() * 7, 1]);
+      cx.lineCap = 'round';
+      for (let n = chispas.length - 1; n >= 0; n--) {
+        const c = chispas[n]; c[0] += c[2]; c[1] += c[3]; c[3] += .22; c[4] -= .032;
+        if (c[4] <= 0) { chispas.splice(n, 1); continue; }
+        cx.strokeStyle = `rgba(255,${150 + c[4] * 100 | 0},${c[4] * 150 | 0},${c[4]})`; cx.lineWidth = 2.2;
+        cx.beginPath(); cx.moveTo(c[0], c[1]); cx.lineTo(c[0] - c[2] * 2.4, c[1] - c[3] * 2.4); cx.stroke();
+      }
+    }
+    requestAnimationFrame(fotograma);
+  }
+
+  // ---------- Bombín en sección ----------
+  // La llave va tumbada con la punta a la izquierda; el filo mira arriba y empuja los pernos.
+  const PX = [330, 406, 482, 558, 634, 710], LINEA = 178, BASE = 262, ESC = 1;
+  const dentro = 1, fuera = 0; let metida = fuera, meta = fuera, girado = 0;
+  const xPunta = () => 860 - metida * 632;         // posición de la punta de la llave
+  // Altura del filo bajo el perno x: sin llave, el perno descansa abajo
+  function altura(x) {
+    const u = x - xPunta();                         // distancia desde la punta
+    if (u < 0) return BASE + 44;
+    if (u < 30) return BASE + 44 - u / 30 * (44 + 0) + corte[N - 1] * u / 30;
+    const k = (N - 1) * (1 - (u - 30) / LARGO);
+    return k < 0 ? BASE : BASE + profundo(k);
+  }
+  const alturaFinal = () => { const v = metida; metida = dentro; const r = PX.map(altura); metida = v; return r; };
+  const codigo = () => alturaFinal().map((a) => 1 + Math.round((a - BASE) / FONDO * 8)).join('');
+
+  function pintarCorte() {
+    const fin = alturaFinal(), g = girado;
+    let pernos = '', bien = metida > .995;
+    PX.forEach((x, i) => {
+      const y = altura(x), largo = fin[i] - LINEA;  // el perno de abajo mide justo hasta la línea con su diente
+      const sube = y - largo, arriba = sube - 46, giro = g ? `opacity="${1 - g}"` : '';
+      let m = ''; for (let k = 0; k <= 9; k++) m += `${k ? 'L' : 'M'}${x + (k % 2 ? 13 : -13)} ${26 + (arriba - 26) * k / 9}`;
+      const ok = Math.abs(sube - LINEA) < 1.2;
+      pernos += `<path d="${m}" fill="none" stroke="#dfe5ea" stroke-width="4" stroke-linejoin="round"/>
+        <rect x="${x - 15}" y="${arriba}" width="30" height="46" rx="3" fill="#b9c2cb" stroke="#3d454e" stroke-width="2"/>
+        <path ${giro} d="M${x - 15} ${sube}h30v${largo - 13}l-15 13l-15 -13z" fill="${ok ? '#ffe6a3' : '#e88f5a'}" stroke="#5e2a08" stroke-width="2"/>`;
+    });
+    const canal = PX.map((x) => `<rect x="${x - 17}" y="22" width="34" height="${BASE + 50 - 22}" fill="#2b070e"/>`).join('');
+    const e = Math.cos(g * Math.PI / 2 * .92);
+    $('#corte').innerHTML = `<defs>${DEF.replace('id="lat"', 'id="lat2"').replace('x1="0" x2="1"', 'x1="1" x2="0"')}
+      <linearGradient id="cil" x2="0" y2="1"><stop offset="0" stop-color="#b07c1f"/><stop offset=".3" stop-color="#f6d27c"/><stop offset="1" stop-color="#8d5f14"/></linearGradient></defs>
+      <rect x="230" y="0" width="570" height="430" rx="26" fill="#8f99a3"/><rect x="230" y="0" width="570" height="26" rx="13" fill="#c6ced5"/>
+      <rect x="230" y="${LINEA}" width="596" height="216" rx="8" fill="url(#cil)"/>
+      ${canal}<rect x="230" y="${BASE}" width="596" height="94" fill="#3d0c14"/>
+      <g id="llaveCorte" transform="translate(0 ${BASE + 44}) scale(1 ${e.toFixed(3)}) translate(0 ${-(BASE + 44)})">
+        <g transform="translate(${xPunta() + LARGO + 30} ${BASE}) rotate(90) scale(1 1)"><g transform="scale(1 1)">${cabeza.replaceAll('#lat', '#lat2')}<path d="${hoja()}" fill="url(#lat2)" stroke="#5e3d08" stroke-width="2"/><path d="M58 -20V${LARGO - 6}M70 -20V${LARGO - 14}" stroke="#7d530f" stroke-width="5" stroke-linecap="round" opacity=".7"/></g></g></g>
+      ${pernos}
+      <path d="M218 ${LINEA}H838" stroke="${bien ? '#fff' : '#ffb3a6'}" stroke-width="${bien ? 5 : 3}" stroke-dasharray="${bien ? 'none' : '10 9'}"/>`;
+  }
+  let anim = 0;
+  function mover() {
+    metida += (meta - metida) * (quieto ? 1 : .055); if (Math.abs(meta - metida) < .002) metida = meta;
+    pintarCorte();
+    if (metida !== meta) anim = requestAnimationFrame(mover);
+    else { anim = 0; const d = metida === dentro; $('#girar').hidden = !d; $('#meter').textContent = d ? 'Sacarla' : 'Meter la llave'; $('#numero').textContent = d ? codigo() : ''; if (d && foco) $('#girar').focus({ preventScroll: true }); foco = false; }
+  }
+  let foco = false;
+  $('#meter').addEventListener('click', () => { if (girado) return; foco = meta === fuera; meta = meta === dentro ? fuera : dentro; $('#girar').hidden = true; if (!anim) anim = requestAnimationFrame(mover); });
+
+  // También se empuja con el dedo
+  let agarre = null; const svg = $('#corte');
+  svg.addEventListener('pointerdown', (e) => { if (girado) return; agarre = [e.clientX, metida]; svg.setPointerCapture(e.pointerId); });
+  svg.addEventListener('pointermove', (e) => { if (!agarre) return; meta = lim(agarre[1] - (e.clientX - agarre[0]) / svg.clientWidth * 1200 / 632, 0, 1); if (!anim) anim = requestAnimationFrame(mover); });
+  ['pointerup', 'pointercancel'].forEach((n) => svg.addEventListener(n, () => { if (!agarre) return; agarre = null; meta = meta > .82 ? 1 : meta; if (!anim) anim = requestAnimationFrame(mover); }));
+
+  $('#girar').addEventListener('click', () => {
+    if (girado) return; abierto = true; const t0 = performance.now();
+    (function gira(t) {
+      const u = quieto ? 1 : lim((t - t0) / 650, 0, 1); girado = Math.max(.001, u * u * (3 - 2 * u)); pintarCorte();
+      if (u < 1) return requestAnimationFrame(gira);
+      $('#numero2').textContent = codigo(); $('#puerta').classList.add('abierta'); root.style.overflow = 'hidden';
+      ['#texto', '#bombin'].forEach((s) => { $(s).inert = true; }); setTimeout(() => $('#guardar').focus(), quieto ? 0 : 900);
+    })(t0);
+  });
+  function cerrar() {
+    if (!abierto) return;
+    $('#puerta').classList.remove('abierta'); root.style.overflow = ''; ['#texto', '#bombin'].forEach((s) => { $(s).inert = false; });
+    corte.fill(0); girado = 0; metida = meta = fuera; abierto = false; $('#girar').hidden = true; $('#numero').textContent = ''; $('#meter').textContent = 'Meter la llave';
+    scrollTo({ top: 0, behavior: 'instant' }); $('#inicio').focus({ preventScroll: true }); $('#hoja').setAttribute('d', hoja()); pintarCorte();
+  }
+  $('#cerrar').addEventListener('click', cerrar);
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrar(); });
+  $('#guardar').addEventListener('click', () => {
+    const s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-70 -260 230 880" width="460" height="1760"><title>Llave ${codigo()}</title><defs>${DEF}</defs>${cabeza}<path d="${hoja()}" fill="url(#lat)" stroke="#5e3d08" stroke-width="2"/><path d="M58 -20V${LARGO - 6}M70 -20V${LARGO - 14}" stroke="#7d530f" stroke-width="5" stroke-linecap="round" opacity=".75"/></svg>`;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([s], { type: 'image/svg+xml' })); a.download = `llave-${codigo()}.svg`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  });
+
+  new IntersectionObserver((e) => { if (e[0].isIntersecting && !anim) pintarCorte(); }).observe(svg);
+  $('#hoja').setAttribute('d', hoja()); pintarCorte(); requestAnimationFrame(fotograma);
+})();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

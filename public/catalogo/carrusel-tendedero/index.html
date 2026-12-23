@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carrusel tendedero</title>
+<meta name="description" content="Un carrusel de ropa tendida en un patio de luces, con tela simulada que se balancea al tirar de la cuerda.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/pieza.css">
+<style>
+  @font-face { font-family: "Gabarito"; src: url("../shared/fonts/gabarito.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
+  html, body { height: 100%; }
+  body { overflow: hidden; background: #f4ede2; color: #1d2440; font: 500 19px/1.45 "Gabarito", system-ui, sans-serif; }
+  #patio, #ropa { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #ropa { touch-action: pan-y; cursor: grab; } #ropa:active { cursor: grabbing; } #ropa:focus-visible { outline: 4px solid #e2453c; outline-offset: -8px; }
+  .pie { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 clamp(20px, 6vw, 96px) clamp(70px, 10vh, 92px); display: grid; grid-template-columns: 1fr auto; gap: 20px 40px; align-items: end; pointer-events: none; }
+  .pie h1 { font-weight: 900; font-size: clamp(38px, 5.6vw, 88px); line-height: .92; letter-spacing: -.035em; text-wrap: balance; max-width: 13em; }
+  .pie p { margin-top: 10px; max-width: 32em; min-height: 2.9em; }
+  .mandos { display: flex; gap: 10px; pointer-events: auto; }
+  .mandos button { border: 0; height: 56px; min-width: 56px; padding: 0 18px; background: #1d2440; color: #fff; font-weight: 700; border-radius: 28px; } .mandos button:hover { background: #e2453c; } .mandos button:focus-visible { outline: 3px solid #e2453c; outline-offset: 3px; }
+  .mandos svg { width: 24px; height: 24px; display: block; }
+  @media (max-width: 760px) { .pie { grid-template-columns: 1fr; padding-bottom: 72px; gap: 14px; } .pie p { font-size: 17px; } .mandos button { height: 48px; } }
+</style>
+</head>
+<body>
+<canvas id="patio" aria-hidden="true"></canvas>
+<canvas id="ropa" tabindex="0" role="group" aria-roledescription="carrusel" aria-label="Ropa tendida. Flechas izquierda y derecha para tirar de la cuerda"></canvas>
+<div class="pie"><div aria-live="polite"><h1 id="titulo"></h1><p id="texto"></p></div>
+  <div class="mandos"><button type="button" id="ant" aria-label="Anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" id="sig" aria-label="Siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button><button type="button" id="viento">Que sople</button></div></div>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s), quieto = matchMedia('(prefers-reduced-motion: reduce)').matches, lim = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  // ---------- Las prendas: cada una se pinta en un lienzo y hace de textura ----------
+  const T = 512, hoja = (f) => { const c = document.createElement('canvas'); c.width = c.height = T; f(c.getContext('2d')); return c; };
+  const camiseta = (x, col, f) => { x.fillStyle = col; x.beginPath(); x.moveTo(150, 4); x.quadraticCurveTo(256, 74, 362, 4); x.lineTo(410, 14); x.lineTo(508, 150); x.lineTo(430, 206); x.lineTo(396, 164); x.lineTo(396, 508); x.lineTo(116, 508); x.lineTo(116, 164); x.lineTo(82, 206); x.lineTo(4, 150); x.lineTo(102, 14); x.closePath(); x.fill(); x.save(); x.clip(); f?.(x); x.restore(); x.strokeStyle = 'rgba(0,0,0,.2)'; x.lineWidth = 7; x.beginPath(); x.moveTo(150, 4); x.quadraticCurveTo(256, 74, 362, 4); x.stroke(); };
+  const letra = (x, t, X, Y, s, c, w = 900) => { x.fillStyle = c; x.font = `${w} ${s}px Gabarito, sans-serif`; x.textAlign = 'center'; x.fillText(t, X, Y); };
+  const ROPA = [
+    { t: 'La camiseta de la peña', d: 'Cuarto izquierda. Verano del 98. No le cabe desde el 99, pero se lava igual.', w: 1, h: 1, p: [.22, .78], f: (x) => camiseta(x, '#f7c531', () => { x.fillStyle = '#d2322d'; x.beginPath(); x.arc(256, 268, 98, 0, 7); x.fill(); letra(x, 'LOS', 256, 246, 50, '#fff'); letra(x, 'TARDES', 256, 300, 52, '#fff'); letra(x, '1998', 256, 420, 62, '#d2322d'); }) },
+    { t: 'Sábana bajera, con lucha', d: 'Segundo derecha. Nadie en este patio sabe doblarla. Se guarda hecha una bola.', w: 1.55, h: 1.16, p: [.04, .5, .96], f: (x) => { x.fillStyle = '#fdfdfb'; x.fillRect(0, 0, T, T); for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) { const a = i * 62 + (j % 2) * 31 + 8, b = j * 62 + 14; x.fillStyle = ['#3d76c9', '#e2658a', '#6aa84f'][(i + j) % 3]; for (let k = 0; k < 5; k++) { x.beginPath(); x.arc(a + Math.cos(k * 1.257) * 9, b + Math.sin(k * 1.257) * 9, 6.5, 0, 7); x.fill(); } x.fillStyle = '#ffd24a'; x.beginPath(); x.arc(a, b, 5.5, 0, 7); x.fill(); } } },
+    { t: 'Un calcetín viudo', d: 'Primero izquierda. El otro entró en la lavadora en marzo. Se mantiene la esperanza.', w: .52, h: .95, p: [.5], f: (x) => { x.fillStyle = '#26365f'; x.beginPath(); x.moveTo(120, 4); x.lineTo(390, 4); x.lineTo(386, 300); x.quadraticCurveTo(392, 360, 440, 396); x.quadraticCurveTo(506, 446, 444, 500); x.quadraticCurveTo(390, 516, 330, 494); x.lineTo(170, 420); x.quadraticCurveTo(108, 380, 116, 300); x.closePath(); x.fill(); x.save(); x.clip(); x.fillStyle = '#ff7a59'; x.fillRect(0, 0, T, 66); for (let i = 0; i < 4; i++) x.fillRect(0, 104 + i * 58, T, 24); x.beginPath(); x.arc(452, 470, 88, 0, 7); x.fill(); x.beginPath(); x.arc(110, 400, 72, 0, 7); x.fill(); x.restore(); } },
+    { t: 'El delantal de los domingos', d: 'Bajo B. La mancha es de arroz al horno y ya no sale. Se considera parte del estampado.', w: .9, h: 1.16, p: [.32, .68], f: (x) => { x.fillStyle = '#1f7a68'; x.beginPath(); x.moveTo(160, 4); x.lineTo(352, 4); x.quadraticCurveTo(364, 150, 500, 190); x.lineTo(490, 508); x.lineTo(22, 508); x.lineTo(12, 190); x.quadraticCurveTo(148, 150, 160, 4); x.fill(); x.save(); x.clip(); x.strokeStyle = '#ffffff30'; x.lineWidth = 12; for (let i = 0; i < 12; i++) { x.beginPath(); x.moveTo(i * 46, 0); x.lineTo(i * 46, T); x.stroke(); } x.fillStyle = '#17594c'; x.fillRect(140, 300, 232, 138); x.fillStyle = '#ffd24a'; x.fillRect(140, 300, 232, 18); x.fillStyle = '#d98a2b99'; x.beginPath(); x.ellipse(410, 260, 38, 27, .4, 0, 7); x.ellipse(372, 236, 13, 10, 0, 0, 7); x.fill(); x.restore(); } },
+    { t: 'La toalla de la caja de ahorros', d: 'Tercero derecha. La caja ya no existe. La toalla sobrevivirá a todos.', w: .95, h: 1.4, p: [.05, .95], f: (x) => { x.fillStyle = '#e8483f'; x.fillRect(0, 0, T, T); x.fillStyle = '#fff'; x.fillRect(0, 44, T, 34); x.fillRect(0, 434, T, 34); x.fillStyle = '#1e3f8f'; x.fillRect(0, 78, T, 14); x.fillRect(0, 420, T, 14); letra(x, 'CAJA', 256, 232, 118, '#fff'); letra(x, 'DE ANTES', 256, 306, 72, '#fff'); letra(x, 'tu verano, a plazo fijo', 256, 366, 34, '#fff', 500); } },
+    { t: 'Pantalón de pijama, a las doce', d: 'Cuarto derecha. Tendido con pinzas de tres colores distintos por alguien sin prisa.', w: .85, h: 1.36, p: [.12, .5, .88], f: (x) => { x.fillStyle = '#7fb4e6'; x.beginPath(); x.moveTo(70, 4); x.lineTo(442, 4); x.lineTo(492, 508); x.lineTo(286, 508); x.lineTo(256, 190); x.lineTo(226, 508); x.lineTo(20, 508); x.closePath(); x.fill(); x.save(); x.clip(); x.fillStyle = '#fff'; for (let i = 0; i < 7; i++) for (let j = 0; j < 7; j++) { const a = i * 80 + (j % 2) * 40, b = j * 78 + 62; x.beginPath(); x.arc(a, b, 17, 0, 7); x.fill(); x.fillStyle = '#7fb4e6'; x.beginPath(); x.arc(a + 8, b - 4, 14, 0, 7); x.fill(); x.fillStyle = '#fff'; } x.fillStyle = '#1d3f73'; x.fillRect(0, 0, T, 36); x.restore(); } },
+    { t: 'El trapo que lo sabe todo', d: 'Primero derecha. Fue camisa, luego mantel de mudanza y ahora limpia cristales. Jubilación no se contempla.', w: .8, h: .82, p: [.08, .92], f: (x) => { x.fillStyle = '#fff'; x.fillRect(0, 0, T, T); x.globalAlpha = .55; x.fillStyle = '#d2322d'; for (let i = 0; i < 6; i++) { x.fillRect(i * 92 + 12, 0, 46, T); x.fillRect(0, i * 92 + 12, T, 46); } x.globalAlpha = 1; x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.ellipse(380, 350, 32, 23, .5, 0, 7); x.fill(); } },
+  ];
+  const N = ROPA.length, NX = 13, NY = 15; let W, H, U, dpr, y0, pos = 0, vel = 0, meta = 0, actual = -1, rafaga = 0, hueco, vuelta;
+
+  // ---------- Patio de luces ----------
+  function patio() {
+    const c = $('#patio'); c.width = W * dpr; c.height = H * dpr; const x = c.getContext('2d'); x.scale(dpr, dpr);
+    x.fillStyle = '#f4ede2'; x.fillRect(0, 0, W, H); let g = x.createLinearGradient(0, 0, W, H * .8); g.addColorStop(0, '#ffffffcc'); g.addColorStop(.55, '#ffffff00'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    const cw = Math.max(250, W / 5), n = Math.ceil(W / cw) + 1;
+    for (let f = 0; f < 3; f++) for (let k = 0; k < n; k++) {
+      const X = k * cw + (W - n * cw) / 2 + cw * .27, Y = H * (.05 + f * .34), w = cw * .46, h = H * .21, s = (k * 7 + f * 5) % 4;
+      x.fillStyle = '#dccfba'; x.fillRect(X - 9, Y - 9, w + 18, h + 18); x.fillStyle = s === 1 ? '#f5cf7a' : '#7a92a8'; x.fillRect(X, Y, w, h); x.fillStyle = '#ffffff35'; x.beginPath(); x.moveTo(X, Y + h * .7); x.lineTo(X + w * .8, Y); x.lineTo(X + w, Y); x.lineTo(X, Y + h); x.fill();
+      x.fillStyle = '#fff'; x.fillRect(X + w / 2 - 4, Y, 8, h); x.fillStyle = '#c9b99d'; x.fillRect(X - 14, Y + h + 9, w + 28, 10);
+      if (s === 2) { x.fillStyle = '#c3b69d'; x.fillRect(X, Y, w, h * .55); x.fillStyle = '#a99b80'; for (let i = 0; i < 8; i++) x.fillRect(X, Y + i * h * .069, w, 2); }
+      if (s === 3) { x.fillStyle = '#c4603c'; x.fillRect(X + 8, Y + h - 13, 30, 22); x.fillStyle = '#4f9a56'; for (let i = 0; i < 7; i++) { x.beginPath(); x.ellipse(X + 23 + Math.cos(i) * 17, Y + h - 26 + Math.sin(i * 2) * 9, 12, 5, i, 0, 7); x.fill(); } }
+    }
+    x.fillStyle = '#d8cab3'; for (const q of [.115, .885]) { x.fillRect(W * q - 8, 0, 16, H); x.fillStyle = '#c4b497'; for (let i = 0; i < 4; i++) x.fillRect(W * q - 12, H * (.12 + i * .27), 24, 13); x.fillStyle = '#d8cab3'; }
+    g = x.createLinearGradient(0, H * .5, 0, H); g.addColorStop(0, 'rgba(244,237,226,0)'); g.addColorStop(.5, 'rgba(244,237,226,.94)'); g.addColorStop(1, '#f4ede2'); x.fillStyle = g; x.fillRect(0, H * .5, W, H * .5);
+  }
+
+  // ---------- Tela: puntos unidos por hilos (Verlet) ----------
+  const telas = ROPA.map((r) => { const n = NX * NY; return { r, x: new Float32Array(n), y: new Float32Array(n), z: new Float32Array(n), px: new Float32Array(n), py: new Float32Array(n), pz: new Float32Array(n), X: 0, v: new Float32Array(n * 8) }; });
+  const cuerda = (x) => y0 + Math.sin(lim(x / W) * Math.PI) * H * .035;
+  const sitio = (i) => { let d = (i - pos) % N; if (d > N / 2) d -= N; if (d < -N / 2) d += N; return W / 2 + d * hueco; };
+  function colgar(t, X) { t.X = X; for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const k = j * NX + i; t.x[k] = t.px[k] = X + (i / (NX - 1) - .5) * t.w; t.y[k] = t.py[k] = cuerda(X) + j / (NY - 1) * t.h; t.z[k] = t.pz[k] = 0; } }
+  function medir() {
+    dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; U = Math.min(H * .36, W * .6); y0 = H * (W < 760 ? .1 : .115); hueco = Math.max(W < 760 ? W * .8 : W * .3, U * 1.45); vuelta = N * hueco;
+    telas.forEach((t, i) => { t.w = t.r.w * U; t.h = t.r.h * U; t.pin = t.r.p.map((p) => Math.round(p * (NX - 1))); colgar(t, sitio(i)); }); patio(); gl.canvas.width = W * dpr; gl.canvas.height = H * dpr; gl.viewport(0, 0, W * dpr, H * dpr);
+  }
+  function simular(t, i, T0) {
+    const X = sitio(i), salto = X - t.X; if (Math.abs(salto) > vuelta * .5) return colgar(t, X); t.X = X;
+    const aire = quieto ? 0 : (Math.sin(T0 / 1900 + X / 420) * .5 + .5) * .055 + rafaga, sx = t.w / (NX - 1), sy = t.h / (NY - 1);
+    for (let j = 0; j < NY; j++) for (let q = 0; q < NX; q++) {
+      const k = j * NX + q, x = t.x[k], y = t.y[k], z = t.z[k], f = j / NY, s = Math.sin(T0 / 260 + q * .55 + j * .4 + i);
+      t.x[k] += (x - t.px[k]) * .966 + aire * (.7 + s * .5) * f * (U / 300); t.y[k] += (y - t.py[k]) * .975 + .42 * (U / 300) - aire * f * .5; t.z[k] += (z - t.pz[k]) * .965 + (aire * (2.2 + s * 3) * (.3 + f) + (quieto ? 0 : s * .012)) * (U / 300);
+      t.px[k] = x; t.py[k] = y; t.pz[k] = z;
+    }
+    const une = (a, b, l) => { const dx = t.x[b] - t.x[a], dy = t.y[b] - t.y[a], dz = t.z[b] - t.z[a], d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1, m = (d - l) / d * .5; t.x[a] += dx * m; t.y[a] += dy * m; t.z[a] += dz * m; t.x[b] -= dx * m; t.y[b] -= dy * m; t.z[b] -= dz * m; };
+    for (let it = 0; it < 9; it++) {
+      for (let j = 0; j < NY; j++) for (let q = 0; q < NX; q++) { const k = j * NX + q; if (q < NX - 1) une(k, k + 1, sx); if (j < NY - 1) une(k, k + NX, sy); if (q < NX - 2 && it % 3 === 0) une(k, k + 2, sx * 1.985); }
+      for (const p of t.pin) { const x = X + (p / (NX - 1) - .5) * t.w * .97; t.x[p] = x; t.y[p] = cuerda(x) + 3; t.z[p] = 0; }
+    }
+  }
+
+  // ---------- WebGL: una malla con textura y luz por prenda ----------
+  const lienzo = $('#ropa'), gl = lienzo.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true });
+  if (!gl) { $('#titulo').textContent = 'Aquí hace falta WebGL'; $('#texto').textContent = 'Este navegador no puede dibujar la tela. Prueba con otro o activa la aceleración gráfica.'; $('.mandos').remove(); return; }
+  const sombra = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }, prog = gl.createProgram();
+  gl.attachShader(prog, sombra(gl.VERTEX_SHADER, 'attribute vec3 p;attribute vec2 t;attribute vec3 n;uniform vec2 r;uniform vec4 o;varying vec2 u;varying vec3 m;void main(){float k=1.+p.z*o.w;vec2 c=r*.5;vec2 q=c+(p.xy-c)*k+o.xy;gl_Position=vec4(q.x/r.x*2.-1.,1.-q.y/r.y*2.,-p.z*.0004+o.z,1.);u=t;m=n;}'));
+  gl.attachShader(prog, sombra(gl.FRAGMENT_SHADER, 'precision mediump float;varying vec2 u;varying vec3 m;uniform sampler2D s;uniform float h;void main(){vec4 c=texture2D(s,u);if(h>0.){gl_FragColor=vec4(.16,.12,.2,1.)*c.a*h;return;}if(c.a<.04)discard;vec3 n=normalize(m);float l=.74+.42*dot(n,normalize(vec3(-.75,-.45,.6)));gl_FragColor=vec4(c.rgb*clamp(l,.42,1.12),c.a);}'));
+  gl.linkProgram(prog); gl.useProgram(prog); const uni = (n) => gl.getUniformLocation(prog, n), uR = uni('r'), uO = uni('o'), uH = uni('h');
+  const vb = gl.createBuffer(), ib = gl.createBuffer(), ind = []; for (let j = 0; j < NY - 1; j++) for (let i = 0; i < NX - 1; i++) { const k = j * NX + i; ind.push(k, k + 1, k + NX, k + 1, k + NX + 1, k + NX); }
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(ind), gl.STATIC_DRAW); gl.bindBuffer(gl.ARRAY_BUFFER, vb);
+  [['p', 3, 0], ['t', 2, 12], ['n', 3, 20]].forEach(([n, c, o]) => { const a = gl.getAttribLocation(prog, n); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, c, gl.FLOAT, false, 32, o); });
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+  function textura(c, t = gl.createTexture()) { gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; }
+  const vestir = () => telas.forEach((t) => { t.tex = textura(hoja(t.r.f), t.tex); }); vestir(); document.fonts?.load('900 40px Gabarito').then(vestir);
+  const lisa = (c) => textura(hoja((x) => { x.fillStyle = c; x.fillRect(0, 0, T, T); })), hilo = lisa('#5c6b7d'), PINZA = ['#e2453c', '#2f7fc4', '#f2b632', '#3c9b62'].map(lisa);
+
+  function malla(t) {
+    const v = t.v; for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+      const k = j * NX + i, a = i ? k - 1 : k, b = i < NX - 1 ? k + 1 : k, c = j ? k - NX : k, d = j < NY - 1 ? k + NX : k, ux = t.x[b] - t.x[a], uy = t.y[b] - t.y[a], uz = t.z[b] - t.z[a], wx = t.x[d] - t.x[c], wy = t.y[d] - t.y[c], wz = t.z[d] - t.z[c];
+      v.set([t.x[k], t.y[k], t.z[k], i / (NX - 1), j / (NY - 1), uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx], k * 8);
+    } return v;
+  }
+  const barra = (pts, g) => { const v = []; for (let i = 0; i < pts.length - 1; i++) { const [a, b] = [pts[i], pts[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / l * g, ny = (b[0] - a[0]) / l * g; for (const [p, s] of [[a, 1], [b, 1], [a, -1], [a, -1], [b, 1], [b, -1]]) v.push(p[0] + nx * s, p[1] + ny * s, 0, .5, .5, 0, s * .6, 1); } gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.DYNAMIC_DRAW); gl.drawArrays(gl.TRIANGLES, 0, v.length / 8); };
+  function pintar() {
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform2f(uR, W, H); const ve = telas.filter((t) => t.X > -t.w && t.X < W + t.w);
+    // Sombra en la pared del fondo, luego cuerda, ropa y pinzas
+    gl.uniform1f(uH, .17); gl.uniform4f(uO, 34, 46, 0, 0); for (const t of ve) { gl.bindTexture(gl.TEXTURE_2D, t.tex); gl.bufferData(gl.ARRAY_BUFFER, malla(t), gl.DYNAMIC_DRAW); gl.drawElements(gl.TRIANGLES, ind.length, gl.UNSIGNED_SHORT, 0); }
+    gl.uniform1f(uH, 0); gl.uniform4f(uO, 0, 0, 0, 0); gl.bindTexture(gl.TEXTURE_2D, hilo); const c = []; for (let x = -20; x <= W + 20; x += 30) c.push([x, cuerda(x)]); barra(c.map(([x, y]) => [x, y - 24]), 1.6); barra(c, 2.2);
+    gl.uniform4f(uO, 0, 0, 0, .0011); for (const t of ve) { gl.bindTexture(gl.TEXTURE_2D, t.tex); gl.bufferData(gl.ARRAY_BUFFER, t.v, gl.DYNAMIC_DRAW); gl.drawElements(gl.TRIANGLES, ind.length, gl.UNSIGNED_SHORT, 0); }
+    gl.uniform4f(uO, 0, 0, 0, 0); ve.forEach((t) => t.pin.forEach((p, i) => { gl.bindTexture(gl.TEXTURE_2D, PINZA[(t.pin[0] + i + t.r.t.length) % 4]); const x = t.x[p], y = t.y[p]; barra([[x - 2, y - 15], [x - 3, y + 22]], 3.6); barra([[x + 3, y - 15], [x + 4, y + 22]], 3); }));
+  }
+
+  // ---------- Carrusel ----------
+  function rotular() { const i = ((Math.round(pos) % N) + N) % N; if (i === actual) return; actual = i; $('#titulo').textContent = ROPA[i].t; $('#texto').textContent = ROPA[i].d; }
+  // Con animaciones reducidas la ropa aparece ya colgada y quieta, sin el tirón del cambio
+  function reposar() { rafaga = 0; telas.forEach((t, i) => { colgar(t, sitio(i)); for (let k = 0; k < 90; k++) simular(t, i, 0); }); }
+  let coge = null, antes = 0, resto = 0;
+  function fotograma(T0) {
+    const dt = Math.min(50, T0 - antes); antes = T0; resto = Math.min(3, resto + dt / 16.67);
+    while (resto >= 1) { resto--; if (!coge) { vel = (vel + (meta - pos) * .0068) * .885; if (!quieto) pos += vel; else if (pos !== meta) { pos = meta; reposar(); } } rafaga *= .982; telas.forEach((t, i) => simular(t, i, T0)); }
+    rotular(); pintar(); requestAnimationFrame(fotograma);
+  }
+  const tirar = (d) => { meta = Math.round(meta) + d; };
+  $('#ant').addEventListener('click', () => tirar(-1)); $('#sig').addEventListener('click', () => tirar(1)); $('#viento').addEventListener('click', () => { rafaga = quieto ? .12 : .3; });
+  lienzo.addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); tirar(d); } });
+  lienzo.addEventListener('pointerdown', (e) => { coge = { x: e.clientX, p: pos, v: 0, u: e.clientX }; lienzo.setPointerCapture(e.pointerId); });
+  lienzo.addEventListener('pointermove', (e) => { if (!coge) return; pos = coge.p - (e.clientX - coge.x) / hueco; coge.v = coge.v * .7 + (e.clientX - coge.u) * .3; coge.u = e.clientX; });
+  ['pointerup', 'pointercancel'].forEach((n) => lienzo.addEventListener(n, () => { if (!coge) return; vel = -coge.v / hueco; meta = Math.round(pos + vel * 9); coge = null; }));
+  let rueda = 0; addEventListener('wheel', (e) => { const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; if (performance.now() - rueda > 420 && Math.abs(d) > 8) { rueda = performance.now(); tirar(Math.sign(d)); } }, { passive: true });
+  addEventListener('resize', medir); medir(); if (quieto) reposar(); requestAnimationFrame((t) => { antes = t; fotograma(t); }); if (!quieto) setTimeout(() => { rafaga = .16; }, 500);
+})();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

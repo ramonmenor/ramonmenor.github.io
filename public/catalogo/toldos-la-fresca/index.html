@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toldos La Fresca</title>
+<meta name="description" content="Una landing quemada por el sol de agosto: hay que girar la manivela y bajar el toldo para poder leerla.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/pieza.css">
+<style>
+  @font-face { font-family: "Shrikhand"; src: url("../shared/fonts/shrikhand.woff2") format("woff2"); font-display: swap; }
+  :root {
+    --anil: #14307f; --noche: #0d1c4a; --butano: #f2641a; --persiana: #1c6b4c; --sol: #ffd23f; --cal: #ffffff;
+    --tela: #1d7a57; --margen: clamp(20px, 5vw, 76px);
+  }
+  body { font-family: "Instrument Sans", system-ui, sans-serif; font-size: 18px; line-height: 1.55; color: var(--anil); background: var(--pared, #fff); overflow-x: hidden; }
+  h1, h2 { font-family: "Shrikhand", Georgia, serif; font-weight: 400; line-height: .98; letter-spacing: -.01em; text-wrap: balance; }
+  h3 { font-size: 22px; line-height: 1.2; }
+  section { position: relative; padding: 0 var(--margen); }
+
+  /* Lo que está bajo el toldo se ve; el resto lo quema el sol */
+  .sol, .sombra { position: fixed; inset: 0; pointer-events: none; z-index: 20; }
+  .sol { background: rgb(255 253 238); }
+  .sombra { background: var(--tela); mix-blend-mode: multiply; opacity: .13; }
+  #toldo { position: fixed; inset: 0 0 auto; width: 100%; z-index: 30; pointer-events: none; }
+
+  /* Manivela */
+  .mando { position: fixed; right: max(18px, calc(var(--margen) - 34px)); top: calc(var(--frente, 60px) + 12px); z-index: 40; width: 128px; display: grid; justify-items: center; user-select: none; -webkit-user-select: none; }
+  .manivela { width: 128px; height: 188px; margin-top: -26px; touch-action: none; cursor: grab; border-radius: 12px; }
+  .manivela:active { cursor: grabbing; } .manivela:focus:not(:focus-visible) { outline: none; }
+  .manivela:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid var(--butano); outline-offset: 3px; }
+  .grados { background: var(--noche); color: #fff; padding: 9px 12px 10px; width: 128px; font-size: 14px; line-height: 1.3; border-radius: 0 0 14px 14px; font-variant-numeric: tabular-nums; }
+  .grados b { font: 400 30px/1 "Shrikhand", serif; display: block; color: var(--sol); }
+  .mando button { width: 128px; border: 0; padding: 11px 6px; background: var(--butano); color: #1a0a00; font-weight: 700; font-size: 14px; border-radius: 14px 14px 0 0; }
+  .mando button:hover { background: #ff7d38; }
+
+  .portada { min-height: 100svh; padding-top: clamp(150px, 23vh, 210px); padding-bottom: 60px; }
+  .portada h1 { font-size: clamp(58px, min(12.4vw, 19vh), 196px); max-width: 8.4em; }
+  .portada h1 span { display: block; }
+  .portada p { max-width: 31em; margin-top: 34px; font-size: clamp(18px, 1.6vw, 22px); }
+
+  .telas { padding-top: 60px; padding-bottom: 130px; }
+  .telas h2, .medidas h2, .tipos h2 { font-size: clamp(42px, 6.6vw, 96px); max-width: 10em; }
+  .telas > p { max-width: 33em; margin: 22px 0 46px; }
+  .muestrario { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; align-items: start; margin-right: 150px; border-top: 12px solid #c9d2e6; }
+  .muestra { border: 0; padding: 0; background: none; text-align: left; position: relative; }
+  .muestra i { display: block; height: clamp(180px, 25vw, 330px); clip-path: polygon(0 0, 100% 0, 100% 94%, 90% 100%, 80% 94%, 70% 100%, 60% 94%, 50% 100%, 40% 94%, 30% 100%, 20% 94%, 10% 100%, 0 94%); transition: height .5s cubic-bezier(.3, 1.5, .5, 1); }
+  .muestra[aria-checked="true"] i { height: clamp(220px, 30vw, 400px); }
+  .muestra span { display: block; padding: 12px 10px 0 2px; font-weight: 700; line-height: 1.2; }
+  .muestra small { display: block; padding: 4px 10px 0 2px; font-size: 14px; line-height: 1.35; }
+
+  .medidas { padding-top: 60px; padding-bottom: 150px; }
+  .taller { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(260px, .75fr); gap: clamp(28px, 5vw, 80px); margin: 44px 150px 0 0; align-items: end; }
+  .taller svg { width: 100%; height: auto; display: block; background: #dfe8fb; }
+  .campo { display: block; margin-bottom: 26px; font-weight: 600; }
+  .campo output { float: right; font: 400 26px/1 "Shrikhand", serif; }
+  .campo input { width: 100%; accent-color: var(--butano); height: 34px; display: block; }
+  .precio { font: 400 clamp(46px, 5vw, 74px)/1 "Shrikhand", serif; }
+  .nota { font-size: 15px; max-width: 30em; margin-top: 10px; }
+
+  .tipos { padding-top: 40px; padding-bottom: 160px; }
+  .tipos ul { margin: 46px 150px 0 0; display: grid; gap: 54px; }
+  .tipos li { display: grid; grid-template-columns: 200px minmax(0, 32em); gap: 34px; align-items: center; }
+  .tipos li:nth-child(2) { margin-left: 9%; } .tipos li:nth-child(3) { margin-left: 18%; }
+  .tipos svg { width: 200px; height: 150px; }
+
+  .cierre { min-height: 100svh; display: grid; align-content: center; padding-top: 210px; padding-bottom: 90px; color: #fff; }
+  .cierre h2 { font-size: clamp(50px, min(9vw, 14vh), 132px); max-width: 8em; }
+  .cierre p { max-width: 30em; margin: 28px 0 34px; font-size: 20px; }
+  .cierre button { justify-self: start; border: 0; padding: 18px 26px; background: var(--sol); color: var(--noche); font-weight: 700; font-size: 18px; }
+  .cierre button:hover { background: #fff; }
+  .cierre small { margin-top: 46px; font-size: 15px; opacity: .85; }
+
+  @media (max-width: 800px) {
+    .mando { right: 10px; width: 96px; } .manivela { width: 96px; height: 141px; } .grados, .mando button { width: 96px; font-size: 13px; } .grados { padding: 8px 9px; } .grados b { font-size: 25px; }
+    .portada h1 { font-size: clamp(36px, 10.8vw, 92px); } .portada p { padding-right: 96px; }
+    .muestrario { margin-right: 0; grid-template-columns: repeat(5, 1fr); } .muestra span { font-size: 14px; } .muestra small { display: none; }
+    .taller { grid-template-columns: 1fr; margin-right: 0; } .telas > p, .medidas > p { padding-right: 90px; }
+    .tipos ul { margin-right: 0; } .tipos li, .tipos li:nth-child(n) { grid-template-columns: 1fr; margin-left: 0; gap: 12px; padding-right: 96px; }
+    .telas h2, .medidas h2, .tipos h2 { padding-right: 70px; }
+  }
+</style>
+</head>
+<body>
+<div class="sombra" aria-hidden="true"></div>
+<div class="sol" aria-hidden="true"></div>
+<canvas id="toldo" aria-hidden="true"></canvas>
+
+<div class="mando">
+  <svg class="manivela" viewBox="0 0 128 188" role="slider" tabindex="0" aria-label="Manivela del toldo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <path d="M64 0v98" stroke="#5c6a8f" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="64" cy="118" r="44" fill="#fff" stroke="#14307f" stroke-width="3" stroke-dasharray="3 8" stroke-linecap="round"/>
+    <g id="brazo">
+      <path d="M64 118H102" stroke="#14307f" stroke-width="11" stroke-linecap="round"/>
+      <circle cx="104" cy="118" r="17" fill="#f2641a" stroke="#14307f" stroke-width="4"/>
+    </g>
+    <circle cx="64" cy="118" r="9" fill="#14307f"/>
+  </svg>
+  <button type="button" id="todo">Bajarlo del todo</button>
+  <div class="grados" aria-live="off"><span id="hora">12:30</span><b id="temp">41°</b><span id="donde">al sol</span></div>
+</div>
+
+<main>
+  <section class="portada">
+    <h1><span>Aquí no hay quien lea.</span><span>Baja el toldo.</span></h1>
+    <p>En Toldos La Fresca los hacemos a medida, los montamos en una mañana y te dejamos en paz a la sombra. Gira la manivela y lo pruebas.</p>
+  </section>
+
+  <section class="telas">
+    <h2>Elige con qué tela te tapas</h2>
+    <p>La sombra también tiene color: la luz que atraviesa la lona tiñe todo lo que hay debajo. Tócalas y mira cómo cambia la página.</p>
+    <div class="muestrario" role="radiogroup" aria-label="Telas"></div>
+  </section>
+
+  <section class="medidas">
+    <h2>Mide tu balcón a ojo</h2>
+    <p class="nota">Luego vamos nosotros con el metro.</p>
+    <div class="taller">
+      <svg id="balcon" viewBox="0 0 600 420" role="img" aria-label="Balcón con el toldo a la medida elegida"></svg>
+      <div>
+        <label class="campo">Ancho <output id="oAncho"></output><input id="ancho" type="range" min="150" max="600" step="10" value="320"></label>
+        <label class="campo">Salida <output id="oSalida"></output><input id="salida" type="range" min="80" max="300" step="10" value="180"></label>
+        <p>Montado y con la manivela puesta</p>
+        <p class="precio" id="precio" aria-live="polite"></p>
+        <p class="nota" id="detalle"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="tipos">
+    <h2>Según por dónde te dé</h2>
+    <ul>
+      <li>
+        <svg viewBox="0 0 200 150" aria-hidden="true"><path d="M20 10v140" stroke="#14307f" stroke-width="10"/><path d="M25 30L140 66v14L25 44z" fill="#f2641a"/><path d="M140 80L190 150H25V44z" fill="#14307f" opacity=".18"/><path d="M25 74l54 8 58-10" fill="none" stroke="#14307f" stroke-width="4"/></svg>
+        <div><h3>Brazo extensible, si te da de frente</h3><p>Sale, da sombra y se guarda entero. Es el de las terrazas y el que más se pide desde mayo, así que mejor llamar en abril.</p></div>
+      </li>
+      <li>
+        <svg viewBox="0 0 200 150" aria-hidden="true"><path d="M20 10v140M20 104h90M106 104v46" stroke="#14307f" stroke-width="10" fill="none"/><path d="M25 20L118 98" stroke="#1c6b4c" stroke-width="9"/><path d="M118 98v18" stroke="#1c6b4c" stroke-width="9"/><path d="M25 25L112 100H25z" fill="#14307f" opacity=".18"/></svg>
+        <div><h3>De punto recto, si te da de lado</h3><p>Baja hasta la barandilla y corta el sol de las siete, que es el que se mete hasta la cocina.</p></div>
+      </li>
+      <li>
+        <svg viewBox="0 0 200 150" aria-hidden="true"><path d="M20 10v140" stroke="#14307f" stroke-width="10"/><path d="M25 26C90 26 120 60 124 92L25 92z" fill="#ffd23f"/><path d="M25 92C44 62 78 42 100 48M25 92C60 76 96 72 118 74M25 92C26 60 40 34 56 29" stroke="#14307f" stroke-width="3" fill="none"/><path d="M25 92h99l14 58H25z" fill="#14307f" opacity=".18"/></svg>
+        <div><h3>Capota, si además llueve</h3><p>Fija y redonda, para puertas y escaparates. No se recoge ni hace falta: aguanta lo que le echen.</p></div>
+      </li>
+    </ul>
+  </section>
+
+  <section class="cierre">
+    <h2>Las nueve. Ya se puede recoger.</h2>
+    <p>Ha refrescado y no queda sol que tapar. Mañana a mediodía vuelve, y para entonces podemos haber pasado a medir.</p>
+    <button type="button" id="recoger">Recoger el toldo</button>
+    <small>Negocio inventado para el catálogo de Ramón Menor. Los precios son de mentira; el calor, no.</small>
+  </section>
+</main>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const root = document.documentElement;
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const TELAS = [
+    { n: 'Verde persiana', d: 'Sombra de patio con macetas', c: ['#1d7a57', '#ffffff'] },
+    { n: 'Butano', d: 'Todo parece la hora de merendar', c: ['#f2641a', '#ffe9c9'] },
+    { n: 'Marinera', d: 'Azul fresco, aunque no haya mar', c: ['#1f49b6', '#ffffff'] },
+    { n: 'Chiringuito', d: 'Roja y amarilla, sin vergüenza', c: ['#d8262f', '#ffd23f'] },
+    { n: 'Sandía', d: 'Rosa por dentro, verde por fuera', c: ['#e8476a', '#1c6b4c'] },
+  ];
+  let tela = 0, bajada = 0, meta = 0, giro = 0, W = 0, H = 0, p = 0, frente = 60;
+  const cv = $('#toldo'), cx = cv.getContext('2d');
+  const sol = $('.sol'), sombra = $('.sombra'), man = $('.manivela');
+
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const lim = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const mezcla = (a, b, t) => a.map((v, i) => Math.round(lerp(v, b[i], t)));
+
+  function medir() {
+    W = root.clientWidth; H = innerHeight;
+    const d = Math.min(devicePixelRatio || 1, 2);
+    cv.width = W * d; cv.height = 330 * d; cv.style.height = '330px';
+    cx.setTransform(d, 0, 0, d, 0, 0);
+  }
+
+  // Toldo visto de frente: cofre arriba, lona a rayas y faldón de ondas
+  function pintarToldo(t) {
+    cx.clearRect(0, 0, W, 330);
+    const largo = 26 + bajada * Math.min(150, H * (W < 800 ? .12 : .19));
+    const a0 = W * .035, a1 = W * .965, f0 = W * .012, f1 = W * .988;
+    const n = Math.max(9, Math.round(W / 74) | 1), caida = W < 800 ? 24 : 34;
+    frente = largo + 14;
+    const [c1, c2] = TELAS[tela].c;
+    for (let i = 0; i < n; i++) {
+      const u0 = i / n, u1 = (i + 1) / n;
+      const x0 = lerp(a0, a1, u0), x1 = lerp(a0, a1, u1), y0 = lerp(f0, f1, u0), y1 = lerp(f0, f1, u1);
+      cx.fillStyle = i % 2 ? c2 : c1;
+      cx.beginPath(); cx.moveTo(x0, 10); cx.lineTo(x1 + .6, 10); cx.lineTo(y1 + .6, frente); cx.lineTo(y0, frente); cx.fill();
+      const aire = quieto ? 0 : Math.sin(t / 700 + i * .7) * 2.4 + Math.sin(t / 1300 + i) * 1.6;
+      cx.beginPath(); cx.moveTo(y0, frente); cx.lineTo(y1 + .6, frente); cx.lineTo(y1 + .6 + aire, frente + caida * .55);
+      cx.quadraticCurveTo((y0 + y1) / 2 + aire, frente + caida * 1.5, y0 + aire, frente + caida * .55); cx.closePath(); cx.fill();
+    }
+    let g = cx.createLinearGradient(0, 10, 0, frente);
+    g.addColorStop(0, 'rgba(0,10,40,.34)'); g.addColorStop(.25, 'rgba(0,10,40,0)'); g.addColorStop(1, 'rgba(255,255,255,.12)');
+    cx.fillStyle = g; cx.beginPath(); cx.moveTo(a0, 10); cx.lineTo(a1, 10); cx.lineTo(f1, frente); cx.lineTo(f0, frente); cx.fill();
+    g = cx.createLinearGradient(0, frente, 0, frente + 14);
+    g.addColorStop(0, 'rgba(0,10,40,.3)'); g.addColorStop(1, 'rgba(0,10,40,0)');
+    cx.fillStyle = g; cx.fillRect(f0, frente, f1 - f0, 14);
+    cx.fillStyle = '#e8edf8'; cx.fillRect(a0 - 10, 0, a1 - a0 + 20, 14);
+    cx.fillStyle = '#b9c4de'; cx.fillRect(a0 - 10, 11, a1 - a0 + 20, 3);
+    root.style.setProperty('--frente', frente + 'px');
+    return { f0, f1, n, caida };
+  }
+
+  // La sombra: paralelogramo con el mismo borde de ondas, torcido según la hora
+  function pintarSombra({ f0, f1, n }) {
+    const fondo = frente + bajada * (H * 1.12 - frente + 60);
+    const tuerce = (p - .42) * W * .16 * bajada;
+    const borde = [];
+    const onda = (f1 - f0) / n;
+    for (let i = n; i > 0; i--) {
+      for (let k = 0; k <= 5; k++) {
+        const u = k / 5;
+        borde.push([f0 + tuerce + onda * (i - u), fondo + Math.sin(u * Math.PI) * 15]);
+      }
+    }
+    const px = (l) => l.map(([x, y]) => `${x.toFixed(1)}px ${y.toFixed(1)}px`).join(',');
+    const poli = [[f0, 0], [f1, 0], ...borde];
+    sombra.style.clipPath = `polygon(${px(poli)})`;
+    sol.style.clipPath = `polygon(evenodd, ${px([[0, 0], [W, 0], [W, H], [0, H], [0, 0], ...poli, [f0, 0], [0, 0]])})`;
+  }
+
+  function pintarHora() {
+    const min = 750 + p * 510, h = Math.floor(min / 60), m = Math.floor(min % 60 / 5) * 5;
+    $('#hora').textContent = `${h}:${String(m).padStart(2, '0')}`;
+    const tapado = bajada > .3;
+    $('#temp').textContent = `${Math.round(lerp(41, 25, Math.pow(p, 2.4)) - Math.min(1, bajada * 1.6) * lerp(12, 1, p))}°`;
+    $('#donde').textContent = p > .93 ? 'ya da igual' : tapado ? 'a la sombra' : 'al sol';
+    const luz = 1 - lim((p - .78) / .14);
+    sol.style.opacity = (.93 * luz).toFixed(3);
+    sol.style.backgroundColor = `rgb(${mezcla([255, 253, 238], [255, 214, 140], lim((p - .4) / .4))})`;
+    sombra.style.opacity = (.13 * luz).toFixed(3);
+    const pared = p < .7 ? mezcla([255, 255, 255], [255, 236, 196], lim(p / .7)) : mezcla([255, 236, 196], [20, 40, 104], lim((p - .8) / .12));
+    root.style.setProperty('--pared', `rgb(${pared})`);
+  }
+
+  function manivela() {
+    $('#brazo').setAttribute('transform', `rotate(${(giro * 180 / Math.PI).toFixed(1)} 64 118)`);
+    const v = Math.round(meta * 100);
+    man.setAttribute('aria-valuenow', v);
+    man.setAttribute('aria-valuetext', v === 0 ? 'Toldo recogido' : v === 100 ? 'Toldo bajado del todo' : `Toldo bajado al ${v} %`);
+    $('#todo').textContent = meta > .97 ? 'Recogerlo' : 'Bajarlo del todo';
+  }
+  function poner(v) { v = lim(v); giro += (v - meta) * Math.PI * 10; meta = v; manivela(); }
+
+  function fotograma(t) {
+    const s = scrollY / Math.max(1, root.scrollHeight - innerHeight);
+    p = lim(s);
+    bajada = quieto ? meta : Math.abs(meta - bajada) < .0005 ? meta : lerp(bajada, meta, .085);
+    pintarSombra(pintarToldo(t));
+    pintarHora();
+    requestAnimationFrame(fotograma);
+  }
+
+  // Girar con el puntero: cada vuelta baja un sexto
+  let ang = null;
+  const angulo = (e) => { const r = man.getBoundingClientRect(); return Math.atan2(e.clientY - (r.top + r.height * 118 / 188), e.clientX - (r.left + r.width / 2)); };
+  man.addEventListener('pointerdown', (e) => { ang = angulo(e); man.setPointerCapture(e.pointerId); });
+  man.addEventListener('pointermove', (e) => {
+    if (ang === null) return;
+    const a = angulo(e); let d = a - ang;
+    if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2;
+    ang = a;
+    const v = lim(meta + d / (Math.PI * 6));
+    if (v !== meta) giro += d;
+    meta = v; manivela();
+  });
+  ['pointerup', 'pointercancel'].forEach((n) => man.addEventListener(n, () => { ang = null; }));
+  man.addEventListener('keydown', (e) => {
+    const k = { ArrowDown: .06, ArrowRight: .06, ArrowUp: -.06, ArrowLeft: -.06, PageDown: .2, PageUp: -.2, Home: -1, End: 1 }[e.key];
+    if (k === undefined) return;
+    e.preventDefault(); poner(meta + k);
+  });
+  $('#todo').addEventListener('click', () => poner(meta > .97 ? 0 : 1));
+  $('#recoger').addEventListener('click', (e) => { poner(0); e.target.textContent = 'Recogido. Hasta mañana'; });
+
+  // Telas
+  const lista = $('.muestrario');
+  TELAS.forEach((t, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'muestra'; b.setAttribute('role', 'radio');
+    b.innerHTML = `<i style="background:repeating-linear-gradient(90deg, ${t.c[0]} 0 20%, ${t.c[1]} 20% 40%)"></i><span>${t.n}</span><small>${t.d}</small>`;
+    b.addEventListener('click', () => elegir(i));
+    b.addEventListener('keydown', (e) => {
+      const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (!d) return;
+      e.preventDefault(); const j = (i + d + TELAS.length) % TELAS.length; elegir(j); lista.children[j].focus();
+    });
+    lista.append(b);
+  });
+  function elegir(i) {
+    tela = i;
+    root.style.setProperty('--tela', TELAS[i].c[0]);
+    [...lista.children].forEach((b, j) => { b.setAttribute('aria-checked', i === j); b.tabIndex = i === j ? 0 : -1; });
+    balcon();
+  }
+
+  // Balcón a medida
+  function balcon() {
+    const a = +$('#ancho').value, s = +$('#salida').value, [c1, c2] = TELAS[tela].c;
+    const m = (v) => (v / 100).toFixed(1).replace('.', ',') + ' m';
+    $('#oAncho').textContent = m(a); $('#oSalida').textContent = m(s);
+    const esc = .82, w = a * esc, x0 = 300 - w / 2, cae = 34 + s * .32, n = Math.max(3, Math.round(a / 32) | 1);
+    let r = '';
+    for (let i = 0; i < n; i++) {
+      const u = w / n, x = x0 + i * u, k = 9;
+      const q = (v) => 300 + (v - 300) * (1 + s / 2600);
+      r += `<path d="M${x} 70L${x + u + .4} 70L${q(x + u) + .4} ${70 + cae}v${k}q${-u / 2} 14 ${-(q(x + u) - q(x))} 0v${-k}z" fill="${i % 2 ? c2 : c1}"/>`;
+    }
+    const som = Math.min(260, s * 1.05), barr = Array.from({ length: Math.round(w / 15) + 1 }, (_, i) => `M${x0 + i * w / Math.round(w / 15)} 312v74`).join('');
+    $('#balcon').innerHTML = `
+      <rect width="600" height="420" fill="#eef3ff"/><rect y="386" width="600" height="34" fill="#14307f"/>
+      <rect x="${300 - w * .3}" y="120" width="${w * .6}" height="266" fill="#1c6b4c"/><path d="M300 120v266" stroke="#0f4630" stroke-width="4"/>
+      ${Array.from({ length: 12 }, (_, i) => `<path d="M${300 - w * .27} ${140 + i * 20}h${w * .54}" stroke="#0f4630" stroke-width="3"/>`).join('')}
+      <path d="M${x0} ${72}H${x0 + w}V${Math.min(386, 72 + cae + som)}H${x0}z" fill="#14307f" opacity=".24"/>
+      <path d="M${x0} 312H${x0 + w}M${x0} 386H${x0 + w}${barr}" stroke="#0d1c4a" stroke-width="4" fill="none"/>
+      <rect x="${x0 - 6}" y="60" width="${w + 12}" height="12" fill="#fff" stroke="#b9c4de" stroke-width="2"/>${r}`;
+    const precio = Math.round((210 + a / 100 * s / 100 * 92 + a * .35) / 5) * 5;
+    $('#precio').textContent = precio.toLocaleString('es-ES') + ' €';
+    $('#detalle').textContent = `${TELAS[tela].n}, ${(a * s / 10000).toFixed(1).replace('.', ',')} m² de sombra${s > 230 ? '. Con esa salida lleva tres brazos en vez de dos.' : ', que dan para una mesa y ' + Math.max(1, Math.round(a / 80)) + ' sillas.'}`;
+  }
+  $('#ancho').addEventListener('input', balcon); $('#salida').addEventListener('input', balcon);
+
+  addEventListener('resize', medir);
+  medir(); elegir(0); manivela();
+  if (quieto) { meta = 1; manivela(); }
+  else setTimeout(() => poner(.36), 500);
+  requestAnimationFrame(fotograma);
+})();
+</script>
+<script src="../shared/pieza.js" data-pos="abajo-derecha"></script>
+</body>
+</html>

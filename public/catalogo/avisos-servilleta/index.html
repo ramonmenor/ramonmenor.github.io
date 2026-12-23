@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avisos en servilleta</title>
+<meta name="description" content="Notificaciones que salen de un servilletero de bar, se arrugan al cerrarlas y se quedan en el suelo como historial.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/pieza.css">
+<style>
+  @font-face { font-family: "Yellowtail"; src: url("../shared/fonts/yellowtail.woff2") format("woff2"); font-display: swap; }
+  :root { --azulejo: #2f7fb8; --tinta: #10202e; --suelo: 150px; }
+  html, body { height: 100%; }
+  body { font: 500 18px/1.45 "Instrument Sans", system-ui, sans-serif; color: #fff; overflow: hidden; background-color: #2a76ad;
+    background-image: linear-gradient(rgba(255,255,255,.32) 2px, transparent 2px), linear-gradient(90deg, rgba(255,255,255,.32) 2px, transparent 2px), linear-gradient(135deg, rgba(255,255,255,.12), transparent 45%); background-size: 84px 84px; }
+  .texto { position: absolute; left: clamp(20px, 6vw, 96px); top: clamp(26px, 8vh, 90px); width: min(600px, 88vw); }
+  h1 { font: 400 clamp(56px, 8.4vw, 134px)/.88 "Yellowtail", cursive; margin-left: -.04em; }
+  .texto p { max-width: 28em; margin: 22px 0 24px; text-shadow: 0 1px 2px #14486e; }
+  .pedir { display: flex; flex-wrap: wrap; gap: 10px; }
+  .pedir button, #barrer { border: 0; background: #fff; color: var(--tinta); min-height: 46px; padding: 0 18px; font-weight: 700; box-shadow: 0 4px 0 #14486e; }
+  .pedir button:hover, #barrer:hover { background: #ffe27a; } .pedir button:active, #barrer:active { transform: translateY(3px); box-shadow: 0 1px 0 #14486e; }
+  button:focus-visible { outline: 3px solid #ffe27a; outline-offset: 3px; }
+
+  /* Barra de zinc, frente de madera y suelo de terrazo */
+  .barra { position: absolute; left: 0; right: 0; bottom: calc(var(--suelo) + 66px); height: 30px; background: linear-gradient(#f3f6f8, #aab4bd 30%, #dfe5e9 55%, #7e8992); box-shadow: 0 5px 10px rgba(0,0,0,.35); z-index: 3; }
+  .frente { position: absolute; left: 0; right: 0; bottom: var(--suelo); height: 70px; background: repeating-linear-gradient(90deg, #6d3d1f 0 116px, #4d2912 116px 120px); box-shadow: inset 0 14px 16px -8px rgba(0,0,0,.6); }
+  .suelo { position: absolute; left: 0; right: 0; bottom: 0; height: var(--suelo); background-color: #d9cfbf; overflow: hidden;
+    background-image: radial-gradient(circle at 20% 30%, #a3563f 0 2.4px, transparent 3px), radial-gradient(circle at 70% 60%, #4d5a5f 0 3px, transparent 3.6px), radial-gradient(circle at 45% 85%, #fff 0 3.4px, transparent 4px), radial-gradient(circle at 85% 15%, #9b8a63 0 2px, transparent 2.6px); background-size: 37px 31px, 53px 47px, 41px 59px, 29px 43px; }
+  .suelo::before { content: ""; position: absolute; inset: 0 0 auto; height: 34px; background: linear-gradient(rgba(30,14,4,.55), transparent); }
+  #barrer { position: absolute; right: 18px; bottom: 16px; z-index: 6; } #barrer[hidden] { display: none; }
+  .vacio { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -30%); color: #54483a; font-weight: 600; text-align: center; width: 90%; }
+
+  .servilletero { position: absolute; right: clamp(24px, 9vw, 150px); bottom: calc(var(--suelo) + 92px); width: 236px; height: 118px; z-index: 4; }
+  .servilletero svg { width: 100%; height: 100%; display: block; overflow: visible; }
+
+  /* Servilletas: columna que crece hacia arriba desde el servilletero */
+  .avisos { position: absolute; right: clamp(24px, 9vw, 150px); bottom: calc(var(--suelo) + 176px); width: 320px; margin-right: -42px; z-index: 3; }
+  .aviso { position: absolute; left: 0; bottom: 0; width: 320px; height: 176px; transform: translateY(calc(var(--y, 0) * -1px)) rotate(var(--g, 0deg)); transition: transform .55s cubic-bezier(.2, 1.2, .35, 1); }
+  .papel { position: relative; width: 100%; height: 100%; padding: 20px 52px 40px 22px; color: var(--tinta); background-color: #fdfdfb; background-image: repeating-linear-gradient(0deg, transparent 0 5px, rgba(60,80,100,.05) 5px 6px), repeating-linear-gradient(90deg, transparent 0 5px, rgba(60,80,100,.05) 5px 6px); clip-path: polygon(var(--forma)); --forma: 0 0, 12% 1%, 25% 0, 38% 1%, 50% 0, 63% 1%, 75% 0, 88% 1%, 100% 0, 99.4% 34%, 100% 67%, 99.4% 100%, 88% 99%, 75% 100%, 63% 99%, 50% 100%, 38% 99%, 25% 100%, 12% 99%, 0 100%, .6% 67%, 0 34%; }
+  .papel::before { content: ""; position: absolute; inset: 7px; border: 2px solid var(--t); border-radius: 3px; opacity: .55; pointer-events: none; }
+  .papel::after { content: "Gracias por su visita"; position: absolute; left: 22px; bottom: 13px; font: 400 21px/1 "Yellowtail", cursive; color: var(--t); }
+  .papel b { display: block; font-size: 19px; line-height: 1.2; color: var(--t); } .papel span { display: block; font-size: 16px; line-height: 1.32; margin-top: 4px; }
+  .papel button { position: absolute; right: 12px; top: 12px; width: 44px; height: 44px; border: 0; background: none; font-size: 25px; line-height: 1; color: var(--tinta); }
+  .papel button:hover { color: var(--t); } .papel button:focus-visible { outline-color: var(--t); outline-offset: -4px; }
+  .aviso.sale .papel { animation: sale .62s cubic-bezier(.2, 1.1, .4, 1) both; }
+  @keyframes sale { from { transform: translateY(150px) scaleX(.62); clip-path: polygon(0 0, 12% 1%, 25% 0, 38% 1%, 50% 0, 63% 1%, 75% 0, 88% 1%, 100% 0, 99.4% 10%, 98% 14%, 96% 15%, 88% 15%, 75% 15%, 63% 15%, 50% 15%, 38% 15%, 25% 15%, 12% 15%, 4% 15%, 2% 14%, 0 10%); } }
+  .pliegues { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+  .recogida .pliegues { opacity: .5; }
+  .aviso.arruga { transition: none; z-index: 9; } .arruga .papel { animation: arruga .4s cubic-bezier(.5, 0, .8, .5) forwards; } .arruga .papel > :not(.pliegues), .arruga .papel::after, .arruga .papel::before { opacity: 0; transition: opacity .2s; }
+  .arruga .pliegues { animation: aparece .28s forwards; } @keyframes aparece { to { opacity: 1; } }
+  @keyframes arruga { 45% { clip-path: polygon(9% 12%, 18% 3%, 30% 14%, 40% 5%, 50% 13%, 61% 4%, 72% 15%, 84% 7%, 92% 20%, 85% 40%, 95% 62%, 86% 88%, 78% 82%, 69% 95%, 60% 84%, 50% 96%, 40% 85%, 30% 94%, 20% 82%, 10% 88%, 16% 62%, 6% 36%); transform: scale(.72, .8) rotate(-9deg); } 100% { clip-path: polygon(30% 24%, 36% 13%, 42% 9%, 46% 5%, 51% 7%, 56% 4%, 61% 10%, 66% 14%, 70% 25%, 72% 44%, 71% 60%, 68% 76%, 64% 84%, 60% 90%, 55% 95%, 50% 93%, 45% 96%, 40% 90%, 36% 84%, 32% 74%, 29% 58%, 28% 40%); transform: scale(.42, .5) rotate(-38deg); } }
+
+  .bola { position: absolute; width: 62px; height: 62px; padding: 0; border: 0; background: none; left: 0; top: 0; z-index: 4; }
+  .bola svg { width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(0 7px 4px rgba(40,24,10,.4)); } .bola:hover svg { transform: scale(1.12); }
+  @media (max-width: 820px) { :root { --suelo: 104px; } .texto { top: 20px; } h1 { font-size: min(11.6vw, 76px); white-space: nowrap; } .texto p { margin: 10px 0 12px; font-size: 16px; line-height: 1.35; } .pedir { gap: 8px; } .pedir button { padding: 0 12px; font-size: 15px; min-height: 44px; } .barra { bottom: calc(var(--suelo) + 34px); } .frente { height: 38px; } .servilletero { transform: scale(.8); transform-origin: 50% 100%; bottom: calc(var(--suelo) + 60px); } .avisos { bottom: calc(var(--suelo) + 124px); } .avisos, .servilletero { right: 50%; } .avisos { margin-right: -160px; } .servilletero { margin-right: -118px; } .aviso { height: 160px; } }
+  @media (prefers-reduced-motion: reduce) { .aviso, .aviso.sale .papel, .arruga .papel, .arruga .pliegues { transition-duration: .01s; animation-duration: .01s; } }
+</style>
+</head>
+<body>
+<main class="texto">
+  <h1>Avisos en servilleta</h1>
+  <p>Tira de una. Cuando la cierres se arruga y va al suelo, que es donde acaban las servilletas en los bares buenos. El suelo es el historial: recoge cualquiera y vuelve a leerla.</p>
+  <div class="pedir"><button type="button" data-tipo="bien">Algo ha salido bien</button><button type="button" data-tipo="mal">Algo ha fallado</button><button type="button" data-tipo="nota">Te han escrito</button></div>
+</main>
+<div class="avisos" id="avisos" role="region" aria-label="Avisos"></div>
+<div class="servilletero" aria-hidden="true"><svg viewBox="0 0 236 118"><defs><linearGradient id="m" x2="1"><stop offset="0" stop-color="#6f7a84"/><stop offset=".12" stop-color="#f4f7f9"/><stop offset=".3" stop-color="#aeb8c1"/><stop offset=".62" stop-color="#eef2f4"/><stop offset="1" stop-color="#66717b"/></linearGradient></defs><path d="M22 10h192v14H22z" fill="#fff"/><path d="M26 6h184v9H26z" fill="#e8edf0"/><rect x="4" y="18" width="228" height="98" rx="12" fill="url(#m)" stroke="#56616b" stroke-width="2"/><rect x="24" y="17" width="188" height="9" rx="4" fill="#38434d"/><rect x="28" y="42" width="180" height="56" rx="6" fill="#d1261f"/><text x="118" y="81" text-anchor="middle" font-family="Yellowtail, cursive" font-size="38" fill="#fff">Bar Menor</text></svg></div>
+<div class="barra" aria-hidden="true"></div><div class="frente" aria-hidden="true"></div>
+<section class="suelo" id="suelo" aria-label="Historial de avisos, en el suelo"><p class="vacio" id="vacio">Suelo recién fregado. Aún no has cerrado ningún aviso.</p></section>
+<button type="button" id="barrer" hidden>Barrer</button>
+<div class="oculto" role="status" id="voz"></div><div class="oculto" role="alert" id="grito"></div>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s), quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const az = (a, b) => a + Math.random() * (b - a);
+  const TINTA = { bien: '#1c5fae', mal: '#c4231b', nota: '#187a4d' };
+  const TEXTOS = {
+    bien: [['Guardado', 'Los cambios ya están a salvo. Puedes cerrar tranquilo.'], ['Pedido en camino', 'Sale hoy y llega el jueves, antes de comer.'], ['Copia terminada', '214 fotos, incluidas las 40 iguales del gato.']],
+    mal: [['No se ha guardado', 'Se ha ido la conexión. Tus cambios siguen aquí: prueba otra vez.'], ['Tarjeta rechazada', 'El banco dice que caducó en noviembre. Pon la nueva.'], ['El archivo pesa demasiado', 'Pesa 38 MB y el máximo son 25.']],
+    nota: [['Paqui te ha escrito', '«¿Bajas o subo?» Hace dos minutos.'], ['Comentario nuevo', 'A Andrés le gusta, pero lo haría en otro azul.'], ['Reunión en diez minutos', 'Con Marta. Lleva los números de octubre.']],
+  };
+  const turno = { bien: 0, mal: 0, nota: 0 }, vivos = []; let suelo = [];
+
+  // Arrugas: triángulos sombreados, distintos en cada servilleta
+  function facetas(w, h, n, r) {
+    let s = '';
+    for (let i = 0; i < n; i++) { const x = az(0, w), y = az(0, h), a = az(0, 6.28), p = [0, 1, 2].map((k) => { const b = a + k * az(1.6, 2.5), d = az(r * .5, r); return `${(x + Math.cos(b) * d).toFixed(1)},${(y + Math.sin(b) * d).toFixed(1)}`; }); s += `<polygon points="${p.join(' ')}" fill="${Math.random() > .5 ? '#fff' : '#7f93a6'}" opacity="${az(.12, .42).toFixed(2)}"/>`; }
+    return s;
+  }
+  function bola(color) {
+    const n = 13, borde = Array.from({ length: n }, (_, i) => { const a = i / n * 6.283, r = az(24, 30); return [32 + Math.cos(a) * r, 32 + Math.sin(a) * r]; }), c = [az(26, 38), az(24, 36)]; let s = '';
+    borde.forEach((p, i) => { const q = borde[(i + 1) % n], luz = Math.sin(i / n * 6.283 - 2.4); s += `<polygon points="${p} ${q} ${c}" fill="hsl(208 ${18 + az(0, 8)}% ${86 + luz * 9 + az(-4, 4)}%)"/>`; });
+    return `<svg viewBox="0 0 64 64" aria-hidden="true">${s}<path d="M${borde[2]}L${c}L${borde[8]}M${borde[5]}L${c}" stroke="#8da0b1" stroke-width="1.3" fill="none"/><path d="M${borde[4]}Q${c} ${borde[6]}" stroke="${color}" stroke-width="3" fill="none" opacity=".8"/></svg>`;
+  }
+  const colocar = () => vivos.forEach((v, i) => { v.el.style.setProperty('--y', i === vivos.length - 1 ? 0 : 0); const k = vivos.length - 1 - i, alto = v.el.offsetHeight; v.el.style.setProperty('--y', k * Math.min(alto + 8, Math.max(30, (innerHeight - 320 - alto) / Math.max(1, vivos.length - 1)))); v.el.style.zIndex = i; });
+
+  function sacar(d, recogida) {
+    if (vivos.length >= (innerWidth < 820 ? 2 : 4)) cerrar(vivos[0]);
+    const el = document.createElement('article'); el.className = `aviso sale${recogida ? ' recogida' : ''}`; el.style.cssText = `--g:${az(-2.6, 2.6)}deg`;
+    el.innerHTML = `<div class="papel" style="--t:${TINTA[d.tipo]}"><b></b><span></span><button type="button">×</button><svg class="pliegues" viewBox="0 0 320 176" preserveAspectRatio="none" aria-hidden="true">${facetas(320, 176, 34, 74)}</svg></div>`;
+    el.querySelector('b').textContent = d.t; el.querySelector('span').textContent = d.x;
+    const b = el.querySelector('button'), v = { ...d, el, resta: 9000 }; b.setAttribute('aria-label', `Cerrar aviso: ${d.t}`); b.addEventListener('click', () => cerrar(v, true));
+    $('#avisos').append(el); vivos.push(v); colocar();
+    $(d.tipo === 'mal' ? '#grito' : '#voz').textContent = `${d.t}. ${d.x}`;
+    // Los errores no se van solos; lo demás espera nueve segundos, y se para si lo miras
+    if (d.tipo !== 'mal' && !recogida) { const pasa = () => { if (!v.el.isConnected || v.fuera) return; if (!v.el.matches(':hover, :focus-within') && !document.hidden) v.resta -= 250; v.resta <= 0 ? cerrar(v) : setTimeout(pasa, 250); }; setTimeout(pasa, 250); }
+    if (recogida) b.focus({ preventScroll: true });
+  }
+
+  function cerrar(v, foco) {
+    if (v.fuera) return; v.fuera = true; vivos.splice(vivos.indexOf(v), 1); v.el.classList.remove('sale', 'recogida'); void v.el.offsetWidth; v.el.classList.add('arruga'); v.el.inert = true;
+    const r = v.el.getBoundingClientRect();
+    setTimeout(() => { v.el.remove(); tirar(v, r.left + r.width / 2, r.top + r.height / 2); }, quieto ? 0 : 390); colocar();
+    if (foco) (vivos.length ? vivos[vivos.length - 1].el.querySelector('button') : $('.pedir button')).focus({ preventScroll: true });
+  }
+  function tirar(d, x, y) {
+    const caja = $('#suelo'), s = caja.getBoundingClientRect(), b = document.createElement('button');
+    b.type = 'button'; b.className = 'bola'; b.setAttribute('aria-label', `Recoger del suelo: ${d.t}`); b.title = d.t; b.innerHTML = bola(TINTA[d.tipo]); document.body.append(b);
+    const o = { d: { tipo: d.tipo, t: d.t, x: d.x }, b, x: x - 31, y: y - 31, vx: quieto ? 0 : az(-7, 3), vy: quieto ? 0 : az(-7, -3), a: 0, va: az(-9, 9), fin: s.top + az(18, s.height - 74), bota: 0 };
+    if (quieto) { o.x = az(20, innerWidth - 90); o.y = o.fin; }
+    b.addEventListener('click', () => { suelo = suelo.filter((q) => q !== o); b.remove(); limpio(); if (!suelo.length) { $('#vacio').textContent = 'Suelo limpio. La has recogido tú.'; $('#vacio').hidden = false; } sacar(o.d, true); });
+    $('#vacio').hidden = true; suelo.push(o); if (suelo.length > 30) suelo.shift().b.remove(); limpio(); pon(o); if (!quieto) cae(o);
+  }
+  const pon = (o) => { o.b.style.transform = `translate(${o.x.toFixed(1)}px, ${o.y.toFixed(1)}px) rotate(${o.a.toFixed(1)}deg)`; };
+  function cae(o) {
+    if (!o.b.isConnected) return;
+    o.vy += .75; o.x += o.vx; o.y += o.vy; o.a += o.va;
+    if (o.x < 6 || o.x > innerWidth - 70) { o.vx *= -.6; o.x = Math.min(innerWidth - 70, Math.max(6, o.x)); }
+    if (o.y > o.fin && !o.barre) { o.y = o.fin; o.vy *= -.36; o.vx *= .68; o.va *= .55; o.bota++; }
+    pon(o); if (o.bota < 7) requestAnimationFrame(() => cae(o));
+  }
+  function limpio() { $('#barrer').hidden = !suelo.length; $('#barrer').textContent = `Barrer ${suelo.length === 1 ? 'la servilleta' : `las ${suelo.length}`}`; }
+  $('#barrer').addEventListener('click', () => {
+    const van = suelo; suelo = []; limpio(); $('#vacio').textContent = 'Suelo barrido. Aquí no ha pasado nada.'; setTimeout(() => { $('#vacio').hidden = suelo.length > 0; }, 750); $('.pedir button').focus({ preventScroll: true });
+    if (quieto) return van.forEach((o) => o.b.remove());
+    let x = innerWidth + 40; (function barre() { x -= innerWidth / 38; van.forEach((o) => { if (o.x > x) { o.x = x - az(0, 26); o.a -= 17; o.y += az(-3, 3); o.bota = 9; pon(o); } }); if (x > -140) requestAnimationFrame(barre); else van.forEach((o) => o.b.remove()); })();
+  });
+  document.querySelectorAll('[data-tipo]').forEach((b) => b.addEventListener('click', () => { const k = b.dataset.tipo, [t, x] = TEXTOS[k][turno[k]++ % 3]; sacar({ tipo: k, t, x }); }));
+  addEventListener('resize', () => { colocar(); const s = $('#suelo').getBoundingClientRect(); suelo.forEach((o) => { o.x = Math.min(o.x, innerWidth - 70); o.y = o.fin = s.top + Math.min(s.height - 70, Math.max(16, o.y - s.top)); pon(o); }); });
+
+  setTimeout(() => sacar({ tipo: 'nota', t: 'Paqui te ha escrito', x: '«¿Bajas o subo?» Hace dos minutos.' }), 600);
+  turno.nota = 1;
+  if (!quieto) setTimeout(() => tirar({ tipo: 'bien', t: 'Copia terminada', x: '214 fotos, incluidas las 40 iguales del gato.' }, innerWidth * .52, innerHeight * .6), 200);
+})();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

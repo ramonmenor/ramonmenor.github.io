@@ -1,0 +1,267 @@
+---
+import BaseHead from "../components/BaseHead.astro";
+import piezas from "../data/catalogo.json";
+
+const descripcion = "Landings y componentes originales, sin librerías: cada pieza convierte un objeto de diario en interfaz.";
+const grupos = [
+  { id: "landing", tipo: "Landing", titulo: "Landings" },
+  { id: "componente", tipo: "Componente", titulo: "Componentes" },
+].map((g) => ({ ...g, piezas: piezas.filter((p) => p.tipo === g.tipo) }));
+const categorias = [...new Set(piezas.map((p) => p.categoria))].map((c) => ({ nombre: c, n: piezas.filter((p) => p.categoria === c).length }));
+const claseFiltro = "filtro w-full flex justify-between gap-3 text-left px-3 py-2 font-mono text-xs uppercase tracking-wider text-cyan-200/70 hover:text-cyan-300 hover:bg-cyan-400/5 transition-colors";
+---
+
+<!doctype html>
+<html lang="es" class="dark">
+  <head>
+    <BaseHead title="Catálogo · Ramon Menor" description={descripcion} />
+  </head>
+  <body class="bg-void text-cyan-50 min-h-screen antialiased">
+    <div class="relative flex min-h-screen">
+
+      <!-- Sidebar -->
+      <aside id="side" class="rm-side fixed z-[120] top-0 left-0 h-screen w-72 max-w-[85vw] flex flex-col border-r border-cyan-900/40 bg-void/95 backdrop-blur-md transition-transform duration-300 -translate-x-full lg:translate-x-0 lg:w-64">
+        <div class="p-6 flex-1 overflow-y-auto">
+          <a href="/" class="flex items-center gap-2 mb-10 font-mono text-sm font-bold tracking-wide">
+            <span class="w-2 h-2 bg-cyan-400 shadow-[0_0_10px_var(--rm-cyan)]"></span>
+            ramonmenor<span class="text-cyan-600">/lab</span>
+          </a>
+
+          <nav class="space-y-1 font-mono text-xs uppercase tracking-wider">
+            <a href="/myapps/" class="block px-3 py-2 text-cyan-200/70 hover:text-cyan-300 transition-colors">My apps</a>
+            <a href="/catalogo/" aria-current="page" class="block px-3 py-2 border-l-2 border-cyan-400 bg-cyan-400/10 text-cyan-300">Catálogo</a>
+            <a href="/hud" class="block px-3 py-2 text-cyan-200/70 hover:text-cyan-300 transition-colors">HUD</a>
+            <a href="/cv" class="block px-3 py-2 text-cyan-200/70 hover:text-cyan-300 transition-colors">CV</a>
+          </nav>
+
+          <div class="mt-10" role="group" aria-labelledby="f-tipo">
+            <div id="f-tipo" class="font-mono text-[10px] uppercase tracking-[0.3em] text-cyan-200/70 mb-3 px-3">Tipo</div>
+            <div class="space-y-1">
+              <button type="button" class={claseFiltro} data-campo="tipo" data-valor="" aria-pressed="true">Todo <span>{piezas.length}</span></button>
+              {grupos.map((g) => <button type="button" class={claseFiltro} data-campo="tipo" data-valor={g.id} aria-pressed="false">{g.titulo} <span>{g.piezas.length}</span></button>)}
+            </div>
+          </div>
+
+          <div class="mt-8" role="group" aria-labelledby="f-cat">
+            <div id="f-cat" class="font-mono text-[10px] uppercase tracking-[0.3em] text-cyan-200/70 mb-3 px-3">Categorías</div>
+            <div class="space-y-1">
+              {categorias.map((c) => <button type="button" class={claseFiltro} data-campo="cat" data-valor={c.nombre} aria-pressed="false">{c.nombre} <span>{c.n}</span></button>)}
+            </div>
+          </div>
+        </div>
+        <div class="mt-auto p-6 border-t border-cyan-900/40">
+          <button type="button" data-theme-toggle class="w-full mb-3 px-3 py-3 font-mono text-xs font-black uppercase tracking-[0.2em] text-cyan-300 border border-cyan-400/50 bg-cyan-400/5 hover:bg-cyan-400/15 transition-colors lg:hidden">◑ Claro</button>
+          <button
+            type="button"
+            class="close-system w-full px-3 py-3 font-mono text-xs font-black uppercase tracking-[0.25em] text-rose-300 border border-rose-400/40 bg-rose-400/5 hover:bg-rose-400/15 hover:shadow-[0_0_24px_var(--rm-danger-line)] transition-all"
+          >
+            Cerrar sistema
+          </button>
+        </div>
+      </aside>
+
+      <!-- Main -->
+      <main class="flex-1 min-w-0 lg:ml-64">
+
+        <header class="sticky top-0 z-40 bg-void/80 backdrop-blur-md border-b border-cyan-900/40 px-4 sm:px-6 py-5">
+          <div class="flex items-center gap-3">
+            <button id="menu-open" type="button" aria-label="Abrir menú" class="lg:hidden px-3 py-2 font-mono text-[11px] font-black uppercase tracking-[0.2em] text-cyan-300 border border-cyan-400/50 bg-cyan-400/5">☰ Menú</button>
+            <div class="flex-1 min-w-0">
+              <h1 class="text-3xl font-black tracking-tighter">Catálogo</h1>
+              <p class="font-mono text-xs text-cyan-200/70 mt-1" role="status"><span id="cuenta" class="text-cyan-300">{piezas.length}</span> <span id="cuenta-txt">piezas</span></p>
+            </div>
+            <button type="button" data-palette-open class="hidden sm:block px-3 py-2 font-mono text-[11px] font-black uppercase tracking-[0.2em] text-cyan-300 border border-cyan-400/50 bg-cyan-400/5 hover:bg-cyan-400/15 transition-colors whitespace-nowrap">Buscar <span class="hidden lg:inline text-cyan-200/70" data-palette-key></span></button>
+            <button type="button" data-theme-toggle class="hidden lg:block px-3 py-2 font-mono text-[11px] font-black uppercase tracking-[0.2em] text-cyan-300 border border-cyan-400/50 bg-cyan-400/5 hover:bg-cyan-400/15 transition-colors whitespace-nowrap">◑ Claro</button>
+          </div>
+        </header>
+
+        <div class="px-4 sm:px-6 pt-10 pb-24">
+          <div class="flex flex-wrap items-end justify-between gap-x-12 gap-y-6">
+            <p class="max-w-2xl text-2xl sm:text-3xl font-bold tracking-tight leading-tight text-balance">Un toldo, una servilleta, un taco de calendario. Cada pieza coge un objeto de diario y lo convierte en interfaz.</p>
+            <label class="block w-full sm:w-72">
+              <span class="block font-mono text-xs text-cyan-200/70 mb-2">Filtrar piezas</span>
+              <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="llave, scroll, canvas" class="w-full h-11 px-3 text-base bg-transparent border border-cyan-400/50 text-cyan-50 placeholder:text-cyan-200/60 focus:outline-none focus:border-cyan-300 focus:shadow-[0_0_0_3px_var(--rm-glow)]" />
+            </label>
+          </div>
+
+          {grupos.map((g) => (
+            <section class="grupo mt-14" data-grupo={g.id} aria-labelledby={`h-${g.id}`}>
+              <h2 id={`h-${g.id}`} class="text-xl font-black tracking-tight mb-5">{g.titulo}</h2>
+              <div class:list={["rejilla grid gap-x-6 gap-y-10 grid-cols-1", g.id === "landing" ? "md:grid-cols-2" : "md:grid-cols-2 2xl:grid-cols-3"]}>
+                {g.piezas.map((p, i) => (
+                  <article
+                    class:list={["pieza group relative", { ancha: i === 0 }]}
+                    data-tipo={g.id}
+                    data-cat={p.categoria}
+                    data-texto={[p.titulo, p.tipo, p.categoria, p.objeto, p.regla, p.desc, ...p.tecnicas].join(" ")}
+                  >
+                    <div class="medio relative aspect-[16/10] overflow-hidden border border-cyan-500/30 bg-cyan-400/5 group-hover:border-cyan-300 group-focus-within:border-cyan-300 transition-colors">
+                      <img src={`/catalogo/${p.slug}/previa.webp`} alt="" width="960" height="600" loading={g.id === "landing" && i < 3 ? "eager" : "lazy"} decoding="async" class="absolute inset-0 w-full h-full object-cover" />
+                      <video data-src={`/catalogo/${p.slug}/previa.mp4`} muted loop playsinline preload="none" tabindex="-1" aria-hidden="true" class="absolute inset-0 w-full h-full object-cover opacity-0"></video>
+                    </div>
+                    <div class="ficha pt-4">
+                      <div class="flex items-baseline justify-between gap-4">
+                        <h3 class="text-xl font-bold tracking-tight group-hover:text-cyan-300 transition-colors">
+                          <a href={`/catalogo/${p.slug}/index.html`} class="enlace">{p.titulo}</a>
+                        </h3>
+                        <span class="shrink-0 font-mono text-xs text-cyan-200/70">{p.objeto}</span>
+                      </div>
+                      <p class="regla mt-1 font-semibold text-cyan-300">{p.regla}</p>
+                      <p class="mt-2 text-[15px] text-cyan-100/70 leading-relaxed max-w-prose">{p.desc}</p>
+                      <p class="mt-3 font-mono text-xs text-cyan-200/70">{p.categoria}, {p.tecnicas.join(", ")}</p>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          ))}
+
+          <div id="nada" class="hidden py-24 max-w-md">
+            <p class="text-xl font-bold">Ninguna pieza coincide con eso.</p>
+            <p class="mt-2 text-cyan-100/70">Prueba con un objeto («persiana»), un uso («menú») o quita los filtros.</p>
+            <button type="button" id="limpiar" class="mt-5 px-4 py-3 font-mono text-xs font-black uppercase tracking-[0.2em] text-cyan-300 border border-cyan-400/50 bg-cyan-400/5 hover:bg-cyan-400/15 transition-colors">Quitar filtros</button>
+          </div>
+
+          <p class="mt-20 pt-6 border-t border-cyan-900/40 max-w-2xl text-sm text-cyan-100/70 leading-relaxed">Los negocios de las landings son inventados. Cada pieza es una página suelta, sin librerías ni rastreo, y funciona con teclado, en el móvil y con las animaciones reducidas.</p>
+        </div>
+      </main>
+    </div>
+
+    <style>
+      .filtro[aria-pressed="true"] { color: var(--rm-cyan); background: var(--rm-soft); box-shadow: inset 2px 0 0 var(--rm-cyan); }
+      /* Toda la tarjeta es el enlace */
+      .enlace::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+      .enlace:focus-visible { outline: none; }
+      .pieza:has(.enlace:focus-visible) { outline: 2px solid var(--rm-cyan); outline-offset: 8px; }
+      .pieza video { transition: opacity 0.25s ease; }
+      .pieza.en-marcha video { opacity: 1; }
+      /* Si sobra una al repartir en columnas, la primera ocupa la fila entera */
+      @media (min-width: 768px) {
+        .pieza.ancha { grid-column: 1 / -1; }
+      }
+      @media (min-width: 1100px) {
+        .pieza.ancha { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(280px, 1fr); gap: 2rem; align-items: end; }
+        .pieza.ancha .ficha { padding: 0 0 0.25rem; }
+        .pieza.ancha h3 { font-size: 2.25rem; line-height: 1.05; }
+        .pieza.ancha .ficha > div { flex-direction: column-reverse; gap: 0.5rem; }
+        .pieza.ancha .regla { font-size: 1.125rem; margin-top: 0.5rem; }
+      }
+    </style>
+
+    <script>
+      // ---------- Menú en móvil y cierre, como en My apps ----------
+      const side = document.getElementById('side');
+      const scrim = document.createElement('div');
+      scrim.className = 'fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm hidden lg:hidden';
+      document.body.appendChild(scrim);
+      function setMenu(open: boolean) {
+        side?.classList.toggle('translate-x-0', open);
+        side?.classList.toggle('-translate-x-full', !open);
+        scrim.classList.toggle('hidden', !open);
+      }
+      document.getElementById('menu-open')?.addEventListener('click', () => setMenu(true));
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
+      scrim.addEventListener('click', () => setMenu(false));
+      document.querySelectorAll<HTMLButtonElement>('.close-system').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          sessionStorage.removeItem('rm_system_active');
+          location.href = '/';
+        });
+      });
+
+      // ---------- Filtros: tipo, categoría y texto, guardados en la URL ----------
+      const piezas = [...document.querySelectorAll<HTMLElement>('.pieza')];
+      const grupos = [...document.querySelectorAll<HTMLElement>('.grupo')];
+      const filtros = [...document.querySelectorAll<HTMLButtonElement>('.filtro')];
+      const q = document.getElementById('q') as HTMLInputElement;
+      const llano = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      const estado = { tipo: '', cat: '' };
+
+      // La primera visible ocupa toda la fila cuando, si no, quedaría una suelta al final
+      function repartir() {
+        grupos.forEach((g) => {
+          const vistas = piezas.filter((p) => g.contains(p) && !p.hidden);
+          const cols = getComputedStyle(g.querySelector('.rejilla')!).gridTemplateColumns.split(' ').length;
+          piezas.forEach((p) => { if (g.contains(p)) p.classList.toggle('ancha', p === vistas[0] && cols > 1 && vistas.length % cols === 1); });
+        });
+      }
+
+      function filtrar(guardar = true) {
+        const terminos = llano(q.value).split(/\s+/).filter(Boolean);
+        let n = 0;
+        piezas.forEach((p) => {
+          const texto = llano(p.dataset.texto || '');
+          p.hidden = !((!estado.tipo || p.dataset.tipo === estado.tipo) && (!estado.cat || p.dataset.cat === estado.cat) && terminos.every((t) => texto.includes(t)));
+          if (!p.hidden) n++;
+        });
+        grupos.forEach((g) => { g.hidden = !piezas.some((p) => g.contains(p) && !p.hidden); });
+        filtros.forEach((b) => {
+          const activo = b.dataset.valor ? estado[b.dataset.campo as 'tipo' | 'cat'] === b.dataset.valor : !estado.tipo && !estado.cat;
+          b.setAttribute('aria-pressed', String(activo));
+        });
+        document.getElementById('cuenta')!.textContent = String(n);
+        document.getElementById('cuenta-txt')!.textContent = n === 1 ? 'pieza' : 'piezas';
+        document.getElementById('nada')!.classList.toggle('hidden', n !== 0);
+        repartir();
+        if (!guardar) return;
+        const url = new URL(location.href);
+        for (const [k, v] of Object.entries({ ...estado, q: q.value.trim() })) v ? url.searchParams.set(k, v) : url.searchParams.delete(k);
+        history.replaceState(null, '', url);
+      }
+
+      filtros.forEach((b) => b.addEventListener('click', () => {
+        const campo = b.dataset.campo as 'tipo' | 'cat';
+        const valor = b.dataset.valor || '';
+        // Pulsar otra vez una categoría la quita. Elegir tipo o categoría suelta el otro: así no hay cruces vacíos
+        const nuevo = estado[campo] === valor ? '' : valor;
+        estado.tipo = estado.cat = '';
+        estado[campo] = nuevo;
+        setMenu(false);
+        filtrar();
+        window.scrollTo({ top: 0 });
+      }));
+      q.addEventListener('input', () => filtrar());
+      document.getElementById('limpiar')?.addEventListener('click', () => { estado.tipo = estado.cat = q.value = ''; filtrar(); q.focus(); });
+      window.addEventListener('resize', repartir);
+
+      const params = new URLSearchParams(location.search);
+      estado.tipo = params.get('tipo') || '';
+      estado.cat = params.get('cat') || '';
+      q.value = params.get('q') || '';
+      filtrar(false);
+
+      // ---------- Vista previa: al pasar por encima, o la más centrada en pantallas táctiles ----------
+      const ahorro = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+      if (!ahorro && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        let activa: HTMLElement | null = null;
+        const parar = (p: HTMLElement | null) => { p?.classList.remove('en-marcha'); p?.querySelector('video')?.pause(); };
+        const poner = (p: HTMLElement | null) => {
+          if (p === activa) return;
+          parar(activa);
+          activa = p;
+          const v = p?.querySelector('video');
+          if (!p || !v) return;
+          if (!v.src) v.src = v.dataset.src!;
+          v.currentTime = 0;
+          v.play().then(() => { if (activa === p) p.classList.add('en-marcha'); else v.pause(); }).catch(() => {});
+        };
+        if (matchMedia('(hover: hover)').matches) {
+          piezas.forEach((p) => {
+            p.addEventListener('pointerenter', () => poner(p));
+            p.addEventListener('pointerleave', () => { if (activa === p) poner(null); });
+          });
+        } else {
+          const franja = new IntersectionObserver((es) => es.forEach((e) => {
+            const p = e.target.closest<HTMLElement>('.pieza');
+            if (e.isIntersecting) poner(p); else if (activa === p) poner(null);
+          }), { rootMargin: '-42% 0px -42% 0px' });
+          piezas.forEach((p) => franja.observe(p.querySelector('.medio')!));
+        }
+        piezas.forEach((p) => {
+          p.addEventListener('focusin', () => poner(p));
+          p.addEventListener('focusout', () => { if (activa === p) poner(null); });
+        });
+      }
+    </script>
+  </body>
+</html>

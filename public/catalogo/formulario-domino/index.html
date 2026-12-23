@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Formulario dominó</title>
+<meta name="description" content="Un formulario en el que cada campo correcto pone una ficha en pie. Al enviar caen en cadena y se paran donde falta algo.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/pieza.css">
+<style>
+  @font-face { font-family: "Gabarito"; src: url("../shared/fonts/gabarito.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
+  :root { --verde: #0d7a5f; --mesa: #0a614c; --tinta: #06251d; --hueso: #fffdf4; --rojo: #ffd1c9; }
+  body { background: var(--verde); color: var(--hueso); font: 500 18px/1.45 "Gabarito", system-ui, sans-serif; min-height: 100svh; }
+  main { display: grid; grid-template-rows: auto auto 1fr; min-height: 100svh; }
+  header { padding: clamp(24px, 5vh, 50px) clamp(20px, 6vw, 96px) 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 12px 40px; }
+  h1 { font-size: clamp(46px, 6.2vw, 104px); font-weight: 900; line-height: .9; letter-spacing: -.04em; }
+  header p { max-width: 25em; }
+  .mesa { height: clamp(230px, 42vh, 410px); position: relative; }
+  .mesa canvas { width: 100%; height: 100%; display: block; }
+  form { background: var(--hueso); color: var(--tinta); padding: 24px clamp(20px, 6vw, 96px) 80px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px clamp(18px, 3vw, 44px); align-content: start; }
+  .campo label { display: block; font-weight: 700; margin-bottom: 6px; }
+  .campo input, .campo select { width: 100%; height: 52px; border: 2px solid var(--tinta); border-radius: 9px; background: #fff; padding: 0 14px; font-weight: 500; }
+  .campo input:focus-visible, .campo select:focus-visible { outline: 4px solid #ffc53d; outline-offset: 0; }
+  .campo.puesta input, .campo.puesta select { border-color: var(--verde); box-shadow: inset 0 -5px 0 var(--verde); }
+  .campo.mal input, .campo.mal select { border-color: #b3261e; background: #fff1ee; }
+  .error { display: block; min-height: 1.45em; margin-top: 5px; font-size: 16px; color: #b3261e; font-weight: 600; }
+  .fin { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; }
+  .fin button { height: 58px; padding: 0 28px; border: 0; border-radius: 9px; background: var(--tinta); color: var(--hueso); font-weight: 800; font-size: 20px; }
+  .fin button:hover { background: var(--verde); } .fin button:focus-visible { outline: 4px solid #ffc53d; outline-offset: 2px; } .fin button[aria-disabled="true"] { opacity: .55; cursor: default; }
+  .fin .suave { background: none; color: var(--tinta); box-shadow: inset 0 0 0 2px var(--tinta); font-size: 16px; height: 46px; } .fin .suave:hover { background: #0d7a5f22; }
+  #parte { font-weight: 700; font-size: 20px; }
+  @media (max-width: 820px) { form { grid-template-columns: 1fr; gap: 10px; } .mesa { height: 190px; position: sticky; top: 0; z-index: 2; background: var(--verde); } }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Torneo de dominó</h1><p>Rellena bien un campo y su ficha se pone en pie. Si están todas, la primera tira a la última y suena la campana del bar.</p></header>
+  <div class="mesa"><canvas id="mesa" role="img" aria-label="Fila de fichas de dominó"></canvas></div>
+  <form id="f" novalidate>
+    <div class="campo"><label for="nombre">Tu nombre</label><input id="nombre" name="nombre" autocomplete="name" aria-describedby="e0"><span class="error" id="e0"></span></div>
+    <div class="campo"><label for="correo">Correo</label><input id="correo" name="correo" type="email" inputmode="email" autocomplete="email" aria-describedby="e1"><span class="error" id="e1"></span></div>
+    <div class="campo"><label for="pareja">Tu pareja de juego</label><input id="pareja" name="pareja" autocomplete="off" aria-describedby="e2"><span class="error" id="e2"></span></div>
+    <div class="campo"><label for="movil">Móvil</label><input id="movil" name="movil" type="tel" inputmode="tel" autocomplete="tel" aria-describedby="e3"><span class="error" id="e3"></span></div>
+    <div class="campo"><label for="dia">Día que os va bien</label><select id="dia" name="dia" aria-describedby="e4"><option value="">Elige uno</option><option>Jueves por la tarde</option><option>Viernes después de cenar</option><option>Domingo, con el vermú</option></select><span class="error" id="e4"></span></div>
+    <div class="campo"><label for="grito">Qué gritas al cerrar</label><input id="grito" name="grito" autocomplete="off" maxlength="40" aria-describedby="e5"><span class="error" id="e5"></span></div>
+    <div class="fin"><button id="enviar">Empujar la primera</button><button type="button" class="suave" id="son" aria-pressed="false">Poner sonido</button><span id="parte" role="status"></span></div>
+  </form>
+</main>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s), quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const lim = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const REGLAS = [
+    ['nombre', (v) => (v.trim().length >= 2 ? '' : 'Escribe tu nombre, aunque sea el mote.')],
+    ['correo', (v) => (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) ? '' : v ? 'A ese correo le falta algo. Va así: nombre@sitio.es' : 'Hace falta un correo para mandarte la hora.')],
+    ['pareja', (v) => (v.trim().length < 2 ? 'El dominó va por parejas. ¿Con quién juegas?' : v.trim().toLowerCase() === $('#nombre').value.trim().toLowerCase() ? 'No puedes ser tu propia pareja.' : '')],
+    ['movil', (v) => (/^(\+?34)?[6789]\d{8}$/.test(v.replace(/[\s.-]/g, '')) ? '' : v ? 'Son nueve cifras y empieza por 6, 7, 8 o 9.' : 'Pon un móvil, por si cambia la mesa.')],
+    ['dia', (v) => (v ? '' : 'Elige un día.')],
+    ['grito', (v) => (v.trim() ? '' : 'Sin grito no hay cierre. Vale cualquier cosa.')],
+  ];
+  const n = REGLAS.length, campos = REGLAS.map(([id]) => $('#' + id));
+  // pie: 0 tumbada fuera de juego, 1 en pie. ang: caída hacia la siguiente
+  const F = campos.map(() => ({ pie: 0, meta: 0, v: 0, ang: 0, w: 0, golpe: false }));
+  let estado = 'quieto', reloj = 0, campana = 0, mano = 0, para = -1;
+
+  // ---------- Geometría: cajas en 3D con una proyección propia ----------
+  const cv = $('#mesa'), cx = cv.getContext('2d'); let W, H, E, K, suelo;
+  const ALTO = 1, GR = .2, AN = .52, PASO = .74, GIRO = .5, CAB = .36;
+  const cg = Math.cos(GIRO), sg = Math.sin(GIRO), cc = Math.cos(CAB), sc = Math.sin(CAB);
+  function medir() { const d = Math.min(devicePixelRatio || 1, 2); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0); E = Math.min(H / 2.36, W / ((n + 1.9) * PASO * cg + 1)); suelo = H - E * .74; K = (n + .5) * PASO / 2; }
+  const P = (x, y, z) => { x -= K; const X = x * cg - z * sg, Z = x * sg + z * cg; return [W / 2 + X * E, suelo - (y * cc + Z * sc) * E]; };
+  const cara = (p, c, b) => { cx.beginPath(); p.forEach((q, i) => (i ? cx.lineTo(...q) : cx.moveTo(...q))); cx.closePath(); cx.fillStyle = c; cx.fill(); if (b) { cx.strokeStyle = b; cx.lineWidth = 1.2; cx.lineJoin = 'round'; cx.stroke(); } };
+  const PUNTOS = { 0: [], 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] };
+
+  function ficha(i) {
+    const f = F[i], x0 = i * PASO, a = f.ang, co = Math.cos(a), si = Math.sin(a), pz = x0 + GR;      // gira sobre la arista de abajo
+    const hu = 1 - f.pie, sube = f.pie < 1 ? Math.sin(f.pie * Math.PI) * .25 : 0;
+    // Mientras no está puesta, la ficha descansa tumbada delante, fuera de la fila
+    const T = (x, y, z) => {
+      if (f.pie < .999) { const g = hu * Math.PI / 2, zz = z - AN / 2; return P(x0 + x, y * Math.cos(g) + hu * GR * .5 + sube, -(zz + y * Math.sin(g) + hu * .62)); }
+      const dx = x - GR; return P(pz + dx * co + y * si, Math.max(0, y * co - dx * si), -(z - AN / 2));
+    };
+    const s = P(x0 + GR / 2, 0, 0); cx.fillStyle = 'rgba(2,28,21,.28)'; cx.beginPath(); cx.ellipse(s[0] + E * .12 + si * E * .3, s[1] + 4, E * (.3 + si * .35), E * .1, .1, 0, 7); cx.fill();
+    const q = (l) => l.map((p) => T(...p)), falta = f.pie < .5, al = cx.globalAlpha; cx.globalAlpha = .45 + .55 * f.pie;
+    cara(q([[0, 0, 0], [GR, 0, 0], [GR, ALTO, 0], [0, ALTO, 0]]), '#cfc6a8', '#5c5336');               // canto
+    cara(q([[0, ALTO, 0], [GR, ALTO, 0], [GR, ALTO, AN], [0, ALTO, AN]]), '#fffef8', '#5c5336');        // arriba
+    cara(q([[GR, 0, 0], [GR, 0, AN], [GR, ALTO, AN], [GR, ALTO, 0]]), '#1a1714', '#000');               // dorso
+    const izq = [[0, 0, 0], [0, 0, AN], [0, ALTO, AN], [0, ALTO, 0]];
+    cara(q(izq), falta ? '#f3ecd4' : '#fffdf0', '#5c5336');
+    const l1 = T(0, .5, .07), l2 = T(0, .5, AN - .07); cx.strokeStyle = '#1a1714'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(...l1); cx.lineTo(...l2); cx.stroke();
+    const col = ['#1a1714', '#0b57a4', '#0d7a5f', '#c1301f', '#7a2b8f', '#b36b00', '#1a1714'];
+    [[i, .75], [i + 1, .25]].forEach(([v, cy]) => PUNTOS[v].forEach(([a1, b1]) => { const m = []; for (let k = 0; k < 10; k++) { const t = k / 10 * 6.283; m.push(T(0, cy + b1 * .135 + Math.sin(t) * .046, AN / 2 + a1 * .14 + Math.cos(t) * .046)); } cara(m, col[v]); }));
+    cx.globalAlpha = al;
+  }
+
+  function pintar() {
+    cx.clearRect(0, 0, W, H); cx.fillStyle = '#0a614c'; const f = P(n * PASO, 0, 1.3)[1]; cx.fillRect(0, f, W, H); cx.fillStyle = '#ffffff10'; cx.fillRect(0, f, W, 3);
+    // Campana al final de la fila
+    const [bx, by] = P(n * PASO + .28, 0, 0), t = campana > 0 ? Math.sin(campana * 26) * campana * .5 : 0;
+    cx.strokeStyle = '#3a2a12'; cx.lineWidth = E * .045; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(bx + E * .36, by); cx.lineTo(bx + E * .36, by - E * 1.15); cx.lineTo(bx + E * .06, by - E * 1.15); cx.stroke();
+    cx.save(); cx.translate(bx + E * .06, by - E * 1.12); cx.rotate(t); cx.fillStyle = '#f4b52e'; cx.beginPath(); cx.moveTo(-E * .05, 0); cx.bezierCurveTo(-E * .2, E * .1, -E * .14, E * .34, -E * .27, E * .44); cx.lineTo(E * .27, E * .44); cx.bezierCurveTo(E * .14, E * .34, E * .2, E * .1, E * .05, 0); cx.fill(); cx.fillStyle = '#fff0b8'; cx.beginPath(); cx.ellipse(-E * .07, E * .2, E * .025, E * .11, .15, 0, 7); cx.fill(); cx.fillStyle = '#9b6b0c'; cx.beginPath(); cx.arc(-t * E * .2, E * .47, E * .055, 0, 7); cx.fill(); cx.restore();
+    for (let i = n - 1; i >= 0; i--) ficha(i);
+    if (mano > 0) { const p = P(-.02 - (1 - mano) * .7, .84, 0); cx.fillStyle = '#f2b98f'; cx.strokeStyle = '#7a4526'; cx.lineWidth = 1.5; cx.beginPath(); cx.roundRect(p[0] - E * .85, p[1] - E * .075, E * .85, E * .15, E * .075); cx.fill(); cx.stroke(); cx.fillStyle = '#ffe3d0'; cx.beginPath(); cx.roundRect(p[0] - E * .12, p[1] - E * .05, E * .1, E * .08, E * .03); cx.fill(); cx.fillStyle = '#fff'; cx.beginPath(); cx.roundRect(p[0] - E * 1.5, p[1] - E * .16, E * .75, E * .34, E * .05); cx.fill(); }
+  }
+
+  // ---------- Física ----------
+  const TOCA = Math.asin(PASO - GR), REPOSO = Math.acos(GR / PASO) * .985;
+  function tope(i) { const s = F[i + 1]; if (i === n - 1) return 1.06; if (!s || s.meta < .5) return Math.PI / 2; return TOCA + (REPOSO - TOCA) * lim(s.ang / REPOSO); }
+  function paso(dt) {
+    for (const f of F) { f.v = (f.v + (f.meta - f.pie) * .11) * .7; f.pie = quieto ? f.meta : lim(f.pie + f.v * dt); if (f.meta === 1 && f.pie > .995) f.pie = 1; }
+    campana = Math.max(0, campana - .012 * dt);
+    if (estado === 'cae') {
+      mano = lim(mano + .09 * dt); if (mano >= 1 && !F[0].golpe) { F[0].golpe = true; F[0].w = .035; clac(0); }
+      let vivas = false;
+      for (let i = 0; i < n; i++) {
+        const f = F[i], previo = f.ang; if (!f.golpe || f.meta < .5) continue;
+        f.w += Math.sin(f.ang + .05) * .0125 * dt; f.ang += f.w * dt; const t = tope(i);
+        if (f.ang >= TOCA && i < n - 1 && F[i + 1].meta > .5 && !F[i + 1].golpe) { F[i + 1].golpe = true; F[i + 1].w = Math.max(.03, f.w * .72); clac(i + 1); }
+        if (f.ang >= t) { if (i === n - 1 && !campana && !f.fin) { campana = 1; f.fin = true; tin(); } if (i < n - 1 && F[i + 1].meta < .5 && !f.fin) { f.fin = true; clac(9); } f.ang = t; f.w *= i === n - 1 || t > 1.5 ? -.18 : .9; if (Math.abs(f.w) < .006) f.w = 0; }
+        if (Math.abs(f.ang - previo) > .0015) vivas = true;
+      }
+      reloj = vivas || mano < 1 ? 0 : reloj + dt; if (reloj > 22) terminar();
+    } else mano = Math.max(0, mano - .08 * dt);
+    if (estado === 'sube') { let q = 0; F.forEach((f) => { f.ang *= Math.pow(.86, dt); q = Math.max(q, f.ang); }); if (q < .004) { F.forEach((f) => { f.ang = f.w = 0; f.golpe = f.fin = false; }); estado = 'quieto'; $('#enviar').setAttribute('aria-disabled', false); } }
+  }
+  let antes = performance.now();
+  function fotograma(t) { const dt = Math.min(3, (t - antes) / 16.7); antes = t; paso(dt); pintar(); requestAnimationFrame(fotograma); }
+
+  // ---------- Formulario ----------
+  function mirar(i, avisar) {
+    const m = REGLAS[i][1](campos[i].value), c = campos[i].closest('.campo'); F[i].meta = m ? 0 : 1; c.classList.toggle('puesta', !m);
+    if (avisar || !m) { $('#e' + i).textContent = m; c.classList.toggle('mal', !!m); campos[i].setAttribute('aria-invalid', !!m); }
+    return !m;
+  }
+  campos.forEach((c, i) => {
+    c.addEventListener('input', () => { if (estado !== 'cae') { mirar(i); if (i === 0 && campos[2].value) mirar(2); $('#parte').textContent = ''; } });
+    c.addEventListener('blur', () => { if (estado !== 'cae' && c.value) mirar(i, true); });
+  });
+  $('#f').addEventListener('submit', (e) => {
+    e.preventDefault(); if (estado !== 'quieto') return;
+    para = campos.findIndex((_, i) => !mirar(i)); $('#parte').textContent = ''; $('#enviar').setAttribute('aria-disabled', true);
+    if (para === 0 || quieto) { terminar(); return; }
+    F.forEach((f) => { f.golpe = f.fin = false; f.w = 0; }); reloj = 0; estado = 'cae';
+    if (innerWidth < 821) scrollTo({ top: $('.mesa').offsetTop, behavior: 'smooth' });
+  });
+  function terminar() {
+    if (para >= 0) {
+      // Lo escrito mientras caían las fichas se revisa ahora, así el mensaje no habla de un campo ya relleno
+      const faltan = campos.filter((_, i) => !mirar(i)), c = faltan[0];
+      if (c) { mirar(campos.indexOf(c), true); $('#parte').textContent = `La cadena se ha parado en «${c.closest('.campo').querySelector('label').textContent}»${faltan.length > 1 ? `. Faltan ${faltan.length} fichas.` : '. Es la única que falta.'}`; c.focus(); }
+      else $('#parte').textContent = 'Ya están todas en pie. Empuja otra vez.';
+    }
+    else { if (quieto) campana = 0; $('#parte').textContent = `¡${campos[5].value.trim().replace(/^¡|!$/g, '')}! Quedáis apuntados, ${campos[0].value.trim()} y ${campos[2].value.trim()}. Es una demo: no se ha enviado nada.`; }
+    estado = 'espera'; setTimeout(() => { estado = 'sube'; }, para >= 0 ? 500 : 2600);
+  }
+
+  // ---------- Sonido, apagado de serie ----------
+  let ac = null, suena = false;
+  $('#son').addEventListener('click', (e) => { suena = !suena; ac ||= new AudioContext(); e.target.setAttribute('aria-pressed', suena); e.target.textContent = suena ? 'Quitar sonido' : 'Poner sonido'; if (suena) clac(1); });
+  function nota(fq, dur, vol, tipo = 'sine') { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = tipo; o.frequency.setValueAtTime(fq, t); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur); }
+  function clac(i) { if (suena) { nota(900 + i * 70, .05, .16, 'triangle'); nota(260, .07, .16); } }
+  function tin() { if (suena) { nota(1568, 1.5, .16); nota(2637, 1.1, .08); nota(3951, .7, .04); } }
+
+  addEventListener('resize', medir); medir(); campos.forEach((_, i) => mirar(i)); requestAnimationFrame(fotograma);
+})();
+</script>
+<script src="../shared/pieza.js" data-pos="abajo-derecha"></script>
+</body>
+</html>

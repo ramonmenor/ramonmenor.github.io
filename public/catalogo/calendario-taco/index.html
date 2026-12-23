@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calendario de taco</title>
+<meta name="description" content="Un selector de fecha en el que se arranca la hoja para pasar de día, con la fase real de la luna.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/pieza.css">
+<style>
+  @font-face { font-family: "Abril"; src: url("../shared/fonts/abril-fatface.woff2") format("woff2"); font-display: swap; }
+  :root { --rojo: #cc1f26; --negro: #16130f; --teja: #7fb7a4; }
+  body { min-height: 100svh; font: 500 18px/1.5 "Instrument Sans", system-ui, sans-serif; color: #10261f; overflow: hidden auto; background-color: #8cc3b0;
+    background-image: linear-gradient(#5f9c88 3px, transparent 3px), linear-gradient(90deg, #5f9c88 3px, transparent 3px), radial-gradient(circle at 30% 22%, rgba(255,255,255,.35), transparent 32%); background-size: 128px 128px; }
+  main { min-height: 100svh; display: grid; grid-template-columns: minmax(330px, 460px) minmax(280px, 1fr); gap: clamp(40px, 8vw, 130px); align-items: center; padding: 34px clamp(20px, 8vw, 130px) 84px; max-width: 1400px; margin: auto; }
+
+  .taco { position: relative; perspective: 1300px; }
+  .carton { background: var(--rojo); border-radius: 8px 8px 5px 5px; padding: 26px 22px 24px; box-shadow: 0 26px 34px -8px rgba(10,40,30,.5); position: relative; }
+  .carton::before { content: ""; position: absolute; left: 50%; top: -9px; width: 20px; height: 20px; margin-left: -10px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #8a949c 60%, #444); box-shadow: 0 3px 3px rgba(0,0,0,.4); z-index: 3; }
+  .lomo { font: 400 34px/1 "Abril", Georgia, serif; color: #fff; text-align: center; padding: 4px 0 18px; }
+  .hueco { position: relative; aspect-ratio: 1/1.12; }
+  .grueso { position: absolute; left: 0; right: 0; top: 0; height: calc(100% + var(--g) * 1px); background: repeating-linear-gradient(0deg, #fff 0 1px, #cfc9bd 1px 2px); border-radius: 0 0 2px 2px; box-shadow: 0 12px 12px -4px rgba(60,0,0,.5); }
+  .grapas { position: absolute; left: 0; right: 0; top: 0; height: 17px; z-index: 6; pointer-events: none; background: linear-gradient(#e9e4d9, #cdc6b8); box-shadow: 0 1px 2px rgba(0,0,0,.35); }
+  .grapas::before, .grapas::after { content: ""; position: absolute; top: 7px; width: 34px; height: 4px; border-radius: 2px; background: #727b83; left: 20%; } .grapas::after { left: auto; right: 20%; }
+
+  .hoja { position: absolute; inset: 0; background: #fffefa; color: var(--negro); transform-origin: 50% 0; display: grid; grid-template-rows: auto 1fr auto auto; padding: 32px 22px 16px; text-align: center; backface-visibility: hidden; user-select: none; -webkit-user-select: none; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+  .hoja.viva { cursor: grab; touch-action: pan-x; z-index: 4; } .hoja.viva:active { cursor: grabbing; } .hoja:focus-visible { outline: 4px solid #ffd23f; outline-offset: 4px; }
+  .hoja.suelta { z-index: 8; pointer-events: none; clip-path: polygon(0 2.4%, 4% 3.6%, 9% 2%, 15% 3.8%, 21% 2.2%, 28% 4.2%, 35% 2.4%, 41% 3.4%, 48% 2%, 55% 4%, 62% 2.6%, 69% 3.8%, 76% 2%, 83% 3.6%, 90% 2.4%, 96% 4%, 100% 2.6%, 100% 100%, 0 100%); }
+  .hoja::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(40,30,20,.5), transparent 60%); opacity: var(--s, 0); pointer-events: none; }
+  .mes { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 19px; }
+  .luna { width: 34px; height: 34px; }
+  .num { font: 400 clamp(180px, 25vw, 292px)/.78 "Abril", Georgia, serif; align-self: center; letter-spacing: -.05em; margin-left: -.05em; }
+  .sem { font: 400 38px/1.1 "Abril", Georgia, serif; } .pie { font-size: 15px; border-top: 2px solid currentColor; margin-top: 9px; padding-top: 9px; min-height: 3.6em; line-height: 1.35; }
+  .fiesta .num, .fiesta .sem, .fiesta .mes { color: var(--rojo); }
+
+  h1 { font: 400 clamp(48px, 6.4vw, 104px)/.95 "Abril", Georgia, serif; letter-spacing: -.02em; text-wrap: balance; }
+  .lado > p { max-width: 29em; margin: 20px 0 26px; }
+  .botones { display: flex; flex-wrap: wrap; gap: 10px; }
+  .botones button { border: 0; min-height: 50px; padding: 0 20px; font-weight: 700; background: #fffefa; color: var(--negro); } .botones .si { background: var(--rojo); color: #fff; }
+  .botones button:hover { background: var(--negro); color: #fff; } .botones button:disabled { opacity: .5; pointer-events: none; } :is(button, input):focus-visible { outline: 3px solid var(--negro); outline-offset: 3px; }
+  .salto { margin-top: 28px; font-weight: 700; display: grid; gap: 7px; justify-items: start; } .salto input { height: 50px; border: 0; padding: 0 14px; background: #fffefa; color: var(--negro); font-weight: 600; }
+  #dicho { margin-top: 26px; font: 400 27px/1.2 "Abril", Georgia, serif; min-height: 2.4em; max-width: 16em; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; gap: 34px; padding-top: 30px; } .taco { max-width: 400px; width: 100%; margin: auto; } .num { font-size: 45vw; } .hoja { padding-inline: 16px; } .pie { font-size: 14px; } }
+  @media (max-width: 860px) and (min-width: 480px) { .num { font-size: 250px; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="taco"><div class="carton"><div class="lomo" id="ano"></div><div class="hueco" id="hueco"><div class="grueso" id="grueso"></div><div class="grapas"></div></div></div></div>
+  <div class="lado">
+    <h1>Arranca hasta el día que quieras</h1>
+    <p>Tira de la hoja hacia abajo. Si te arrepientes a medio camino, vuelve a su sitio; si ya la has arrancado, se puede pegar otra vez, que para algo esto no es papel.</p>
+    <div class="botones"><button type="button" id="ant">Pegar la de ayer</button><button type="button" id="sig">Arrancar</button><button type="button" class="si" id="elige">Me quedo este día</button></div>
+    <label class="salto">Ir a una fecha<input type="date" id="fecha" min="1950-01-01" max="2099-12-31"></label>
+    <p id="dicho" role="status"></p>
+  </div>
+</main>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s), quieto = matchMedia('(prefers-reduced-motion: reduce)').matches, lim = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const MES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'], DIA = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+  // Fiestas nacionales de fecha fija
+  const FIESTA = { '1-1': 'Año Nuevo', '1-6': 'Reyes', '5-1': 'Día del Trabajo', '8-15': 'La Asunción', '10-12': 'Fiesta Nacional', '11-1': 'Todos los Santos', '12-6': 'Día de la Constitución', '12-8': 'La Inmaculada', '12-25': 'Navidad' };
+  const REFRAN = ['En enero, se hiela el agua en el puchero', 'Febrerillo el loco, un día peor que otro', 'Marzo ventoso y abril lluvioso sacan a mayo florido y hermoso', 'En abril, aguas mil', 'Hasta el cuarenta de mayo no te quites el sayo', 'En junio, la hoz en el puño', 'Por mucho que quiera ser, en julio poco ha de llover', 'Agosto, frío en rostro', 'Septiembre, o seca las fuentes o se lleva los puentes', 'En octubre, de la sombra huye', 'Dichoso mes, que entra con Todos los Santos y sale con san Andrés', 'En diciembre, la tierra se duerme'];
+  const UN = 864e5, dia = (y, m, d) => new Date(Date.UTC(y, m, d)), mas = (f, n) => new Date(+f + n * UN), iso = (f) => f.toISOString().slice(0, 10);
+  const orden = (f) => Math.round((f - dia(f.getUTCFullYear(), 0, 1)) / UN) + 1, largo = (y) => Math.round((dia(y + 1, 0, 1) - dia(y, 0, 1)) / UN);
+  function semana(f) { const j = mas(f, 4 - (f.getUTCDay() || 7)); return Math.ceil(orden(j) / 7); }
+
+  // Distancia aparente entre la Luna y el Sol (grados, 0 = nueva, 180 = llena), con los términos principales de Meeus
+  function elongacion(ms) {
+    const d = (ms - Date.UTC(2000, 0, 1, 12)) / UN, s = (g) => Math.sin(g * Math.PI / 180), D = 297.8502 + 12.19074912 * d, M = 357.5291 + .98560028 * d, L = 134.9634 + 13.06499295 * d, F = 93.2721 + 13.22935024 * d;
+    return ((D + 6.289 * s(L) + 1.274 * s(2 * D - L) + .658 * s(2 * D) + .214 * s(2 * L) - .186 * s(M) - .114 * s(2 * F) - 1.915 * s(M) - .02 * s(2 * M)) % 360 + 360) % 360;
+  }
+  function luna(f) {
+    // Las cuatro fases llevan nombre solo el día en que ocurren (hora de invierno peninsular); el resto crece o mengua
+    const a = elongacion(+f - 36e5), z = elongacion(+f + UN - 36e5), e = elongacion(+f + UN / 2 - 36e5), pasa = (g) => (((g - a) % 360 + 360) % 360) < (((z - a) % 360 + 360) % 360);
+    const n = pasa(0) ? 'Luna nueva' : pasa(90) ? 'Cuarto creciente' : pasa(180) ? 'Luna llena' : pasa(270) ? 'Cuarto menguante' : e < 180 ? 'Luna creciente' : 'Luna menguante';
+    const r = 15, k = Math.cos(e * Math.PI / 180) * r, crece = e < 180;                    // el borde de la sombra es media elipse
+    const d = `M17 2A15 15 0 0 ${crece ? 1 : 0} 17 32A${Math.abs(k).toFixed(2)} 15 0 0 ${(k > 0) === crece ? 0 : 1} 17 2Z`;
+    return { n, svg: `<svg class="luna" viewBox="0 0 34 34" role="img" aria-label="${n}"><circle cx="17" cy="17" r="15" fill="#16130f"/><path d="${d}" fill="#ffe9a8"/><circle cx="17" cy="17" r="15" fill="none" stroke="#16130f" stroke-width="1.6"/></svg>` };
+  }
+  const nombre = (f) => `${DIA[f.getUTCDay()].toLowerCase()}, ${f.getUTCDate()} de ${MES[f.getUTCMonth()].toLowerCase()} de ${f.getUTCFullYear()}`;
+
+  function crear(f) {
+    const el = document.createElement('article'), y = f.getUTCFullYear(), fi = FIESTA[`${f.getUTCMonth() + 1}-${f.getUTCDate()}`], q = largo(y) - orden(f), l = luna(f);
+    el.className = `hoja${fi || !f.getUTCDay() ? ' fiesta' : ''}`;
+    el.innerHTML = `<div class="mes"><span>${MES[f.getUTCMonth()]}</span>${l.svg}<span>Semana ${semana(f)}</span></div><div class="num">${f.getUTCDate()}</div><div class="sem">${DIA[f.getUTCDay()]}</div><div class="pie">${fi ? `<b>${fi}.</b> ` : ''}${l.n}. ${q > 1 ? `Quedan ${q} días` : q ? 'Queda un día' : 'Última hoja'}<br>${REFRAN[f.getUTCMonth()]}</div>`;
+    return el;
+  }
+
+  const hueco = $('#hueco'); let hoy, viva, debajo, ocupado = 0;
+  { const d = new Date(); hoy = dia(d.getFullYear(), d.getMonth(), d.getDate()); }
+
+  function poner(f) {
+    hoy = f; viva?.remove(); debajo?.remove(); debajo = crear(mas(f, 1)); viva = crear(f); debajo.setAttribute('aria-hidden', 'true'); debajo.style.setProperty('--s', .5);
+    viva.classList.add('viva'); viva.tabIndex = 0; viva.setAttribute('role', 'spinbutton'); viva.setAttribute('aria-label', 'Día'); viva.setAttribute('aria-valuenow', orden(f)); viva.setAttribute('aria-valuetext', nombre(f));
+    hueco.insertBefore(debajo, hueco.querySelector('.grapas')); hueco.append(viva); agarrar(viva);
+    $('#ano').textContent = f.getUTCFullYear(); $('#fecha').value = iso(f); $('#grueso').style.setProperty('--g', (2 + (largo(f.getUTCFullYear()) - orden(f)) / 366 * 26).toFixed(1));
+    $('#sig').disabled = iso(f) >= '2099-12-31'; $('#ant').disabled = iso(f) <= '1950-01-01';
+  }
+
+  // Dobla la hoja: gira sobre la grapa y se despega
+  const doblar = (el, t) => { el.style.transform = `translateY(${t * 26}px) rotateX(${-t * 58}deg) rotateZ(${t * (el.lado || 0) * 5}deg)`; el.style.setProperty('--s', t * .55); if (debajo) debajo.style.setProperty('--s', .5 * (1 - t)); };
+
+  function arrancar(desde = 0, lado = 0, rapido = false) {
+    if (iso(hoy) >= '2099-12-31') return;
+    const el = viva, conFoco = document.activeElement === el; viva = null; poner(mas(hoy, 1)); el.classList.remove('viva'); el.classList.add('suelta'); el.removeAttribute('tabindex'); el.inert = true; hueco.append(el); if (conFoco) viva.focus({ preventScroll: true });
+    if (quieto) return el.remove();
+    let y = desde * 26, vy = 2.5, x = 0, vx = lado * 4 + (Math.random() - .5) * 3, rx = -desde * 58, rz = lado * desde * 5, a = 0, vz = (Math.random() - .5) * 3 + lado * 1.4, t = 0; const tope = innerHeight + 200;
+    (function cae() { t++; vy = Math.min(17, vy + .55); vx += Math.sin(t / 9 + a) * .5; y += vy * (rapido ? 1.5 : 1); x += vx; rx += Math.sin(t / 7) * 2.6; rz += vz + Math.sin(t / 11); el.style.transform = `translate3d(${x}px, ${y}px, ${40 + t * 3}px) rotateX(${rx}deg) rotateZ(${rz}deg)`; if (y < tope) requestAnimationFrame(cae); else el.remove(); })();
+  }
+  function pegar() {
+    if (iso(hoy) <= '1950-01-01') return;
+    const conFoco = document.activeElement === viva; poner(mas(hoy, -1)); if (conFoco) viva.focus({ preventScroll: true }); if (quieto) return;
+    const el = viva; el.lado = -1; const t0 = performance.now(); el.style.zIndex = 8;
+    (function sube(n) { const u = lim((n - t0) / 520), e = 1 - Math.pow(1 - u, 3); el.style.transform = `translate3d(${(1 - e) * -190}px, ${(1 - e) * innerHeight * .8}px, 0) rotateX(${(1 - e) * -40}deg) rotateZ(${(1 - e) * -34}deg)`; if (u < 1) requestAnimationFrame(sube); else { el.style.transform = ''; el.style.zIndex = ''; } })(t0);
+  }
+
+  function agarrar(el) {
+    let y0 = null, x0 = 0, t = 0;
+    el.addEventListener('pointerdown', (e) => { y0 = e.clientY; x0 = e.clientX; el.setPointerCapture(e.pointerId); el.lado = lim((e.clientX - el.getBoundingClientRect().left) / el.offsetWidth * 2 - 1, -1, 1); });
+    el.addEventListener('pointermove', (e) => { if (y0 === null) return; t = lim((e.clientY - y0) / (el.offsetHeight * .5)); doblar(el, t); if (t >= .82) { y0 = null; arrancar(t, el.lado); } });
+    ['pointerup', 'pointercancel'].forEach((n) => el.addEventListener(n, () => { if (y0 === null) return; y0 = null; let v = 0; (function vuelve() { v = (v - t * .16) * .74; t += v; doblar(el, Math.max(0, t)); if (Math.abs(t) > .003 || Math.abs(v) > .003) requestAnimationFrame(vuelve); else { el.style.transform = ''; doblar(el, 0); } })(); }));
+    el.addEventListener('keydown', (e) => { const k = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1, PageDown: 7, PageUp: -7 }[e.key]; if (e.key === 'Enter') { e.preventDefault(); return elegir(); } if (!k) return; e.preventDefault(); Math.abs(k) === 1 ? (k > 0 ? arrancar(0, .4) : pegar()) : ir(mas(hoy, k), true); });
+  }
+
+  // Saltos: arranca unas cuantas de golpe y la última ya es la buena
+  function ir(f, foco) {
+    const n = Math.round((f - hoy) / UN); if (!n || ocupado) return;
+    if (n < 0) { poner(mas(f, 1)); pegar(); if (foco) viva.focus(); return; }
+    const vuelo = quieto ? 1 : Math.min(n, 12); let i = 0; ocupado = 1;
+    (function otra() { i++; const q = i === vuelo; poner(mas(f, -(vuelo - i) - 1)); arrancar(.2, Math.random() * 2 - 1, true); if (!q) return setTimeout(otra, 62); ocupado = 0; if (foco) viva.focus(); })();
+  }
+  function elegir() {
+    const d = new Date(), h = dia(d.getFullYear(), d.getMonth(), d.getDate()), n = Math.round((hoy - h) / UN);
+    $('#dicho').textContent = `Apuntado: ${nombre(hoy)}. ${n === 0 ? 'O sea, hoy.' : n === 1 ? 'Mañana mismo.' : n === -1 ? 'Eso fue ayer.' : n > 0 ? `Faltan ${n.toLocaleString('es-ES')} días.` : `Fue hace ${(-n).toLocaleString('es-ES')} días.`}`;
+  }
+  $('#sig').addEventListener('click', () => { if (!ocupado) arrancar(0, Math.random() * 2 - 1); }); $('#ant').addEventListener('click', () => { if (!ocupado) pegar(); }); $('#elige').addEventListener('click', elegir);
+  $('#fecha').addEventListener('change', (e) => { const v = e.target.value; if (/^\d{4}-\d\d-\d\d$/.test(v) && v >= '1950-01-01' && v <= '2099-12-31') { const [y, m, d] = v.split('-').map(Number); ir(dia(y, m - 1, d)); } });
+  poner(hoy);
+})();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Casa Remedios</title>
+<meta name="description" content="Una casa de comidas donde la cuenta se escribe a boli en el mantel de papel mientras pides.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/pieza.css">
+<style>
+  @font-face { font-family: "Boli"; src: url("../shared/fonts/reenie-beanie.woff2") format("woff2"); font-display: swap; }
+  @font-face { font-family: "Zilla"; src: url("../shared/fonts/zilla-slab-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+  @font-face { font-family: "Zilla"; src: url("../shared/fonts/zilla-slab-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+  :root { --papel: #fcfcfb; --boli: #1d3fc4; --texto: #23262e; --tomate: #cf2a1c; --aceituna: #5f6d1f; }
+  body { font: 500 18px/1.5 "Zilla", Rockwell, serif; color: var(--texto); background: #b8231a; overflow-x: hidden; }
+
+  /* Hule de cuadros debajo y mantel de papel gofrado encima, con sus pinzas */
+  .hule { padding: clamp(10px, 2.4vw, 34px); background: conic-gradient(#d8362a 25%, #b8231a 0 50%, #f3e9e6 0 75%, #d8362a 0) 0 0/52px 52px; }
+  .mantel { position: relative; background-color: var(--papel); background-image: radial-gradient(circle at 50% 38%, rgba(35,40,60,.1) 0 1px, transparent 1.7px), radial-gradient(circle at 50% 62%, #fff 0 1.2px, transparent 1.8px); background-size: 9px 9px; box-shadow: 0 2px 22px rgba(60,0,0,.45); }
+  .mantel::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, transparent calc(50% - 2px), rgba(30,35,60,.07) 50%, rgba(255,255,255,.9) calc(50% + 2px), transparent calc(50% + 5px)), linear-gradient(transparent 33%, rgba(30,35,60,.05) 33.1%, transparent 33.6%, transparent 66%, rgba(30,35,60,.05) 66.1%, transparent 66.6%); }
+  .pinza { position: absolute; width: 74px; height: 40px; border-radius: 8px; background: linear-gradient(#f4f6f8, #99a1aa 45%, #d5dade 60%, #7e868f); box-shadow: 0 4px 6px rgba(0,0,0,.35); z-index: 5; }
+  .pinza:nth-of-type(1) { top: -15px; left: 14%; } .pinza:nth-of-type(2) { top: -15px; right: 14%; }
+
+  header { padding: clamp(46px, 7vw, 90px) clamp(20px, 5vw, 80px) 0; position: relative; }
+  h1, h2, .boli { font-family: "Boli", "Comic Sans MS", cursive; font-weight: 400; color: var(--boli); }
+  h1 { font-size: clamp(92px, 15.2vw, 250px); line-height: .7; white-space: nowrap; transform: rotate(-3deg); transform-origin: 0 100%; margin-bottom: .16em; }
+  header p { max-width: 27em; font-size: clamp(18px, 1.5vw, 21px); }
+  h2 { font-size: clamp(56px, 6.6vw, 98px); line-height: .8; }
+
+  .servicio { display: grid; grid-template-columns: minmax(250px, .9fr) minmax(280px, 1.15fr) minmax(290px, .95fr); gap: 0 clamp(18px, 3vw, 50px); padding: 50px clamp(20px, 5vw, 80px) 90px; align-items: start; }
+  .carta h3 { font-weight: 700; font-size: 20px; margin: 28px 0 4px; color: var(--tomate); }
+  .carta h3:first-child { margin-top: 0; }
+  .carta button { display: flex; width: 100%; gap: 10px; align-items: baseline; text-align: left; background: none; border: 0; border-bottom: 2px dotted #b9bdc8; padding: 9px 2px; min-height: 44px; }
+  .carta button b { font-weight: 500; flex: 1; } .carta button i { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .carta button:hover { background: #ffe58a66; border-color: var(--texto); }
+  button:focus-visible, .plato:focus-visible { outline: 3px solid var(--boli); outline-offset: 2px; }
+
+  .mesa { position: sticky; top: 16px; height: min(86vh, 760px); }
+  .mesa p { position: absolute; inset: 40% 8% auto; text-align: center; font-size: 34px; line-height: .9; transition: opacity .3s; }
+  .plato { position: absolute; width: var(--t); height: var(--t); margin: calc(var(--t) / -2) 0 0 calc(var(--t) / -2); touch-action: none; cursor: grab; border-radius: 50%; animation: llega .55s cubic-bezier(.2, 1.1, .4, 1) both; filter: drop-shadow(0 7px 5px rgba(20,20,40,.28)); }
+  .plato:active { cursor: grabbing; } .plato svg { width: 100%; height: 100%; display: block; transform: rotate(var(--r)); overflow: visible; }
+  .plato.fuera { animation: seva .4s ease-in both; pointer-events: none; }
+  @keyframes llega { from { transform: translate(60px, -120px) scale(1.5); opacity: 0; } }
+  @keyframes seva { to { transform: translate(-40px, 90px) scale(1.25); opacity: 0; } }
+  .cerco { position: absolute; border-radius: 50%; pointer-events: none; border: 3px solid rgba(150, 92, 20, .2); border-top-color: rgba(150,92,20,.05); border-left-width: 4px; }
+
+  .cuenta { position: sticky; top: 16px; padding: 14px 6px 20px; transform: rotate(-1.6deg); min-height: 440px; display: flex; flex-direction: column; }
+  .cuenta .boli { font-size: 37px; line-height: .92; }
+  .cuenta ol { min-height: 150px; }
+  .linea { display: flex; width: 100%; gap: 12px; justify-content: space-between; text-align: left; background: none; border: 0; padding: 3px 2px; position: relative; font-family: "Boli", cursive; color: var(--boli); font-size: 37px; line-height: .92; min-height: 36px; }
+  .linea span:first-child { flex: 1; }
+  .linea:hover { background: #ffe58a66; }
+  .escribe { animation: escribe var(--d, .5s) steps(14) both; }
+  @keyframes escribe { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% -6% -20% 0); } }
+  .linea svg, .viejo svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .tacha { fill: none; stroke: var(--boli); stroke-width: 2.6; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  svg:has(> .tacha) { animation: escribe .4s ease-out both; }
+  .raya { height: 12px; margin: 6px 0 2px; } .raya svg { width: 100%; height: 12px; overflow: visible; }
+  .sumas { display: flex; justify-content: flex-end; gap: 16px; align-items: baseline; flex-wrap: wrap; min-height: 74px; }
+  .viejo { position: relative; opacity: .75; } .cuenta .total { font-size: 76px; line-height: .8; }
+  .reme { min-height: 68px; color: var(--tomate) !important; font-size: 32px !important; transform: rotate(1deg); margin-top: 6px; }
+  .escote { display: flex; align-items: center; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .escote button { width: 44px; height: 44px; border: 2px solid var(--texto); background: none; font-weight: 700; font-size: 20px; border-radius: 50%; }
+  .escote b { min-width: 1.4em; text-align: center; font-size: 22px; } .escote output { width: 100%; font-weight: 700; }
+  .arranca { margin-top: 18px; border: 0; background: var(--tomate); color: #fff; font-weight: 700; padding: 15px 18px; font-size: 18px; }
+  .arranca:hover { background: #a81e12; } .arranca:disabled { background: #8c8f97; cursor: default; }
+
+  .trozo { position: fixed; z-index: 50; animation: rota 1.25s cubic-bezier(.5, 0, .8, .6) forwards; filter: drop-shadow(0 6px 5px rgba(10,14,40,.4)); }
+  .trozo .cuenta { position: static; margin: 0; transform: none; clip-path: polygon(0 2%, 4% 0, 9% 3%, 15% 1%, 22% 3%, 30% 0, 38% 2%, 47% 1%, 55% 3%, 63% 0, 72% 2%, 80% 1%, 88% 3%, 95% 0, 100% 2%, 99% 20%, 100% 48%, 98% 70%, 100% 98%, 90% 100%, 78% 98%, 66% 100%, 50% 98%, 36% 100%, 20% 98%, 8% 100%, 0 97%, 2% 74%, 0 50%, 1% 24%); background: #fff; }
+  @keyframes rota { 0% { transform: rotate(-1.6deg); } 22% { transform: rotate(-6deg) translate(-6px, 8px); } 38% { transform: rotate(-4deg) translate(0, 14px); } 100% { transform: rotate(19deg) translate(60px, 120vh); } }
+
+  .casa { display: grid; grid-template-columns: 1.1fr .9fr; gap: 30px clamp(30px, 7vw, 120px); padding: 40px clamp(20px, 5vw, 80px) 110px; }
+  .casa p { max-width: 33em; margin-top: 22px; }
+  .casa dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 22px; align-content: end; }
+  .casa dt { font-weight: 700; } .casa small { grid-column: 1 / -1; font-size: 15px; }
+
+  @media (max-width: 1080px) {
+    .servicio { grid-template-columns: 1fr 1fr; } .mesa { grid-column: 1 / -1; grid-row: 1; position: relative; top: 0; height: 330px; margin-bottom: 20px; }
+  }
+  @media (max-width: 680px) {
+    .servicio { grid-template-columns: 1fr; padding-top: 24px; } .mesa { height: 270px; } .cuenta { margin-top: 40px; position: relative; top: 0; }
+    .casa { grid-template-columns: 1fr; } h1 { font-size: 31vw; white-space: normal; }
+  }
+  @media (prefers-reduced-motion: reduce) { .escribe, .plato, svg:has(> .tacha), .plato.fuera { animation-duration: .01s; animation-delay: 0s; } .trozo { animation-duration: .3s; } }
+</style>
+</head>
+<body>
+<div class="hule"><div class="mantel">
+  <span class="pinza"></span><span class="pinza"></span>
+  <header>
+    <h1 class="escribe" style="--d:1.3s">Casa Remedios</h1>
+    <p>Aquí no hay código que escanear ni ticket. Pide lo que te apetezca y Reme lo va apuntando en el mantel, que para eso es de papel.</p>
+  </header>
+
+  <div class="servicio">
+    <section class="carta" aria-label="Carta"></section>
+    <section class="mesa" aria-label="Tu mesa"><p class="boli" id="vacia">Mesa puesta. Falta lo de encima.</p></section>
+    <section class="cuenta" aria-label="La cuenta">
+      <ol id="lineas"></ol>
+      <div class="raya" id="raya"></div>
+      <div class="sumas boli" id="sumas" aria-live="polite"></div>
+      <p class="reme boli" id="reme" aria-live="polite">¿Qué os pongo?</p>
+      <div class="escote">Sois <button type="button" id="menos" aria-label="Uno menos">−</button><b id="cuantos">2</b><button type="button" id="mas" aria-label="Uno más">+</button><output id="escote"></output></div>
+      <button type="button" class="arranca" id="arranca" disabled>Arrancar la cuenta</button>
+    </section>
+  </div>
+
+  <section class="casa">
+    <div><h2>La sobremesa va incluida</h2>
+      <p>No damos turnos ni pedimos la mesa. Si a las cinco seguís hablando, os sacamos otra jarra de agua y nos sentamos a repasar las lentejas de mañana.</p></div>
+    <dl><dt>Comidas</dt><dd>de una a cuatro, de martes a domingo</dd><dt>Cenas</dt><dd>viernes y sábado, hasta que se acabe la tortilla</dd><dt>Reservas</dt><dd>asomándose a la puerta</dd><small>Casa de comidas inventada para el catálogo de Ramón Menor.</small></dl>
+  </section>
+</div></div>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const eur = (n) => n.toFixed(2).replace('.', ',');
+  const az = (a, b) => a + Math.random() * (b - a);
+  // Generador con semilla: cada plato sale distinto, pero no cambia al redibujar
+  const rnd = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
+
+  // Platos vistos desde arriba, dibujados con código
+  const loza = (c = '#fff', b = '#1d3fc4') => `<circle r="98" fill="${c}"/><circle r="93" fill="none" stroke="${b}" stroke-width="3"/><circle r="70" fill="#f1f3f7"/>`;
+  const barro = '<circle r="96" fill="#9c4a22"/><circle r="84" fill="#7a3416"/>';
+  const DIBUJO = {
+    bravas(r) { let s = barro; for (let i = 0; i < 17; i++) { const a = i * 2.4, d = Math.sqrt(i) * 17; s += `<rect x="-15" y="-13" width="30" height="26" rx="5" fill="${i % 2 ? '#f0b13c' : '#e59a26'}" transform="translate(${Math.cos(a) * d} ${Math.sin(a) * d}) rotate(${r() * 90})"/>`; } return s + '<path d="M-46-18C-30-52 18-50 30-24S60 6 38 30-6 26-22 38-58 12-46-18z" fill="#d9341d" opacity=".93"/><path d="M-20-12C0-26 24-8 14 8S-30 12-20-12z" fill="#fff3d6"/>'; },
+    croquetas(r) { let s = loza(); for (const [x, y, a] of [[-30, -28, 20], [26, -32, -30], [-36, 24, -12], [14, 14, 35], [40, 34, 80], [-4, 50, 5]]) s += `<g transform="translate(${x} ${y}) rotate(${a + r() * 14})"><rect x="-27" y="-15" width="54" height="30" rx="15" fill="#c47a26"/><rect x="-22" y="-12" width="40" height="14" rx="7" fill="#dd9a44"/></g>`; return s; },
+    tortilla() { return loza() + '<circle r="66" fill="#e2a52c"/><circle r="58" fill="#f2c14b"/><path d="M-30-20a22 16 0 1 1 30 8M10 20a20 14 0 1 1-34 10M20-34a14 12 0 1 1 18 18" fill="none" stroke="#c4801b" stroke-width="7" stroke-linecap="round" opacity=".7"/><path d="M0 0L70-22A73 73 0 0 1 58 44z" fill="#f1f3f7"/>'; },
+    ensaladilla(r) { let s = loza() + '<path d="M-56 0C-60-44-18-62 12-54S66-20 56 18 14 60-14 56-52 34-56 0z" fill="#fbf0cf"/>'; const c = ['#e8792b', '#5a9a3a', '#fff8e3', '#d8382c']; for (let i = 0; i < 34; i++) { const a = r() * 6.3, d = Math.sqrt(r()) * 46; s += `<circle cx="${Math.cos(a) * d}" cy="${Math.sin(a) * d}" r="${4 + r() * 3}" fill="${c[i % 4]}"/>`; } return s + '<path d="M-40-30L30 34M-30-44L44 20" stroke="#b7201a" stroke-width="7" stroke-linecap="round"/>'; },
+    calamares(r) { let s = loza('#fff', '#5f6d1f'); for (let i = 0; i < 12; i++) { const a = i * 2.4, d = Math.sqrt(i) * 15; s += `<ellipse cx="${Math.cos(a) * d}" cy="${Math.sin(a) * d}" rx="${15 + r() * 5}" ry="${12 + r() * 4}" fill="none" stroke="${i % 3 ? '#e2a23a' : '#cd8424'}" stroke-width="11"/>`; } return s + '<path d="M44-52A30 30 0 0 1 66-6L40-24z" fill="#ffe04d" stroke="#e8b800" stroke-width="3"/>'; },
+    pimientos(r) { let s = barro; for (let i = 0; i < 13; i++) s += `<path d="M-30 0C-24-13 12-14 26-4L36-8 30 2C18 12-22 12-30 0z" fill="${i % 3 ? '#4d7c2a' : '#38611c'}" transform="translate(${(r() - .5) * 84} ${(r() - .5) * 84}) rotate(${r() * 360})"/>`; for (let i = 0; i < 26; i++) s += `<rect x="${(r() - .5) * 110}" y="${(r() - .5) * 110}" width="4" height="4" fill="#fff"/>`; return s; },
+    lentejas(r) { let s = loza('#fff', '#cf2a1c') + '<circle r="66" fill="#6e3b1b"/>'; for (let i = 0; i < 90; i++) { const a = r() * 6.3, d = Math.sqrt(r()) * 60; s += `<ellipse cx="${Math.cos(a) * d}" cy="${Math.sin(a) * d}" rx="5" ry="4" fill="${i % 2 ? '#93562a' : '#59300f'}"/>`; } return s + '<circle cx="-14" cy="-12" r="15" fill="#c33a22"/><circle cx="-14" cy="-12" r="9" fill="#dd6b45"/><circle cx="20" cy="14" r="13" fill="#c33a22"/><circle cx="20" cy="14" r="8" fill="#dd6b45"/><rect x="-2" y="24" width="24" height="12" rx="4" fill="#f0862b"/>'; },
+    flan() { return loza() + '<circle r="60" fill="#7b3a0c"/><circle r="45" fill="#f0bd4a"/><circle r="31" fill="#93480f"/><path d="M-14-16A22 22 0 0 1 12-18" stroke="#dc9a52" stroke-width="6" fill="none" stroke-linecap="round"/>'; },
+    pan() { return '<path d="M-92-20C-80-54 60-60 88-26S92 40 60 48-70 56-90 30-96-8-92-20z" fill="#b76c25"/><path d="M-80-16C-66-42 50-46 74-22S72 28 52 34-62 42-76 22-84-8-80-16z" fill="#dca15a"/><path d="M-50-28L-34 24M-10-34L4 28M30-32L42 22" stroke="#f3d3a0" stroke-width="10" stroke-linecap="round"/>'; },
+    cana() { return '<circle r="90" fill="#dfe8ee" opacity=".75"/><circle r="78" fill="#e8a21c"/><circle r="70" fill="#fffaf0"/><circle cx="-22" cy="-16" r="13" fill="#f3e6cb"/><circle cx="18" cy="20" r="17" fill="#f3e6cb"/><circle cx="28" cy="-26" r="8" fill="#f3e6cb"/><circle r="86" fill="none" stroke="#fff" stroke-width="5"/>'; },
+    vino() { return '<circle r="90" fill="#e6edf2" opacity=".6"/><circle r="66" fill="#6c0f26"/><path d="M-44-22A50 50 0 0 1 4-50" stroke="#c4566f" stroke-width="8" fill="none" stroke-linecap="round"/><circle r="87" fill="none" stroke="#fff" stroke-width="5"/>'; },
+    agua() { return '<circle r="90" fill="#dcebf4"/><circle r="72" fill="#bfdcec"/><rect x="-30" y="-26" width="34" height="34" rx="6" fill="#eef8fd" transform="rotate(18)"/><rect x="2" y="4" width="30" height="30" rx="6" fill="#eef8fd" transform="rotate(-14)"/><circle r="86" fill="none" stroke="#fff" stroke-width="6"/>'; },
+  };
+  const CARTA = [
+    ['Para picar', [['bravas', 'Bravas que pican', 'Bravas', 5.5], ['croquetas', 'Croquetas de puchero, seis', 'Croquetas', 7], ['ensaladilla', 'Ensaladilla de Reme', 'Ensaladilla', 6], ['calamares', 'Calamares a la romana', 'Calamares', 9.5], ['pimientos', 'Pimientos, alguno traidor', 'Pimientos', 5]]],
+    ['De plato', [['tortilla', 'Tortilla poco hecha', 'Tortilla', 8], ['lentejas', 'Lentejas de ayer, que están mejor', 'Lentejas', 7.5]]],
+    ['Beber y mojar', [['pan', 'Pan', 'Pan', 1.2], ['cana', 'Caña', 'Caña', 1.8, 1], ['vino', 'Tinto de la casa', 'Tinto', 2.2, 1], ['agua', 'Jarra de agua', 'Agua', 0, 1]]],
+    ['Y para acabar', [['flan', 'Flan, siempre queda sitio', 'Flan', 3.5]]],
+  ];
+  const DICE = { bravas: 'Cuidado, que pican', croquetas: 'Queman. Avisados estáis', tortilla: 'Ésta la acabo de volcar', agua: 'El agua no se cobra', flan: '¿Dos cucharas?', pan: 'Para mojar', pimientos: 'Uno pica. No sé cuál', lentejas: 'Con esto, siesta', calamares: 'Exprime el limón, hombre', vino: 'Es peleón, pero de aquí', cana: 'Marchando', ensaladilla: 'Receta de mi madre' };
+
+  const pedido = []; let viejos = [], gente = 2, id = 0;
+  const mesa = $('.mesa');
+  const trazo = (d) => `<svg viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path class="tacha" pathLength="1" d="${d}"/></svg>`;
+  const garabato = () => trazo(`M${az(-3, 1)} ${az(9, 13)}C20 ${az(4, 8)} 45 ${az(12, 17)} 101 ${az(6, 11)}L${az(6, 12)} ${az(12, 15)}C40 ${az(6, 9)} 70 ${az(12, 16)} ${az(96, 103)} ${az(11, 14)}`);
+
+  CARTA.forEach(([grupo, platos]) => {
+    const h = document.createElement('h3'); h.textContent = grupo; $('.carta').append(h);
+    platos.forEach(([k, largo, corto, precio, vaso]) => {
+      const b = document.createElement('button'); b.type = 'button';
+      b.innerHTML = `<b>${largo}</b><i>${precio ? eur(precio) : 'gratis'}</i>`;
+      b.addEventListener('click', () => pedir(k, corto, precio, vaso));
+      $('.carta').append(b);
+    });
+  });
+
+  // Busca hueco: prueba sitios y se queda con el que menos pisa a los demás
+  function hueco(t) {
+    const W = mesa.clientWidth, H = mesa.clientHeight; let mejor = null, nota = -1e9;
+    for (let i = 0; i < 60; i++) {
+      const x = az(t / 2, W - t / 2), y = az(t / 2 + 4, Math.max(t, (pedido.length < 2 ? H * .4 : H) - t / 2));
+      const n = Math.min(60, ...pedido.map((o) => Math.hypot(o.x - x, o.y - y) - (o.t + t) / 2));
+      if (n > nota) { nota = n; mejor = [x, y]; }
+    }
+    return mejor;
+  }
+
+  function pedir(k, corto, precio, vaso) {
+    const base = Math.min(mesa.clientWidth * .38, 152) * (pedido.length > 9 ? .8 : 1);
+    const t = vaso ? base * .56 : k === 'pan' ? base * .74 : base;
+    const [x, y] = hueco(t), o = { id: ++id, k, corto, precio, x, y, t, vaso };
+    const el = document.createElement('div');
+    el.className = 'plato'; el.tabIndex = 0; el.setAttribute('role', 'button'); el.setAttribute('aria-label', `${corto}, en la mesa. Intro para devolverlo`);
+    el.style.cssText = `--t:${t}px;--r:${az(0, 360)}deg;left:${x}px;top:${y}px`;
+    el.innerHTML = `<svg viewBox="-100 -100 200 200" aria-hidden="true">${DIBUJO[k](rnd(id * 7919 + 13))}</svg>`;
+    mesa.append(el); o.el = el; mover(o);
+
+    const li = document.createElement('li'), b = document.createElement('button');
+    b.type = 'button'; b.className = 'linea escribe'; b.style.setProperty('--d', .22 + corto.length * .035 + 's');
+    b.setAttribute('aria-label', `${corto}, ${eur(precio)} euros. Tachar`); b.title = 'Tachar';
+    b.innerHTML = `<span>${corto}</span><span>${precio ? eur(precio) : '-'}</span>`;
+    b.addEventListener('click', () => tachar(o)); li.append(b); $('#lineas').append(li); o.li = li;
+
+    pedido.push(o);
+    const veces = pedido.filter((q) => q.k === k).length;
+    decir(veces === 3 ? `¿Otra de ${corto.toLowerCase()}? Pues otra` : pedido.length === 9 ? '¿Esperáis a alguien más?' : pedido.length > 13 ? 'No me cabe ni el salero' : DICE[k]);
+    sumar();
+  }
+
+  function tachar(o) {
+    if (o.fuera) return;
+    const b = o.li.firstChild, foco = document.activeElement;
+    o.fuera = true; pedido.splice(pedido.indexOf(o), 1); b.classList.remove('escribe'); b.insertAdjacentHTML('beforeend', garabato()); b.disabled = true;
+    o.el.classList.add('fuera'); setTimeout(() => o.el.remove(), 450);
+    decir('Nada, eso me lo llevo'); sumar();
+    // Si el foco estaba en lo que se va, pasa a lo siguiente que quede, o a la carta
+    if (foco === o.el || foco === b) { const q = pedido[pedido.length - 1]; (q ? (foco === b ? q.li.firstChild : q.el) : $('.carta button')).focus({ preventScroll: true }); }
+  }
+
+  let habla;
+  function decir(t) { const r = $('#reme'); r.classList.remove('escribe'); clearTimeout(habla); r.textContent = ''; habla = setTimeout(() => { r.textContent = t; r.classList.add('escribe'); }, quieto ? 0 : 420); }
+
+  let ultimo = 0;
+  function sumar() {
+    const total = pedido.reduce((s, o) => s + o.precio, 0), hay = pedido.length > 0;
+    $('#vacia').style.opacity = hay ? 0 : 1;
+    $('#arranca').disabled = !hay;
+    if (Math.abs(total - ultimo) > .001 || !$('#sumas').children.length) {
+      if (ultimo) viejos.push(ultimo);
+      viejos = viejos.slice(-2);
+      $('#sumas').innerHTML = viejos.map((v, i) => `<span class="viejo" aria-hidden="true">${eur(v)}${i === viejos.length - 1 ? garabato() : garabato().replace('<svg', '<svg style="animation:none"')}</span>`).join('') + (total ? `<span class="total escribe" style="--d:.5s">${eur(total)}</span>` : '');
+      ultimo = total;
+    }
+    $('#raya').innerHTML = $('.linea') ? trazo('M0 10C25 6 60 13 100 8') : '';
+    escote();
+  }
+  function escote() {
+    const total = pedido.reduce((s, o) => s + o.precio, 0);
+    $('#cuantos').textContent = gente;
+    $('#escote').textContent = total ? gente === 1 ? 'Pagas tú, claro' : `A escote, ${eur(Math.ceil(total / gente * 100) / 100)} € cada uno` : '';
+  }
+  $('#menos').addEventListener('click', () => { gente = Math.max(1, gente - 1); escote(); });
+  $('#mas').addEventListener('click', () => { gente = Math.min(20, gente + 1); escote(); });
+
+  // Los platos se pueden mover; los vasos dejan cerco
+  function mover(o) {
+    let ini = null, cambio = 0;
+    o.el.addEventListener('pointerdown', (e) => { ini = [e.clientX - o.x, e.clientY - o.y]; cambio = 0; o.el.setPointerCapture(e.pointerId); o.el.style.zIndex = ++id; if (o.vaso) cerco(o); });
+    o.el.addEventListener('pointermove', (e) => {
+      if (!ini) return;
+      const x = Math.min(mesa.clientWidth, Math.max(0, e.clientX - ini[0])), y = Math.min(mesa.clientHeight, Math.max(0, e.clientY - ini[1]));
+      cambio += Math.hypot(x - o.x, y - o.y); o.x = x; o.y = y; o.el.style.left = x + 'px'; o.el.style.top = y + 'px';
+    });
+    ['pointerup', 'pointercancel'].forEach((n) => o.el.addEventListener(n, () => { ini = null; }));
+    o.el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tachar(o); } });
+  }
+  function cerco(o) {
+    const c = document.createElement('i'), t = o.t * .9;
+    c.className = 'cerco'; c.style.cssText = `width:${t}px;height:${t}px;left:${o.x - t / 2 + 2}px;top:${o.y - t / 2 + 3}px;transform:rotate(${az(0, 360)}deg)`;
+    if (o.k === 'vino') c.style.borderColor = 'rgba(120,20,50,.3)';
+    mesa.prepend(c);
+    const todos = mesa.querySelectorAll('.cerco'); if (todos.length > 24) todos[todos.length - 1].remove();
+  }
+
+  $('#arranca').addEventListener('click', () => {
+    const hoja = $('.cuenta'), copia = hoja.cloneNode(true);
+    copia.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+    copia.setAttribute('aria-hidden', 'true'); copia.inert = true;
+    const r = hoja.getBoundingClientRect(), trozo = document.createElement('div');
+    trozo.className = 'trozo'; trozo.style.cssText = `left:${r.left}px;top:${r.top}px;width:${hoja.offsetWidth}px`;
+    trozo.append(copia); document.body.append(trozo); setTimeout(() => trozo.remove(), quieto ? 320 : 1300);
+    pedido.forEach((o) => { if (o.vaso) cerco(o); o.el.classList.add('fuera'); setTimeout(() => o.el.remove(), 450); });
+    const total = ultimo; if (document.activeElement === $('#arranca')) $('.carta button').focus({ preventScroll: true });
+    pedido.length = 0; viejos = []; ultimo = 0; $('#lineas').textContent = ''; $('#sumas').textContent = '';
+    sumar(); decir(total > 60 ? 'Os invito al café' : 'Gracias, y a la siesta');
+  });
+  sumar();
+  // El pan y el agua ya están en la mesa cuando te sientas
+  setTimeout(() => { pedir('agua', 'Agua', 0, 1); pedir('pan', 'Pan', 1.2); decir('Pan y agua, ya. ¿Qué os pongo?'); }, quieto ? 0 : 1300);
+})();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>
