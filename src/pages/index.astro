@@ -8,6 +8,12 @@ const boot = [
   "Sin rastreo · sin cookies",
   "Sistema listo",
 ];
+const apagado = [
+  "Apagando apps",
+  "Apagando catálogo",
+  "Apagando buscador rápido",
+  "Sistema apagado",
+];
 ---
 
 <!doctype html>
@@ -19,6 +25,11 @@ const boot = [
       if (sessionStorage.getItem("rm_system_active") === "1") {
         location.replace("/myapps/");
       }
+      // Al venir de «Cerrar sistema» se ve el apagado en vez del arranque, una sola vez
+      if (sessionStorage.getItem("rm_system_active") === "closing") {
+        sessionStorage.removeItem("rm_system_active");
+        document.documentElement.dataset.cerrando = "";
+      }
     </script>
   </head>
   <body class="bg-void text-cyan-50 min-h-screen antialiased overflow-hidden">
@@ -29,11 +40,21 @@ const boot = [
     <!-- Boot / loader -->
     <div id="loader" class="fixed inset-0 z-[100] bg-void flex flex-col items-center justify-center transition-opacity duration-700">
       <div class="w-full max-w-md px-8 font-mono text-xs text-cyan-300">
-        {boot.map((line, i) => (
-          <div class="boot-line opacity-0 py-1" style={`animation-delay:${i * 380}ms`}>
-            <span class="text-cyan-500">&gt;</span> {line}
-          </div>
-        ))}
+        <div class="al-arrancar">
+          {boot.map((line, i) => (
+            <div class="boot-line opacity-0 py-1" style={`animation-delay:${i * 380}ms`}>
+              <span class="text-cyan-500">&gt;</span> {line}
+            </div>
+          ))}
+        </div>
+        <div class="al-cerrar">
+          <p class="mb-4 text-sm md:text-base font-black uppercase tracking-[0.3em] text-rose-300">Cerrando sistema</p>
+          {apagado.map((line, i) => (
+            <div class="boot-line opacity-0 py-1" style={`animation-delay:${500 + i * 450}ms`}>
+              <span class="text-rose-400">&gt;</span> {line}
+            </div>
+          ))}
+        </div>
         <div class="mt-6 h-px w-full bg-cyan-900/60 overflow-hidden">
           <div id="loader-bar" class="h-full w-0 bg-cyan-400 shadow-[0_0_12px_var(--rm-cyan)] transition-[width] duration-200 ease-out"></div>
         </div>
@@ -70,6 +91,9 @@ const boot = [
 
     <style>
       .boot-line { animation: bootIn 0.3s ease-out forwards; }
+      .al-cerrar, :global(html[data-cerrando]) .al-arrancar { display: none; }
+      :global(html[data-cerrando]) .al-cerrar { display: block; }
+      :global(html[data-cerrando]) #loader-bar { background: var(--rm-danger); box-shadow: 0 0 12px var(--rm-danger-line); }
       @keyframes bootIn { to { opacity: 1; } }
 
       /* Secuencia de entrada: anillos que se expanden y mensaje */
@@ -255,6 +279,18 @@ const boot = [
         requestAnimationFrame(frame);
       }
 
+      // Apagado: la barra se vacía mientras salen los mensajes
+      function powerOff(start: number) {
+        const step = (now: number) => {
+          const left = Math.max(0, 100 * (1 - (now - start) / 2600));
+          if (bar) bar.style.width = left + '%';
+          if (countEl) countEl.textContent = String(Math.round(left));
+          if (left > 0) requestAnimationFrame(step);
+          else setTimeout(finish, 300);
+        };
+        step(start);
+      }
+
       function finish() {
         loader?.classList.add('opacity-0', 'pointer-events-none');
         page?.classList.remove('opacity-0');
@@ -262,7 +298,7 @@ const boot = [
         setTimeout(() => loader?.remove(), 700);
       }
 
-      requestAnimationFrame(frame);
+      requestAnimationFrame('cerrando' in document.documentElement.dataset ? powerOff : frame);
     </script>
 
   </body>

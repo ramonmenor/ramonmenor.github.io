@@ -750,7 +750,7 @@ const prosa = "max-w-[68ch] text-[17px] leading-relaxed text-cyan-100/80";
     <script id="datos-ejemplos" type="application/json" is:inline set:html={JSON.stringify(ejemplos)} />
 
     <script>
-      // ---------- Menú en móvil y cierre, como en My apps ----------
+      // ---------- Menú en móvil, como en My apps ----------
       const side = document.getElementById('side');
       const scrim = document.createElement('div');
       scrim.className = 'fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm hidden lg:hidden';
@@ -764,12 +764,6 @@ const prosa = "max-w-[68ch] text-[17px] leading-relaxed text-cyan-100/80";
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
       scrim.addEventListener('click', () => setMenu(false));
       side?.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setMenu(false)));
-      document.querySelectorAll<HTMLButtonElement>('.close-system').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          sessionStorage.removeItem('rm_system_active');
-          location.href = '/';
-        });
-      });
 
       // ---------- Agente elegido: cambia todas las órdenes de la página ----------
       const raiz = document.documentElement;

@@ -150,7 +150,7 @@ const claseFiltro = "filtro w-full flex justify-between gap-3 text-left px-3 py-
     </style>
 
     <script>
-      // ---------- Menú en móvil y cierre, como en My apps ----------
+      // ---------- Menú en móvil, como en My apps ----------
       const side = document.getElementById('side');
       const scrim = document.createElement('div');
       scrim.className = 'fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm hidden lg:hidden';
@@ -163,12 +163,6 @@ const claseFiltro = "filtro w-full flex justify-between gap-3 text-left px-3 py-
       document.getElementById('menu-open')?.addEventListener('click', () => setMenu(true));
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
       scrim.addEventListener('click', () => setMenu(false));
-      document.querySelectorAll<HTMLButtonElement>('.close-system').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          sessionStorage.removeItem('rm_system_active');
-          location.href = '/';
-        });
-      });
 
       // ---------- Filtros: tipo, categoría y texto, guardados en la URL ----------
       const piezas = [...document.querySelectorAll<HTMLElement>('.pieza')];

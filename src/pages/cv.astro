@@ -171,13 +171,6 @@ const skills = [
       tick();
       setInterval(tick, 1000);
 
-      // Cerrar sistema: quita la marca de sesión y vuelve a la portada
-      document.querySelectorAll<HTMLButtonElement>('.close-system').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          sessionStorage.removeItem('rm_system_active');
-          location.href = '/';
-        });
-      });
       // Campo de partículas de fondo, igual que la portada y My apps
       const canvas = document.getElementById('field') as HTMLCanvasElement | null;
       const ctx = canvas?.getContext('2d');

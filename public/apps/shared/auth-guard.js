@@ -362,6 +362,17 @@
 
   window.RMUI = { escapeHtml, toast, copy };
 
+  // Cerrar sistema: la portada muestra el apagado y termina en el botón de activar.
+  // Cualquier botón con la clase close-system lo lanza.
+  function closeSystem() {
+    sessionStorage.setItem('rm_system_active', 'closing');
+    location.href = '/';
+  }
+  window.RMSystem = { close: closeSystem };
+  document.addEventListener('click', (e) => {
+    if (e.target.closest?.('.close-system')) closeSystem();
+  });
+
   // ---------- PWA: en todas las páginas, no solo en las bloqueadas ----------
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {

@@ -67,7 +67,7 @@
     }
     out.push({
       title: 'Cerrar sistema', hint: 'Acción', words: 'salir portada',
-      run: () => { sessionStorage.removeItem('rm_system_active'); location.href = '/'; },
+      run: window.RMSystem.close,
     });
     return out;
   }
