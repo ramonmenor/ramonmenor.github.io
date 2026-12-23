@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 const APPS = [
-  'base64-converter', 'calculadora-propinas', 'color-converter', 'contador-palabras', 'contrasenas',
+  'amigo-invisible', 'base64-converter', 'calculadora-propinas', 'color-converter', 'contador-palabras', 'contrasenas',
   'conversor-unidades', 'diferencia-fechas', 'dividir-cuenta', 'habitos', 'hash-uuid', 'herramientas-externas',
   'json-formatter', 'lorem-ipsum', 'mis-servidores', 'notas-privadas', 'panel-control', 'pomodoro',
   'porcentajes', 'sql-formatter',

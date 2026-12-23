@@ -60,6 +60,13 @@
       <path d="M12 6v12" stroke-dasharray="2 2"/>
     `),
 
+    // Amigo invisible: regalo con la caja de puntos, porque no se ve quién lo hace
+    "amigo-invisible": S(`
+      <path d="M3 8h18v4H3zM12 8v13"/>
+      <path d="M5 12v9h14v-9" stroke-dasharray="2 2"/>
+      <path d="M12 8C10 3 5.5 3 6.5 6S12 8 12 8s4.5 1 5.5-2S14 3 12 8z"/>
+    `),
+
     // JSON: llaves
     "json": S(`
       <path d="M9 3C6.5 3 7 7 7 9s-2 2-2 3 2 1 2 3 0 6 2 6"/>

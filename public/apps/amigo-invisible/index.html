@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Amigo Invisible — Ramón Menor</title>
+  <meta name="description" content="Sortea quién regala a quién y reparte un sobre cerrado a cada persona.">
+  <!-- Lo que enseña WhatsApp al pegar el enlace de un sobre: nunca el nombre que lleva dentro -->
+  <meta property="og:title" content="Tienes un sobre del amigo invisible">
+  <meta property="og:description" content="Ábrelo a solas: dentro pone a quién le haces el regalo.">
+  <meta property="og:image" content="https://ramonmenor.es/icon-512.png">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <meta name="theme-color" content="#03060a">
+  <script>
+    // Con un sobre en la dirección (#s=…) la página es solo ese sobre
+    if (location.hash.startsWith('#s=')) document.documentElement.classList.add('guest');
+    addEventListener('hashchange', () => location.reload());
+  </script>
+  <script src="/apps/shared/theme.js"></script>
+  <script src="/apps/shared/app-icons.js"></script>
+  <script src="/apps/shared/auth-guard.js"></script>
+  <script src="/apps/shared/quick-answers.js" defer></script>
+  <script src="/apps/shared/command-palette.js" defer></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
+    body { min-height: 100vh; }
+
+    /* Papel de los sobres: en oscuro, teñido para que no deslumbre; en claro, blanco */
+    :root { --paper: #173c48; --paper-in: #0c252e; --card: #e9f7fa; --card-edge: transparent; --card-ink: #08161c; --card-soft: #45606a; --fold: rgba(169, 199, 207, 0.45); --seal: #e11d48; }
+    html[data-theme="light"] { --paper: #ffffff; --paper-in: #cfdfe5; --card: #e4f1f6; --card-edge: rgba(12, 60, 76, 0.3); --fold: rgba(12, 60, 76, 0.45); --seal: #be123c; }
+
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 400px;
+      gap: 40px;
+      align-items: start;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 28px 20px 72px;
+    }
+    h2 { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
+    h2:focus { outline: none; }
+    .hint { margin-top: 4px; font-size: 13px; line-height: 1.5; color: var(--rm-muted); }
+    input, select { min-width: 0; height: 42px; padding: 0 12px; font: inherit; font-size: 15px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 42px;
+      padding: 0 16px;
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+    .btn.btn-quiet { min-height: 36px; padding: 0; color: var(--rm-muted); border: 0; }
+    .btn.btn-quiet:hover { color: var(--rm-text); background: none; box-shadow: none; text-decoration: underline; text-underline-offset: 4px; }
+    .icon-btn { flex: none; display: grid; place-items: center; width: 36px; height: 36px; font-size: 12px; color: var(--rm-muted); background: none; border: 0; }
+    .icon-btn:hover { color: var(--rm-danger); background: var(--rm-danger-soft); box-shadow: none; }
+
+    /* ---------- Izquierda: quién juega ---------- */
+    .setup { min-width: 0; background: var(--rm-surface); border: 1px solid var(--rm-line); }
+    .setup fieldset { min-width: 0; border: 0; }
+    /* Con el sorteo hecho solo se pueden tocar los emails, que no cambian el reparto */
+    .is-locked :is(h2, .hint, .pair, .field, input:disabled) { opacity: 0.6; }
+    .is-locked .field input:disabled { opacity: 1; }
+    .is-locked .only-edit, .is-locked .tip:placeholder-shown { display: none; }
+    .block { padding: 24px; }
+    .block + .block { border-top: 1px solid var(--rm-line); }
+    .locked { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 16px 24px; background: var(--rm-tint); border-bottom: 1px solid var(--rm-line); font-size: 14px; color: var(--rm-text); }
+
+    .people { margin-top: 14px; list-style: none; }
+    .person { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.3fr) 36px; align-items: center; gap: 8px; padding: 6px 0; }
+    .person input { width: 100%; }
+    .person .name { font-weight: 700; }
+    .people .person .mail:invalid:not(:focus) { border-color: var(--rm-danger); }
+    .add { display: flex; gap: 8px; margin-top: 12px; }
+    .add input { flex: 1; }
+
+    .pairs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; list-style: none; }
+    .pair { display: inline-flex; align-items: center; max-width: 100%; min-height: 38px; padding-left: 14px; font-size: 15px; font-weight: 600; color: var(--rm-text); background: var(--rm-tint); }
+    .pair span { min-width: 0; padding-right: 14px; overflow-wrap: anywhere; }
+    .pair .icon-btn { margin-left: -8px; }
+    .add-pair { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto; align-items: center; gap: 8px; margin-top: 14px; font-size: 14px; color: var(--rm-muted); }
+
+    .gift { display: grid; grid-template-columns: 150px 180px minmax(0, 1fr); gap: 12px; margin-top: 16px; }
+    .field { display: grid; gap: 6px; min-width: 0; font-size: 13px; color: var(--rm-muted); }
+    .field input { width: 100%; }
+
+    /* ---------- Derecha: los sobres ---------- */
+    .side { position: sticky; top: var(--side-top, 196px); min-width: 0; }
+    .side > .hint { font-size: 14px; }
+    .draw { display: grid; gap: 14px; }
+    .draw .btn-primary { width: 100%; min-height: 54px; font-size: 14px; }
+    .draw .btn-quiet { justify-self: center; }
+    .error { padding: 12px 14px; font-size: 14px; line-height: 1.5; color: var(--rm-danger); background: var(--rm-danger-soft); border: 1px solid var(--rm-danger-line); }
+
+    .envelopes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 16px; margin: 18px 0; list-style: none; }
+    .envelopes.is-new li { animation: deal 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.1) both; animation-delay: calc(min(var(--i), 14) * 45ms); }
+    @keyframes deal { from { opacity: 0; transform: translateY(-50px) rotate(-7deg); } }
+    .env-btn {
+      position: relative;
+      display: block;
+      width: 100%;
+      aspect-ratio: 3 / 2;
+      padding: 0;
+      font-family: inherit;
+      letter-spacing: 0;
+      text-transform: none;
+      color: var(--rm-text);
+      background: none;
+      border: 0;
+      filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.2));
+      transition: transform 0.2s;
+    }
+    .env-btn:hover { background: none; box-shadow: none; transform: translateY(-3px); }
+    .env-btn svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+    .env-name {
+      position: absolute;
+      inset: auto 10px 9px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 17px;
+      font-weight: 800;
+      text-align: center;
+    }
+    .env-name.is-long { font-size: 14px; }
+    .env-state { margin-top: 8px; font-size: 13px; text-align: center; color: var(--rm-muted); }
+    .env-state.is-done { color: var(--rm-ok); }
+    .env-send { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 6px; margin-top: 8px; }
+    .env-send .btn { min-height: 38px; padding: 0 6px; font-size: 11px; letter-spacing: 0.02em; }
+    .env-send .copy { grid-column: 1 / -1; }
+
+    .p-paper { fill: var(--paper); } .p-in { fill: var(--paper-in); } .p-card { fill: var(--card); }
+    .p-line { fill: none; stroke: var(--fold); stroke-width: 1.4; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+    .p-seal { fill: var(--seal); } .p-seal-in { fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; }
+
+    /* ---------- El sobre abierto: igual al pasar el móvil que en el enlace ---------- */
+    .letter { isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; width: 100%; padding-bottom: 6px; }
+    /* La tarjeta crece desde la boca del sobre: la fila pasa de 0 a su altura */
+    .slot { position: relative; z-index: 1; display: grid; grid-template-rows: 0fr; width: 280px; max-width: 88%; }
+    .slot > div { min-height: 0; overflow: hidden; }
+    .is-open .slot { grid-template-rows: 1fr; margin-bottom: -64px; transition: grid-template-rows 0.75s 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+    .card { padding: 24px 22px 86px; text-align: left; background: var(--card); color: var(--card-ink); border: 1px solid var(--card-edge); }
+    .card:focus { outline: none; }
+    .card p, .card dt { font-size: 14px; line-height: 1.45; color: var(--card-soft); }
+    .card .who { margin: 2px 0 0; font-size: 34px; font-weight: 900; line-height: 1.08; letter-spacing: -0.02em; overflow-wrap: anywhere; color: var(--card-ink); }
+    .card dl { display: grid; gap: 10px; margin-top: 18px; }
+    .card dd { font-size: 15px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; color: var(--card-ink); }
+    .env { position: relative; width: 320px; max-width: 100%; aspect-ratio: 3 / 2; } /* sin filter ni perspective: la tarjeta tiene que quedar entre el fondo y el frente */
+    .env svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+    .letter .back { z-index: 0; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.25)); }
+    .letter .front { z-index: 2; }
+    .letter .flap { z-index: 3; transform: perspective(900px); transform-origin: 50% 0; }
+    .is-open .flap { z-index: 0; transform: perspective(900px) rotateX(180deg); transition: transform 0.45s ease-in, z-index 0s 0.22s; }
+    .is-open .seal { opacity: 0; transition: opacity 0.15s; }
+
+    dialog {
+      width: min(460px, calc(100vw - 24px));
+      max-height: calc(100dvh - 24px);
+      margin: auto;
+      padding: 28px 24px 24px;
+      overflow: hidden auto;
+      color: var(--rm-text);
+      background: var(--rm-surface);
+      border: 1px solid var(--rm-line-strong);
+    }
+    dialog::backdrop { background: var(--rm-scrim); backdrop-filter: blur(6px); }
+    .say { margin-bottom: 26px; text-align: center; }
+    .say h2, .say h1 { font-size: 26px; font-weight: 900; line-height: 1.15; letter-spacing: -0.02em; overflow-wrap: anywhere; text-wrap: balance; }
+    .say p { max-width: 40ch; margin: 10px auto 0; font-size: 15px; line-height: 1.5; text-wrap: pretty; }
+    .acts { display: grid; gap: 8px; margin-top: 22px; }
+    .acts .btn { min-height: 48px; white-space: normal; }
+    /* En pantallas bajas el diálogo se desplaza, pero el botón de cerrar no se pierde */
+    dialog .acts { position: sticky; bottom: -24px; z-index: 5; margin: 10px -24px -24px; padding: 12px 24px 24px; background: var(--rm-surface); }
+    .all { margin-top: 4px; list-style: none; }
+    .all li { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; padding: 11px 0; border-top: 1px solid var(--rm-line); font-size: 15px; overflow-wrap: anywhere; }
+    .all span { color: var(--rm-muted); }
+
+    /* ---------- Quien llega con su enlace solo ve su sobre ---------- */
+    #guest { display: none; }
+    .guest #guest { display: grid; align-content: center; justify-items: center; min-height: 100dvh; padding: 32px 16px; }
+    .guest #guest > * { width: min(420px, 100%); }
+    .guest body > header, .guest #app { display: none; }
+    .guest .foot { margin-top: 30px; font-size: 13px; line-height: 1.6; text-align: center; }
+
+    @media (max-width: 960px) {
+      main { grid-template-columns: minmax(0, 1fr); gap: 28px; max-width: 680px; }
+      .side { position: static; }
+      main.is-drawn .side { order: -1; }
+    }
+    @media (max-width: 640px) {
+      main { padding: 16px 12px 56px; }
+      .block { padding: 20px 16px; }
+      .locked { padding: 14px 16px; }
+      input, select { height: 44px; font-size: 16px; } /* menos de 16 px hace zoom en iOS */
+      .person { grid-template-columns: minmax(0, 1fr) 36px; gap: 6px 8px; padding: 12px 0; border-top: 1px solid var(--rm-line); }
+      .person .mail { grid-column: 1 / -1; grid-row: 2; }
+      .person .tip { grid-column: 1 / -1; grid-row: 3; }
+      .add-pair { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+      .add-pair .btn { grid-column: 1 / -1; }
+      .gift { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
+      .gift .wide { grid-column: 1 / -1; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .envelopes.is-new li { animation: none; }
+      .env-btn, .is-open .slot, .is-open .flap, .is-open .seal { transition: none; }
+    }
+  </style>
+  <link rel="stylesheet" href="/apps/shared/app-theme.css">
+</head>
+<body>
+  <header>
+    <!-- La monta auth-guard.js -->
+    <p>Sortea quién regala a quién sin que lo sepa nadie, tú tampoco</p>
+  </header>
+
+  <main id="app">
+    <div class="setup">
+      <div class="locked" id="locked" hidden>
+        <span>El sorteo está hecho. Aún puedes cambiar los emails; para lo demás hay que repetirlo.</span>
+        <button type="button" class="btn" id="btn-redo">Cambiar y repetir</button>
+      </div>
+      <fieldset id="fields">
+        <section class="block" aria-labelledby="t-people">
+          <h2 id="t-people">Quién juega</h2>
+          <p class="hint">El email es opcional y sirve para mandarle su sobre. Las pistas solo las lee quien le tenga que regalar.</p>
+          <ul class="people" id="people"></ul>
+          <form class="add only-edit" id="form-person">
+            <input type="text" id="input-person" placeholder="Ana, Luis, Marta" aria-label="Nombres separados por comas, con su email si quieres" autocomplete="off" required>
+            <button type="submit" class="btn">Añadir</button>
+          </form>
+        </section>
+
+        <section class="block" aria-labelledby="t-pairs">
+          <h2 id="t-pairs">Quién no se puede tocar</h2>
+          <p class="hint" id="pairs-hint">Parejas, hermanos o quien ya se regale por su cuenta. Vale en los dos sentidos.</p>
+          <ul class="pairs" id="pairs"></ul>
+          <form class="add-pair only-edit" id="form-pair">
+            <select id="pair-a" aria-label="Una persona"></select>
+            <span>y</span>
+            <select id="pair-b" aria-label="La otra persona"></select>
+            <button type="submit" class="btn">Separar</button>
+          </form>
+        </section>
+
+        <section class="block" aria-labelledby="t-gift">
+          <h2 id="t-gift">El regalo</h2>
+          <p class="hint">Es opcional. Lo que pongas sale dentro de cada sobre.</p>
+          <div class="gift">
+            <label class="field">Hasta cuánto, en €
+              <input type="number" id="budget" min="0" step="1" inputmode="decimal" placeholder="20">
+            </label>
+            <label class="field">Qué día se dan
+              <input type="date" id="date">
+            </label>
+            <label class="field wide">Mensaje para todos
+              <input type="text" id="note" maxlength="140" autocomplete="off" placeholder="En casa de Marta, a las nueve">
+            </label>
+          </div>
+        </section>
+      </fieldset>
+    </div>
+
+    <aside class="side" id="side" aria-labelledby="t-side"></aside>
+  </main>
+
+  <div id="guest"></div>
+  <dialog id="dialog" aria-labelledby="t-dialog"></dialog>
+
+  <script>
+    const STORAGE_KEY = 'rm_secret_santa';
+    const $ = (id) => document.getElementById(id);
+    const esc = window.RMUI.escapeHtml, toast = window.RMUI.toast;
+    const plain = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+
+    // «Marta e Íñigo», «Ana e Hilario», pero «Ana y Hierro»
+    const joined = (a, b) => `${a} ${/^h?i(?![aeo])/.test(plain(b)) ? 'e' : 'y'} ${b}`;
+
+    // ---------- Texto ⇄ base64 apto para direcciones ----------
+    // No es un cifrado: solo evita leer el resultado sin querer. El sobre se guarda y se envía así.
+    function pack(data) {
+      const bytes = new TextEncoder().encode(JSON.stringify(data));
+      return btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+    function unpack(text) {
+      const raw = atob(text.replace(/-/g, '+').replace(/_/g, '/'));
+      return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(raw, (c) => c.charCodeAt(0))));
+    }
+
+    // ---------- Sorteo ----------
+    function randomInt(n) {
+      const limit = Math.floor(2 ** 32 / n) * n, box = new Uint32Array(1);
+      do crypto.getRandomValues(box); while (box[0] >= limit);
+      return box[0] % n;
+    }
+    function shuffle(list) {
+      const out = [...list];
+      for (let i = out.length - 1; i > 0; i--) { const j = randomInt(i + 1); [out[i], out[j]] = [out[j], out[i]]; }
+      return out;
+    }
+    // Devuelve { quien regala: a quién } o null si con esas parejas no hay ningún reparto
+    function drawNames(ids, pairs) {
+      const banned = new Set(pairs.flatMap(([a, b]) => [`${a}|${b}`, `${b}|${a}`]));
+      const ok = (a, b) => a !== b && !banned.has(`${a}|${b}`);
+      // Barajar hasta que cuadre da a todos los repartos válidos la misma probabilidad
+      for (let i = 0; i < 500; i++) {
+        const mix = shuffle(ids);
+        if (ids.every((id, k) => ok(id, mix[k]))) return Object.fromEntries(ids.map((id, k) => [id, mix[k]]));
+      }
+      // Con muchas parejas eso puede no salir nunca: aquí se busca hasta encontrarlo o descartarlo
+      const giverOf = new Map();
+      const assign = (giver, seen) => shuffle(ids).some((to) => {
+        if (!ok(giver, to) || seen.has(to)) return false;
+        seen.add(to);
+        if (giverOf.has(to) && !assign(giverOf.get(to), seen)) return false;
+        giverOf.set(to, giver);
+        return true;
+      });
+      if (!shuffle(ids).every((giver) => assign(giver, new Set()))) return null;
+      return Object.fromEntries([...giverOf].map(([to, giver]) => [giver, to]));
+    }
+
+    // ---------- Dibujo del sobre ----------
+    const SEAL = '<g class="seal"><path class="p-seal" d="M90 53c5-2 8 2 12 3s5 5 5 9 2 7-1 11-7 4-11 6-9 1-13-1-6-5-7-9-1-8 2-12 8-5 13-7z"/><path class="p-seal-in" d="M86.6 66.6a3.5 3.5 0 1 1 5 3.2c-1.2.6-1.6 1.3-1.6 2.7M90 75.8v.1"/></g>';
+    const svg = (cls, body) => `<svg class="${cls}" viewBox="0 0 180 120" aria-hidden="true">${body}</svg>`;
+    const FRONT = '<path class="p-paper" d="M0 0L90 62 180 0V120H0z"/><path class="p-line" d="M0 0V120H180V0M0 120L70 48.2M180 120L110 48.2M0 0L90 62 180 0"/>';
+    const FLAP = '<path class="p-paper" d="M0 0H180L93 66Q90 69 87 66z"/><path class="p-line" d="M0 0H180L93 66Q90 69 87 66z"/>';
+    const smallEnvelope = (open) => open
+      ? svg('', '<path class="p-in" d="M0 0H180V120H0z"/><path class="p-card" d="M22 10H158V90H22z"/>' + FRONT)
+      : svg('', FRONT + FLAP + SEAL);
+
+    const euros = (n) => Number(n).toLocaleString('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: Number(n) % 1 ? 2 : 0 });
+    const day = (iso) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }); };
+    const stamp = (ms) => new Date(ms).toLocaleString('es-ES', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+
+    // Sobre grande, cerrado. Lo de dentro no está en la página hasta que se abre
+    const letter = () => `<div class="letter"><div class="slot"><div></div></div><div class="env">${svg('back', '<path class="p-in" d="M0 0H180V120H0z"/>')}${svg('front', FRONT)}${svg('flap', FLAP + SEAL)}</div></div>`;
+    function openLetter(box, s) {
+      const rows = [
+        s.hint && ['Pistas', s.hint],
+        s.budget && ['Presupuesto', `Hasta ${euros(s.budget)}`],
+        s.date && ['Se entrega', `El ${day(s.date)}`],
+        s.note && ['Mensaje', s.note],
+      ].filter(Boolean);
+      const el = box.querySelector('.letter');
+      el.querySelector('.slot > div').innerHTML = `
+        <div class="card" tabindex="-1">
+          <p>Le haces el regalo a</p>
+          <p class="who">${esc(s.to)}</p>
+          ${rows.length ? `<dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
+        </div>`;
+      el.offsetHeight; // que el navegador parta de la fila cerrada y la transición se vea
+      el.classList.add('is-open');
+      el.querySelector('.card').focus({ preventScroll: true });
+    }
+
+    // ---------- Con enlace: solo el sobre de esa persona ----------
+    function readSlip(text) {
+      try {
+        const [version, from, to, hint, budget, date, note, at] = unpack(text);
+        if (version !== 1 || typeof from !== 'string' || typeof to !== 'string' || !from || !to) return null;
+        return { from, to, hint: String(hint || ''), budget: Number(budget) || 0, date: /^\d{4}-\d\d-\d\d$/.test(date) ? date : '', note: String(note || ''), at: Number(at) || 0 };
+      } catch (e) { return null; }
+    }
+
+    function startGuest() {
+      const box = $('guest'), slip = readSlip(location.hash.slice(3));
+      const foot = `<p class="foot">${slip?.at ? `Sorteo del ${stamp(slip.at)}<br>` : ''}<a href="${location.pathname}">Organizar otro amigo invisible</a></p>`;
+      if (!slip) {
+        box.innerHTML = `<div class="say"><h1>Este sobre ha llegado roto</h1><p>Al enlace le falta un trozo. Pide que te lo manden otra vez y ábrelo entero.</p></div>${foot}`;
+        return;
+      }
+      const name = esc(slip.from);
+      box.innerHTML = `<div class="say"><h1>${name}, este sobre es tuyo</h1><p>Dentro pone a quién le haces el regalo. Si no eres ${name}, no lo abras.</p></div>
+        ${letter()}<div class="acts"><button type="button" class="btn btn-primary" id="guest-open">Abrir mi sobre</button></div>${foot}`;
+      $('guest-open').addEventListener('click', (e) => {
+        openLetter(box, slip);
+        box.querySelector('.say p').textContent = 'No se lo cuentes a nadie. Puedes volver a este enlace si se te olvida.';
+        e.target.parentElement.remove();
+      });
+    }
+
+    // ---------- Organizar ----------
+    let state = { people: [], pairs: [], budget: '', date: '', note: '', draw: null };
+    let problem = '';
+    function load() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (!saved || !Array.isArray(saved.people)) return;
+        state = { ...state, ...saved };
+        state.people.forEach((p) => { p.email ??= ''; });
+        if (Array.isArray(state.draw?.sent)) state.draw.sent = Object.fromEntries(state.draw.sent.map((id) => [id, 'enlace']));
+      } catch (e) {}
+    }
+    const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const person = (id) => state.people.find((p) => p.id === id);
+    const taken = (name, id) => state.people.some((p) => p.id !== id && plain(p.name) === plain(name));
+
+    function renderPeople() {
+      $('people').innerHTML = state.people.map((p) => `
+        <li class="person" data-id="${p.id}">
+          <input type="text" class="name" value="${esc(p.name)}" maxlength="40" autocomplete="off" aria-label="Nombre">
+          <input type="email" class="mail" value="${esc(p.email)}" maxlength="120" autocomplete="off" placeholder="Email" aria-label="Email de ${esc(p.name)}">
+          <input type="text" class="tip" value="${esc(p.hint)}" maxlength="140" autocomplete="off" placeholder="Pistas: talla, gustos…" aria-label="Pistas para quien regale a ${esc(p.name)}">
+          <button type="button" class="icon-btn only-edit" aria-label="Quitar a ${esc(p.name)}">✕</button>
+        </li>`).join('');
+      renderPairs();
+    }
+
+    function renderPairs() {
+      $('pairs').innerHTML = state.pairs.map(([a, b], i) => {
+        const text = esc(joined(person(a).name, person(b).name));
+        return `<li class="pair"><span>${text}</span><button type="button" class="icon-btn only-edit" data-i="${i}" aria-label="Volver a juntar a ${text}">✕</button></li>`;
+      }).join('');
+      $('pairs').hidden = !state.pairs.length;
+      $('form-pair').hidden = state.people.length < 3;
+      $('pairs-hint').textContent = state.people.length < 3
+        ? 'Si hay parejas o hermanos, aquí podrás separarlos cuando seáis tres o más.'
+        : 'Parejas, hermanos o quien ya se regale por su cuenta. Vale en los dos sentidos.';
+      const kept = [$('pair-a').value, $('pair-b').value];
+      ['pair-a', 'pair-b'].forEach((id, k) => {
+        $(id).innerHTML = state.people.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+        $(id).value = person(kept[k]) ? kept[k] : state.people[k]?.id || '';
+      });
+      if ($('pair-a').value === $('pair-b').value) $('pair-b').value = state.people.find((p) => p.id !== $('pair-a').value)?.id || '';
+    }
+
+    function slipFor(id) {
+      const to = person(unpack(state.draw.to)[id]);
+      return { from: person(id).name, to: to.name, hint: to.hint, budget: state.budget, date: state.date, note: state.note, at: state.draw.at };
+    }
+    function linkFor(id) {
+      const s = slipFor(id);
+      return `${location.origin}${location.pathname}#s=${pack([1, s.from, s.to, s.hint, s.budget, s.date, s.note, s.at])}`;
+    }
+    const EMAIL = /^[^\s<>"@]+@[^\s<>"@]+\.[^\s<>"@]+$/;
+    // Abre el correo de quien organiza con todo escrito: la página no manda nada por su cuenta
+    function mailFor(id) {
+      const { email } = person(id);
+      const to = EMAIL.test(email) ? encodeURIComponent(email).replace('%40', '@') : ''; // a medias, mejor sin destinatario
+      return `mailto:${to}?subject=${encodeURIComponent('Tu sobre del amigo invisible')}&body=${encodeURIComponent(messageFor(id).replace(/\n/g, '\r\n'))}`;
+    }
+    const SENT = { whatsapp: 'Enviado por WhatsApp', email: 'Enviado por email', enlace: 'Enlace copiado' };
+    const messageFor = (id) => `${person(id).name}, aquí tienes tu sobre del amigo invisible. Ábrelo a solas, dentro pone a quién le haces el regalo:\n${linkFor(id)}`;
+
+    function renderSide(fresh) {
+      const n = state.people.length, d = state.draw;
+      $('app').classList.toggle('is-drawn', Boolean(d));
+      $('fields').classList.toggle('is-locked', Boolean(d));
+      $('fields').querySelectorAll('input:not(.mail), select, button').forEach((el) => { el.disabled = Boolean(d); });
+      $('locked').hidden = !d;
+      if (!d) {
+        const text = n < 3
+          ? (n === 0 ? 'Apunta a la gente para empezar. Hacen falta tres personas por lo menos.' : `Falta${n === 1 ? 'n dos personas' : ' una persona'} para poder sortear.`)
+          : `Sois ${n}. Sale un sobre cerrado para cada persona, y a nadie le toca regalarse a sí mismo.${n === 3 ? ' Siendo tres, cada uno podrá deducir el resto.' : ''}`;
+        $('side').innerHTML = `<div class="draw">
+          <div><h2 id="t-side" tabindex="-1">El sorteo</h2><p class="hint">${text}</p></div>
+          ${problem ? `<p class="error" role="alert">${esc(problem)}</p>` : ''}
+          <button type="button" class="btn btn-primary" id="btn-draw" ${n < 3 ? 'disabled' : ''}>Sortear</button>
+          ${n ? '<button type="button" class="btn btn-quiet" id="btn-clear">Empezar de cero</button>' : ''}
+        </div>`;
+        return;
+      }
+      const done = state.people.filter((p) => d.seen.includes(p.id) || d.sent[p.id]).length;
+      $('side').innerHTML = `
+        <h2 id="t-side" tabindex="-1">${done === n ? 'Todos los sobres repartidos' : `${done} de ${n} sobres repartidos`}</h2>
+        <p class="hint">Toca un sobre y pasa el móvil a su dueño, o mándaselo por WhatsApp o email. El enlace lleva dentro el resultado: envíalo solo a esa persona y no lo abras tú.</p>
+        <ul class="envelopes${fresh ? ' is-new' : ''}">${state.people.map((p, i) => {
+          const seen = d.seen.includes(p.id), sent = SENT[d.sent[p.id]], name = esc(p.name);
+          return `<li style="--i:${i}" data-id="${p.id}">
+            <button type="button" class="env-btn" aria-label="Abrir aquí el sobre de ${name}">${smallEnvelope(seen)}<span class="env-name${p.name.length > 15 ? ' is-long' : ''}">${name}</span></button>
+            <p class="env-state${seen || sent ? ' is-done' : ''}">${seen ? 'Abierto aquí' : sent || 'Sin repartir'}</p>
+            <div class="env-send">
+              <a class="btn" data-via="whatsapp" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(messageFor(p.id))}" aria-label="Enviar por WhatsApp el sobre de ${name}">WhatsApp</a>
+              <a class="btn" data-via="email" href="${esc(mailFor(p.id))}" aria-label="Enviar por email el sobre de ${name}">Email</a>
+              <button type="button" class="btn btn-quiet copy" data-via="enlace" aria-label="Copiar el enlace de ${name}">Copiar enlace</button>
+            </div>
+          </li>`;
+        }).join('')}</ul>
+        <button type="button" class="btn btn-quiet" id="btn-all">Destapar todo el sorteo</button>`;
+    }
+
+    // ---------- Diálogo: pasar el móvil ----------
+    const dialog = $('dialog');
+    function passPhone(id) {
+      const name = esc(person(id).name), again = state.draw.seen.includes(id);
+      dialog.innerHTML = `<div class="say"><h2 id="t-dialog">Pásale el móvil a ${name}</h2><p>${again ? `Este sobre ya se ha abierto. Sigue solo si ${name} quiere volver a mirarlo.` : 'Que no mire nadie más. Al cerrar, el nombre desaparece de la pantalla.'}</p></div>
+        ${letter()}<div class="acts"><button type="button" class="btn btn-primary" id="d-open">Soy ${name}, abrir</button><button type="button" class="btn btn-quiet" data-close>Ahora no</button></div>`;
+      $('d-open').addEventListener('click', () => {
+        openLetter(dialog, slipFor(id));
+        dialog.dataset.secret = id;
+        $('t-dialog').textContent = person(id).name;
+        dialog.querySelector('.say p').textContent = 'Memorízalo y cierra el sobre antes de devolver el móvil.';
+        dialog.querySelector('.acts').innerHTML = '<button type="button" class="btn btn-primary" data-close>Cerrar el sobre</button>';
+        if (!again) { state.draw.seen.push(id); save(); }
+      });
+      dialog.dataset.from = id;
+      dialog.showModal();
+    }
+    function showAll() {
+      const to = unpack(state.draw.to);
+      dialog.innerHTML = `<div class="say"><h2 id="t-dialog">Quién regala a quién</h2></div>
+        <ul class="all">${state.people.map((p) => `<li><strong>${esc(p.name)}</strong><span>regala a</span><strong>${esc(person(to[p.id]).name)}</strong></li>`).join('')}</ul>
+        <div class="acts"><button type="button" class="btn btn-primary" data-close>Cerrar</button></div>`;
+      dialog.dataset.secret = 'all';
+      dialog.showModal();
+    }
+    dialog.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) dialog.close(); });
+    dialog.addEventListener('close', () => {
+      const id = dialog.dataset.from;
+      dialog.replaceChildren();
+      delete dialog.dataset.secret;
+      delete dialog.dataset.from;
+      renderSide();
+      (id ? document.querySelector(`#side [data-id="${id}"] .env-btn`) : $('btn-all'))?.focus({ preventScroll: true });
+    });
+    // El buscador rápido quedaría debajo del diálogo
+    dialog.addEventListener('keydown', (e) => e.stopPropagation());
+    // Si se bloquea el móvil o se cambia de app con un sobre abierto, se cierra solo
+    document.addEventListener('visibilitychange', () => { if (document.hidden && dialog.dataset.secret) dialog.close(); });
+
+    // ---------- Acciones ----------
+    function addPeople(text) {
+      // «Ana, Luis y Marta» son tres; «Juan y Medio», sin comas, es uno
+      const parts = /[,;\n]/.test(text) ? text.split(/[,;\n]+|\s+[ye]\s+/) : [text];
+      const repeated = [];
+      parts.map((s) => s.trim()).filter(Boolean).forEach((part) => {
+        // También «Ana <ana@correo.es>», como se copia de un correo
+        const email = part.match(/[^\s<>"]+@[^\s<>"]+\.[^\s<>"]+/)?.[0] || '';
+        const name = (part.replace(email, '').replace(/[<>"]/g, '').trim() || email.split('@')[0]).slice(0, 40);
+        if (taken(name)) repeated.push(name);
+        else state.people.push({ id: `p${Date.now().toString(36)}${randomInt(1e6).toString(36)}`, name, email, hint: '' });
+      });
+      if (repeated.length) toast(`Ya está en la lista: ${repeated.join(', ')}`);
+    }
+    function changed() { problem = ''; save(); renderSide(); }
+
+    function startOrganizer() {
+      load();
+      renderPeople();
+      renderSide();
+      ['budget', 'date', 'note'].forEach((id) => {
+        $(id).value = state[id];
+        $(id).addEventListener('input', (e) => { state[id] = id === 'budget' ? (e.target.valueAsNumber > 0 ? e.target.value : '') : e.target.value.trimStart(); save(); });
+      });
+
+      const input = $('input-person');
+      input.addEventListener('paste', (e) => {
+        const text = e.clipboardData.getData('text');
+        if (!/\n/.test(text.trim())) return;
+        e.preventDefault(); // una lista copiada de un chat, un nombre por línea
+        input.setRangeText(text.trim().replace(/\s*\n\s*/g, ', '), input.selectionStart, input.selectionEnd, 'end');
+      });
+      $('form-person').addEventListener('submit', (e) => {
+        e.preventDefault();
+        addPeople(input.value);
+        input.value = '';
+        renderPeople();
+        changed();
+        input.focus();
+      });
+
+      $('people').addEventListener('input', (e) => {
+        const key = e.target.matches('.tip') ? 'hint' : e.target.matches('.mail') ? 'email' : '';
+        if (!key) return;
+        person(e.target.closest('li').dataset.id)[key] = e.target.value.trim();
+        save();
+      });
+      $('people').addEventListener('change', (e) => {
+        if (e.target.matches('.mail')) {
+          if (!e.target.validity.valid) toast('Ese email no está completo');
+          if (state.draw) renderSide(); // el botón de email pasa a llevar la dirección nueva
+        }
+        if (!e.target.matches('.name')) return;
+        const p = person(e.target.closest('li').dataset.id), name = e.target.value.trim();
+        if (!name || taken(name, p.id)) {
+          if (name) toast(`Ya hay alguien que se llama ${name}`);
+          e.target.value = p.name;
+          return;
+        }
+        // Sin volver a pintar la fila: el foco ya va camino del campo siguiente
+        p.name = e.target.value = name;
+        const li = e.target.closest('li');
+        li.querySelector('.mail').setAttribute('aria-label', `Email de ${name}`);
+        li.querySelector('.tip').setAttribute('aria-label', `Pistas para quien regale a ${name}`);
+        li.querySelector('.icon-btn').setAttribute('aria-label', `Quitar a ${name}`);
+        renderPairs();
+        changed();
+      });
+      $('people').addEventListener('click', (e) => {
+        if (!e.target.closest('.icon-btn')) return;
+        const id = e.target.closest('li').dataset.id;
+        state.people = state.people.filter((p) => p.id !== id);
+        state.pairs = state.pairs.filter((pair) => !pair.includes(id));
+        renderPeople();
+        changed();
+        input.focus();
+      });
+
+      $('form-pair').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const a = $('pair-a').value, b = $('pair-b').value;
+        if (a === b) { toast('Elige dos personas distintas'); return; }
+        if (state.pairs.some((pair) => pair.includes(a) && pair.includes(b))) { toast('Esa pareja ya está separada'); return; }
+        state.pairs.push([a, b]);
+        renderPairs();
+        changed();
+      });
+      $('pairs').addEventListener('click', (e) => {
+        const btn = e.target.closest('.icon-btn');
+        if (!btn) return;
+        state.pairs.splice(Number(btn.dataset.i), 1);
+        renderPairs();
+        changed();
+        $('pair-a').focus();
+      });
+
+      $('btn-redo').addEventListener('click', () => {
+        if (!confirm('¿Repetir el sorteo? Se borra este reparto. Los enlaces que ya hayas mandado seguirán enseñando el resultado viejo: tendrás que enviar los nuevos.')) return;
+        state.draw = null;
+        changed();
+        $('t-side').focus({ preventScroll: true });
+      });
+
+      $('side').addEventListener('click', (e) => {
+        const id = e.target.closest('li')?.dataset.id;
+        if (e.target.closest('#btn-draw')) {
+          const ids = state.people.map((p) => p.id), to = drawNames(ids, state.pairs);
+          if (!to) {
+            const stuck = state.people.find((p) => state.pairs.filter((pair) => pair.includes(p.id)).length === ids.length - 1);
+            problem = stuck ? `${stuck.name} no puede regalar a nadie: está separado de todo el grupo. Quita alguna de sus parejas.` : 'Con esas parejas separadas no hay ningún reparto posible. Quita alguna o apunta a más gente.';
+            renderSide();
+            return;
+          }
+          problem = '';
+          state.draw = { at: Date.now(), to: pack(to), seen: [], sent: {} };
+          save();
+          renderSide(true);
+          $('t-side').focus({ preventScroll: true });
+          // En el móvil los sobres pasan arriba; en pantalla ancha ya están al lado, desde el principio de la página
+          if (innerWidth <= 960) $('side').scrollIntoView({ block: 'start' });
+          else scrollTo({ top: 0 });
+        } else if (e.target.closest('#btn-clear')) {
+          if (!confirm('¿Empezar de cero? Se borran las personas, sus emails, las parejas y los datos del regalo.')) return;
+          state = { people: [], pairs: [], budget: '', date: '', note: '', draw: null };
+          ['budget', 'date', 'note'].forEach((k) => { $(k).value = ''; });
+          renderPeople();
+          changed();
+          input.focus();
+        } else if (e.target.closest('#btn-all')) {
+          if (confirm('Vas a ver quién regala a quién. ¿Destapar todo el sorteo?')) showAll();
+        } else if (e.target.closest('.env-btn')) {
+          passPhone(id);
+        } else if (e.target.closest('[data-via]')) {
+          const via = e.target.closest('[data-via]').dataset.via;
+          const mark = () => {
+            state.draw.sent[id] = via;
+            save();
+            renderSide();
+            document.querySelector(`#side [data-id="${id}"] [data-via="${via}"]`)?.focus({ preventScroll: true });
+          };
+          if (via !== 'enlace') setTimeout(mark); // cuando el navegador ya ha seguido el enlace
+          else window.RMUI.copy(messageFor(id), `Enlace copiado: pégaselo solo a ${person(id).name}`).then((ok) => { if (ok) mark(); });
+        }
+      });
+
+      // Los sobres acompañan al desplazarse; si no caben, se anclan por abajo para llegar a todos
+      const side = $('side');
+      const place = () => side.style.setProperty('--side-top', Math.min((document.querySelector('.rm-app-header')?.offsetHeight || 0) + 20, innerHeight - side.offsetHeight - 20) + 'px');
+      new ResizeObserver(place).observe(side);
+      addEventListener('resize', place);
+    }
+
+    document.documentElement.classList.contains('guest') ? startGuest() : startOrganizer();
+  </script>
+</body>
+</html>

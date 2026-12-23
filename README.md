@@ -23,6 +23,7 @@ El proyecto está diseñado bajo un modelo de **suite de herramientas desacoplad
 
 ### Gestión Personal & Finanzas
 - **Dividir Cuenta & Ticket (`/apps/dividir-cuenta/`)**: Apunta lo pedido, toca quién paga cada plato y mira el resultado en un ticket. Incluye **escáner OCR de tickets** con la cámara o desde la galería (Tesseract.js), desglose individual y generador de resúmenes para WhatsApp y Bizum.
+- **Amigo Invisible (`/apps/amigo-invisible/`)**: Sortea quién regala a quién, con parejas que no se pueden tocar, pistas, presupuesto y fecha. Cada persona recibe un sobre cerrado, pasando el móvil o con su propio enlace por WhatsApp o email, y quien organiza tampoco ve el resultado. El email se abre ya escrito en tu programa de correo, porque la web no tiene servidor que lo mande. El enlace lleva el sobre en el `#`, que no llega al servidor; va codificado, no cifrado.
 - **Hábitos & Rutinas (`/apps/habitos/`)**: Rastreador de hábitos diarios con seguimiento visual de 7 días, racha, contador de cumplimiento diario y persistencia local.
 - **Cuaderno Privado (`/apps/notas-privadas/`)**: Bloc de notas rápido con guardado persistente en `localStorage`, protegido bajo PIN maestro.
 

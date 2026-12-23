@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 
 const allApps = [
   { id: 'dividir-cuenta', url: '/apps/dividir-cuenta/index.html' },
+  { id: 'amigo-invisible', url: '/apps/amigo-invisible/index.html' },
   { id: 'notas-privadas', url: '/apps/notas-privadas/index.html' },
   { id: 'habitos', url: '/apps/habitos/index.html' },
   { id: 'json-formatter', url: '/apps/json-formatter/index.html' },

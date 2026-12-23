@@ -89,6 +89,16 @@
       visible: true
     },
     {
+      id: "amigo-invisible",
+      title: "Amigo Invisible",
+      path: "/apps/amigo-invisible/",
+      icon: "🎁",
+      desc: "Sortea quién regala a quién, separa a las parejas y reparte un sobre cerrado a cada persona pasando el móvil, por WhatsApp o por email.",
+      tags: ["Sorteo", "Regalos", "Navidad", "WhatsApp", "Email"],
+      isPrivate: false,
+      visible: true
+    },
+    {
       id: "pomodoro",
       title: "Temporizador Pomodoro",
       path: "/apps/pomodoro/",

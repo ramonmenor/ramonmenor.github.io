@@ -19,6 +19,7 @@ const STATIC_ASSETS = [
   '/apps/shared/quick-answers.js',
   '/apps/shared/theme.js',
   '/apps/shared/tokens.css',
+  '/apps/amigo-invisible/',
   '/apps/base64-converter/',
   '/apps/calculadora-propinas/',
   '/apps/color-converter/',
