@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mudanzas Pardo e Hijas</title>
+<meta name="description" content="Una empresa de mudanzas que se lleva la página: todo lo que tocas acaba en una caja dentro del camión y el presupuesto sale solo.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/pieza.css">
+<style>
+  @font-face { font-family: "Saira Stencil"; src: url("../shared/fonts/saira-stencil.woff2") format("woff2"); font-display: swap; }
+  @font-face { font-family: "Marker"; src: url("../shared/fonts/permanent-marker.woff2") format("woff2"); font-display: swap; }
+  :root { --tinta: #2b1a0c; --pardo: #5b3216; --carton: #cf9f63; --carton2: #b5834a; --senal: #ffc414; --u: 16px; --margen: clamp(18px, 5vw, 80px); }
+  body { font: 500 18px/1.5 "Instrument Sans", system-ui, sans-serif; color: var(--tinta); background: #3a3633; overflow-x: hidden; }
+  h1, h2 { font-family: "Saira Stencil", Impact, sans-serif; font-weight: 400; line-height: .92; letter-spacing: -.015em; }
+
+  /* Cada habitación tiene su papel. El sol se lo ha comido, menos donde había algo colgado */
+  .sala { position: relative; padding: clamp(60px, 9vh, 100px) var(--margen) 0; background: linear-gradient(var(--sol), var(--sol)), var(--papel); display: grid; }
+  .salon { --lado: 132px; --sol: rgb(246 242 216 / .7); --papel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='132'%3E%3Crect width='132' height='132' fill='%23738c2c'/%3E%3Cg id='f'%3E%3Cpath d='M66 8c26 0 26 34 0 58C40 42 40 8 66 8zM66 124c26 0 26-34 0-58-26 24-26 58 0 58zM8 66c0-26 34-26 58 0C42 92 8 92 8 66zM124 66c0-26-34-26-58 0 24 26 58 26 58 0z' fill='%23f0b51c'/%3E%3Cpath d='M66 20c14 0 14 22 0 38-14-16-14-38 0-38zM66 112c14 0 14-22 0-38-14 16-14 38 0 38zM20 66c0-14 22-14 38 0-16 14-38 14-38 0zM112 66c0-14-22-14-38 0 16 14 38 14 38 0z' fill='%23c4501d'/%3E%3C/g%3E%3Cg fill='%233f5a16'%3E%3Ccircle r='26'/%3E%3Ccircle cx='132' r='26'/%3E%3Ccircle cy='132' r='26'/%3E%3Ccircle cx='132' cy='132' r='26'/%3E%3C/g%3E%3Cg fill='%23f0b51c'%3E%3Ccircle r='11'/%3E%3Ccircle cx='132' r='11'/%3E%3Ccircle cy='132' r='11'/%3E%3Ccircle cx='132' cy='132' r='11'/%3E%3C/g%3E%3C/svg%3E"); }
+  .cocina { --lado: 96px; --sol: rgb(255 251 240 / .66); --papel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Crect width='96' height='96' fill='%23fff2cf'/%3E%3Cg fill='%23e2571c'%3E%3Ccircle cx='48' cy='24' r='14'/%3E%3Ccircle cx='48' cy='72' r='14'/%3E%3Ccircle cx='24' cy='48' r='14'/%3E%3Ccircle cx='72' cy='48' r='14'/%3E%3C/g%3E%3Ccircle cx='48' cy='48' r='15' fill='%23ffc414'/%3E%3Cg fill='%23218c86'%3E%3Cpath d='M0 0h24L0 24zM96 0v24L72 0zM0 96V72l24 24zM96 96H72l24-24z'/%3E%3C/g%3E%3Cpath d='M0 0H96V96H0z' fill='none' stroke='%23bfa471' stroke-width='3'/%3E%3C/svg%3E"); }
+  .cuarto { --lado: 110px; --sol: rgb(238 242 252 / .68); --papel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='110' height='110'%3E%3Crect width='110' height='110' fill='%234663b4'/%3E%3Cpath d='M0 0h14v110H0zM55 0h14v110H55z' fill='%235d7bd0'/%3E%3Cg fill='none' stroke='%23153380' stroke-width='3'%3E%3Cpath d='M34 104C30 80 40 74 34 48M89 49C85 25 95 19 89-7M89 159c-4-24 6-30 0-56'/%3E%3C/g%3E%3Cg fill='%23ffb3c4'%3E%3Ccircle cx='34' cy='32' r='8'/%3E%3Ccircle cx='24' cy='42' r='8'/%3E%3Ccircle cx='44' cy='42' r='8'/%3E%3Ccircle cx='34' cy='52' r='8'/%3E%3Ccircle cx='89' cy='87' r='8'/%3E%3Ccircle cx='79' cy='97' r='8'/%3E%3Ccircle cx='99' cy='97' r='8'/%3E%3Ccircle cx='89' cy='107' r='8'/%3E%3C/g%3E%3Cg fill='%23fff0b3'%3E%3Ccircle cx='34' cy='42' r='6'/%3E%3Ccircle cx='89' cy='97' r='6'/%3E%3C/g%3E%3C/svg%3E"); }
+  .suelo { position: absolute; inset: auto 0 0; height: 92px; border-top: 16px solid #f7f1e4; box-shadow: inset 0 3px 0 #b9a888; background: repeating-linear-gradient(90deg, #a2683a 0 118px, #7d4a24 118px 121px); }
+
+  /* Todo lo que hay en la casa es una cosa que se puede llevar */
+  .cosa { position: relative; }
+  .cosa > .toma { position: absolute; inset: -4px; z-index: 2; border: 0; background: none; padding: 0; cursor: grab; }
+  .cosa > .toma:hover, .cosa > .toma:focus-visible { outline: 4px dashed var(--pardo); outline-offset: 2px; }
+  .cosa > :not(.toma) { transition: transform .25s; }
+  .cosa:has(> .toma:hover) > :not(.toma) { transform: rotate(-1.2deg) translateY(-3px); }
+  /* Al irse queda su marca: el mismo papel, sin desteñir y casado con el resto */
+  .cosa.ida { background: var(--papel) var(--x, 0) var(--y, 0); }
+  .cosa.ida > * { visibility: hidden; }
+  .cosa.de-pie.ida { background: none; }
+  .letra { display: inline-block; padding: .04em .02em; }
+  .letra.ida > span { visibility: visible; }
+  .letra.ida { color: transparent; -webkit-background-clip: text; background-clip: text; }
+
+  h1 { font-size: clamp(48px, 11.3vw, 200px); grid-area: titular; }
+  h2 { font-size: clamp(46px, 8vw, 124px); }
+  h1 .letra { margin-right: .16em; }
+  .nota { background: #fffdf6; padding: 24px 26px 26px; box-shadow: 0 2px 5px rgb(0 0 0 / .25); max-width: 27em; }
+  .nota p + p { margin-top: 12px; }
+  .cosa svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+  .salon { min-height: 100svh; grid-template: "titular titular titular" auto "nota cuadro reloj" auto "pie pie pie" 1fr / minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, .8fr); gap: clamp(26px, 4vh, 46px) clamp(24px, 5vw, 80px); align-items: start; }
+  .n1 { grid-area: nota; justify-self: start; } .cuadro { grid-area: cuadro; } .reloj { grid-area: reloj; width: min(100%, 190px); justify-self: center; }
+  .pie { display: flex; align-items: flex-end; gap: clamp(18px, 5vw, 80px); position: relative; z-index: 1; padding: 30px 0 34px; align-self: end; }
+  .salon .pie { grid-area: pie; justify-content: flex-end; }
+  .lampara { width: clamp(66px, 9vw, 128px); } .sofa { width: clamp(180px, 38vw, 520px); } .planta { width: clamp(60px, 10vw, 142px); }
+
+  .cocina { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 30px clamp(24px, 6vw, 100px); align-items: start; }
+  .cocina h2 { grid-column: 1 / -1; }
+  .pizarra { background: #23413a; color: #f3f7ee; border: 14px solid #a8713d; padding: 24px 28px 26px; font: 400 clamp(18px, 1.9vw, 25px)/1.3 "Marker", cursive; }
+  .pizarra dl { display: grid; grid-template-columns: 1fr auto; gap: 10px 26px; } .pizarra dd { color: var(--senal); }
+  .pizarra p { margin-top: 18px; font: 500 16px/1.45 "Instrument Sans", sans-serif; color: #d5e4dc; }
+  .tarros { align-self: center; }
+  .cocina .pie { grid-column: 1 / -1; justify-content: flex-end; } .nevera { width: clamp(120px, 17vw, 230px); } .silla { width: clamp(70px, 10vw, 140px); }
+
+  .cuarto { grid-template-columns: minmax(0, 1.3fr) minmax(0, .5fr); gap: 34px clamp(24px, 7vw, 120px); align-items: start; padding-bottom: 210px; }
+  .cuarto h2 { grid-column: 1 / -1; } .cuarto .suelo { height: 270px; }
+  .cuarto .nota { max-width: 36em; } .espejo { width: min(100%, 210px); justify-self: end; grid-column: 2; grid-row: 2 / 4; }
+  .cuarto .pie { grid-column: 1 / -1; justify-content: flex-end; padding-bottom: 20px; } .cama { width: clamp(250px, 48vw, 640px); }
+  .pequena p { font-size: 14px; padding: 4px 0; max-width: 40em; }
+
+  /* ---------- Camión y presupuesto ---------- */
+  .calle { position: fixed; inset: auto 0 0; height: 22px; background: #3a3633; border-top: 4px solid #6c6660; z-index: 20; pointer-events: none; }
+  .camion { position: fixed; left: clamp(6px, 2vw, 34px); bottom: 10px; width: calc(var(--u) * 34); z-index: 21; pointer-events: none; }
+  .camion > svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .rueda { transform-box: fill-box; transform-origin: center; }
+  .carga { position: absolute; left: calc(var(--u) * .5); bottom: calc(var(--u) * 5.1); width: calc(var(--u) * 24); height: 0; }
+  .caja { position: absolute; padding: 0; border: 1.5px solid #7d5426; background: linear-gradient(90deg, transparent calc(50% - .45 * var(--u)), #e9cf9d 0 calc(50% + .45 * var(--u)), transparent 0), var(--carton); color: #1f130a; pointer-events: auto; overflow: hidden; display: grid; place-items: center; transition: left .3s, bottom .3s; }
+  .caja span { font: 400 clamp(8px, calc(var(--u) * .82), 14px)/1 "Marker", cursive; transform: rotate(var(--g, -3deg)); text-align: center; padding: 0 2px; }
+  .caja.alta span { writing-mode: vertical-rl; transform: none; }
+  .caja:hover, .caja:focus-visible { background-color: #e3b87c; outline: 3px solid var(--senal); outline-offset: 0; z-index: 3; }
+  .parte { position: fixed; right: 0; bottom: 0; z-index: 22; width: min(400px, 100%); background: var(--senal); padding: 18px 20px 20px; }
+  .parte::before { content: ""; position: absolute; inset: -12px 0 100%; background: repeating-linear-gradient(-55deg, var(--senal) 0 16px, var(--tinta) 16px 32px); }
+  .cuenta { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font: 400 42px/1 "Saira Stencil", Impact, sans-serif; font-variant-numeric: tabular-nums; }
+  .cuenta span:first-child { font-size: 25px; }
+  .parte p { font-size: 15px; line-height: 1.35; margin: 6px 0 10px; }
+  .parte label { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; font-size: 15px; font-weight: 600; }
+  .parte input { width: 100%; accent-color: var(--tinta); height: 28px; }
+  .parte button { width: 100%; margin-top: 8px; border: 0; background: var(--tinta); color: #fff; padding: 14px; font-weight: 700; }
+  .parte button:hover { background: var(--pardo); }
+  .parte button:focus-visible, .parte input:focus-visible { outline: 3px solid var(--tinta); outline-offset: 3px; }
+
+  /* ---------- Casa nueva: paredes recién pintadas y todo un poco torcido ---------- */
+  .nueva .sala { background: #dbe8ee; } .nueva .cocina { background: #f4ead6; } .nueva .cuarto { background: #e6dff0; }
+  .nueva .cosa { rotate: var(--r, 0deg); translate: var(--dx, 0) var(--dy, 0); transition: rotate .6s cubic-bezier(.3, 1.6, .5, 1), translate .6s; }
+  .nueva h1 { display: flex; flex-wrap: wrap; } .nueva h1 .letra { order: var(--o, 0); }
+
+  @media (max-width: 1180px) { :root { --u: 13px; } }
+  @media (max-width: 760px) {
+    :root { --u: 6.4px; } body { font-size: 17px; }
+    .salon { grid-template: "titular titular" auto "nota nota" auto "cuadro reloj" auto "pie pie" 1fr / minmax(0, 1.5fr) minmax(0, 1fr); }
+    h1 { font-size: 14.2vw; }
+    .cocina, .cuarto { grid-template-columns: minmax(0, 1fr); } .espejo { width: 120px; justify-self: start; grid-area: auto; }
+    .cuarto { padding-bottom: 250px; } .cuarto .suelo { height: 300px; }
+    .camion { left: 4px; bottom: 126px; } .calle { bottom: 112px; height: 26px; }
+    .parte { padding: 12px 14px 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; align-items: center; height: 116px; }
+    .parte p { display: none; } .cuenta { font-size: 26px; grid-column: 1; } .cuenta span:first-child { font-size: 17px; }
+    .parte label { grid-column: 1; grid-template-columns: 1fr auto; font-size: 13px; } .parte label span { display: none; }
+    .parte button { grid-column: 2; grid-row: 1 / 3; margin: 0; height: 100%; padding: 6px; }
+  }
+</style>
+</head>
+<body>
+<main id="casa">
+  <section class="sala salon" aria-label="Salón">
+    <div class="suelo" aria-hidden="true"></div>
+    <h1 aria-label="Nos llevamos hasta el titular"><span class="cosa letra" data-c="Nos|3|2|.2"><span>Nos</span></span><span class="cosa letra" data-c="Llevamos|5|2|.4"><span>llevamos</span></span><span class="cosa letra" data-c="Hasta el|4|2|.3"><span>hasta el</span></span><span class="cosa letra" data-c="Titular|5|2|.4"><span>titular</span></span></h1>
+    <div class="cosa n1" data-c="Párrafos|4|2|.1"><div class="nota"><p>Toca lo que quieras y lo metemos en el camión: los muebles, los cuadros y también este párrafo. En la pared solo se queda la marca.</p><p>El presupuesto de abajo a la derecha va subiendo con cada bulto. Es así de sencillo y no hay letra pequeña, porque también nos la llevamos.</p></div></div>
+    <figure class="cosa cuadro" data-c="El ciervo|4|3|.3"><svg viewBox="0 0 320 230" role="img" aria-label="Cuadro de un ciervo en un lago"><path fill="#8a5a1c" d="M0 0h320v230H0z"/><path fill="#d9a441" d="M6 6h308v218H6z"/><path fill="#8a5a1c" d="M22 22h276v186H22z"/><path fill="#f3b27a" d="M27 27h266v176H27z"/><circle cx="222" cy="78" r="20" fill="#fff0c9"/><path fill="#7d6f9c" d="M27 122l52-58 38 40 44-62 58 68 34-30 40 42v24H27z"/><path fill="#3f5a5e" d="M27 134c40-14 90-6 130-4s90-10 136 2v34H27z"/><path fill="#c98a6a" d="M27 160h266v43H27z"/><path d="M60 172h70M170 184h90M90 194h60" stroke="#f3d0ac" stroke-width="3"/><path fill="#3b2114" d="M118 170l4-32c-8-4-9-14-4-18l22-3 8-20 3-10 9 3 8 10-11 6-3 24c3 10 2 20 0 40h-6l-2-24-16-2-5 26z"/><path d="M152 88c-4-14-16-14-18-28M146 74l-14-2M156 87c2-14 14-16 14-32M162 72l13-3" fill="none" stroke="#3b2114" stroke-width="3.5" stroke-linecap="round"/></svg></figure>
+    <figure class="cosa reloj" data-c="Reloj|3|2|.1"><svg viewBox="0 0 200 200" role="img" aria-label="Reloj de pared en hora"><g stroke="#c4501d" stroke-width="9" stroke-linecap="round"><path d="M100 8v26M100 166v26M8 100h26M166 100h26M35 35l18 18M147 147l18 18M165 35l-18 18M53 147l-18 18"/></g><circle cx="100" cy="100" r="62" fill="#fff6de" stroke="#5b3216" stroke-width="8"/><path d="M100 48v10M100 142v10M48 100h10M142 100h10" stroke="#2b1a0c" stroke-width="5"/><path id="hh" d="M100 104V70" stroke="#2b1a0c" stroke-width="8" stroke-linecap="round"/><path id="mm" d="M100 106V56" stroke="#2b1a0c" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="100" r="6" fill="#c4501d"/></svg></figure>
+    <div class="pie">
+      <figure class="cosa de-pie lampara" data-c="Lámpara|2|5|.4"><svg viewBox="0 0 120 330" role="img" aria-label="Lámpara de pie"><path d="M60 90v226" stroke="#3a2413" stroke-width="7"/><path d="M26 326c4-16 64-16 68 0z" fill="#3a2413"/><path d="M34 6h52l30 92H4z" fill="#f08a24"/><path d="M34 6h12L30 98H4zM74 6h12l30 92H90z" fill="#d96a12"/><path d="M4 98h112" stroke="#ffd98a" stroke-width="7"/></svg></figure>
+      <figure class="cosa de-pie sofa" data-c="Sofá. Pesa|9|3|2.6"><svg viewBox="0 0 520 220" role="img" aria-label="Sofá marrón de tres plazas"><path d="M52 196v20M468 196v20" stroke="#2b1a0c" stroke-width="14"/><rect x="44" y="14" width="432" height="150" rx="26" fill="#8a4a20"/><path d="M188 22v110M332 22v110" stroke="#6d3713" stroke-width="5"/><g fill="#6d3713"><circle cx="116" cy="66" r="5"/><circle cx="260" cy="66" r="5"/><circle cx="404" cy="66" r="5"/></g><rect x="40" y="112" width="440" height="88" rx="16" fill="#a55c2a"/><path d="M188 116v44M332 116v44M44 162h432" stroke="#7d431a" stroke-width="5"/><rect x="4" y="72" width="64" height="128" rx="26" fill="#96512a"/><rect x="452" y="72" width="64" height="128" rx="26" fill="#96512a"/><path d="M96 60l70-14 14 68-70 14z" fill="#f0b51c"/><path d="M106 72l54-11M110 92l54-11M114 112l54-11" stroke="#c4501d" stroke-width="5"/></svg></figure>
+      <figure class="cosa de-pie planta" data-c="Ficus. Vive|2|4|.5"><svg viewBox="0 0 150 300" role="img" aria-label="Ficus en su maceta"><path d="M75 232V96M75 170l-34-50M75 150l36-52" stroke="#5f4424" stroke-width="7" stroke-linecap="round"/><g fill="#2f6b3a"><ellipse cx="75" cy="44" rx="20" ry="42"/><ellipse cx="34" cy="86" rx="18" ry="38" transform="rotate(-38 34 86)"/><ellipse cx="116" cy="72" rx="18" ry="38" transform="rotate(36 116 72)"/><ellipse cx="42" cy="142" rx="15" ry="32" transform="rotate(-66 42 142)"/><ellipse cx="112" cy="136" rx="15" ry="32" transform="rotate(62 112 136)"/></g><path d="M75 8v66M22 62l28 48M130 48l-28 48" stroke="#5da35a" stroke-width="3"/><path d="M34 224h82l-10 72H44z" fill="#218c86"/><path d="M28 214h94v18H28z" fill="#2aa7a0"/></svg></figure>
+    </div>
+  </section>
+
+  <section class="sala cocina" aria-label="Cocina">
+    <div class="suelo" aria-hidden="true"></div>
+    <h2><span class="cosa letra" data-c="Título cocina|5|2|.3"><span>Esto es lo que cuesta</span></span></h2>
+    <div class="cosa" data-c="Pizarra|4|3|.3"><div class="pizarra"><dl><dt>Venir y saludar</dt><dd>90 €</dd><dt>Cada metro cúbico</dt><dd>34 €</dd><dt>Cada kilómetro</dt><dd>0,90 €</dd><dt>Subir el sofá sin ascensor</dt><dd>una cerveza</dd></dl><p>Las cajas las ponemos nosotros. Si sobran, se las queda el gato.</p></div></div>
+    <figure class="cosa tarros" data-c="Tarros. Frágil|4|2|.3"><svg viewBox="0 0 420 170" role="img" aria-label="Estante con tarros de cocina"><path d="M0 142h420v16H0zM40 158v12M380 158v12" fill="#a8713d" stroke="#7d4a24" stroke-width="4"/><g stroke="#2b1a0c" stroke-width="3"><path d="M24 50h70v90H24z" fill="#e2571c"/><path d="M20 34h78v18H20z" fill="#fff2cf"/><path d="M112 66h60v74h-60z" fill="#ffc414"/><path d="M108 52h68v16h-68z" fill="#fff2cf"/><path d="M190 80h52v60h-52z" fill="#218c86"/><path d="M186 66h60v16h-60z" fill="#fff2cf"/><path d="M270 60c-10 30-10 60 4 80h60c14-20 14-50 4-80z" fill="#c4d9e6"/><path d="M338 78c34-4 34 40 0 42" fill="none" stroke-width="8"/><path d="M268 60h72l-14-16h-44zM304 44V32" fill="#8fa9b8"/></g><g font-family="Marker, cursive" font-size="19" fill="#2b1a0c" text-anchor="middle"><text x="59" y="102">Arroz</text><text x="142" y="110" font-size="17">Café</text><text x="216" y="116" font-size="16" fill="#fff">Sal</text></g></svg></figure>
+    <div class="pie">
+      <figure class="cosa de-pie silla" data-c="Silla coja|3|3|.4"><svg viewBox="0 0 150 250" role="img" aria-label="Silla de cocina"><path d="M24 130l-8 116M126 130l8 112M40 130V10M110 130V10" stroke="#8c949b" stroke-width="8" stroke-linecap="round"/><rect x="30" y="14" width="90" height="46" rx="10" fill="#218c86"/><rect x="10" y="118" width="130" height="24" rx="10" fill="#2aa7a0"/></svg></figure>
+      <figure class="cosa de-pie nevera" data-c="Nevera llena|3|6|1.4"><svg viewBox="0 0 230 420" role="img" aria-label="Nevera con imanes y notas"><path d="M30 404v14M200 404v14" stroke="#2b1a0c" stroke-width="14"/><rect x="4" y="4" width="222" height="402" rx="26" fill="#f7f4ea" stroke="#b9b09a" stroke-width="4"/><path d="M6 138h218" stroke="#b9b09a" stroke-width="5"/><path d="M28 74v40M28 162v70" stroke="#8c949b" stroke-width="10" stroke-linecap="round"/><g transform="rotate(-4 120 210)"><path d="M70 172h112v76H70z" fill="#fff39a"/><g font-family="Marker, cursive" font-size="17" fill="#2b1a0c"><text x="80" y="198">Se mueve</text><text x="80" y="218">sin vaciar.</text><text x="80" y="238">No digas nada</text></g></g><circle cx="124" cy="172" r="8" fill="#c4501d"/><path d="M92 40l12 24 26 4-19 18 5 26-24-12-23 12 4-26-19-18 26-4z" fill="#f0b51c"/><path d="M150 286c20-18 44 0 30 22l-30 28-30-28c-14-22 10-40 30-22z" fill="#e2571c"/></svg></figure>
+    </div>
+  </section>
+
+  <section class="sala cuarto" aria-label="Dormitorio">
+    <div class="suelo" aria-hidden="true"></div>
+    <h2><span class="cosa letra" data-c="Título cuarto|5|2|.3"><span>Y así lo hacemos</span></span></h2>
+    <div class="cosa" data-c="Método|3|3|.1"><div class="nota"><p>Venimos la víspera, miramos la escalera y decimos «uf». El «uf» no se cobra.</p><p>El día bueno envolvemos, etiquetamos con rotulador y cargamos primero lo que pesa. Pardo conduce y las hijas mandan, que por eso llega todo.</p><p>En la casa nueva dejamos cada caja en su habitación. Lo de encontrar el cargador ya es cosa tuya.</p></div></div>
+    <div class="cosa pequena" data-c="Letra pequeña|4|1|.1"><p>Empresa inventada para el catálogo de Ramón Menor. Esta era la letra pequeña y también cabe en el camión.</p></div>
+    <figure class="cosa espejo" data-c="Espejo. Ojo|2|4|.2"><svg viewBox="0 0 180 280" role="img" aria-label="Espejo ovalado"><ellipse cx="90" cy="140" rx="86" ry="136" fill="#a8713d"/><ellipse cx="90" cy="140" rx="70" ry="119" fill="#cfe3ec"/><path d="M46 176L120 60M66 206L142 88" stroke="#fff" stroke-width="12" stroke-linecap="round"/></svg></figure>
+    <div class="pie"><figure class="cosa de-pie cama" data-c="Cama y lo de debajo|8|3|3.1"><svg viewBox="0 0 640 260" role="img" aria-label="Cama deshecha"><path d="M22 60v196M618 130v126" stroke="#7d4a24" stroke-width="22" stroke-linecap="round"/><rect x="10" y="30" width="26" height="170" rx="12" fill="#a8713d"/><rect x="24" y="176" width="592" height="46" fill="#a8713d"/><rect x="30" y="126" width="582" height="60" rx="18" fill="#fffdf6"/><rect x="44" y="84" width="130" height="58" rx="26" fill="#fff" stroke="#c9cfdf" stroke-width="4"/><path d="M168 126c60-34 110 8 170-14s130-10 180-2 98 0 100 30v66H190c-26-20-40-52-22-80z" fill="#e2571c"/><path d="M214 206c-6-40 6-60 30-84M330 206c10-36-4-60 10-90M470 206c-10-30 10-60 4-94M560 206c6-30-4-60 6-88" stroke="#b9410f" stroke-width="7" fill="none"/><g fill="#ffc414"><circle cx="270" cy="156" r="10"/><circle cx="400" cy="140" r="10"/><circle cx="520" cy="166" r="10"/><circle cx="382" cy="190" r="10"/></g></svg></figure></div>
+  </section>
+</main>
+
+<div class="calle" aria-hidden="true"></div>
+<div class="camion" id="camion">
+  <svg viewBox="0 0 340 82" aria-hidden="true"><path d="M2 30h246v30H2z" fill="#5b3216"/><path d="M2 30h246v7H2z" fill="#8a5a2c"/><text x="14" y="54.5" font-family="Saira Stencil, Impact, sans-serif" font-size="17" fill="#ffc414" textLength="196">PARDO E HIJAS</text><path d="M252 60V-8q0-10 10-10h34q9 0 13 9l15 32q14 3 14 14v23z" fill="#c4501d"/><path d="M270-6h22q6 0 8 5l11 24h-41z" fill="#cfe3ec"/><path d="M252 34h86" stroke="#8a3410" stroke-width="3"/><path d="M328 40h12v9h-12z" fill="#fff0b3"/><path d="M0 60h340v7H0z" fill="#2b1a0c"/><g id="ruedas"><g class="rueda"><circle cx="56" cy="66" r="15" fill="#1c1510"/><circle cx="56" cy="66" r="7" fill="#d9cdb8"/><path d="M56 60v12M50 66h12" stroke="#1c1510" stroke-width="2"/></g><g class="rueda"><circle cx="96" cy="66" r="15" fill="#1c1510"/><circle cx="96" cy="66" r="7" fill="#d9cdb8"/><path d="M96 60v12M90 66h12" stroke="#1c1510" stroke-width="2"/></g><g class="rueda"><circle cx="294" cy="66" r="15" fill="#1c1510"/><circle cx="294" cy="66" r="7" fill="#d9cdb8"/><path d="M294 60v12M288 66h12" stroke="#1c1510" stroke-width="2"/></g></g></svg>
+  <div class="carga" id="carga" role="group" aria-label="Cajas en el camión"></div>
+</div>
+<aside class="parte" aria-label="Presupuesto">
+  <div class="cuenta"><span id="metros">0 m³</span><span id="euros">0 €</span></div>
+  <p id="dicho" role="status">El camión está vacío. Toca algo de la casa.</p>
+  <label><span>Distancia</span><input id="km" type="range" min="1" max="600" value="24" aria-label="Distancia en kilómetros"><output id="okm">24 km</output></label>
+  <button type="button" id="accion">Cargarlo todo</button>
+</aside>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s), quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const casa = $('#casa'), carga = $('#carga'), camion = $('#camion'), accion = $('#accion'), ANCHO = 24;
+  const espera = (ms) => new Promise((r) => setTimeout(r, quieto ? 0 : ms));
+  let fase = 'casa', orden = [];                     // casa, viaje, nueva, recta
+
+  const cosas = [...document.querySelectorAll('.cosa')].map((el) => {
+    const [n, w, h, m] = el.dataset.c.split('|'), c = { el, n, w: +w, h: +h, m: +m };
+    const b = c.toma = document.createElement('button');
+    b.type = 'button'; b.className = 'toma'; b.setAttribute('aria-label', `Empaquetar: ${n}`);
+    b.addEventListener('click', (e) => {
+      if (fase !== 'casa') return;
+      const i = cosas.indexOf(c), sig = [...cosas.slice(i + 1), ...cosas.slice(0, i)].find((o) => !orden.includes(o));
+      empaquetar(c);
+      if (e.detail === 0) (sig ? sig.toma : accion).focus();  // con teclado, el foco salta a lo siguiente
+    });
+    el.append(b);
+    return c;
+  });
+
+  // Marca en la pared: el mismo papel, colocado en el mismo punto que el de la habitación
+  function marca(c) {
+    const r = c.el.getBoundingClientRect(), s = c.el.closest('.sala').getBoundingClientRect();
+    c.el.style.setProperty('--x', `${s.left - r.left}px`); c.el.style.setProperty('--y', `${s.top - r.top}px`);
+  }
+
+  // Cada caja busca el hueco más bajo donde quepa, como haría cualquiera con prisa
+  function estibar() {
+    const alto = new Array(ANCHO).fill(0);
+    orden.forEach((c) => {
+      let mejor = null;
+      for (let x = 0; x <= ANCHO - c.w; x++) {
+        const tramo = alto.slice(x, x + c.w), y = Math.max(...tramo), hueco = tramo.reduce((a, v) => a + y - v, 0);
+        if (!mejor || y + hueco * .12 < mejor.nota) mejor = { x, y, nota: y + hueco * .12 };
+      }
+      Object.assign(c, { x: mejor.x, y: mejor.y }); alto.fill(c.y + c.h, c.x, c.x + c.w);
+      c.caja.style.left = `calc(var(--u) * ${c.x})`; c.caja.style.bottom = `calc(var(--u) * ${c.y})`;
+    });
+  }
+
+  function empaquetar(c) {
+    if (orden.includes(c)) return;
+    const r = c.el.getBoundingClientRect();
+    marca(c); c.el.classList.add('ida'); c.toma.hidden = true;
+    const b = c.caja = document.createElement('button');
+    b.type = 'button'; b.className = 'caja' + (c.h > c.w ? ' alta' : ''); b.innerHTML = `<span>${c.n}</span>`; b.setAttribute('aria-label', `Sacar de la caja: ${c.n}`);
+    b.style.cssText = `width:calc(var(--u) * ${c.w});height:calc(var(--u) * ${c.h});--g:${(Math.random() * 8 - 4).toFixed(1)}deg`;
+    b.addEventListener('click', () => sacar(c));
+    carga.append(b); orden.push(c); estibar(); cuentas(`${c.n.split('.')[0]}, a la caja. Van ${orden.length} de ${cosas.length} bultos.`);
+    if (quieto) return;
+    const f = b.getBoundingClientRect(), dx = r.left + r.width / 2 - f.left - f.width / 2, dy = Math.min(r.top + r.height / 2, innerHeight + 80) - f.top - f.height / 2, e = Math.min(5, Math.max(1.3, Math.min(r.width / f.width, r.height / f.height) * .8));
+    b.animate([
+      { transform: `translate(${dx}px,${dy}px) scale(${e})`, opacity: .2 }, { transform: `translate(${dx}px,${dy}px) scale(${e * .9}) rotate(-3deg)`, opacity: 1, offset: .18 },
+      { transform: `translate(0,${-innerHeight * .2 - 40}px) rotate(8deg)`, offset: .66, easing: 'cubic-bezier(.5,0,1,.6)' }, { transform: 'translate(0,0)', offset: .86, easing: 'ease-out' },
+      { transform: 'translate(0,-7px) rotate(-1.5deg)', offset: .93 }, { transform: 'none' }], { duration: 950, easing: 'cubic-bezier(.4,0,.3,1)' });
+    camion.firstElementChild.animate([{ transform: 'none' }, { transform: `translateY(${Math.min(5, 1 + c.m * 2)}px)` }, { transform: 'none' }], { duration: 260, delay: 800 });
+  }
+
+  function sacar(c) {
+    if (fase !== 'casa') return;
+    orden = orden.filter((o) => o !== c); c.caja.remove(); c.el.classList.remove('ida'); c.toma.hidden = false; c.toma.focus({ preventScroll: true });
+    estibar(); cuentas(`${c.n.split('.')[0]}, de vuelta en su sitio.`);
+  }
+
+  function cuentas(dicho) {
+    const m = orden.reduce((a, c) => a + c.m, 0), km = +$('#km').value, p = orden.length ? Math.round((90 + m * 34 + km * .9) / 5) * 5 : 0;
+    $('#metros').textContent = `${m.toFixed(1).replace('.', ',')} m³`; $('#euros').textContent = `${p.toLocaleString('es-ES')} €`; $('#okm').textContent = `${km} km`;
+    if (dicho) $('#dicho').textContent = dicho;
+    if (fase === 'casa') {
+      const listo = orden.length === cosas.length;
+      accion.textContent = listo ? 'Vámonos' : orden.length ? 'Cargar lo que queda' : 'Cargarlo todo';
+      if (listo) $('#dicho').textContent = 'No queda nada. Mira si te dejas las llaves.';
+    }
+  }
+
+  async function cargarTodo() {
+    accion.disabled = true;
+    const v = cosas.filter((c) => !orden.includes(c)).sort((a, b) => b.m - a.m);
+    for (const c of v) { empaquetar(c); await espera(110); }
+    accion.disabled = false;
+  }
+
+  async function viajar() {
+    fase = 'viaje'; accion.disabled = true; $('#dicho').textContent = `Camino de la casa nueva, a ${$('#km').value} km.`;
+    const lejos = innerWidth + camion.offsetWidth;
+    document.querySelectorAll('.rueda').forEach((r) => !quieto && r.animate([{ rotate: '0deg' }, { rotate: '2160deg' }], { duration: 2200, easing: 'ease-in' }));
+    if (!quieto) await camion.animate([{ transform: 'none' }, { transform: 'translateX(-14px)', offset: .16 }, { transform: `translateX(${lejos}px)` }], { duration: 2000, easing: 'cubic-bezier(.6,0,.9,.6)', fill: 'forwards' }).finished;
+    // Todo aparece en la casa nueva, más o menos
+    casa.classList.add('nueva'); scrollTo({ top: 0, behavior: 'instant' });
+    const pos = [2, 0, 3, 1]; let k = 0;
+    cosas.forEach((c) => {
+      const s = c.el.style, a = (g) => (Math.random() * 2 - 1) * g; c.el.classList.remove('ida'); c.toma.hidden = true;
+      s.setProperty('--r', `${(a(5) + Math.sign(a(1)) * 2).toFixed(1)}deg`); s.setProperty('--dx', `${a(10).toFixed(0)}px`); s.setProperty('--dy', c.el.matches('.de-pie') ? '0px' : `${a(16).toFixed(0)}px`);
+      if (c.el.closest('h1')) s.setProperty('--o', pos[k++]);
+    });
+    orden = []; carga.replaceChildren(); camion.getAnimations().forEach((a) => a.cancel());
+    if (!quieto) camion.animate([{ transform: `translateX(${-camion.offsetWidth - 60}px)` }, { transform: 'none' }], { duration: 1200, easing: 'cubic-bezier(.1,.7,.3,1)' });
+    fase = 'nueva'; accion.disabled = false; accion.textContent = 'Ponerlo derecho'; accion.focus({ preventScroll: true });
+    $('#dicho').textContent = 'Ya estamos. Casi todo está en su sitio.';
+  }
+
+  function enderezar() {
+    cosas.forEach((c) => ['--r', '--dx', '--dy', '--o'].forEach((v) => c.el.style.removeProperty(v)));
+    fase = 'recta'; accion.textContent = 'Volver a mudarme'; $('#dicho').textContent = 'Perfecto. Faltan los cables, como siempre.';
+  }
+  function otraVez() {
+    casa.classList.remove('nueva'); cosas.forEach((c) => { c.toma.hidden = false; });
+    fase = 'casa'; cuentas('El camión está vacío. Toca algo de la casa.'); scrollTo({ top: 0, behavior: quieto ? 'instant' : 'smooth' });
+  }
+  accion.addEventListener('click', () => ({ casa: orden.length === cosas.length ? viajar : cargarTodo, nueva: enderezar, recta: otraVez })[fase]?.());
+  $('#km').addEventListener('input', () => cuentas());
+  addEventListener('resize', () => orden.forEach(marca));
+
+  (function hora() {
+    const d = new Date(), m = d.getMinutes();
+    $('#mm').setAttribute('transform', `rotate(${m * 6} 100 100)`); $('#hh').setAttribute('transform', `rotate(${(d.getHours() % 12) * 30 + m / 2} 100 100)`);
+    setTimeout(hora, 15000);
+  })();
+})();
+</script>
+<script src="../shared/pieza.js" data-pos="arriba-derecha"></script>
+</body>
+</html>

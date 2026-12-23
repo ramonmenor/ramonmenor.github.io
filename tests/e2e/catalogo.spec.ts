@@ -165,4 +165,97 @@ test.describe('Catálogo', () => {
       expect((await descarga).suggestedFilename()).toMatch(/\.(png|svg)$/);
     }
   });
+
+  test('la mudanza carga la página, da presupuesto y la deja puesta en la casa nueva', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await abrir(page, 'mudanzas-pardo');
+    const accion = page.locator('#accion');
+    await expect(page.locator('#euros')).toHaveText('0 €');
+    await page.locator('.toma').first().press('Enter');
+    await expect(page.locator('#euros')).not.toHaveText('0 €');
+    await expect(accion).toHaveText('Cargar lo que queda');
+    await accion.press('Enter');
+    await expect(accion).toHaveText('Vámonos', { timeout: 10000 });
+    await accion.press('Enter');
+    await expect(accion).toHaveText('Ponerlo derecho', { timeout: 10000 });
+    await accion.press('Enter');
+    await expect(page.locator('#dicho')).toContainText('Faltan los cables');
+  });
+
+  test('la radio se sintoniza con las flechas y dedica una canción', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await abrir(page, 'radio-patio');
+    const titulo = page.locator('#titulo'), dial = page.locator('#dial');
+    await expect(titulo).toHaveText('Buenos días desde el tercero');
+    await dial.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(titulo).toHaveText('Recoged la ropa, que llueve');
+    await page.keyboard.press('ArrowRight');
+    await expect(titulo).not.toHaveText('Recoged la ropa, que llueve');
+    await page.keyboard.press('ArrowRight');
+    await expect(titulo).toHaveText('Dedícale una canción');
+    await page.locator('#para').fill('Pepa');
+    await page.locator('#para').press('Enter');
+    await expect(page.locator('#texto')).toContainText('Va por Pepa');
+    await expect(page.locator('#sonido')).toHaveText('Apagar');
+  });
+
+  test('el polo se monta, se congela y se acaba a mordiscos', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await abrir(page, 'polos-siberia');
+    await page.getByRole('radio', { name: 'Horchata' }).first().check({ force: true });
+    await expect(page.locator('#nombre')).toHaveText('Horchata, limón y azul');
+    const nevera = page.locator('#nevera');
+    await nevera.press('Enter');
+    await expect(nevera).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#falta')).toHaveText('A salvo');
+    expect(await page.locator('#todo').evaluate((m: HTMLElement) => m.inert)).toBe(true);
+    await nevera.press('Enter');
+    await expect(nevera).toHaveAttribute('aria-pressed', 'false');
+    await page.locator('#morder').focus();
+    await expect(async () => {
+      await page.keyboard.press('Enter');
+      await expect(page.locator('#falta')).toHaveText('Queda el palo', { timeout: 60 });
+    }).toPass({ intervals: [20], timeout: 20000 });
+    await nevera.press('Enter');
+    await expect(page.locator('#falta')).toContainText('s de polo');
+  });
+
+  test('el calcetín rojo tiñe la web y la lejía la arregla', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await abrir(page, 'lavanderia-clarita');
+    const fondo = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    expect(await fondo()).toBe('rgb(255, 255, 255)');
+    await page.locator('#calcetin').press('Enter');
+    await expect(page.locator('#lavar')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#estado')).toHaveText('Ya está. Rosa. Todo.', { timeout: 10000 });
+    await expect(page.locator('h1')).toHaveText('Entra blanco, sale rosa');
+    expect(await fondo()).toBe('rgb(255, 177, 204)');
+    await page.locator('#lejia').press('Enter');
+    await expect(page.locator('h1')).toHaveText('Entra blanco, sale blanco');
+
+    const pareja = page.locator('#fila button[data-k="verde con rombos azules"]');
+    await pareja.first().press('Enter');
+    await pareja.last().press('Enter');
+    await expect(page.locator('#dicho')).toContainText('colada gratis');
+  });
+
+  test('el flequillo se corta, se tiñe y se pide hora', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await abrir(page, 'peluqueria-merche');
+    const titular = page.locator('#titular');
+    await expect(titular).toHaveText('No te veo');
+    await page.locator('#igualar').press('Enter');
+    await expect(titular).toHaveText('Ah, eres tú');
+    await page.locator('.corte', { hasText: 'Melenón' }).press('Enter');
+    await expect(titular).toHaveText('No te veo');
+    await page.locator('.corte', { hasText: 'Cortina' }).press('Enter');
+    await page.getByRole('radio', { name: 'Vino' }).check({ force: true });
+    await page.getByRole('radio', { name: 'jueves a las 17:00' }).check({ force: true });
+    await page.locator('#quien').fill('Pepa');
+    await page.locator('#quien').press('Enter');
+    await expect(page.locator('#resumen')).toHaveText('Pepa, el jueves a las 17:00');
+    await expect(page.locator('#detalle')).toContainText('Corte cortina y tinte vino: 36 €');
+  });
 });

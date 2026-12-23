@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radio Patio</title>
+<meta name="description" content="Una emisora de barrio que hay que sintonizar: entre programa y programa las letras se mezclan y solo hay ruido.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/pieza.css">
+<style>
+  @font-face { font-family: "Anybody"; src: url("../shared/fonts/anybody.woff2") format("woff2"); font-weight: 100 900; font-stretch: 50% 150%; font-display: swap; }
+  :root { --plastico: #ff7421; --hondo: #3a1002; --tinta: #2c0c02; --marfil: #ffeccb; --aguja: #ff2d2d; --lampara: #ffb84d; --margen: clamp(20px, 5vw, 76px); --dial: 132px; }
+  body { font: 500 19px/1.5 "Instrument Sans", system-ui, sans-serif; color: var(--tinta); background: var(--plastico); }
+  h1, h2, .hora, .dial text, .mando button, .dedica button { font-family: "Anybody", Impact, sans-serif; }
+  #ruta { height: 760vh; }
+  .radio { position: fixed; inset: 0; overflow: hidden; background: linear-gradient(168deg, #ff9142, var(--plastico) 32%, #f0590c); }
+  .radio::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 2px 0 #ffc08f, inset 0 -60px 80px rgb(120 30 0 / .28); }
+  #rejilla { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .marca { position: absolute; z-index: 2; left: var(--margen); top: clamp(20px, 4.5vh, 44px); display: flex; align-items: baseline; gap: 14px; }
+  .marca h1 { font-size: 30px; font-weight: 900; font-stretch: 150%; letter-spacing: -.02em; line-height: 1; white-space: nowrap; color: var(--marfil); background: var(--tinta); padding: 9px 14px 10px; }
+  .marca p { font-size: 14px; font-weight: 600; max-width: 21em; line-height: 1.3; }
+
+  .programa { position: absolute; z-index: 2; left: var(--margen); bottom: calc(var(--dial) + clamp(38px, 7vh, 76px)); width: min(44vw, 680px); }
+  .programa h2 { font-size: clamp(44px, 5.7vw, 100px); font-weight: 900; line-height: .88; letter-spacing: -.03em; height: 3.52em; display: flex; align-items: flex-end; }
+  .programa h2 span { max-width: 100%; overflow-wrap: anywhere; }
+  .hora { font-size: 22px; font-weight: 700; margin: 24px 0 8px; font-stretch: 110%; height: 1.4em; white-space: nowrap; overflow: hidden; }
+  .texto { height: 7.6em; max-width: 31em; overflow: hidden; }
+  .dedica { display: flex; gap: 8px; margin-top: 4px; height: 52px; max-width: 460px; transition: opacity .2s; }
+  .dedica[hidden] { display: flex; visibility: hidden; opacity: 0; }
+  .dedica input { flex: 1; min-width: 0; border: 3px solid var(--tinta); background: var(--marfil); padding: 0 14px; font-weight: 600; }
+  .dedica button, .mando button { border: 0; background: var(--tinta); color: var(--marfil); font-weight: 800; padding: 0 20px; }
+  .dedica button:hover, .mando button:hover { background: #7c1d00; }
+
+  /* ---------- Dial ---------- */
+  .dial { position: absolute; z-index: 3; left: var(--margen); right: calc(var(--margen) + 170px); bottom: clamp(18px, 4vh, 38px); height: var(--dial); background: linear-gradient(#170a05, #2b150a); border: 7px solid var(--tinta); border-radius: 12px; box-shadow: 0 1px 0 #ffb27c, inset 0 0 0 1px #5a2c14; overflow: hidden; cursor: ew-resize; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .dial svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .dial:focus-visible, .mando button:focus-visible, .dedica :focus-visible { outline: 4px solid var(--marfil); outline-offset: 3px; }
+  .aguja { position: absolute; top: 0; bottom: 0; left: 0; width: 4px; margin-left: -2px; background: var(--aguja); box-shadow: 0 0 14px 3px rgb(255 60 40 / .6); }
+  .luz { position: absolute; inset: 0; background: radial-gradient(190px 120px at var(--a, 10%) 50%, rgb(255 184 77 / calc(.16 + .5 * var(--s, 0))), transparent); }
+  .mando { position: absolute; z-index: 3; right: var(--margen); bottom: clamp(18px, 4vh, 38px); width: 146px; height: var(--dial); display: grid; justify-items: center; align-content: space-between; }
+  .rueda { width: 78px; height: 78px; }
+  .mando button { width: 100%; height: 44px; padding: 0 6px; font-size: 15px; }
+  .mando button[aria-pressed="true"] { background: var(--marfil); color: var(--tinta); }
+
+  @media (max-width: 800px) {
+    :root { --dial: 92px; } body { font-size: 16px; line-height: 1.42; }
+    .marca { align-items: center; height: 40px; top: 14px; } .marca h1 { font-size: 21px; } .marca p { position: fixed; left: var(--margen); right: var(--margen); bottom: 12px; max-width: none; font-size: 12px; }
+    .programa { width: auto; right: var(--margen); bottom: calc(var(--dial) + 68px); }
+    .programa h2 { font-size: min(12.2vw, 7.4vh); height: 2.7em; } .hora { font-size: 16px; margin: 12px 0 4px; }
+    .texto { height: 5.8em; } .dedica { height: 46px; font-size: 16px; }
+    .dial { right: calc(var(--margen) + 104px); bottom: 50px; border-width: 5px; } .mando { width: 92px; bottom: 50px; } .rueda { width: 44px; height: 44px; } .mando button { font-size: 13px; height: 42px; }
+  }
+</style>
+</head>
+<body>
+<div id="ruta" aria-hidden="true"></div>
+<main class="radio">
+  <canvas id="rejilla" aria-hidden="true"></canvas>
+  <div class="marca"><h1>Radio Patio</h1><p>Se oye en cinco portales y medio. Emisora inventada para el catálogo de Ramón Menor.</p></div>
+  <section class="programa">
+    <div aria-hidden="true"><h2><span id="titulo"></span></h2><p class="hora" id="hora"></p><p class="texto" id="texto"></p></div>
+    <form class="dedica" id="dedica" hidden><input id="para" maxlength="24" autocomplete="off" value="Toñi" aria-label="¿Para quién es la canción?"><button>Que suene</button></form>
+    <p class="oculto" id="voz" role="status"></p>
+  </section>
+  <div class="dial" id="dial" role="slider" tabindex="0" aria-label="Dial" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0"><svg id="escala" aria-hidden="true"></svg><div class="luz"></div><div class="aguja" id="aguja"></div></div>
+  <div class="mando">
+    <svg class="rueda" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="52" r="47" fill="#8a2a04"/><circle cx="50" cy="50" r="46" fill="#ffeccb"/><g id="giro"><g id="muescas" stroke="#c9a877" stroke-width="3"></g><circle cx="50" cy="50" r="31" fill="#fff6e2" stroke="#dcc093" stroke-width="2"/><path d="M50 8v18" stroke="#ff2d2d" stroke-width="6" stroke-linecap="round"/></g></svg>
+    <button type="button" id="sonido" aria-pressed="false">Encender</button>
+  </div>
+</main>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s), root = document.documentElement, quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const lim = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
+
+  // ---------- Dibujos: se pintan en 96 × 96 y salen por los agujeros del altavoz ----------
+  const L = 96, tz = document.createElement('canvas'); tz.width = tz.height = L; const x = tz.getContext('2d', { willReadFrequently: true });
+  const bola = (a, b, r, c) => { x.fillStyle = c; x.beginPath(); x.arc(a, b, r, 0, TAU); x.fill(); };
+  const trazo = (d, w, c) => { x.strokeStyle = c; x.lineWidth = w; x.lineCap = x.lineJoin = 'round'; x.stroke(new Path2D(d)); };
+  const forma = (d, c) => { x.fillStyle = c; x.fill(new Path2D(d)); };
+  const taza = (t) => { forma('M20 46H68V66Q68 82 52 82H36Q20 82 20 66z', '#fff'); trazo('M68 52Q84 50 82 62 80 72 66 70', 6, '#ddd'); forma('M12 86H78V91H12z', '#aaa'); for (let i = 0; i < 3; i++) { const d = Math.sin(t * 2 + i) * 4; trazo(`M${32 + i * 12} 38q${d} -7 0 -13t0 -13`, 4, `rgba(255,255,255,${.5 + .3 * Math.sin(t * 3 + i * 2)})`); } };
+  const nube = (t) => { bola(34, 38, 16, '#fff'); bola(54, 31, 20, '#fff'); bola(71, 42, 13, '#fff'); x.fillRect(32, 38, 40, 17); for (let i = 0; i < 7; i++) { const y = (t * 46 + i * 23) % 40; trazo(`M${26 + i * 8} ${58 + y}l-3 8`, 4, '#bbb'); } };
+  const sarten = (t) => { bola(42, 52, 33, '#777'); bola(42, 52, 28, '#222'); trazo('M70 32L90 12', 9, '#777'); x.save(); x.translate(42, 52); x.rotate(Math.sin(t * 1.5) * .18); forma('M-18-6C-20-22 4-24 12-16 26-12 22 6 14 12 8 24-12 20-16 12-26 8-22-2-18-6z', '#fff'); bola(1, -2, 8, '#666'); bola(-1, -4, 3, '#ddd'); x.restore(); };
+  const disco = (t) => { bola(46, 50, 40, '#8a8a8a'); for (const r of [34, 28, 22]) { x.strokeStyle = '#333'; x.lineWidth = 2; x.beginPath(); x.arc(46, 50, r, 0, TAU); x.stroke(); } x.save(); x.translate(46, 50); x.rotate(t * 2.6); x.fillStyle = '#fff'; for (const a of [0, Math.PI]) { x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, 39, a, a + .5); x.fill(); } bola(0, 0, 14, '#fff'); bola(7, 0, 3, '#444'); x.restore(); bola(46, 50, 3, '#000'); trazo('M88 8L84 40 64 58', 5, '#fff'); };
+  const gayumbo = (t) => { const c = (t * .32) % 1, y = lerp(-46, 96, c); x.save(); x.translate(48 + Math.sin(t * 2.4) * 15, y + 20); x.rotate(Math.sin(t * 2.4 + .8) * .45); forma('M-30-22H30L34 20H7L0 4-7 20H-34z', '#fff'); forma('M-30-22H30V-14H-30z', '#777'); for (const [a, b] of [[-20, -4], [18, -2], [-22, 11], [21, 12], [0, -7]]) bola(a, b, 3.4, '#666'); x.restore(); };
+  const luna = (t) => { bola(44, 48, 32, '#fff'); bola(58, 38, 28, '#000'); [[72, 24, 4], [82, 58, 3], [64, 74, 3], [18, 12, 3], [88, 84, 2.5]].forEach(([a, b, r], i) => bola(a, b, r * (1 + .4 * Math.sin(t * 2 + i * 2)), '#fff')); };
+
+  const EMISORAS = [
+    { f: 89.1, t: 'Buenos días desde el tercero', h: 'De 7:00 a 9:00, con Encarni', d: 'Quién ha madrugado, quién no y a quién se le han pegado las tostadas. El café se comenta en directo, porque sube por el patio antes que la señal.', dib: taza },
+    { f: 92.4, t: 'Recoged la ropa, que llueve', h: 'Cuando haga falta', d: 'El único parte del tiempo hecho sacando la mano por la ventana. Acierta más que los otros y avisa por el nombre: Paco, tus sábanas.', dib: nube },
+    { f: 95.7, t: 'Un puñado es un puñado', h: 'De 12:00 a 14:00, a voces', d: 'Recetas sin gramos ni minutos. Se cocina hasta que huele, se echa sal hasta que está y se apaga cuando llama alguien a la puerta.', dib: sarten },
+    { f: 99.3, t: 'Dedícale una canción', h: 'De 18:00 a 20:00, con Julián', d: 'Escribe un nombre y sale su bolero: cada letra es una nota, así que nadie más tiene el mismo. Hay que encender la radio para oírlo.', dib: disco, dedica: true },
+    { f: 103.0, t: 'Ha caído un calzoncillo', h: 'De 20:00 a 20:05', d: 'Objetos perdidos del tendedero. Hoy: uno de lunares, dos pinzas y un calcetín que ya estuvo aquí en mayo. Se entregan sin hacer preguntas.', dib: gayumbo },
+    { f: 106.8, t: 'Si oyes esto, no duermes', h: 'De 1:00 a 5:00, muy bajito', d: 'Compañía para quien da vueltas en la cama. No se resuelve nada, pero se nota que hay otra luz encendida en el edificio.', dib: luna },
+  ];
+  const N = EMISORAS.length, F0 = 87.5, F1 = 108.5;
+
+  // p va de 0 a 5. Cada emisora ocupa media vuelta de rueda; entre dos, la aguja corre
+  let p = 0, s = 1, cerca = 0, fuerza = 0, ultima = -1;
+  const tramo = (q) => { const i = Math.min(N - 2, Math.floor(q)), e = lim((q - i - .28) / .44); return { i, e }; };
+  const frecuencia = (q) => { const { i, e } = tramo(q); return lerp(EMISORAS[i].f, EMISORAS[i + 1].f, e); };
+  const pDe = (f) => { if (f <= EMISORAS[0].f) return 0; for (let i = 0; i < N - 1; i++) { const a = EMISORAS[i].f, b = EMISORAS[i + 1].f; if (f <= b) { const e = (f - a) / (b - a); return e < .03 ? i : e > .97 ? i + 1 : i + .28 + .44 * e; } } return N - 1; };
+  const recorrido = () => root.scrollHeight - innerHeight;
+  const ir = (q, suave) => scrollTo({ top: lim(q, 0, N - 1) / (N - 1) * recorrido(), behavior: suave && !quieto ? 'smooth' : 'instant' });
+
+  // ---------- Letras: entre dos emisoras salen las de las dos, y algunas de ninguna ----------
+  const RUIDO = '#/|=~*+%ñ¿¡xz&'.split('');
+  const mezcla = (a, b, e, r) => {
+    if (r <= .02) return e < .5 ? a : b;
+    const n = Math.round(lerp(a.length, b.length, e)); let o = '';
+    for (let i = 0; i < n; i++) { const c = (Math.random() < e ? b : a)[i] || ' '; o += c !== ' ' && Math.random() < r * .55 ? RUIDO[Math.random() * RUIDO.length | 0] : c; }
+    return o;
+  };
+  let escrito = 0;
+  function escribir(t) {
+    const { i, e } = tramo(p), a = EMISORAS[i], b = EMISORAS[i + 1], r = 1 - s, fijo = r <= .02;
+    if (fijo ? ultima === cerca : t - escrito < (quieto ? 260 : 75)) return;
+    escrito = t; const E = EMISORAS[cerca];
+    $('#titulo').textContent = mezcla(a.t, b.t, e, r); $('#hora').textContent = mezcla(a.h, b.h, e, r); $('#texto').textContent = mezcla(a.d, b.d, e, r);
+    $('#titulo').parentElement.style.fontStretch = fijo ? '82%' : `${(82 + (Math.random() * 2 - 1) * 32 * r).toFixed(0)}%`;
+    $('#dedica').hidden = !(fijo && E.dedica);
+    if (fijo) { ultima = cerca; $('#voz').textContent = `${E.f.toFixed(1).replace('.', ',')}. ${E.t}. ${E.h}. ${E.d}`; }
+    else ultima = -1;
+  }
+
+  // ---------- Rejilla: miles de agujeros cuyo tamaño forma el dibujo ----------
+  const cv = $('#rejilla'), cx = cv.getContext('2d'); let W, H, agujeros = [], paso;
+  function medir() {
+    const d = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0);
+    const mov = W <= 800, R = mov ? Math.min(W * .4, ($('.programa').getBoundingClientRect().top - 52) / 2) : Math.min(W * .225, (H - 190) * .46), X = mov ? W / 2 : W * .745, Y = mov ? 66 + R : (H - 150) / 2 + 30;
+    paso = R / (mov ? 21 : 27); agujeros = [];
+    const m = Math.ceil(R / paso);
+    for (let j = -m; j <= m; j++) for (let i = -m; i <= m; i++) { const a = (i + (j & 1) * .5) * paso, b = j * paso * .88, q = Math.hypot(a, b) / R; if (q < 1) agujeros.push([X + a, Y + b, lim(Math.round((a / R * .56 + .5) * L), 0, L - 1) + lim(Math.round((b / R * .56 + .5) * L), 0, L - 1) * L, q]); }
+    medir.R = R; medir.X = X; medir.Y = Y;
+    const w = $('#dial').clientWidth, h = $('#dial').clientHeight; let g = '';
+    for (let f = 88; f <= 108; f += .5) { const u = (f - F0) / (F1 - F0) * w, gr = f % 2 === 0, md = f % 1 === 0; g += `<path d="M${u} ${h * .5}v${gr ? h * .24 : md ? h * .15 : h * .08}" stroke="#ffeccb" stroke-width="${gr ? 2.5 : 1.3}"/>`; if (gr && (w > 520 || f % 4 === 0)) g += `<text x="${u}" y="${h * .4}" text-anchor="middle" fill="#ffeccb" font-weight="700" font-size="${w > 520 ? 21 : 14}">${f}</text>`; }
+    EMISORAS.forEach((q) => { const u = (q.f - F0) / (F1 - F0) * w; g += `<path d="M${u - 6} ${h - 5}h12l-6-11z" fill="#ffb84d"/>`; });
+    $('#escala').innerHTML = g; $('#escala').setAttribute('viewBox', `0 0 ${w} ${h}`);
+  }
+  const datos = (fn, t) => { x.fillStyle = '#000'; x.fillRect(0, 0, L, L); fn(t); return x.getImageData(0, 0, L, L).data; };
+  function rejilla(t) {
+    cx.clearRect(0, 0, W, H); const { X, Y, R } = medir;
+    cx.fillStyle = 'rgba(150,45,0,.32)'; cx.beginPath(); cx.arc(X, Y + 2, R + paso * .9, 0, TAU); cx.fill(); cx.fillStyle = '#ff8536'; cx.beginPath(); cx.arc(X, Y, R + paso * .5, 0, TAU); cx.fill();
+    const { i, e } = tramo(p), a = e < 1 ? datos(EMISORAS[i].dib, t) : null, b = e > 0 ? datos(EMISORAS[i + 1].dib, t) : null, r = 1 - s, bom = quieto ? 0 : .05 + fuerza * .3, min = paso * .13, max = paso * .5;
+    cx.fillStyle = '#3a1002'; cx.beginPath();
+    for (const [hx, hy, k, q] of agujeros) {
+      let l = ((a ? a[k * 4] * (1 - e) : 0) + (b ? b[k * 4] * e : 0)) / 255;
+      if (r > .02) l = lerp(l, Math.random(), r * .8);
+      const v = min + (max - min) * lim(l * (1 + bom * Math.sin(t * 7 - q * 9))); cx.moveTo(hx + v, hy); cx.arc(hx, hy, v, 0, TAU);
+    }
+    cx.fill();
+  }
+
+  // ---------- Sonido: todo sintetizado, y apagado hasta que se enciende ----------
+  let ac, ruido, canales = [], relojAudio = 0, golpe = 0; const RE = [0, 2, 4, 5, 7, 9, 11];
+  const hz = (m) => 440 * 2 ** ((m - 69) / 12), escala = (g, base = 60) => base + 12 * Math.floor(g / 7) + RE[((g % 7) + 7) % 7];
+  function nota(c, f, t, dur, vol, tipo = 'triangle', fin) {
+    const o = ac.createOscillator(), g = ac.createGain(); o.type = tipo; o.frequency.setValueAtTime(f, t); if (fin) o.frequency.exponentialRampToValueAtTime(fin, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0008, t + dur); o.connect(g).connect(c); o.start(t); o.stop(t + dur + .02);
+  }
+  function chasquido(c, t, dur, vol, f) { const b = ac.createBufferSource(), g = ac.createGain(), q = ac.createBiquadFilter(); b.buffer = ruido; q.type = 'bandpass'; q.frequency.value = f; q.Q.value = 4; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0008, t + dur); b.connect(q).connect(g).connect(c); b.start(t, Math.random()); b.stop(t + dur); }
+  let bolero = [];
+  const componer = (n) => { bolero = [...(n.trim() || 'Toñi')].map((c) => (c.toLowerCase().normalize('NFD').charCodeAt(0) * 5) % 11); };
+  const PIEZAS = [
+    (c, k, t) => { const g = [0, 2, 4, 7, 4, 2, 5, 4][k % 8] + (k % 32 > 15 ? 1 : 0); nota(c, hz(escala(g, 72)), t, .3, .13); if (k % 4 === 0) nota(c, hz(escala([0, 3, 4, 0][(k >> 2) % 4], 48)), t, .5, .16); },
+    (c, k, t) => { for (let i = 0; i < 2; i++) nota(c, 900 + Math.random() * 1600, t + Math.random() * .16, .07, .05, 'sine', 500); if (k % 8 === 0) nota(c, hz(escala([0, -2, -3, -1][(k >> 3) % 4], 57)), t, 1.7, .12, 'sine'); },
+    (c, k, t) => { chasquido(c, t, .05, k % 2 ? .1 : .22, 3200); if ([0, 3, 6, 10, 12].includes(k % 16)) chasquido(c, t, .12, .5, 420); if (k % 16 === 14) nota(c, 1500, t, .5, .08, 'sine'); if (k % 4 === 0) nota(c, hz(escala([0, 0, 4, 3][(k >> 2) % 4], 45)), t, .2, .15, 'square'); },
+    (c, k, t) => { if (k % 2 === 0) { const g = bolero[(k >> 1) % bolero.length]; nota(c, hz(escala(g, 67)), t, .62, .15, 'sine'); nota(c, hz(escala(g, 67)) * 1.006, t, .62, .08, 'triangle'); } if ([0, 3, 4, 6].includes(k % 8)) nota(c, hz(escala([0, 5, 3, 4][(k >> 3) % 4] + (k % 8 === 4 ? 4 : 0), 45)), t, .35, .17); chasquido(c, t, .04, .07, 6000); },
+    (c, k, t) => { if (k % 16 === 0) nota(c, 1900, t, 1.5, .1, 'sine', 210); if (k % 16 === 12) { chasquido(c, t, .16, .6, 260); nota(c, 130, t, .3, .16, 'sawtooth', 80); } if (k % 4 === 2) nota(c, hz(escala([0, 2, 1, -1][(k >> 2) % 4], 55)), t, .13, .1, 'square'); },
+    (c, k, t) => { if (k % 16 === 0) [0, 4, 9].forEach((g) => nota(c, hz(escala(g + [0, -2, 1, -1][(k >> 4) % 4], 45)), t, 3, .08, 'sine')); if (k % 5 < 2) nota(c, 4300, t, .04, .016, 'sine'); },
+  ];
+  function encender() {
+    if (!ac) {
+      ac = new AudioContext(); const m = ac.createGain(); m.gain.value = .55; m.connect(ac.destination);
+      ruido = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      canales = EMISORAS.map(() => { const g = ac.createGain(); g.gain.value = 0; g.connect(m); return g; });
+      const b = ac.createBufferSource(), q = ac.createBiquadFilter(), g = ac.createGain(); b.buffer = ruido; b.loop = true; q.type = 'bandpass'; q.frequency.value = 1700; q.Q.value = .6; g.gain.value = 0; b.connect(q).connect(g).connect(m); b.start(); canales.push(g); encender.filtro = q;
+    }
+    ac.resume(); relojAudio = ac.currentTime + .06;
+  }
+  const suena = () => ac?.state === 'running' && $('#sonido').getAttribute('aria-pressed') === 'true';
+  function audio() {
+    if (!suena()) { fuerza *= .9; return; }
+    const t = ac.currentTime; canales.forEach((g, i) => g.gain.setTargetAtTime(i === N ? .012 + (1 - s) * .3 : i === cerca ? s ** 2 * 2.2 : 0, t, .04)); encender.filtro.frequency.setTargetAtTime(900 + 2600 * tramo(p).e, t, .05);
+    if (relojAudio < t - .5) relojAudio = t + .05;
+    while (relojAudio < t + .18) { if (s > .05) PIEZAS[cerca](canales[cerca], golpe, relojAudio); golpe++; relojAudio += [.17, .2, .15, .21, .16, .24][cerca]; fuerza = 1; }
+    fuerza = Math.max(1 - s, fuerza * .94);
+  }
+  function sonido(si) { if (si) encender(); else ac?.suspend(); $('#sonido').setAttribute('aria-pressed', si); $('#sonido').textContent = si ? 'Apagar' : 'Encender'; }
+  $('#sonido').addEventListener('click', () => sonido($('#sonido').getAttribute('aria-pressed') !== 'true'));
+  document.addEventListener('visibilitychange', () => { if (ac && $('#sonido').getAttribute('aria-pressed') === 'true') document.hidden ? ac.suspend() : ac.resume(); });
+  componer('Toñi');
+  $('#dedica').addEventListener('submit', (e) => {
+    e.preventDefault(); const n = $('#para').value.trim() || 'Toñi'; componer(n); golpe = 0; sonido(true);
+    const txt = `Va por ${n}, de alguien del edificio que prefiere no decirlo. Dura ${[...n].length} notas y vuelve a empezar.`; $('#texto').textContent = txt; $('#voz').textContent = txt;
+  });
+
+  // ---------- Dial ----------
+  const dial = $('#dial'); let agarre = false; $('#muescas').innerHTML = Array.from({ length: 36 }, (_, i) => `<path d="M50 5v9" transform="rotate(${i * 10} 50 50)"/>`).join('');
+  const mover = (e) => { const r = dial.getBoundingClientRect(); ir(pDe(F0 + lim((e.clientX - r.left) / r.width) * (F1 - F0))); };
+  dial.addEventListener('pointerdown', (e) => { agarre = true; dial.setPointerCapture(e.pointerId); mover(e); });
+  dial.addEventListener('pointermove', (e) => { if (agarre) mover(e); });
+  ['pointerup', 'pointercancel'].forEach((n) => dial.addEventListener(n, () => { agarre = false; }));
+  dial.addEventListener('keydown', (e) => {
+    const q = { ArrowRight: cerca + 1, ArrowUp: cerca + 1, ArrowLeft: cerca - 1, ArrowDown: cerca - 1, Home: 0, End: N - 1 }[e.key]; if (q === undefined) return;
+    e.preventDefault(); ir(q, true);
+  });
+
+  let pintado = 0;
+  function fotograma(ms) {
+    const t = ms / 1000; p = lim(scrollY / recorrido()) * (N - 1);
+    const { i, e } = tramo(p); cerca = e < .5 ? i : i + 1; s = 1 - lim(Math.min(e, 1 - e) / .3); s = s * s * (3 - 2 * s);
+    const f = frecuencia(p), u = (f - F0) / (F1 - F0);
+    $('#aguja').style.left = `${u * 100}%`; dial.style.setProperty('--a', `${u * 100}%`); dial.style.setProperty('--s', s.toFixed(2)); $('#giro').setAttribute('transform', `rotate(${(u * 900).toFixed(1)} 50 50)`);
+    if (+dial.getAttribute('aria-valuenow') !== +p.toFixed(1)) { dial.setAttribute('aria-valuenow', p.toFixed(1)); dial.setAttribute('aria-valuetext', s > .98 ? `${f.toFixed(1).replace('.', ',')}, ${EMISORAS[cerca].t}` : `${f.toFixed(1).replace('.', ',')}, entre dos emisoras`); }
+    escribir(ms); audio();
+    if (ms - pintado > (quieto ? 250 : 32)) { pintado = ms; rejilla(quieto ? 1.2 : t); }
+    requestAnimationFrame(fotograma);
+  }
+  addEventListener('resize', medir); document.fonts.ready.then(medir); medir(); requestAnimationFrame(fotograma);
+})();
+</script>
+<script src="../shared/pieza.js" data-pos="arriba-derecha"></script>
+</body>
+</html>

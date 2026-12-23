@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Peluquería Merche</title>
+<meta name="description" content="Una peluquería con la página a la que le crece el flequillo mientras la lees. Se corta con las tijeras y luego se pide hora para arreglarlo.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/pieza.css">
+<style>
+  @font-face { font-family: "Sansita"; src: url("../shared/fonts/sansita-swashed.woff2") format("woff2"); font-weight: 300 900; font-display: swap; }
+  :root { --pistacho: #cde46f; --mora: #3b0f45; --papel: #fbfde9; --boli: #2347c5; --pelo: #d4481a; --margen: clamp(20px, 6vw, 96px); --ojo: min(23vw, 33vh); }
+  body { font: 500 19px/1.5 "Instrument Sans", system-ui, sans-serif; color: var(--mora); background: var(--pistacho); overflow-x: hidden; }
+  h1, h2, .corte b, .vale b { font-family: "Sansita", Georgia, serif; font-weight: 800; line-height: .95; letter-spacing: -.02em; }
+  h2 { font-size: clamp(46px, 6.6vw, 112px); }
+  button:focus-visible, input:focus-visible + *, .nombre input:focus-visible { outline: 4px solid var(--boli); outline-offset: 3px; }
+  #pelo { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; }
+
+  /* La página es la clienta: ojos arriba y el titular hace de boca */
+  .cara { position: relative; min-height: 100svh; padding: 13vh 20px 48px; display: flex; flex-direction: column; align-items: center; text-align: center; touch-action: pan-y; user-select: none; -webkit-user-select: none; overflow: hidden; }
+  .cara.tijeras { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48' fill='none' stroke='%233b0f45' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M3 15l27 13M3 25l27-13'/%3E%3Ccircle cx='37' cy='10' r='7' fill='%23fff'/%3E%3Ccircle cx='37' cy='31' r='7' fill='%23fff'/%3E%3C/svg%3E") 4 20, crosshair; }
+  .cara.peine { cursor: ew-resize; } .cara.secador { cursor: cell; }
+  .ojos { display: flex; gap: calc(var(--ojo) * .34); }
+  .ojos i { position: relative; width: var(--ojo); height: var(--ojo); border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 6px var(--mora); overflow: hidden; }
+  .ojos i::before { content: ""; position: absolute; inset: 27%; border-radius: 50%; background: radial-gradient(circle at 34% 30%, #fff 0 13%, transparent 14%), radial-gradient(circle, var(--mora) 0 44%, #3f9a6a 46%); transform: translate(var(--ox, 0), var(--oy, 0)); }
+  .ojos i::after { content: ""; position: absolute; inset: -2px; background: #a9c44a; border-bottom: 6px solid var(--mora); transform: translateY(-101%); animation: parpadeo 5.5s infinite; }
+  @keyframes parpadeo { 0%, 94%, 100% { transform: translateY(-101%); } 96.5%, 97.5% { transform: translateY(0); } }
+  h1 { font-size: clamp(64px, 12.4vw, 210px); margin-top: 3vh; white-space: nowrap; }
+  .cara > p { max-width: 34em; margin-top: 10px; }
+  .banco { margin-top: auto; padding-top: 18px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; position: relative; z-index: 5; cursor: default; }
+  .banco label { position: relative; cursor: pointer; } .banco input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+  .banco span, .banco button, .pedir { display: block; border: 0; border-radius: 12px 12px 26px 12px; padding: 13px 20px; font-weight: 700; background: var(--papel); color: var(--mora); }
+  .banco input:checked + span { background: var(--mora); color: var(--pistacho); }
+  .banco button, .pedir { background: #ff7fae; } .banco button:hover, .pedir:hover { background: #ff9fc3; }
+  .cara .dicho { position: relative; z-index: 5; font-weight: 600; min-height: 1.5em; margin-top: 12px; }
+
+  .cortes { background: var(--mora); color: var(--pistacho); padding: 30vh var(--margen) 110px; }
+  .cortes > p, .agenda > p { max-width: 32em; margin-top: 20px; }
+  .muestras { display: grid; align-items: start; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-top: 50px; }
+  .corte { border: 0; background: none; padding: 0 0 8px; text-align: left; border-radius: 18px; } .corte svg { display: block; width: 100%; overflow: visible; transition: transform .25s cubic-bezier(.3, 1.7, .5, 1); }
+  .corte:hover svg { transform: rotate(-4deg); } .corte[aria-pressed="true"] svg .piel { fill: #ff7fae; }
+  .corte b { display: block; font-size: clamp(21px, 1.9vw, 31px); margin: 16px 0 6px; } .corte small { font-size: 15px; line-height: 1.35; display: block; }
+  .tintes { display: flex; flex-wrap: wrap; gap: 14px 26px; margin-top: 64px; border: 0; padding: 0; } .tintes legend { float: left; font-weight: 700; margin-right: 10px; padding: 9px 0; }
+  .tintes label { position: relative; display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 600; } .tintes input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+  .tintes i { width: 30px; height: 46px; background: var(--c); border-radius: 4px 4px 18px 18px; box-shadow: 0 0 0 2px rgb(255 255 255 / .35); transform-origin: 50% 0; transition: transform .2s; } .tintes input:checked + i { transform: scaleY(1.45); box-shadow: 0 0 0 3px var(--pistacho); }
+
+  .agenda { padding: 30vh var(--margen) 130px; display: grid; grid-template-columns: 1.25fr .75fr; column-gap: clamp(30px, 6vw, 100px); align-items: start; } .agenda h2, .agenda > p { grid-column: 1 / -1; }
+  .hoja { margin-top: 44px; background: var(--papel); padding: 22px 26px 26px; box-shadow: 0 2px 0 #b7cc5c, 0 6px 0 var(--papel), 0 8px 0 #b7cc5c, 0 12px 0 var(--papel), 0 14px 0 #b7cc5c; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; } th { font-weight: 700; padding: 8px 4px; text-align: center; } th[scope="row"] { text-align: left; font-variant-numeric: tabular-nums; }
+  td { border-top: 1.5px solid #a9bfe8; height: 58px; padding: 4px; text-align: center; color: var(--boli); font: 600 16px/1.1 "Sansita", serif; } tbody th { border-top: 1.5px solid #a9bfe8; }
+  td label { position: relative; display: block; height: 100%; cursor: pointer; } td input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; } td label span { height: 48px; display: grid; place-items: center; border-radius: 10px; color: #55703a; font: 500 15px "Instrument Sans", sans-serif; }
+  td label:hover span { background: #e9f2bd; } td input:checked + span { background: var(--boli); color: #fff; font-weight: 700; }
+  .vale { margin-top: 44px; } .vale b { display: block; font-size: clamp(30px, 3vw, 48px); line-height: 1.02; } .vale p { margin: 14px 0 24px; max-width: 24em; }
+  .nombre { display: block; font-weight: 700; } .nombre input { display: block; width: 100%; max-width: 300px; margin: 6px 0 16px; border: 0; border-bottom: 3px solid var(--mora); background: none; padding: 8px 0; font: 700 26px "Sansita", serif; color: var(--mora); border-radius: 0; }
+  .agenda small { grid-column: 1 / -1; margin-top: 70px; font-size: 15px; }
+
+  @media (max-width: 820px) {
+    :root { --ojo: min(37vw, 27vh); } body { font-size: 17px; }
+    .cara { padding: 12vh 16px 76px; } h1 { font-size: 17vw; } .banco span, .banco button { padding: 12px 14px; font-size: 15px; } .cara .dicho { min-height: 3em; }
+    .cortes, .agenda { padding-top: 24vh; } .muestras { grid-template-columns: repeat(2, 1fr); gap: 30px 20px; }
+    .agenda { grid-template-columns: 1fr; } .hoja { padding: 12px 10px 14px; margin-inline: -8px; } td { font-size: 13px; padding: 2px; } td label span { font-size: 13px; } th { font-size: 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .ojos i::after { animation: none; } .corte svg, .tintes i { transition: none; } }
+</style>
+</head>
+<body>
+<canvas id="pelo" aria-hidden="true"></canvas>
+<main>
+  <section class="cara tijeras" id="cara">
+    <div class="ojos" aria-hidden="true"><i></i><i></i></div>
+    <h1 id="titular">No te veo</h1>
+    <p>A esta página le crece el flequillo mientras la lees. Coge las tijeras, arrastra de lado a lado y no digas que no sabes.</p>
+    <div class="banco">
+      <div role="radiogroup" aria-label="Herramienta" style="display:contents">
+        <label><input type="radio" name="util" value="tijeras" checked><span>Tijeras</span></label>
+        <label><input type="radio" name="util" value="peine"><span>Peine</span></label>
+        <label><input type="radio" name="util" value="secador"><span>Secador</span></label>
+      </div>
+      <button type="button" id="igualar">Que lo iguale Merche</button>
+    </div>
+    <p class="dicho" id="dicho" role="status">Merche está mirando.</p>
+  </section>
+
+  <section class="cortes">
+    <h2>Cortes de la casa</h2>
+    <p>Hacemos seis. Pulsa uno y se lo ponemos a la página. Si lo quieres más largo de lo que lo tienes, van extensiones.</p>
+    <div class="muestras" id="muestras"></div>
+    <fieldset class="tintes" id="tintes"><legend>Tinte</legend></fieldset>
+  </section>
+
+  <section class="agenda">
+    <h2>Pide hora</h2>
+    <p>Esta es la libreta. Lo que está a boli ya está cogido y no se cambia, que luego se enfadan.</p>
+    <div class="hoja"><table aria-label="Horas de la semana"><thead id="dias"></thead><tbody id="horas"></tbody></table></div>
+    <form class="vale" id="vale">
+      <div role="status"><b id="resumen"></b><p id="detalle"></p></div>
+      <label class="nombre">A nombre de <input id="quien" maxlength="18" autocomplete="off" placeholder="Toñi"></label>
+      <button class="pedir">Apúntame</button>
+    </form>
+    <small>Peluquería inventada para el catálogo de Ramón Menor. La cita no llega a ninguna parte, el flequillo tampoco.</small>
+  </section>
+</main>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s), root = document.documentElement, quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const lim = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t, azar = (a, b) => a + Math.random() * (b - a);
+  const ruido = (i) => { const s = Math.sin(i * 127.1) * 43758.5; return s - Math.floor(s); };
+
+  // ---------- Cortes (largo del pelo de izquierda a derecha, en altos de pantalla) y tintes ----------
+  const CORTES = [
+    ['Recto', 'Con regla. Sin conversación.', () => .15, 12],
+    ['Cortina', 'Se abre por el medio, como en los teatros.', (u) => .08 + .46 * Math.abs(2 * u - 1) ** 1.3, 14],
+    ['Tazón', 'El tazón lo traes tú.', (u) => .13 + .36 * Math.abs(2 * u - 1) ** 7, 9],
+    ['De lado', 'Tapa un ojo. El otro paga.', (u) => .1 + .44 * u ** 1.5, 13],
+    ['Me lo corté yo', 'Copia fiel de lo que hiciste en casa.', (u) => .1 + .2 * ruido(Math.floor(u * 9) + 3), 18],
+    ['Melenón', 'No es un corte. Es no venir.', () => .56, 0],
+  ];
+  const TINTES = [['Cobre', '#d4481a', 0], ['Azabache', '#211726', 22], ['Rubio de bote', '#f3bd2e', 25], ['Vino', '#8f1239', 22], ['Azul, por el verano', '#2c63e6', 30], ['Canas, y qué', '#d9d6de', 0]];
+  let corte = -1, color = 0;
+  const cv = $('#pelo'), cx = cv.getContext('2d'), K = 9; let W, H, D, U, pelos = [], caidos = [], tonos = [], escala = 1, ptr = { x: -999, y: -999, px: -999, py: -999, on: false }, util = 'tijeras';
+
+  const tono = (h, f) => `rgb(${[1, 3, 5].map((i) => { const v = parseInt(h.slice(i, i + 2), 16); return Math.round(f > 1 ? lerp(v, 255, f - 1) : v * f); })})`;
+  function tenir(i) { color = i; const h = TINTES[i][1]; root.style.setProperty('--pelo', h); tonos = [.68, .84, 1, 1.12, 1.3].map((f) => tono(h, f)); }
+  function plantar() {
+    D = Math.min(devicePixelRatio || 1, 2); const antes = pelos, Wa = W; W = root.clientWidth; H = innerHeight; cv.width = W * D; cv.height = H * D; U = ($('.ojos').offsetTop + $('.ojos').offsetHeight) / .46; // el largo se mide con los ojos: 0,46 es taparlos justo
+   
+    if (Wa === W) return; const n = Math.round(W / (W < 820 ? 5 : 6.5));
+    pelos = Array.from({ length: n }, (_, i) => {
+      const x = (i + .5) / n * W + azar(-3, 3), viejo = antes.length && antes[Math.floor(i / n * antes.length)], l = viejo ? viejo.l : U * (.47 + .06 * ruido(i) + .03 * Math.sin(i * .11));
+      return { x, l, meta: 0, c: Math.floor(ruido(i * 3.3) * 5), g: azar(.8, 1.25) * W / n * 1.9, f: azar(0, 6), r: azar(-.05, .05), p: Array.from({ length: K }, (_, k) => ({ x, y: k * l / (K - 1), ax: x, ay: k * l / (K - 1) })) };
+    });
+  }
+
+  // ---------- Pelo: cada mechón es una cadena de nueve puntos colgada del borde de arriba ----------
+  function mover(dt, t) {
+    escala = lerp(1, .3, lim(scrollY / (H * .75))); const mx = ptr.x - ptr.px, my = ptr.y - ptr.py;
+    for (const h of pelos) {
+      if (h.meta) { h.l += (h.meta - h.l) * Math.min(1, dt * 4); if (Math.abs(h.meta - h.l) < 1) h.meta = 0; } else if (!quieto && !document.hidden && h.l < U * .6) h.l += dt * 2.6 * (.8 + .4 * h.f / 6);
+      const s = h.l * escala / (K - 1), P = h.p, e = s / (h.s || s); h.s = s; if (e !== 1) for (const p of P) { const x = (p.x - h.x) * (e - 1), y = p.y * (e - 1); p.x += x; p.ax += x; p.y += y; p.ay += y; } P[0].x = h.x; P[0].y = -8;
+      for (let k = 1; k < K; k++) {
+        const p = P[k]; let vx = (p.x - p.ax) * .93, vy = (p.y - p.ay) * .93; p.ax = p.x; p.ay = p.y;
+        if (!quieto) vx += Math.sin(t * 1.1 + h.x * .006 + k * .3) * .022 * k / K;
+        const dx = p.x - ptr.x, dy = p.y - ptr.y, d2 = dx * dx + dy * dy;
+        if (util === 'peine' && d2 < 4200) { const q = 1 - d2 / 4200; vx += lim(mx, -30, 30) * .26 * q; vy += lim(my, -30, 30) * .1 * q; }
+        if (util === 'secador' && d2 < 90000) { const d = Math.sqrt(d2) + 1, q = (1 - d / 300) ** 2; vx += dx / d * q * 5 + azar(-.8, .8) * q; vy += dy / d * q * 4.4; }
+        p.x += vx + (h.x + h.r * k * 40 + Math.sin(k * .8 + h.f) * 3 - p.x) * .012; p.y += vy + 1500 * dt * dt;
+      }
+      for (let n = 0; n < 4; n++) for (let k = 1; k < K; k++) { const a = P[k - 1], b = P[k], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, q = (d - s) / d; if (k === 1) { b.x -= dx * q; b.y -= dy * q; } else { a.x += dx * q * .5; a.y += dy * q * .5; b.x -= dx * q * .5; b.y -= dy * q * .5; } }
+    }
+    for (const c of caidos) if (!c.fin) { c.vy = Math.min(c.vy + 900 * dt, 620); c.y += c.vy * dt; c.x += Math.sin(t * 5 + c.f) * 50 * dt; c.a += c.w * dt; if (c.y > c.suelo) { c.fin = true; c.y = c.suelo; c.a = Math.PI / 2 + c.f * .12 - .36; } }
+  }
+  function pintar() {
+    cx.setTransform(D, 0, 0, D, 0, 0); cx.clearRect(0, 0, W, H); cx.lineCap = 'round'; cx.lineJoin = 'round';
+    for (let c = 0; c < 5; c++) {
+      cx.strokeStyle = tonos[c];
+      for (const h of pelos) { if (h.c !== c) continue; const P = h.p; cx.lineWidth = h.g; cx.beginPath(); cx.moveTo(P[0].x, P[0].y); for (let k = 1; k < K - 1; k++) cx.quadraticCurveTo(P[k].x, P[k].y, (P[k].x + P[k + 1].x) / 2, (P[k].y + P[k + 1].y) / 2); cx.lineTo(P[K - 1].x, P[K - 1].y); cx.stroke(); }
+    }
+    const sy = scrollY; for (const c of caidos) { const y = c.y - sy; if (y < -80 || y > H + 80) continue; const co = Math.cos(c.a), si = Math.sin(c.a), l = c.l / 2, b = c.b; cx.strokeStyle = c.c; cx.lineWidth = c.g; cx.beginPath(); cx.moveTo(c.x + si * l, y - co * l); cx.quadraticCurveTo(c.x + co * b, y + si * b, c.x - si * l, y + co * l); cx.stroke(); }
+  }
+  function soltar(h, x, y, l) { if (l < 5) return; const trozo = Math.min(l, 110); caidos.push({ x, y: y + scrollY + trozo / 2, l: trozo, b: azar(-14, 14), g: h.g * .8, c: tonos[h.c], a: 0, w: azar(-1.6, 1.6), vy: azar(0, 90), f: azar(0, 6), fin: false, suelo: $('#cara').offsetHeight - azar(2, 18) }); if (caidos.length > 420) caidos.splice(0, caidos.length - 420); }
+  function cortarEn(h, f) {                         // f: a qué parte del mechón, de 0 (raíz) a 1 (punta)
+    f = lim(f, .06, 1); const P = h.p, s = f * (K - 1), i = Math.min(K - 2, Math.floor(s)), x = lerp(P[i].x, P[i + 1].x, s - i), y = lerp(P[i].y, P[i + 1].y, s - i); soltar(h, x, y, h.l * escala * (1 - f));
+    const n = P.map((_, k) => { const q = k * f, j = Math.min(K - 2, Math.floor(q)); return [lerp(P[j].x, P[j + 1].x, q - j), lerp(P[j].y, P[j + 1].y, q - j)]; });
+    P.forEach((p, k) => { p.x = p.ax = n[k][0]; p.y = p.ay = n[k][1]; }); h.l *= f; h.s *= f; h.meta = 0;
+  }
+  function tijeretazo(x1, y1, x2, y2) {             // corta los mechones que cruzan el trazo
+    let n = 0; const a = Math.min(x1, x2) - 60, b = Math.max(x1, x2) + 60;
+    for (const h of pelos) {
+      if (h.x < a - 200 || h.x > b + 200) continue; const P = h.p;
+      for (let k = 0; k < K - 1; k++) { const p = P[k], q = P[k + 1], rx = q.x - p.x, ry = q.y - p.y, sx = x2 - x1, sy = y2 - y1, d = rx * sy - ry * sx; if (Math.abs(d) < 1e-6) continue; const t = ((x1 - p.x) * sy - (y1 - p.y) * sx) / d, u = ((x1 - p.x) * ry - (y1 - p.y) * rx) / d; if (t >= 0 && t <= 1 && u >= 0 && u <= 1) { cortarEn(h, (k + t) / (K - 1)); n++; break; } }
+    }
+    if (n) marcar(-1); return n;
+  }
+  const medio = (a, b) => { const q = pelos.filter((h) => h.x >= a * W && h.x < b * W); return q.reduce((s, h) => s + (h.meta || h.l), 0) / (q.length || 1); };
+  function opinar() {
+    const izq = medio(0, .5), der = medio(.5, 1), d = Math.round(Math.abs(izq - der) / 18), m = (izq + der) / 2;
+    $('#dicho').textContent = m < U * .07 ? 'Merche ha salido un momento a la calle.' : d >= 2 ? `Por la ${izq > der ? 'izquierda' : 'derecha'} te sobran ${d} dedos.` : d === 1 ? 'Casi recto. Merche ha levantado una ceja.' : 'Recto. Merche no dice nada, y eso es mucho.';
+  }
+  function aplicar(f, i) { pelos.forEach((h) => { const m = Math.max(U * .05, f(h.x / W) * U * (1 + (ruido(h.f * 9) - .5) * .05)); if (m < h.l) cortarEn(h, m / h.l); else h.meta = m; }); marcar(i); }
+  function marcar(i) { if (i === corte) return; corte = i; document.querySelectorAll('.corte').forEach((b, k) => b.setAttribute('aria-pressed', k === i)); resumir(); }
+
+  // ---------- Herramientas ----------
+  const cara = $('#cara'); let trazo = 0;
+  addEventListener('pointermove', (e) => {
+    const x = e.clientX, y = e.clientY; if (ptr.on && util === 'tijeras' && ptr.x > -900) trazo += tijeretazo(ptr.x, ptr.y, x, y);
+    ptr.x = x; ptr.y = y; document.querySelectorAll('.ojos i').forEach((o) => { const r = o.getBoundingClientRect(), dx = x - r.left - r.width / 2, dy = y - r.top - r.height / 2, d = Math.hypot(dx, dy) || 1, q = Math.min(1, d / 260) * r.width * .2; o.style.setProperty('--ox', `${dx / d * q}px`); o.style.setProperty('--oy', `${dy / d * q}px`); });
+  });
+  cara.addEventListener('pointerdown', (e) => { if (e.target.closest('.banco')) return; ptr.on = true; ptr.x = ptr.px = e.clientX; ptr.y = ptr.py = e.clientY; trazo = 0; if (util === 'tijeras') trazo += tijeretazo(e.clientX - 20, e.clientY, e.clientX + 20, e.clientY); });
+  const alzar = (e) => { if (ptr.on && trazo) opinar(); ptr.on = false; if (e.pointerType !== 'mouse') ptr.x = ptr.px = -999; }; addEventListener('pointerup', alzar); addEventListener('pointercancel', alzar);
+  document.addEventListener('pointerleave', () => { ptr.x = ptr.px = -999; });
+  document.querySelectorAll('[name=util]').forEach((r) => r.addEventListener('change', () => { util = r.value; cara.className = `cara ${util}`; $('#dicho').textContent = { tijeras: 'Arrastra para cortar.', peine: 'Peina, que falta le hace.', secador: 'Acércalo. Quema lo normal.' }[util]; }));
+  $('#igualar').addEventListener('click', () => { aplicar(() => .15, 0); $('#dicho').textContent = 'Merche lo ha igualado sin mirar. Son 12 €.'; });
+
+  // ---------- Cortes de la casa ----------
+  $('#muestras').innerHTML = CORTES.map(([n, d, f], i) => {
+    const pts = Array.from({ length: 41 }, (_, k) => { const u = k / 40, x = 12 + u * 76; return `${x.toFixed(1)} ${(20 + f(u) * 105 + (k & 1) * 2.4).toFixed(1)}`; }).reverse().join('L');
+    return `<button type="button" class="corte" aria-pressed="false"><svg viewBox="0 0 100 112" aria-hidden="true"><ellipse class="piel" cx="50" cy="60" rx="36" ry="44" fill="#cde46f"/><g fill="#fff" stroke="#3b0f45" stroke-width="2"><circle cx="36" cy="54" r="9"/><circle cx="64" cy="54" r="9"/></g><g fill="#3b0f45"><circle cx="37" cy="55" r="4"/><circle cx="65" cy="55" r="4"/></g><path d="${['M42 84h16', 'M40 82q10 8 20 0', 'M42 86q8-6 16 0', 'M42 83q9 5 17-1', 'M40 87q10-9 20 0', 'M44 84h12'][i]}" fill="none" stroke="#3b0f45" stroke-width="3" stroke-linecap="round"/><path fill="var(--pelo)" d="M12 44C10 2 90 2 88 44L${pts}z"/></svg><b>${n}</b><small>${d}</small></button>`;
+  }).join('');
+  $('#muestras').addEventListener('click', (e) => { const b = e.target.closest('.corte'); if (!b) return; const i = [...b.parentNode.children].indexOf(b); aplicar(CORTES[i][2], i); });
+  $('#tintes').insertAdjacentHTML('beforeend', TINTES.map(([n, c], i) => `<label><input type="radio" name="tinte" value="${i}" ${i ? '' : 'checked'}><i style="--c:${c}"></i>${n}</label>`).join(''));
+  $('#tintes').addEventListener('change', (e) => { tenir(+e.target.value); resumir(); });
+
+  // ---------- La libreta ----------
+  const DIAS = ['martes', 'miércoles', 'jueves', 'viernes', 'sábado'], HORAS = ['10:00', '11:00', '12:00', '17:00', '18:00'], COGIDAS = { '0-0': 'Puri', '1-0': 'Puri', '0-2': 'Anselmo', '2-1': 'Rosario', '3-3': 'Las de la boda', '3-4': 'Las de la boda', '4-0': 'La novia', '4-1': 'La madre', '4-2': 'La suegra', '1-3': 'Puri', '2-4': 'Conchi' };
+  let cita = null, apuntada = '';
+  $('#dias').innerHTML = `<tr><td style="border:0"></td>${DIAS.map((d) => `<th scope="col">${d.slice(0, 3)}</th>`).join('')}</tr>`;
+  $('#horas').innerHTML = HORAS.map((h, j) => `<tr><th scope="row">${h}</th>${DIAS.map((d, i) => `<td>${COGIDAS[`${i}-${j}`] || `<label><input type="radio" name="cita" value="${i}-${j}" aria-label="${d} a las ${h}"><span>libre</span></label>`}</td>`).join('')}</tr>`).join('');
+  $('#horas').addEventListener('change', (e) => { cita = e.target.value; apuntada = ''; document.querySelectorAll('td label span').forEach((s) => { s.textContent = 'libre'; }); e.target.nextElementSibling.textContent = 'tú'; resumir(); });
+  function resumir() {
+    const c = CORTES[corte], pc = c ? c[3] : 18, t = TINTES[color], que = `${c ? `Corte ${c[0] === 'Me lo corté yo' ? '«me lo corté yo»' : c[0].toLowerCase()}` : 'Arreglar lo que te has hecho'}${color ? ` y tinte ${t[0].toLowerCase()}` : ''}`, [i, j] = (cita || '').split('-');
+    $('#resumen').textContent = cita ? `${apuntada ? `${apuntada}, el` : 'El'} ${DIAS[i]} a las ${HORAS[j]}` : 'Elige un hueco';
+    $('#detalle').textContent = `${que}: ${pc + t[2]} €. ${apuntada ? 'Apuntado a boli. No te lo toques hasta entonces.' : 'Lavado y opinión incluidos.'}`;
+  }
+  $('#vale').addEventListener('submit', (e) => { e.preventDefault(); if (!cita) { $('#resumen').textContent = 'Falta la hora: elige un hueco libre'; return; } apuntada = $('#quien').value.trim() || 'Toñi'; document.querySelector('[name=cita]:checked').nextElementSibling.textContent = apuntada; resumir(); });
+
+  // ---------- Marcha ----------
+  let antes = performance.now(), resto = 0, cuando = 0;
+  function fotograma(ms) {
+    const dt = Math.min(.05, (ms - antes) / 1000); antes = ms; resto += dt; let n = 0; while (resto >= 1 / 60 && n++ < 3) { mover(1 / 60, ms / 1000); resto -= 1 / 60; } ptr.px = ptr.x; ptr.py = ptr.y; pintar();
+    if (ms > cuando) { cuando = ms + 250; const o = document.querySelectorAll('.ojos i'), r = o[0].getBoundingClientRect(), alto = (r.top + scrollY + r.height * .55), ve = [o[0], o[1]].some((q) => { const b = q.getBoundingClientRect(); return medio(b.left / W, b.right / W) < alto; }), m = medio(0, 1), txt = m < U * .07 ? 'Ya crecerá' : ve ? 'Ah, eres tú' : 'No te veo'; if ($('#titular').textContent !== txt) $('#titular').textContent = txt; }
+    requestAnimationFrame(fotograma);
+  }
+  addEventListener('resize', plantar); tenir(0); plantar(); resumir(); for (let i = 0; i < 60; i++) mover(1 / 60, i / 60); requestAnimationFrame(fotograma);
+})();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

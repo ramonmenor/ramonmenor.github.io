@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polos Siberia</title>
+<meta name="description" content="Una heladería con un polo que se derrite de verdad mientras lees. Se puede salvar en el congelador, pero entonces no se lee.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/pieza.css">
+<style>
+  @font-face { font-family: "Bagel"; src: url("../shared/fonts/bagel-fat.woff2") format("woff2"); font-display: swap; }
+  :root { --cielo: #3fd0e8; --marino: #0c1d63; --limon: #ffe23a; --fresa: #ff4a78; --margen: clamp(20px, 6vw, 96px); --hueco: 38vw; }
+  body { font: 500 20px/1.5 "Instrument Sans", system-ui, sans-serif; color: var(--marino); background: var(--cielo); overflow-x: hidden; }
+  h1, h2, h3, .tique b, .hora, .falta { font-family: "Bagel", "Arial Black", sans-serif; font-weight: 400; line-height: .95; letter-spacing: -.01em; }
+  h1 { font-size: clamp(58px, 10vw, 168px); }
+  h2 { font-size: clamp(46px, 6.8vw, 112px); }
+  section { position: relative; padding: clamp(110px, 17vh, 170px) var(--hueco) clamp(80px, 13vh, 130px) var(--margen); background: var(--fondo); }
+  section > p { max-width: 29em; margin-top: 28px; }
+  .portada { min-height: 100svh; padding-top: clamp(60px, 11vh, 120px); --fondo: var(--cielo); }
+  .tuyo { --fondo: var(--limon); } .normas { --fondo: var(--fresa); } .carro { --fondo: #fff; padding-bottom: 32vh; }
+  /* Cada sección le gotea encima a la siguiente */
+  .gotea { position: absolute; top: -1px; left: 0; width: 100%; height: clamp(50px, 7vw, 100px); display: block; overflow: visible; }
+
+  .sabores { display: grid; gap: 20px; margin-top: 38px; }
+  .sabores fieldset { display: grid; grid-template-columns: 84px 1fr; align-items: center; }
+  .sabores legend { float: left; font-weight: 700; padding: 0; }
+  .bolas { display: flex; flex-wrap: wrap; gap: 9px; }
+  .bolas label { position: relative; cursor: pointer; }
+  .bolas input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  .bolas i { display: block; width: 46px; height: 58px; border-radius: 23px 23px 9px 9px; background: var(--c); box-shadow: inset 6px 7px 0 -2px rgb(255 255 255 / .45), inset 0 0 0 2px rgb(12 29 99 / .18); transition: transform .18s cubic-bezier(.3, 1.8, .5, 1); }
+  .bolas label:hover i { transform: translateY(-4px); }
+  .bolas input:checked + i { transform: translateY(-7px); outline: 4px solid var(--marino); outline-offset: 3px; }
+  .bolas input:focus-visible + i { outline: 4px dashed var(--marino); outline-offset: 5px; }
+  .tique { margin-top: 38px; max-width: 30em; } .tique b { display: block; margin-bottom: 10px; font-size: clamp(30px, 3.4vw, 52px); }
+
+  .normas { color: #fff; } .normas ol { margin-top: 44px; display: grid; gap: 40px; } .normas h3 { font-size: clamp(30px, 3.6vw, 56px); max-width: 13em; } .normas p { max-width: 28em; margin-top: 10px; color: #3a0014; font-weight: 600; }
+  .ruta { margin-top: 40px; display: grid; gap: 18px; } .ruta li { display: grid; grid-template-columns: clamp(92px, 11vw, 170px) 1fr; align-items: baseline; gap: 14px; } .hora { font-size: clamp(30px, 3.4vw, 50px); color: var(--fresa); }
+  .ruta span:last-child { font-size: clamp(20px, 2vw, 28px); font-weight: 600; line-height: 1.2; }
+  .carro small { display: block; margin-top: 46px; font-size: 15px; max-width: 34em; }
+
+  /* ---------- Polo, charco y congelador ---------- */
+  #hielo { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 6; pointer-events: none; }
+  #morder { position: fixed; z-index: 7; border: 0; padding: 0; background: none; cursor: pointer; border-radius: 80px 80px 20px 20px; }
+  #morder:focus-visible, .mandos button:focus-visible { outline: 4px solid var(--marino); outline-offset: 5px; }
+  .puerta { position: fixed; inset: 0; z-index: 5; pointer-events: none; opacity: 0; transition: opacity .5s; display: grid; align-content: center; padding: 0 var(--hueco) 0 var(--margen); color: var(--marino);
+    background: radial-gradient(circle at 78% 45%, rgb(226 247 255 / .55), rgb(236 250 255 / .93) 62%); backdrop-filter: blur(11px); -webkit-backdrop-filter: blur(11px); }
+  .puerta p { font: 400 clamp(34px, 4.6vw, 74px)/1 "Bagel", sans-serif; max-width: 10em; }
+  .helado .puerta { opacity: 1; }
+  .mandos { position: fixed; z-index: 8; right: clamp(14px, 4vw, 60px); bottom: 20px; width: min(330px, 34vw); display: grid; gap: 8px; }
+  .mandos button { border: 0; border-radius: 30px; background: var(--marino); color: #fff; font-weight: 700; padding: 15px 18px; }
+  .mandos button:hover { background: #1c37a8; }
+  .mandos .otro { background: #fff; color: var(--marino); } .mandos .otro:hover { background: var(--limon); }
+  .falta { box-shadow: inset 0 0 0 2px var(--marino); font-size: 21px; text-align: center; background: #fff; color: var(--marino); border-radius: 30px; padding: 11px 16px 12px; line-height: 1.1; }
+  .cabezazo main { animation: tiembla .09s 16 alternate; }
+  @keyframes tiembla { from { transform: translate(-3px, 1px) rotate(-.15deg); } to { transform: translate(3px, -1px) rotate(.15deg); } }
+
+  @media (max-width: 760px) {
+    :root { --hueco: 124px; } body { font-size: 17px; }
+    h1 { font-size: 14.5vw; } h2 { font-size: 12vw; } .normas h3 { font-size: 27px; }
+    .sabores { margin-right: -92px; } .sabores fieldset { grid-template-columns: 1fr; gap: 8px; } .bolas { gap: 6px; } .bolas i { width: 32px; height: 44px; border-radius: 16px 16px 7px 7px; }
+    .bolas input:checked + i { outline-width: 3px; outline-offset: 1px; }
+    .ruta li { grid-template-columns: 1fr; gap: 2px; }
+    .mandos { width: 188px; right: 12px; bottom: 12px; gap: 6px; } .mandos button { padding: 12px; font-size: 15px; } .falta { position: fixed; top: 288px; right: 10px; width: 112px; font-size: 15px; padding: 7px 8px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .cabezazo main { animation: none; } .puerta { transition: none; } }
+</style>
+</head>
+<body>
+<main id="todo">
+  <section class="portada">
+    <h1>Lee deprisa, que se derrite</h1>
+    <p>Este polo ha salido del congelador al abrir la página. Mientras lees gotea, y lo que gotea sube desde abajo y se come el texto.</p>
+    <p>Puedes morderlo. También puedes meterlo otra vez en el congelador, pero con la puerta cerrada no se ve nada.</p>
+  </section>
+
+  <section class="tuyo">
+    <svg class="gotea" viewBox="0 0 1200 100" preserveAspectRatio="none" aria-hidden="true"><path fill="#3fd0e8" d="M0 0H1200V22c-30 0-30 30-52 30s-22-26-50-26-24 62-50 62-20-58-52-58-34 18-62 18-30-24-66-24-30 74-58 74-26-66-60-66-38 22-70 22-36-24-74-24-30 50-56 50-26-46-62-46-44 14-74 14-30-20-62-20-28 64-54 64-26-58-58-58-36 26-66 26-28-30-62-30-30 40-54 40-26-36-40-36H0z"/></svg>
+    <h2>Móntate el tuyo</h2>
+    <p>Tres pisos y ocho sabores. Cada vez que cambias uno sale un polo nuevo y pasamos la fregona.</p>
+    <form class="sabores" id="sabores"></form>
+    <p class="tique" role="status"><b id="nombre"></b><span id="precio"></span></p>
+  </section>
+
+  <section class="normas">
+    <svg class="gotea" viewBox="0 0 1200 100" preserveAspectRatio="none" aria-hidden="true"><path fill="#ffe23a" d="M0 0H1200V20c-24 0-26 44-52 44s-26-40-60-40-30 18-58 18-28-18-62-18-26 70-54 70-24-62-60-62-36 24-66 24-32-26-70-26-34 40-60 40-24-36-58-36-30 56-58 56-26-52-64-52-40 14-72 14-32-18-66-18-28 74-56 74-24-68-60-68-38 28-68 28-30-32-72-32-24 20-44 20H0z"/></svg>
+    <h2>Cómo se come</h2>
+    <ol>
+      <li><h3>Por arriba primero</h3><p>Por abajo gotea, y debajo tienes la mano.</p></li>
+      <li><h3>Tres bocados seguidos, no</h3><p>Se hiela la frente. Pruébalo con el de la derecha si no te lo crees.</p></li>
+      <li><h3>El palo no se tira sin leerlo</h3><p>Uno de cada cuatro lleva premio. Los otros tres llevan un consejo, que sale más barato.</p></li>
+    </ol>
+  </section>
+
+  <section class="carro">
+    <svg class="gotea" viewBox="0 0 1200 100" preserveAspectRatio="none" aria-hidden="true"><path fill="#ff4a78" d="M0 0H1200V24c-26 0-30 24-58 24s-28-22-60-22-26 66-54 66-24-60-58-60-36 20-68 20-32-22-68-22-28 48-54 48-26-44-60-44-34 60-60 60-26-56-62-56-38 18-70 18-34-20-68-20-30 70-56 70-24-64-58-64-34 24-66 24-34-26-70-26-28 34-54 34-28-30-56-30H0z"/></svg>
+    <h2>Por dónde pasa el carro</h2>
+    <ul class="ruta">
+      <li><span class="hora">17:00</span><span>La fuente, que es donde está todo el mundo</span></li>
+      <li><span class="hora">17:30</span><span>La puerta del colegio, con cambio de sobra</span></li>
+      <li><span class="hora">18:15</span><span>El paseo, por la acera de la sombra</span></li>
+      <li><span class="hora">19:00</span><span>La piscina, hasta que echen a la gente</span></li>
+    </ul>
+    <p>Avisamos con una campanilla. Canción no llevamos, que hay vecinos.</p>
+    <small>Heladería inventada para el catálogo de Ramón Menor. Los polos son de mentira y el charco también, no hace falta que limpies la pantalla.</small>
+  </section>
+</main>
+
+<div class="puerta" aria-hidden="true"><p>Puerta cerrada. El polo aguanta, pero así no se lee.</p></div>
+<canvas id="hielo" aria-hidden="true"></canvas>
+<button type="button" id="morder" aria-label="Morder el polo"></button>
+<div class="mandos">
+  <span class="falta" id="falta"></span>
+  <button type="button" id="nevera" aria-pressed="false">Al congelador</button>
+</div>
+<p class="oculto" id="voz" role="status"></p>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s), root = document.documentElement, quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const lim = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2, azar = (a, b) => a + Math.random() * (b - a);
+  const SABORES = [['Fresa', '#ff3f6f'], ['Limón', '#ffe640'], ['Menta', '#2fcf8e'], ['Naranja', '#ff8c1f'], ['Cola', '#6d2f17'], ['Horchata', '#fff2d9'], ['Mora', '#7d33d6'], ['Azul', '#2b63ff']];
+  const PALOS = ['VALE POR OTRO', 'BEBE AGUA', 'LLAMA A TU TÍA', 'PONTE CREMA'];
+  const DURA = 80, FONDO_V = [.36, .69];            // segundos que aguanta y altura de los cortes entre sabores
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), css = (c, a = 1) => `rgba(${c.map(Math.round)},${a})`;
+
+  const cv = $('#hielo'), cx = cv.getContext('2d'), molde = document.createElement('canvas'), mx = molde.getContext('2d');
+  let W, H, D, hw, alto, X, Y, palo, sabor = [0, 1, 7], m = 0, bocados = [], gotas = [], entrada = 1, premio = 0, frio = false, semilla = 1, dedos = [];
+  let charco = 0, onda = [], vel = [], tinte = rgb('#2b63ff'), manchas = [];
+
+  function medir() {
+    D = Math.min(devicePixelRatio || 1, 2); W = root.clientWidth; H = innerHeight; const mov = W <= 760;
+    hw = mov ? Math.min(46, H * .07) : Math.min(W * .1, H * .165, 140); alto = hw * 3.25; palo = hw * 1.15;
+    X = mov ? W - hw - 20 : W * .8; Y = mov ? 74 : Math.max(26, (H - alto - palo - 120) / 2);
+    cv.width = W * D; cv.height = H * D; molde.width = (hw * 2 + 80) * D; molde.height = (alto + 120) * D;
+    const n = Math.ceil(W / 9) + 2; onda = new Float32Array(n); vel = new Float32Array(n);
+    $('#morder').style.cssText = `left:${X - hw}px;top:${Y}px;width:${hw * 2}px;height:${alto}px`;
+  }
+
+  // ---------- Forma: medio ancho del polo a cada altura (v de 0 arriba a 1 abajo) ----------
+  const medio = (v) => { const y = v * alto, r = hw * .24; if (y < hw) return Math.sqrt(Math.max(0, hw * hw - (hw - y) ** 2)); if (y > alto - r) return hw - r + Math.sqrt(Math.max(0, r * r - (y - alto + r) ** 2)); return hw; };
+  const altura = (v) => lerp(m ** 1.5 * alto * .74, alto + Math.sin(m * Math.PI) * 10, v);
+  const ancho = (v, lado) => Math.max(0, medio(v) * (1 - .66 * m ** 1.25 * (1 + .22 * Math.sin(v * 7 + lado * 2 + semilla))) + m * hw * .055 * (Math.sin(v * 19 + lado * 3 + semilla) + Math.sin(v * 11 + lado)));
+  function silueta() {
+    const p = new Path2D(), K = 60, q = (i) => .5 - .5 * Math.cos(Math.PI * i / K); p.moveTo(0, altura(0)); // más puntos en las curvas de arriba y abajo
+    for (let i = 1; i <= K; i++) p.lineTo(ancho(q(i), 1), altura(q(i)));
+    for (let i = K; i >= 0; i--) p.lineTo(-ancho(q(i), -1), altura(q(i)));
+    p.closePath(); return p;
+  }
+  function piso(v, c, s) {                          // un sabor hasta la altura v, con el borde escurriendo sobre el de abajo
+    const y = altura(v); mx.fillStyle = c; mx.beginPath(); mx.moveTo(-hw - 9, -30); mx.lineTo(hw + 9, -30);
+    for (let i = 24; i >= 0; i--) { const u = i / 24, x = lerp(-hw - 9, hw + 9, u), g = [.2, .52, .8].reduce((a, q, k) => a + Math.exp(-(((u - q - .04 * Math.sin(s + k)) / .05) ** 2)) * (.5 + .5 * Math.sin(s * 3 + k * 2)), 0); mx.lineTo(x, y + Math.sin(u * 9 + s) * hw * .035 + g * m * alto * .2); }
+    mx.fill();
+  }
+  function pintarPolo() {
+    mx.setTransform(D, 0, 0, D, (hw + 40) * D, 20 * D); mx.globalCompositeOperation = 'source-over'; mx.clearRect(-hw - 40, -20, hw * 2 + 80, alto + 120);
+    const p = silueta(), col = sabor.map((i) => SABORES[i][1]); mx.save(); mx.clip(p);
+    mx.fillStyle = col[2]; mx.fillRect(-hw - 10, -20, hw * 2 + 20, alto + 60); piso(FONDO_V[1], col[1], semilla + 2); piso(FONDO_V[0], col[0], semilla);
+    for (const g of gotas) if (!g.cae) { mx.strokeStyle = css(g.c); mx.lineWidth = g.r * 2; mx.lineCap = 'round'; mx.beginPath(); mx.moveTo(g.x, g.y - g.r * 5); mx.lineTo(g.x, g.y); mx.stroke(); mx.fillStyle = 'rgba(255,255,255,.55)'; mx.beginPath(); mx.arc(g.x - g.r * .3, g.y - g.r * .2, g.r * .28, 0, TAU); mx.fill(); }
+    // Surcos del molde, brillo y sombra
+    const s = (1 - m * .8) * .8, a = altura(.2), b = altura(.86); mx.lineCap = 'round';
+    for (const q of [-.34, .34]) { mx.lineWidth = hw * .15; mx.strokeStyle = `rgba(20,10,80,${.13 * s})`; mx.beginPath(); mx.moveTo(q * hw * s * 1.2, a); mx.lineTo(q * hw * s * 1.2, b); mx.stroke(); mx.lineWidth = hw * .05; mx.strokeStyle = `rgba(255,255,255,${.4 * s})`; mx.beginPath(); mx.moveTo(q * hw * s * 1.2 + hw * .09, a); mx.lineTo(q * hw * s * 1.2 + hw * .09, b); mx.stroke(); }
+    let g = mx.createLinearGradient(-ancho(.5, -1), 0, ancho(.5, 1), 0); g.addColorStop(0, 'rgba(255,255,255,.5)'); g.addColorStop(.2, 'rgba(255,255,255,.05)'); g.addColorStop(.72, 'rgba(10,0,70,0)'); g.addColorStop(1, 'rgba(10,0,70,.26)'); mx.fillStyle = g; mx.fillRect(-hw - 10, -20, hw * 2 + 20, alto + 60);
+    mx.lineWidth = hw * .13; mx.strokeStyle = 'rgba(255,255,255,.75)'; mx.beginPath(); for (let i = 0; i <= 10; i++) { const v = lerp(.12, .42, i / 10); mx.lineTo(-ancho(v, -1) * .76, altura(v)); } mx.stroke();
+    mx.restore();
+    for (const q of bocados) {
+      const c = [0, 1, 2, 3].map((k) => [q.x + (k - 1.5) * q.r * .52, q.y + (k === 1 || k === 2 ? q.r * .16 : 0)]), y = c.map(([x, z]) => [x, z]);
+      mx.globalCompositeOperation = 'source-atop'; mx.fillStyle = 'rgba(255,255,255,.6)'; mx.beginPath(); y.forEach(([x, z]) => { mx.moveTo(x, z); mx.arc(x, z, q.r * .57, 0, TAU); }); mx.fill();
+      mx.globalCompositeOperation = 'destination-out'; mx.fillStyle = '#000'; mx.beginPath(); y.forEach(([x, z]) => { mx.moveTo(x, z); mx.arc(x, z, q.r * .5, 0, TAU); }); mx.fill(); mx.fillRect(q.x - q.r, q.y - q.r * 3 * q.borde, q.r * 2 * q.borde, q.r * 3 * q.borde);
+    }
+    mx.globalCompositeOperation = 'source-over';
+  }
+  function pintarPalo(dy) {
+    const w = hw * .42, a = Y + alto * .3 + dy, b = Y + alto + palo + dy; cx.fillStyle = '#efc98a'; cx.beginPath(); cx.roundRect(X - w / 2, a, w, b - a, w / 2); cx.fill();
+    cx.fillStyle = 'rgba(140,80,20,.22)'; for (const q of [.24, .55, .74]) cx.fillRect(X - w / 2 + w * q, a + w * .4, 1.5, b - a - w * .8);
+    cx.save(); cx.translate(X, a + alto * .35); // el texto cae entero dentro del polo: no se lee hasta el final
+    cx.rotate(-Math.PI / 2); cx.fillStyle = '#7a3d10'; cx.font = `400 ${w * .56}px Bagel, sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(PALOS[premio], 0, 1, alto * .62); cx.restore();
+  }
+
+  // ---------- Gotas y charco ----------
+  const sueloY = (x) => H - charco - (onda[lim(Math.round(x / 9), 0, onda.length - 1)] || 0);
+  function gotear(n = 1) { for (let i = 0; i < n; i++) { const v = azar(.12, .92), k = v < FONDO_V[0] ? 0 : v < FONDO_V[1] ? 1 : 2, x = azar(-.86, .86) * ancho(v, 1); gotas.push({ x, y: altura(v), v: azar(26, 64) * hw / 120, r: azar(.045, .075) * hw + 1, c: rgb(SABORES[sabor[k]][1]), cae: false, t: 0 }); } }
+  function mojar(x, f, c) { const i = lim(Math.round(x / 9), 1, onda.length - 2); if (!quieto) { vel[i] -= f; vel[i - 1] -= f * .6; vel[i + 1] -= f * .6; } manchas.push({ x, y: azar(.12, .8), r: azar(.35, .7) * hw, e: 0, c, v: azar(-7, 7) }); if (manchas.length > 34) manchas.shift(); }
+  function moverGotas(dt) {
+    const pie = altura(1) - 3;
+    for (let i = gotas.length - 1; i >= 0; i--) {
+      const g = gotas[i];
+      if (!g.cae) { if (frio) continue; g.y += g.v * dt * (.6 + .6 * Math.sin(g.t * 5 + g.x)); g.t += dt; if (g.y > pie || m >= 1) { g.cae = true; g.t = 0; g.vy = 0; g.sx = X + g.x; g.sy = Y + Math.min(g.y, pie); } }
+      else { if (frio && g.t < .5) continue; g.t += dt; if (g.t > .5) { g.vy += 1500 * dt; g.sy += g.vy * dt; if (g.sy > sueloY(g.sx)) { mojar(g.sx, 1.6 + g.r * .2, g.c); gotas.splice(i, 1); } } }
+    }
+  }
+  function pintarCaidas() { for (const g of gotas) if (g.cae) { const e = g.t < .5 ? g.t * 2 : 1, z = Math.min(g.r * 2.6, g.vy * .02 + g.r * .6); cx.fillStyle = css(g.c); cx.beginPath(); cx.arc(g.sx, g.sy + (g.t < .5 ? e * g.r : 0), g.r * (.5 + .5 * e), 0, TAU); cx.fill(); if (g.t < .5) continue; cx.beginPath(); cx.moveTo(g.sx - g.r * .8 * e, g.sy); cx.lineTo(g.sx, g.sy - z - g.r); cx.lineTo(g.sx + g.r * .8 * e, g.sy); cx.fill(); } }
+  function pintarCharco(dt, t) {
+    const meta = m * H * .19; charco += (meta - charco) * Math.min(1, dt * (meta < charco ? 2.2 : 1.2)); if (charco < .8) return;
+    const n = onda.length; for (let i = 0; i < n; i++) { const a = onda[i - 1] ?? onda[i], b = onda[i + 1] ?? onda[i]; vel[i] = (vel[i] + (a + b - 2 * onda[i]) * .22 - onda[i] * .012) * .982; } for (let i = 0; i < n; i++) onda[i] += vel[i];
+    const y = (i) => H - charco - onda[i] - (quieto ? 0 : Math.sin(t * 1.3 + i * .09) * 2.5);
+    const fondo = rgb(SABORES[sabor[2]][1]); tinte = tinte.map((q, k) => lerp(q, fondo[k], .04));
+    cx.save(); cx.fillStyle = css(tinte, .95); cx.beginPath(); cx.moveTo(0, H); for (let i = 0; i < n; i++) cx.lineTo(i * 9, y(i)); cx.lineTo(W, H); cx.fill(); cx.clip();
+    for (const q of manchas) { q.e = Math.min(1, q.e + dt * .5); q.x += q.v * dt; cx.fillStyle = css(q.c, .95); cx.beginPath(); cx.ellipse(q.x, H - charco * (1 - q.y), q.r * (.3 + q.e * 1.5), q.r * (.12 + q.e * .13), 0, 0, TAU); cx.fill(); } cx.restore();
+    cx.strokeStyle = 'rgba(255,255,255,.7)'; cx.lineWidth = 3; cx.beginPath(); for (let i = 0; i < n; i++) cx.lineTo(i * 9, y(i) + 5); cx.stroke();
+  }
+
+  // ---------- Marcha ----------
+  let antes = performance.now(), siguiente = 0, dicho = '', aviso = 0;
+  function fotograma(ms) {
+    const dt = Math.min(.05, (ms - antes) / 1000); antes = ms; const t = ms / 1000;
+    if (!frio && m < 1 && entrada >= 1 && !document.hidden) {
+      m = Math.min(1, m + dt / DURA); if (t > siguiente) { gotear(); siguiente = t + azar(.25, .9) * (1.2 - m * .5); }
+      if (m === 1) { gotear(16); $('#voz').textContent = `Se acabó el polo. En el palo pone: ${PALOS[premio]}.`; }
+    }
+    entrada = Math.min(1, entrada + dt * (quieto ? 9 : 2)); const e = 1 - entrada, dy = -e * e * (Y + alto + palo + 40);
+    moverGotas(dt); cx.setTransform(D, 0, 0, D, 0, 0); cx.clearRect(0, 0, W, H);
+    pintarPalo(dy); if (m < 1) { pintarPolo(); cx.drawImage(molde, X - hw - 40, Y - 20 + dy, hw * 2 + 80, alto + 120); }
+    pintarCaidas(); pintarCharco(dt, t);
+    const q = Math.ceil((1 - m) * DURA), txt = m >= 1 ? 'Queda el palo' : frio ? 'A salvo' : `${q} s de polo`;
+    if (txt !== dicho && ms > aviso) { dicho = $('#falta').textContent = txt; }
+    if (m >= 1 && !fin) { fin = true; boton(); }
+    requestAnimationFrame(fotograma);
+  }
+
+  let fin = false;
+  function boton() { const b = $('#nevera'); b.classList.toggle('otro', fin); b.textContent = fin ? (premio === 0 ? 'Canjear el palo' : 'Sacar otro polo') : frio ? 'Sacarlo y seguir leyendo' : 'Al congelador'; if (fin) b.removeAttribute('aria-pressed'); else b.setAttribute('aria-pressed', frio); $('#morder').disabled = fin; }
+  function congelar(si) { frio = si; root.classList.toggle('helado', si); $('#todo').inert = si; boton(); $('#voz').textContent = si ? 'Polo en el congelador. No se derrite, pero la página no se lee.' : 'Polo fuera. Se vuelve a derretir.'; }
+  function nuevo() { m = 0; bocados = []; gotas = gotas.filter((g) => g.cae); entrada = 0; fin = false; semilla = azar(0, 6); manchas = []; premio = Math.floor(Math.random() * PALOS.length); if (frio) congelar(false); boton(); }
+  $('#nevera').addEventListener('click', () => { if (!fin) return congelar(!frio); const vale = premio === 0; nuevo(); $('#voz').textContent = vale ? 'Palo premiado. Aquí tienes otro, sin pagar.' : 'Polo nuevo.'; });
+
+  $('#morder').addEventListener('click', (e) => {
+    if (fin || entrada < 1) return; const r = e.currentTarget.getBoundingClientRect(), tecla = e.detail === 0;
+    let x = tecla ? azar(-.4, .4) * hw : e.clientX - r.left - hw, y = tecla ? altura(0) + bocados.length * hw * .16 + hw * .1 : e.clientY - r.top;
+    if (y < altura(0) - hw * .3) return;
+    const borde = y < altura(.16); bocados.push({ x, y, r: hw * .46, borde: borde ? 1 : 0 }); m = Math.min(.999, m + .035); gotear(5);
+    const ya = performance.now(); dedos = [...dedos.filter((q) => ya - q < 2600), ya];
+    if (dedos.length >= 3) { dedos = []; aviso = ya + 1800; $('#falta').textContent = dicho = 'Se te ha helado la frente'; $('#voz').textContent = 'Se te ha helado la frente. Despacio.'; root.classList.add('cabezazo'); setTimeout(() => root.classList.remove('cabezazo'), 1500); }
+  });
+
+  // ---------- Sabores ----------
+  $('#sabores').innerHTML = ['Arriba', 'En medio', 'Abajo'].map((l, k) => `<fieldset><legend>${l}</legend><div class="bolas">${SABORES.map(([n, c], i) => `<label title="${n}"><input type="radio" name="p${k}" value="${i}" aria-label="${n}" ${sabor[k] === i ? 'checked' : ''}><i style="--c:${c}"></i></label>`).join('')}</div></fieldset>`).join('');
+  function tique() {
+    const n = sabor.map((i) => SABORES[i][0]), d = new Set(n).size, k = [...sabor].sort().join();
+    const y = (a, b) => `${a} ${/^h?i/i.test(b) ? 'e' : 'y'} ${b.toLowerCase()}`;
+    $('#nombre').textContent = d === 1 ? `${n[0]}, ${n[0].toLowerCase()} y más ${n[0].toLowerCase()}` : d === 2 ? (n[0] === n[2] ? `${n[1]} entre dos de ${n[0].toLowerCase()}` : n[0] === n[1] ? `Doble de ${n[0].toLowerCase()} con ${n[2].toLowerCase()}` : `${n[0]} con doble de ${n[2].toLowerCase()}`) : y(`${n[0]}, ${n[1].toLowerCase()}`, n[2]);
+    const p = 1.1 + d * .1 + (n.includes('Horchata') ? .2 : 0);
+    $('#precio').textContent = `${p.toFixed(2).replace('.', ',')} €. ${n.includes('Azul') ? 'De qué sabe el azul no lo ha sabido nadie nunca.' : k === '4,4,4' ? 'Esta noche no duermes.' : n.includes('Horchata') ? 'La horchata sube veinte céntimos y no se discute.' : 'Sin conservantes: ya ves lo que dura.'}`;
+  }
+  $('#sabores').addEventListener('change', (e) => { sabor[+e.target.name[1]] = +e.target.value; nuevo(); tique(); });
+
+  addEventListener('resize', medir); medir(); tique(); nuevo(); boton(); requestAnimationFrame(fotograma);
+})();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>
