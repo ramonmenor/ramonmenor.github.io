@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entre Líneas — Librería independiente y estantería por estado de ánimo</title>
+<meta name="description" content="Librería de barrio con estantería interactiva: elige tu estado de ánimo y la extensión que buscas, saca el libro de la balda y resérvalo.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root {
+    --bg: #f6f0e6; --ink: #241913; --muted: #5c4b3f; --paper: #fcf9f3;
+    --accent: #8f3422; --gold: #c99738; --wood: #4e3524; --wood-d: #332115;
+    --line: #d6c8b5; --foco: #8f3422; --nav: #f6f0e6;
+  }
+  body { background: var(--bg); color: var(--ink); font-family: "Newsreader", Georgia, serif; font-size: 17px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 clamp(18px, 4vw, 40px); }
+  header { border-bottom: 1px solid var(--line); padding: 18px 0; }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+  .logo { font-family: "Libre Caslon Display", serif; font-size: clamp(26px, 3.2vw, 34px); text-decoration: none; letter-spacing: -.01em; }
+  .logo span { color: var(--accent); font-style: italic; }
+  .nav { display: flex; gap: 24px; font-size: 15px; align-items: center; }
+  .nav a { text-decoration: none; border-bottom: 1px solid transparent; }
+  .nav a:hover { border-color: var(--accent); color: var(--accent); }
+  .estado { font-size: 13px; color: var(--muted); font-style: italic; }
+
+  .hero { padding: clamp(32px, 5vw, 56px) 0 28px; display: grid; grid-template-columns: 1.15fr .85fr; gap: 36px; align-items: end; border-bottom: 1px solid var(--line); }
+  h1 { font-family: "Libre Caslon Display", serif; font-size: clamp(40px, 6vw, 68px); line-height: 1.02; font-weight: 400; letter-spacing: -.02em; }
+  h1 em { color: var(--accent); font-style: italic; }
+  .lead { color: var(--muted); font-size: 19px; max-width: 44ch; margin-top: 14px; }
+  .meta-nota { border-left: 3px solid var(--gold); padding: 4px 0 4px 16px; font-size: 15px; color: var(--muted); }
+  .meta-nota strong { display: block; color: var(--ink); font-weight: 600; }
+
+  .controles { padding: 28px 0 18px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 18px; align-items: center; }
+  .grupo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .lbl { font-size: 13px; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); margin-right: 4px; }
+  .chip { padding: 8px 14px; border: 1px solid var(--line); background: var(--paper); font-size: 15px; transition: background .18s, color .18s, border-color .18s; }
+  .chip:hover { border-color: var(--accent); }
+  .chip[aria-pressed="true"] { background: var(--accent); color: #fcf9f3; border-color: var(--accent); }
+
+  .estanteria-grid { display: grid; grid-template-columns: 1.25fr .95fr; gap: clamp(24px, 4vw, 48px); padding-bottom: 56px; align-items: start; }
+  .mueble { min-width: 0; max-width: 100%; overflow: hidden; background: var(--wood-d); padding: 22px 18px 0; box-shadow: inset 0 12px 24px rgba(0,0,0,.35); border: 6px solid var(--wood); }
+  .balda { display: flex; align-items: flex-end; gap: 8px; min-height: 182px; padding: 14px 10px 0; border-bottom: 14px solid var(--wood); overflow-x: auto; max-width: 100%; }
+  .balda + .balda { margin-top: 18px; }
+  .lomo {
+    position: relative; flex: 0 0 auto; width: var(--w, 42px); height: var(--h, 152px);
+    background: var(--c, #5c3a2e); color: var(--tc, #f8f2e8);
+    writing-mode: vertical-rl; text-orientation: mixed;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 4px; font-size: 13px; line-height: 1.1; border-radius: 2px 2px 0 0;
+    box-shadow: inset 3px 0 0 rgba(255,255,255,.14), inset -3px 0 0 rgba(0,0,0,.22);
+    transition: transform .25s ease, opacity .25s ease, box-shadow .25s ease;
+  }
+  .lomo span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-height: 112px; }
+  .lomo small { font-size: 11px; opacity: .78; }
+  .lomo.apagado { opacity: .28; transform: scaleY(.96); }
+  .lomo.coincide { transform: translateY(-10px); box-shadow: 0 0 0 2px var(--gold), inset 3px 0 0 rgba(255,255,255,.2); }
+  .lomo[aria-selected="true"] { transform: translateY(-22px); box-shadow: 0 0 0 3px var(--gold), 0 12px 20px rgba(0,0,0,.4); z-index: 2; }
+  .lomo:hover:not(.apagado) { transform: translateY(-16px); }
+  .aviso-balda { font-size: 14px; color: var(--muted); margin-top: 10px; }
+
+  .ficha { background: var(--paper); border: 1px solid var(--line); padding: clamp(22px, 3vw, 32px); position: sticky; top: 18px; }
+  .ficha-etq { font-size: 12px; text-transform: uppercase; letter-spacing: .12em; color: var(--accent); margin-bottom: 6px; }
+  .ficha h2 { font-family: "Libre Caslon Display", serif; font-size: clamp(28px, 3.2vw, 36px); line-height: 1.08; font-weight: 400; }
+  .ficha-autor { font-style: italic; color: var(--muted); margin: 4px 0 14px; }
+  .ficha-datos { display: flex; flex-wrap: wrap; gap: 14px; font-size: 14px; border-block: 1px solid var(--line); padding: 10px 0; margin-bottom: 14px; }
+  .cita { font-style: italic; border-left: 2px solid var(--gold); padding-left: 12px; margin: 14px 0; color: #402e24; }
+  .ficha-precio { font-size: 24px; font-weight: 600; color: var(--accent); margin-top: 14px; }
+  .reserva { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 16px; display: grid; gap: 10px; }
+  .reserva label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .reserva input { padding: 10px 12px; border: 1px solid var(--line); background: #fff; color: var(--ink); }
+  .btn { background: var(--ink); color: #fcf9f3; padding: 12px 18px; font-size: 15px; font-weight: 600; text-align: center; transition: background .18s; }
+  .btn:hover { background: var(--accent); }
+
+  footer { border-top: 1px solid var(--line); padding: 24px 0 80px; font-size: 14px; color: var(--muted); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+  @media (max-width: 860px) {
+    .hero, .estanteria-grid { grid-template-columns: minmax(0, 1fr); }
+    .ficha { position: static; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <a class="logo" href="#inicio">Entre <span>Líneas</span></a>
+    <nav class="nav" aria-label="Principal">
+      <a href="#estanteria">Estantería</a>
+      <a href="#ficha">Reserva</a>
+      <span class="estado" id="estadoTienda"></span>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap" id="inicio">
+  <section class="hero">
+    <div>
+      <h1>No busques por género.<br>Saca el libro que pide tu <em>día</em>.</h1>
+      <p class="lead">Nuestra estantería viva ordena doce ediciones de fondo por estado de ánimo y número de páginas. Toca un lomo para leer la primera línea y apartarlo en mostrador.</p>
+    </div>
+    <div class="meta-nota">
+      <strong>Calle de la Palma, 41 · Madrid</strong>
+      Envolvemos cada ejemplar en papel kraft con exlibris sellado. Sin coste por reserva.
+    </div>
+  </section>
+
+  <section id="estanteria" aria-label="Selector de lectura">
+    <div class="controles">
+      <div class="grupo" role="group" aria-label="Estado de ánimo">
+        <span class="lbl">Ánimo</span>
+        <button class="chip" type="button" data-animo="todos" aria-pressed="true">Todos</button>
+        <button class="chip" type="button" data-animo="calma" aria-pressed="false">Calma</button>
+        <button class="chip" type="button" data-animo="intriga" aria-pressed="false">Intriga</button>
+        <button class="chip" type="button" data-animo="humor" aria-pressed="false">Humor</button>
+        <button class="chip" type="button" data-animo="nostalgia" aria-pressed="false">Nostalgia</button>
+        <button class="chip" type="button" data-animo="asombro" aria-pressed="false">Asombro</button>
+      </div>
+      <div class="grupo" role="group" aria-label="Extensión">
+        <span class="lbl">Páginas</span>
+        <button class="chip" type="button" data-ext="todas" aria-pressed="true">Cualquiera</button>
+        <button class="chip" type="button" data-ext="breve" aria-pressed="false">&lt; 180</button>
+        <button class="chip" type="button" data-ext="media" aria-pressed="false">180–320</button>
+        <button class="chip" type="button" data-ext="larga" aria-pressed="false">&gt; 320</button>
+      </div>
+    </div>
+
+    <div class="estanteria-grid">
+      <div>
+        <div class="mueble" id="mueble" role="listbox" aria-label="Estantería de libros"></div>
+        <p class="aviso-balda" id="contador" role="status"></p>
+      </div>
+
+      <article class="ficha" id="ficha" aria-live="polite">
+        <p class="ficha-etq" id="fEtq"></p>
+        <h2 id="fTitulo"></h2>
+        <p class="ficha-autor" id="fAutor"></p>
+        <div class="ficha-datos" id="fDatos"></div>
+        <p id="fSinopsis"></p>
+        <blockquote class="cita" id="fCita"></blockquote>
+        <p class="ficha-precio" id="fPrecio"></p>
+        <form class="reserva" id="formReserva" data-ok="Apartado en mostrador para {nombre}. Te avisamos por correo.">
+          <label>Tu nombre<input name="nombre" required autocomplete="name" placeholder="Lucía Herrera"></label>
+          <label>Correo para avisarte<input name="correo" type="email" required autocomplete="email" placeholder="lucia@correo.es"></label>
+          <input type="hidden" name="libro" id="fInputLibro">
+          <button class="btn" type="submit" id="btnReservar">Apartar este ejemplar</button>
+        </form>
+      </article>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <span>© Entre Líneas · Librería independiente</span>
+  <span>L–S: 10:00–14:00 y 16:30–20:30</span>
+</footer>
+
+<script src="../shared/web.js"></script>
+<script>
+const LIBROS = [
+  { id: 'sal', titulo: 'Cuaderno de sal', autor: 'Clara Valdés', pag: 142, precio: 16.5, animo: 'calma', ext: 'breve', c: '#2e4f4f', w: 38, h: 150, sinopsis: 'Una cartógrafa pasa un invierno anotando mareas, recetas de caldo y nombres de faros en el norte.', cita: '«El silencio de enero tiene peso propio, como un abrigo húmedo.»', ref: 'EL-014' },
+  { id: 'niebla', titulo: 'El cuarto huésped', autor: 'Martín Salgado', pag: 288, precio: 20.0, animo: 'intriga', ext: 'media', c: '#5c1f22', w: 46, h: 164, sinopsis: 'En una pensión de montaña alguien deja cada mañana una llave que no abre ninguna puerta del edificio.', cita: '«Nadie recordó haber visto subir la maleta azul.»', ref: 'EL-029' },
+  { id: 'silla', titulo: 'Manual del vecino', autor: 'Inés Corral', pag: 164, precio: 15.9, animo: 'humor', ext: 'breve', c: '#c4832b', tc: '#1f160e', w: 40, h: 146, sinopsis: 'Crónica hilarante de una comunidad de vecinos decidida a votar si el geranio del patio es patrimonio.', cita: '«El acta número doce empezó con un silencio y acabó con dos tartas.»', ref: 'EL-041' },
+  { id: 'olmo', titulo: 'Verano en el olmo', autor: 'Pedro L. Otero', pag: 236, precio: 18.5, animo: 'nostalgia', ext: 'media', c: '#6e5239', w: 44, h: 158, sinopsis: 'Tres hermanos vacían la casa de sus abuelos y descubren cartas de amor escondidas dentro de relojes parados.', cita: '«El pueblo no había encogido; solo nos quedaban grandes los recuerdos.»', ref: 'EL-058' },
+  { id: 'cometa', titulo: 'Atlas de lo breve', autor: 'Nuria Campos', pag: 368, precio: 23.0, animo: 'asombro', ext: 'larga', c: '#273a61', w: 54, h: 170, sinopsis: 'Relatos breves y grabados sobre eclipses, pájaros que duermen volando y ciudades sumergidas.', cita: '«Hay mapas que no señalan dónde estás, sino lo que aún te falta mirar.»', ref: 'EL-067' },
+  { id: 'te', titulo: 'La taza quieta', autor: 'Sonia Méndez', pag: 128, precio: 14.9, animo: 'calma', ext: 'breve', c: '#5b6f50', w: 36, h: 144, sinopsis: 'Ensayo breve sobre los oficios lentos: encuadernar, amasar, podar y esperar a que temple la luz.', cita: '«La prisa nunca ha terminado un buen libro.»', ref: 'EL-073' },
+  { id: 'llave', titulo: 'Último tren a León', autor: 'David R. Peña', pag: 346, precio: 21.5, animo: 'intriga', ext: 'larga', c: '#23222b', w: 52, h: 168, sinopsis: 'Un revisor jubilado investiga la desaparición de un vagón postal ocurrido cuarenta años atrás.', cita: '«El horario de 1984 seguía guardado en su bolsillo interior.»', ref: 'EL-082' },
+  { id: 'gato', titulo: 'Crónica de un gato', autor: 'Elena Pardo', pag: 210, precio: 17.5, animo: 'humor', ext: 'media', c: '#a44830', w: 42, h: 152, sinopsis: 'Un librero escéptico adopta un gato tuerto que decide qué clientes merecen llevarse novela negra.', cita: '«Si ronroneaba sobre el lomo, el descuento era innegociable.»', ref: 'EL-095' },
+  { id: 'patio', titulo: 'Luz de septiembre', autor: 'Tomás Baeza', pag: 392, precio: 24.0, animo: 'nostalgia', ext: 'larga', c: '#7a3f4a', w: 56, h: 172, sinopsis: 'Cincuenta años de un cine de barrio contados a través de las entradas que los acomodadores guardaron.', cita: '«Todas las despedidas saben a anís y a butaca de terciopelo.»', ref: 'EL-104' },
+  { id: 'cristal', titulo: 'Botánica del viento', autor: 'Alba Ríos', pag: 264, precio: 19.5, animo: 'asombro', ext: 'media', c: '#3f5f73', w: 46, h: 162, sinopsis: 'Viaje ilustrado por jardines botánicos olvidados donde crecen semillas llegadas en barcos mercantes.', cita: '«Una semilla cruza un océano con más paciencia que un imperio.»', ref: 'EL-118' },
+  { id: 'lluvia', titulo: 'Cartas con lluvia', autor: 'Raúl Espinosa', pag: 198, precio: 17.0, animo: 'calma', ext: 'media', c: '#8b7355', w: 42, h: 156, sinopsis: 'Correspondencia ficticia entre un farero gallego y una restauradora de mapas en Lisboa.', cita: '«Hoy ha caído agua fina desde la misa de doce.»', ref: 'EL-129' },
+  { id: 'sombra', titulo: 'El relojero mudo', autor: 'Sofía Granados', pag: 172, precio: 16.0, animo: 'intriga', ext: 'breve', c: '#3b2c40', w: 40, h: 150, sinopsis: 'Todos los relojes de una plaza se atrasan exactamente siete minutos cada viernes de otoño.', cita: '«No falta tiempo: alguien lo está guardando.»', ref: 'EL-142' }
+];
+
+let animo = 'todos', ext = 'todas', activo = LIBROS[0].id;
+const mueble = W.$('#mueble'), contador = W.$('#contador');
+const ab = W.abierto({ 1:[[10,14],[16.5,20.5]], 2:[[10,14],[16.5,20.5]], 3:[[10,14],[16.5,20.5]], 4:[[10,14],[16.5,20.5]], 5:[[10,14],[16.5,20.5]], 6:[[10,14],[16.5,20.5]] });
+W.$('#estadoTienda').textContent = ab.texto;
+
+function coincide(b) { return (animo === 'todos' || b.animo === animo) && (ext === 'todas' || b.ext === ext); }
+function pintaFicha(b) {
+  activo = b.id;
+  W.$('#fEtq').textContent = `${b.animo} · Ref. ${b.ref}`;
+  W.$('#fTitulo').textContent = b.titulo;
+  W.$('#fAutor').textContent = b.autor;
+  W.$('#fDatos').innerHTML = `<span>${b.pag} páginas</span><span>Edición rústica</span><span>En stock</span>`;
+  W.$('#fSinopsis').textContent = b.sinopsis;
+  W.$('#fCita').textContent = b.cita;
+  W.$('#fPrecio').textContent = W.eur(b.precio, 2);
+  const inp = W.$('#fInputLibro'), btn = W.$('#btnReservar');
+  if (inp) inp.value = b.titulo;
+  if (btn) btn.textContent = `Apartar «${b.titulo}»`;
+}
+
+function pintaEstanteria() {
+  const filas = [LIBROS.slice(0, 6), LIBROS.slice(6)];
+  const hits = LIBROS.filter(coincide);
+  if (!hits.some(b => b.id === activo) && hits[0]) pintaFicha(hits[0]);
+  mueble.innerHTML = filas.map((fila) => `<div class="balda">${fila.map((b) => {
+    const ok = coincide(b);
+    return `<button type="button" role="option" class="lomo ${ok ? 'coincide' : 'apagado'}" data-id="${b.id}" aria-selected="${b.id === activo}" style="--c:${b.c};--tc:${b.tc || '#f8f2e8'};--w:${b.w}px;--h:${b.h}px"><span>${b.titulo}</span><small>${b.pag}</small></button>`;
+  }).join('')}</div>`).join('');
+  contador.textContent = hits.length ? `${hits.length} ${hits.length === 1 ? 'libro encaja' : 'libros encajan'} con tu filtro. Pulsa cualquier lomo para abrir su ficha.` : 'Ningún libro coincide exactamente; prueba otra extensión.';
+}
+
+mueble.addEventListener('click', (e) => {
+  const btn = e.target.closest('.lomo'); if (!btn) return;
+  const b = LIBROS.find(x => x.id === btn.dataset.id);
+  if (b) { pintaFicha(b); pintaEstanteria(); }
+});
+W.$$('[data-animo]').forEach(btn => btn.addEventListener('click', () => {
+  animo = btn.dataset.animo;
+  W.$$('[data-animo]').forEach(x => x.setAttribute('aria-pressed', x === btn));
+  pintaEstanteria();
+}));
+W.$$('[data-ext]').forEach(btn => btn.addEventListener('click', () => {
+  ext = btn.dataset.ext;
+  W.$$('[data-ext]').forEach(x => x.setAttribute('aria-pressed', x === btn));
+  pintaEstanteria();
+}));
+pintaFicha(LIBROS[0]);
+pintaEstanteria();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

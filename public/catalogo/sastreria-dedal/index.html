@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sastrería Dedal — Trajes a medida y cinta métrica</title>
+<meta name="description" content="Calcula el metraje de tela, el corte de solapa y tu primera prueba en Sastrería Dedal.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root { --bg:#f7f3eb; --ink:#1b263b; --muted:#566070; --line:#d8cfc0; --brass:#9a7b3c; --card:#fffdf9; --foco:#9a7b3c; }
+  body { background:var(--bg); color:var(--ink); font-family:"Instrument Sans",system-ui,sans-serif; padding-bottom:72px; }
+  .wrap { max-width:1120px; margin:0 auto; padding:0 24px; }
+  header { display:flex; align-items:center; justify-content:space-between; padding:22px 0; border-bottom:1px solid var(--line); }
+  .marca { font-family:"Bodoni Moda",serif; font-size:24px; font-weight:700; letter-spacing:.02em; text-decoration:none; }
+  .nav { display:flex; gap:22px; font-size:14px; font-weight:600; } .nav a { text-decoration:none; } .nav a:hover { color:var(--brass); }
+  .hero { display:grid; grid-template-columns:1.05fr .95fr; gap:40px; align-items:center; padding:48px 0 36px; border-bottom:1px solid var(--line); }
+  h1 { font-family:"Bodoni Moda",serif; font-size:clamp(42px,6vw,74px); line-height:.98; font-weight:600; letter-spacing:-.02em; margin-bottom:16px; }
+  .lead { color:var(--muted); font-size:17px; max-width:44ch; margin-bottom:24px; }
+  .cinta { font-family:"IBM Plex Mono",monospace; font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--brass); margin-bottom:10px; }
+  .cta { display:inline-block; background:var(--ink); color:#fff; padding:13px 22px; font-weight:600; text-decoration:none; font-size:14px; }
+  .cta:hover { background:var(--brass); }
+  .panel { background:var(--card); border:1px solid var(--line); padding:28px; display:grid; grid-template-columns:1.1fr .9fr; gap:32px; margin:36px 0; }
+  .campo { margin-bottom:20px; } .campo label,.campo legend { display:block; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin-bottom:8px; }
+  .opts { display:flex; flex-wrap:wrap; gap:8px; }
+  .opts button { padding:9px 14px; border:1px solid var(--line); font-size:14px; font-weight:600; background:transparent; }
+  .opts button[aria-pressed="true"] { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .swatches { display:flex; flex-wrap:wrap; gap:10px; }
+  .sw { display:flex; align-items:center; gap:8px; padding:7px 12px; border:1px solid var(--line); font-size:13px; font-weight:600; }
+  .sw i { width:16px; height:16px; display:inline-block; border:1px solid rgba(0,0,0,.2); }
+  .sw[aria-pressed="true"] { border-color:var(--ink); box-shadow:inset 0 0 0 1px var(--ink); }
+  input[type=range] { width:100%; accent-color:var(--ink); }
+  .val { font-family:"IBM Plex Mono",monospace; font-size:13px; float:right; color:var(--ink); }
+  .vista { display:flex; flex-direction:column; justify-content:space-between; background:#efe9dd; border:1px solid var(--line); padding:22px; }
+  .res-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; border-top:1px solid var(--line); padding-top:16px; margin-top:16px; }
+  .kpi small { display:block; font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
+  .kpi b { font-family:"IBM Plex Mono",monospace; font-size:22px; }
+  .kpi.big b { font-family:"Bodoni Moda",serif; font-size:34px; color:var(--ink); }
+  .cita { border-top:1px solid var(--line); padding:32px 0; display:grid; grid-template-columns:1fr 1fr; gap:32px; }
+  .cita h2 { font-family:"Bodoni Moda",serif; font-size:32px; margin-bottom:10px; }
+  form.f { display:grid; gap:12px; } form.f input { padding:10px 12px; border:1px solid var(--line); background:var(--card); width:100%; }
+  .btn { background:var(--ink); color:#fff; padding:12px 18px; font-weight:600; font-size:14px; } .btn:hover { background:var(--brass); }
+  @media (max-width:860px){ .hero,.panel,.cita { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="marca" href="#top">Dedal.</a>
+    <nav class="nav" aria-label="Principal">
+      <a href="#medidas">Medidas</a>
+      <a href="#cita">Primera prueba</a>
+      <a href="#taller">El taller</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div>
+        <p class="cinta">Sastrería a mano · Barrio de las Letras</p>
+        <h1>El traje se ajusta a tus medidas.</h1>
+        <p class="lead">Patrón único cortado a tiza sobre papel kraft. Ajusta pecho, cintura y tejido para ver al instante los metros necesarios y la fecha de tu primera prueba.</p>
+        <a class="cta" href="#medidas">Tomar medidas ahora</a>
+      </div>
+      <div style="background:#1b263b;padding:24px;border:1px solid var(--line)">
+        <svg viewBox="0 0 360 150" aria-label="Cinta métrica de sastre graduada" style="width:100%">
+          <rect x="0" y="34" width="360" height="54" fill="#d9c38c"/>
+          <line x1="0" y1="34" x2="360" y2="34" stroke="#80652d" stroke-width="2"/>
+          <line x1="0" y1="88" x2="360" y2="88" stroke="#80652d" stroke-width="2"/>
+          <g id="ticks" stroke="#1b263b" stroke-width="1.5"></g>
+          <path d="M180 18 L188 30 L172 30 Z" fill="#f7f3eb"/>
+          <text id="tapeRead" x="180" y="128" text-anchor="middle" fill="#f7f3eb" font-family="IBM Plex Mono,monospace" font-size="16">PECHO 100 cm · CINTURA 84 cm</text>
+        </svg>
+      </div>
+    </section>
+
+    <section class="panel" id="medidas" aria-label="Configurador de sastrería">
+      <div>
+        <div class="campo"><span id="lbl-p">Prenda</span>
+          <div class="opts" role="group" aria-labelledby="lbl-p">
+            <button type="button" data-g="traje2" aria-pressed="true">Traje 2 piezas</button>
+            <button type="button" data-g="traje3" aria-pressed="false">Traje 3 piezas</button>
+            <button type="button" data-g="americana" aria-pressed="false">Americana</button>
+            <button type="button" data-g="abrigo" aria-pressed="false">Abrigo</button>
+          </div>
+        </div>
+        <div class="campo"><span id="lbl-t">Tejido</span>
+          <div class="swatches" role="group" aria-labelledby="lbl-t">
+            <button type="button" class="sw" data-f="lana" aria-pressed="true"><i style="background:#1f2f46"></i>Lana fría</button>
+            <button type="button" class="sw" data-f="franela" aria-pressed="false"><i style="background:#666c74"></i>Franela gris</button>
+            <button type="button" class="sw" data-f="tweed" aria-pressed="false"><i style="background:#6c5c45"></i>Tweed</button>
+            <button type="button" class="sw" data-f="lino" aria-pressed="false"><i style="background:#cbbca2"></i>Lino crudo</button>
+          </div>
+        </div>
+        <div class="campo"><span id="lbl-s">Solapa</span>
+          <div class="opts" role="group" aria-labelledby="lbl-s">
+            <button type="button" data-l="muesca" aria-pressed="true">Muesca</button>
+            <button type="button" data-l="pico" aria-pressed="false">Pico</button>
+            <button type="button" data-l="chal" aria-pressed="false">Chal</button>
+          </div>
+        </div>
+        <div class="campo">
+          <label for="pecho">Contorno de pecho <span class="val" id="v-pecho">100 cm</span></label>
+          <input id="pecho" type="range" min="84" max="124" step="2" value="100">
+        </div>
+        <div class="campo" style="margin-bottom:0">
+          <label for="cintura">Contorno de cintura <span class="val" id="v-cintura">84 cm</span></label>
+          <input id="cintura" type="range" min="68" max="112" step="2" value="84">
+        </div>
+      </div>
+
+      <div class="vista">
+        <svg viewBox="0 0 260 220" aria-label="Silueta de la chaqueta" style="width:100%;max-height:220px;margin:0 auto">
+          <rect x="0" y="0" width="260" height="220" fill="none"/>
+          <path id="silueta" d="" fill="#1f2f46" stroke="#1b263b" stroke-width="2"/>
+          <path id="solapaL" d="" fill="#f7f3eb" stroke="#1b263b" stroke-width="1.5"/>
+          <path id="solapaR" d="" fill="#f7f3eb" stroke="#1b263b" stroke-width="1.5"/>
+          <circle cx="130" cy="128" r="3" fill="#d9c38c"/><circle cx="130" cy="150" r="3" fill="#d9c38c"/>
+          <text id="dropTxt" x="130" y="206" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="11" fill="#566070">DROP 8 · CORTE ENTALLADO</text>
+        </svg>
+        <div class="res-grid">
+          <div class="kpi"><small>Metraje estimado</small><b id="r-metros">3,10 m</b></div>
+          <div class="kpi"><small>Primera prueba</small><b id="r-fecha">—</b></div>
+          <div class="kpi big" style="grid-column:1/-1"><small>Confección completa</small><b id="r-precio">980 €</b></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cita" id="cita">
+      <div>
+        <p class="cinta" id="taller">C/ Huertas 42 · Madrid</p>
+        <h2>Reserva tu toma de medidas</h2>
+        <p class="lead">Guardamos tu patrón individual para futuras camisas, americanas o arreglos. Dos pruebas incluidas.</p>
+      </div>
+      <form class="f" data-ok="Cita anotada para {nombre}. Preparamos tus muestras de tejido en el taller.">
+        <label>Nombre<input name="nombre" required placeholder="Elena Morales"></label>
+        <label>Teléfono<input name="tel" type="tel" pattern="[0-9 ]{9,}" required placeholder="612 345 678"></label>
+        <div id="ag-dedal"></div>
+        <button class="btn" type="submit">Solicitar prueba</button>
+      </form>
+    </section>
+  </main>
+</div>
+
+<script src="../shared/web.js"></script>
+<script>
+const GAR = { traje2:{m:3.0,p:920}, traje3:{m:3.55,p:1160}, americana:{m:1.85,p:640}, abrigo:{m:2.75,p:1090} };
+const FAB = { lana:{c:'#1f2f46',add:60}, franela:{c:'#666c74',add:95}, tweed:{c:'#6c5c45',add:120}, lino:{c:'#cbbca2',add:40} };
+const LAP = { muesca:{add:0,l:'M88 54 L130 120 L114 42 Z',r:'M172 54 L130 120 L146 42 Z'}, pico:{add:45,l:'M82 40 L130 120 L110 38 Z',r:'M178 40 L130 120 L150 38 Z'}, chal:{add:65,l:'M94 46 Q102 90 130 120 L116 36 Z',r:'M166 46 Q158 90 130 120 L144 36 Z'} };
+let st = { g:'traje2', f:'lana', l:'muesca', pecho:100, cintura:84 };
+
+const tg = document.getElementById('ticks');
+for (let i = 0; i <= 36; i++) {
+  const x = i * 10, h = i % 5 === 0 ? 22 : 11;
+  tg.innerHTML += `<line x1="${x}" y1="34" x2="${x}" y2="${34+h}"/>`;
+}
+
+function render() {
+  const g = GAR[st.g], f = FAB[st.f], lap = LAP[st.l];
+  const extra = Math.max(0, (st.pecho - 96) * 0.015) + Math.max(0, (st.cintura - 82) * 0.01);
+  const metros = g.m + extra;
+  const precio = Math.round((g.p + f.add + lap.add + extra * 90) / 10) * 10;
+  const drop = Math.round((st.pecho - st.cintura) / 2);
+  const dias = st.g === 'traje3' || st.g === 'abrigo' ? 21 : 14;
+  document.getElementById('v-pecho').textContent = st.pecho + ' cm';
+  document.getElementById('v-cintura').textContent = st.cintura + ' cm';
+  document.getElementById('r-metros').textContent = W.num(metros, 2) + ' m';
+  document.getElementById('r-precio').textContent = W.eur(precio);
+  document.getElementById('r-fecha').textContent = W.fecha(W.dia(dias), { day:'numeric', month:'short' });
+  document.getElementById('tapeRead').textContent = `PECHO ${st.pecho} cm · CINTURA ${st.cintura} cm`;
+  const wP = 42 + (st.pecho - 84) * 0.65, wC = 32 + (st.cintura - 68) * 0.62, b = 186;
+  const d = `M${130-wP} 44 L${130-wP-14} 170 L${130-wP-2} 170 L${130-wC} 112 L${130-wC-4} ${b} L${130+wC+4} ${b} L${130+wC} 112 L${130+wP+2} 170 L${130+wP+14} 170 L${130+wP} 44 L146 36 L130 120 L114 36 Z`;
+  const sil = document.getElementById('silueta');
+  sil.setAttribute('d', d); sil.setAttribute('fill', f.c);
+  document.getElementById('solapaL').setAttribute('d', lap.l);
+  document.getElementById('solapaR').setAttribute('d', lap.r);
+  document.getElementById('dropTxt').textContent = `DROP ${drop} · ${drop>=7?'CORTE ENTALLADO':drop>=4?'CORTE CLÁSICO':'CORTE HOLGADO'}`;
+}
+document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{st.g=b.dataset.g;document.querySelectorAll('[data-g]').forEach(x=>x.setAttribute('aria-pressed',x===b));render();});
+document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{st.f=b.dataset.f;document.querySelectorAll('[data-f]').forEach(x=>x.setAttribute('aria-pressed',x===b));render();});
+document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{st.l=b.dataset.l;document.querySelectorAll('[data-l]').forEach(x=>x.setAttribute('aria-pressed',x===b));render();});
+document.getElementById('pecho').oninput=e=>{st.pecho=+e.target.value;render();};
+document.getElementById('cintura').oninput=e=>{st.cintura=+e.target.value;render();};
+W.agenda(document.getElementById('ag-dedal'), { dias:5, horas:['10:30','12:00','17:00','18:30'], rotulo:'Cita de medidas' });
+render();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

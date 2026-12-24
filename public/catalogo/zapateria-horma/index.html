@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Horma — Zapatería artesanal · Tu talla real en centímetros</title>
+<meta name="description" content="Mide tu pie en centímetros con nuestro medidor interactivo, ajusta el ancho y descubre tu talla exacta EU, UK y US en cada modelo.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root {
+    --bg: #f4f1ec; --card: #fffdf9; --ink: #1f1b18; --muted: #5d534a;
+    --accent: #8c4a27; --tan: #d2b490; --line: #d6cdc2; --foco: #8c4a27; --nav: #f4f1ec;
+  }
+  body { background: var(--bg); color: var(--ink); font-family: "Figtree", system-ui, sans-serif; font-size: 16px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 clamp(18px, 4vw, 40px); }
+  header { border-bottom: 1px solid var(--line); padding: 18px 0; }
+  .bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  .logo { font-family: "Tenor Sans", serif; font-size: clamp(24px, 3vw, 32px); letter-spacing: .16em; text-transform: uppercase; text-decoration: none; }
+  .nav { display: flex; gap: 24px; font-size: 14px; font-weight: 500; }
+  .nav a { text-decoration: none; }
+  .nav a:hover { color: var(--accent); }
+
+  .hero { padding: clamp(30px, 5vw, 54px) 0 24px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 20px; align-items: end; }
+  h1 { font-family: "Tenor Sans", serif; font-size: clamp(36px, 5.4vw, 62px); line-height: 1.04; font-weight: 400; letter-spacing: -.01em; max-width: 16ch; }
+  h1 span { color: var(--accent); }
+  .lead { max-width: 38ch; color: var(--muted); }
+
+  .medidor { background: var(--card); border: 1.5px solid var(--ink); padding: clamp(20px, 3vw, 32px); margin-bottom: 34px; }
+  .med-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; align-items: center; margin-bottom: 18px; }
+  .med-cm { font-family: "Martian Mono", monospace; font-size: clamp(28px, 4vw, 40px); color: var(--accent); font-weight: 700; }
+  .anchos { display: flex; gap: 8px; }
+  .ancho-btn { padding: 8px 14px; border: 1px solid var(--line); background: var(--bg); font-size: 14px; font-weight: 600; }
+  .ancho-btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+  .regla-box { background: #ede6da; border: 1px solid var(--line); padding: 14px 16px; }
+  .regla-box svg { width: 100%; height: auto; }
+  .slider-row { margin-top: 14px; display: grid; gap: 6px; }
+  .slider-row label { font-size: 13px; color: var(--muted); font-family: "Martian Mono", monospace; display: flex; justify-content: space-between; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); height: 24px; }
+
+  .tallas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 18px; }
+  .talla { border-top: 2px solid var(--ink); padding-top: 8px; }
+  .talla small { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .talla strong { font-family: "Martian Mono", monospace; font-size: 22px; }
+
+  h2.sec { font-family: "Tenor Sans", serif; font-size: 28px; font-weight: 400; margin-bottom: 16px; }
+  .catalogo { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; padding-bottom: 56px; }
+  .zap { background: var(--card); border: 1px solid var(--line); padding: 18px; display: flex; flex-direction: column; gap: 8px; }
+  .zap-svg { background: var(--bg); padding: 12px; margin-bottom: 4px; }
+  .zap h3 { font-family: "Tenor Sans", serif; font-size: 20px; font-weight: 400; }
+  .zap .precio { font-weight: 700; font-size: 17px; }
+  .fit { font-size: 13px; padding: 6px 8px; background: #efe4d6; color: #5b3019; font-weight: 600; }
+  .zap button { margin-top: auto; border: 1.5px solid var(--ink); padding: 9px 12px; text-align: center; font-size: 14px; font-weight: 600; }
+  .zap button:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .msg { min-height: 22px; font-size: 14px; font-weight: 600; color: var(--accent); margin-bottom: 18px; }
+
+  footer { border-top: 1px solid var(--line); padding: 20px 0 80px; font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
+  @media (max-width: 860px) { .tallas, .catalogo { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 480px) { .catalogo { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <a class="logo" href="#inicio">Horma</a>
+    <nav class="nav" aria-label="Principal">
+      <a href="#medidor">Medidor</a>
+      <a href="#modelos">Modelos</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap" id="inicio">
+  <section class="hero">
+    <h1>Tu talla real, en <span>centímetros</span>.</h1>
+    <p class="lead">Apoya el talón en la pared, mide hasta el dedo más largo y mueve el deslizador. Calculamos tu horma exacta antes de probar el cuero.</p>
+  </section>
+
+  <section class="medidor" id="medidor" aria-label="Medidor de pie">
+    <div class="med-top">
+      <div>
+        <small style="color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-size:12px;">Largo de pie medido</small>
+        <div class="med-cm" id="cmOut">26,0 cm</div>
+      </div>
+      <div class="anchos" role="group" aria-label="Ancho de pie">
+        <button type="button" class="ancho-btn" data-ancho="estrecho" aria-pressed="false">Estrecho</button>
+        <button type="button" class="ancho-btn" data-ancho="normal" aria-pressed="true">Normal</button>
+        <button type="button" class="ancho-btn" data-ancho="ancho" aria-pressed="false">Ancho</button>
+      </div>
+    </div>
+
+    <div class="regla-box">
+      <svg id="reglaSvg" viewBox="0 0 600 130" role="img" aria-label="Medidor de pie en escala de 22 a 31 centímetros"></svg>
+      <div class="slider-row">
+        <label for="cm"><span>22 cm (talón)</span><span>Ajusta con flechas o deslizando</span><span>31 cm</span></label>
+        <input id="cm" type="range" min="22" max="31" step="0.5" value="26">
+      </div>
+    </div>
+
+    <div class="tallas" id="tallasOut" aria-live="polite"></div>
+  </section>
+
+  <section id="modelos">
+    <h2 class="sec">Recomendación por horma</h2>
+    <p class="msg" id="msgZap" role="status"></p>
+    <div class="catalogo" id="catalogo"></div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <span>© Horma · Calle de San Agustín, 9 · Sevilla</span>
+  <span>Calzado de piel cosido Blake · Cambio de talla sin coste</span>
+</footer>
+
+<script src="../shared/web.js"></script>
+<script>
+const MODELOS = [
+  { id: 'oxford', nombre: 'Oxford Rioja', tipo: 'Horma estrecha', anchoIdeal: 'estrecho', precio: 145, color: '#6b3222', ajuste: 0.5 },
+  { id: 'mocasin', nombre: 'Mocasín Lazo', tipo: 'Horma estándar', anchoIdeal: 'normal', precio: 128, color: '#8f5e36', ajuste: 0 },
+  { id: 'botin', nombre: 'Botín Sierra', tipo: 'Horma amplia', anchoIdeal: 'ancho', precio: 168, color: '#3b2b22', ajuste: 0 },
+  { id: 'derby', nombre: 'Derby Tabaco', tipo: 'Horma media', anchoIdeal: 'normal', precio: 138, color: '#9c6334', ajuste: 0.5 }
+];
+let cm = 26, ancho = 'normal';
+
+function euFromCm(c) { return Math.round((c + 1.5) * 1.5 * 2) / 2; }
+function pintaRegla() {
+  const x0 = 40, x1 = 560;
+  const xPos = x0 + ((cm - 22) / 9) * (x1 - x0);
+  const footH = ancho === 'estrecho' ? 46 : ancho === 'normal' ? 58 : 70;
+  const ticks = [];
+  for (let v = 22; v <= 31; v += 0.5) {
+    const x = x0 + ((v - 22) / 9) * (x1 - x0);
+    const major = v % 1 === 0;
+    ticks.push(`<line x1="${x}" y1="100" x2="${x}" y2="${major ? 84 : 92}" stroke="#1f1b18" stroke-width="${major ? 1.8 : 1}"/>`);
+    if (major) ticks.push(`<text x="${x}" y="118" text-anchor="middle" font-size="12" font-family="Martian Mono, monospace" fill="#1f1b18">${v}</text>`);
+  }
+  W.$('#reglaSvg').innerHTML = `
+    <rect x="26" y="16" width="14" height="84" fill="#1f1b18"/>
+    <path d="M40 ${58 - footH * 0.34} C${xPos * 0.45} ${58 - footH * 0.55} ${xPos - 26} ${58 - footH * 0.42} ${xPos} ${58 - footH * 0.12} C${xPos + 4} ${58 + footH * 0.28} ${xPos - 34} ${58 + footH * 0.48} ${xPos * 0.5} ${58 + footH * 0.42} C80 ${58 + footH * 0.35} 40 ${58 + footH * 0.32} 40 ${58 - footH * 0.34} Z" fill="#d2b490" stroke="#8c4a27" stroke-width="2"/>
+    <line x1="${xPos}" y1="14" x2="${xPos}" y2="100" stroke="#8c4a27" stroke-width="3"/>
+    <rect x="${xPos - 5}" y="12" width="10" height="14" fill="#8c4a27"/>
+    <line x1="40" y1="100" x2="560" y2="100" stroke="#1f1b18" stroke-width="2"/>
+    ${ticks.join('')}`;
+}
+
+function pintaTodo() {
+  const eu = euFromCm(cm);
+  const uk = (eu - 33).toFixed(1).replace('.0', '');
+  const usM = (eu - 32).toFixed(1).replace('.0', '');
+  const usW = (eu - 30.5).toFixed(1).replace('.0', '');
+  W.$('#cmOut').textContent = `${cm.toFixed(1).replace('.', ',')} cm`;
+  W.$('#tallasOut').innerHTML = `
+    <div class="talla"><small>Europa (EU)</small><strong>${eu}</strong></div>
+    <div class="talla"><small>Reino Unido (UK)</small><strong>${uk}</strong></div>
+    <div class="talla"><small>EE. UU. Hombre</small><strong>${usM}</strong></div>
+    <div class="talla"><small>EE. UU. Mujer</small><strong>${usW}</strong></div>`;
+  pintaRegla();
+
+  W.$('#catalogo').innerHTML = MODELOS.map(m => {
+    const rec = eu + (ancho === 'ancho' && m.anchoIdeal === 'estrecho' ? 0.5 : 0);
+    const nota = ancho === m.anchoIdeal ? `Tu talla exacta: EU ${rec}` : ancho === 'ancho' && m.anchoIdeal === 'estrecho' ? `Sube medio número: EU ${rec}` : `Pide tu EU ${rec} habitual`;
+    return `<article class="zap">
+      <div class="zap-svg"><svg viewBox="0 0 180 80" aria-hidden="true"><path d="M18 58 L162 58 L166 50 L118 40 L92 22 L52 24 L26 42 Z" fill="${m.color}"/><rect x="18" y="58" width="144" height="8" fill="#1f1b18"/></svg></div>
+      <h3>${m.nombre}</h3>
+      <small style="color:var(--muted)">${m.tipo}</small>
+      <p class="precio">${W.eur(m.precio)}</p>
+      <p class="fit">${nota}</p>
+      <button type="button" data-zap="${m.nombre}" data-talla="${rec}">Apartar EU ${rec}</button>
+    </article>`;
+  }).join('');
+}
+
+W.$('#cm').addEventListener('input', (e) => { cm = +e.target.value; pintaTodo(); });
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-ancho]');
+  if (a) { ancho = a.dataset.ancho; W.$$('[data-ancho]').forEach(x => x.setAttribute('aria-pressed', x === a)); pintaTodo(); }
+  const z = e.target.closest('[data-zap]');
+  if (z) W.$('#msgZap').textContent = `✓ Par «${z.dataset.zap}» talla EU ${z.dataset.talla} apartado en tienda (muestra).`;
+});
+pintaTodo();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

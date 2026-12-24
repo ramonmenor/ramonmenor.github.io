@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Carrusel ábaco — Láminas con cuentas de madera</title>
+  <meta name="description" content="Carrusel táctil donde las bolas de un ábaco de madera actúan como paginación física sincronizada con láminas ilustradas.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="../shared/web.css">
+  <style>
+    :root { --bg: #e9decb; --wood: #543723; --wire: #a88754; --paper: #faf5eb; --ink: #1e1914; --foco: #2a6f68; }
+    body { min-height: 100svh; background: var(--bg); color: var(--ink); font-family: "Manrope", sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 26px 16px 86px; }
+    header { text-align: center; max-width: 640px; }
+    .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #7a5233; }
+    h1 { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: clamp(2rem, 5.2vw, 3.3rem); letter-spacing: -.03em; line-height: 1.02; margin-top: 4px; }
+    .sub { font-size: 14px; color: #544638; margin-top: 6px; }
+    .stage { width: min(760px, 100%); background: var(--paper); border: 2px solid var(--wood); border-radius: 14px; overflow: hidden; box-shadow: 0 20px 44px rgba(52,35,20,.16); touch-action: pan-y; }
+    .track { display: flex; transition: transform .42s cubic-bezier(.22,.8,.28,1); }
+    .slide { flex: 0 0 100%; display: grid; grid-template-columns: 1fr 1.1fr; min-height: 290px; }
+    .art { display: grid; place-items: center; padding: 22px; }
+    .art svg { width: 100%; max-width: 240px; height: auto; }
+    .copy { padding: 28px 30px; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+    .num { font-family: "Bricolage Grotesque", sans-serif; font-size: 14px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; opacity: .75; }
+    .copy h2 { font-family: "Bricolage Grotesque", sans-serif; font-size: clamp(1.5rem, 3.8vw, 2.2rem); line-height: 1.05; }
+    .copy p { font-size: 15px; line-height: 1.45; color: #3c3329; }
+    .abacus { width: min(760px, 100%); background: var(--wood); border-radius: 14px; padding: 14px 20px; box-shadow: inset 0 4px 10px rgba(0,0,0,.35), 0 12px 26px rgba(52,35,20,.22); display: flex; align-items: center; gap: 12px; }
+    .nav-btn { flex: 0 0 40px; height: 40px; border-radius: 50%; background: #6b472e; color: #faf5eb; font-size: 20px; display: grid; place-items: center; }
+    .nav-btn:hover { background: #7f5639; }
+    .rail { position: relative; flex: 1; height: 44px; display: flex; align-items: center; }
+    .rail::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 6px; margin-top: -3px; background: linear-gradient(180deg, #d7bc8c, var(--wire), #6e5530); border-radius: 3px; }
+    .bead { position: absolute; top: 50%; width: 38px; height: 34px; margin-top: -17px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); box-shadow: inset -4px -5px 8px rgba(0,0,0,.32), 0 4px 8px rgba(0,0,0,.38); transition: left .42s cubic-bezier(.22,.82,.26,1), transform .15s; cursor: pointer; }
+    .bead[aria-selected="true"] { transform: scale(1.18); box-shadow: 0 0 0 3px #faf5eb, inset -4px -5px 8px rgba(0,0,0,.25), 0 6px 12px rgba(0,0,0,.45); }
+    @media (max-width: 600px) {
+      .slide { grid-template-columns: 1fr; }
+      .art { padding: 18px 18px 6px; }
+      .art svg { max-width: 170px; }
+      .copy { padding: 14px 20px 24px; text-align: center; }
+      .bead { width: 30px; height: 28px; margin-top: -14px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <p class="eyebrow">Carrusel · Ábaco de madera</p>
+    <h1>Carrusel ábaco</h1>
+    <p class="sub">Cada bola mueve una lámina. Pulsa una cuenta o usa las flechas.</p>
+  </header>
+
+  <main style="width:100%;display:flex;flex-direction:column;align-items:center;gap:18px;">
+    <section class="stage" id="stage" aria-roledescription="carrusel" aria-label="Colección de láminas geométricas">
+      <div class="track" id="track"></div>
+    </section>
+
+    <div class="abacus" aria-label="Barra de cuentas paginadora">
+      <button class="nav-btn" id="prev" type="button" aria-label="Lámina anterior">‹</button>
+      <div class="rail" id="rail" role="tablist" aria-label="Seleccionar lámina"></div>
+      <button class="nav-btn" id="next" type="button" aria-label="Siguiente lámina">›</button>
+    </div>
+  </main>
+
+  <script>
+    const slides = [
+      { c: "#c84b31", bg: "#f6e4de", t: "Lámina Terracota", d: "Arcos superpuestos que recuerdan a la cerámica de patio y teja vieja.", svg: `<circle cx="100" cy="110" r="68" fill="#c84b31"/><path d="M32 178 A68 68 0 0 1 168 178Z" fill="#2d221c"/><circle cx="100" cy="110" r="24" fill="#faf5eb"/>` },
+      { c: "#2a6f68", bg: "#dfece9", t: "Lámina Salvia", d: "Hojas en equilibrio y simetría limpia para portadas de cuaderno.", svg: `<path d="M100 22 C160 58 160 142 100 178 C40 142 40 58 100 22Z" fill="#2a6f68"/><line x1="100" y1="22" x2="100" y2="178" stroke="#faf5eb" stroke-width="5"/><circle cx="100" cy="96" r="18" fill="#d49a2a"/>` },
+      { c: "#d49a2a", bg: "#f8efd9", t: "Lámina Ocre", d: "Tres discos desplazados que estudian la luz oblicua de media tarde.", svg: `<circle cx="72" cy="106" r="46" fill="#d49a2a"/><circle cx="122" cy="106" r="46" fill="#e6be6c" opacity=".82"/><circle cx="100" cy="68" r="26" fill="#543723"/>` },
+      { c: "#354f8c", bg: "#e2e7f2", t: "Lámina Cobalto", d: "Escalonado arquitectónico inspirado en azulejos y piscinas vacías.", svg: `<rect x="28" y="34" width="144" height="132" fill="#354f8c"/><rect x="52" y="58" width="96" height="84" fill="#6380bf"/><rect x="76" y="82" width="48" height="36" fill="#faf5eb"/>` },
+      { c: "#7c3f58", bg: "#f0e2e8", t: "Lámina Mora", d: "Formas blandas contrapuestas a una línea fina de tinta negra.", svg: `<rect x="36" y="42" width="128" height="62" rx="31" fill="#7c3f58"/><rect x="36" y="114" width="128" height="44" rx="22" fill="#2a201c"/><circle cx="144" cy="73" r="14" fill="#faf5eb"/>` },
+      { c: "#4b7a3d", bg: "#e3ece0", t: "Lámina Olivo", d: "Ritmo vertical de barras que marca un compás sereno y natural.", svg: `<rect x="34" y="40" width="24" height="120" rx="12" fill="#4b7a3d"/><rect x="72" y="64" width="24" height="96" rx="12" fill="#2d4a25"/><rect x="110" y="30" width="24" height="130" rx="12" fill="#4b7a3d"/><rect x="148" y="78" width="24" height="82" rx="12" fill="#d49a2a"/>` }
+    ];
+
+    const track = document.getElementById('track');
+    const rail = document.getElementById('rail');
+    const stage = document.getElementById('stage');
+    let idx = 0, startX = 0;
+
+    slides.forEach((s, i) => {
+      const el = document.createElement('article');
+      el.className = 'slide';
+      el.setAttribute('role', 'tabpanel');
+      el.innerHTML = `<div class="art" style="background:${s.bg}"><svg viewBox="0 0 200 200" role="img" aria-label="${s.t}">${s.svg}</svg></div>
+        <div class="copy"><span class="num" style="color:${s.c}">Cuenta 0${i + 1} / 0${slides.length}</span><h2>${s.t}</h2><p>${s.d}</p></div>`;
+      track.appendChild(el);
+
+      const bead = document.createElement('button');
+      bead.type = 'button';
+      bead.className = 'bead';
+      bead.role = 'tab';
+      bead.style.background = `radial-gradient(circle at 35% 30%, #fff4, ${s.c} 58%, #0004)`;
+      bead.setAttribute('aria-label', `Ir a ${s.t}`);
+      bead.addEventListener('click', () => go(i));
+      rail.appendChild(bead);
+    });
+
+    function layoutBeads() {
+      const w = rail.clientWidth;
+      const bw = window.innerWidth <= 600 ? 30 : 38;
+      const gap = Math.min(8, Math.max(2, (w - bw * slides.length) / 10));
+      [...rail.children].forEach((b, i) => {
+        const left = i <= idx ? i * (bw + gap) : w - (slides.length - i) * (bw + gap);
+        b.style.left = `${Math.max(0, Math.min(w - bw, left))}px`;
+        b.setAttribute('aria-selected', String(i === idx));
+      });
+    }
+
+    function update() {
+      track.style.transform = `translateX(${-idx * 100}%)`;
+      layoutBeads();
+    }
+    function go(next) { idx = (next + slides.length) % slides.length; update(); }
+
+    document.getElementById('prev').addEventListener('click', () => go(idx - 1));
+    document.getElementById('next').addEventListener('click', () => go(idx + 1));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') go(idx - 1);
+      if (e.key === 'ArrowRight') go(idx + 1);
+    });
+    stage.addEventListener('pointerdown', (e) => { startX = e.clientX; });
+    stage.addEventListener('pointerup', (e) => {
+      const dx = e.clientX - startX;
+      if (Math.abs(dx) > 40) go(dx < 0 ? idx + 1 : idx - 1);
+    });
+    window.addEventListener('resize', layoutBeads);
+    update();
+  </script>
+  <script src="../shared/pieza.js"></script>
+</body>
+</html>

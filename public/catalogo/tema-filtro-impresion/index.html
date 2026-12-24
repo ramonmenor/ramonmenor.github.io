@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tema cuatricromía — Tintas de imprenta</title>
+<meta name="description" content="Selector de tema risográfico que cambia papel y tinta real entre periódico, kraft, cobalto y negro con amarillo.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root {
+    --papel: #ece7dc;
+    --tinta: #1d1b18;
+    --spot: #c8372d;
+    --foco: #c8372d;
+  }
+  [data-tinta="kraft"] {
+    --papel: #d6b894;
+    --tinta: #281a10;
+    --spot: #7d2d12;
+    --foco: #7d2d12;
+  }
+  [data-tinta="cobalto"] {
+    --papel: #f2f5fc;
+    --tinta: #1032a3;
+    --spot: #df3b47;
+    --foco: #df3b47;
+  }
+  [data-tinta="amarillo"] {
+    --papel: #141412;
+    --tinta: #ffd400;
+    --spot: #f5f5ee;
+    --foco: #ffd400;
+  }
+  body {
+    min-height: 100svh;
+    background-color: var(--papel);
+    background-image: radial-gradient(color-mix(in srgb, var(--tinta) 9%, transparent) 1px, transparent 1px);
+    background-size: 16px 16px;
+    color: var(--tinta);
+    font: 500 17px/1.5 "Archivo", system-ui, sans-serif;
+    transition: background-color .3s ease, color .3s ease;
+  }
+  main {
+    min-height: 100svh;
+    max-width: 980px;
+    margin: 0 auto;
+    padding: clamp(28px, 6vw, 56px) clamp(18px, 5vw, 48px) 92px;
+    display: grid;
+    align-content: center;
+    gap: 24px;
+  }
+  .pliego {
+    position: relative;
+    border: 3px solid var(--tinta);
+    background: var(--papel);
+    padding: clamp(24px, 5vw, 46px);
+    display: grid;
+    gap: 20px;
+    box-shadow: 10px 10px 0 var(--spot);
+    transition: box-shadow .25s ease, background-color .3s ease, border-color .3s ease;
+  }
+  .marcas {
+    display: flex;
+    justify-content: space-between;
+    font: 600 12px/1.2 "IBM Plex Mono", monospace;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    border-bottom: 2px solid var(--tinta);
+    padding-bottom: 10px;
+  }
+  h1 { font: 900 clamp(30px, 7vw, 82px)/.9 "Archivo", sans-serif; letter-spacing: -.04em; text-transform: uppercase; overflow-wrap: anywhere; }
+  .pliego { min-width: 0; }
+  .bajada { font-size: clamp(18px, 2.2vw, 22px); max-width: 44ch; }
+  .tinteros {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+  }
+  .tinteros button {
+    border: 2px solid var(--tinta);
+    padding: 12px;
+    display: grid;
+    gap: 8px;
+    text-align: left;
+    font: 600 14px/1.2 "IBM Plex Mono", monospace;
+    background: var(--papel);
+    min-height: 76px;
+  }
+  .tinteros button[aria-checked="true"] {
+    background: var(--tinta);
+    color: var(--papel);
+  }
+  .duotono { display: flex; gap: 6px; }
+  .duotono i { display: block; width: 18px; height: 18px; border: 1px solid currentColor; }
+  @media (max-width: 720px) {
+    .tinteros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pliego { box-shadow: 6px 6px 0 var(--spot); }
+  }
+</style>
+</head>
+<body data-tinta="periodico">
+<main>
+  <section class="pliego">
+    <div class="marcas">
+      <span>Prueba de imprenta · 2 tintas</span>
+      <span id="cod" aria-live="polite">PAPEL PERIÓDICO</span>
+    </div>
+    <h1>Tema cuatricromía</h1>
+    <p class="bajada">Elige la combinación de papel y tinta directa. La página entera se reimprime con el nuevo duotono sin perder estructura ni contraste.</p>
+    <div class="tinteros" role="radiogroup" aria-label="Elegir combinación de tinta">
+      <button type="button" role="radio" aria-checked="true" data-k="periodico">
+        <span class="duotono"><i style="background:#ece7dc"></i><i style="background:#c8372d"></i></span>
+        <span>Periódico</span>
+      </button>
+      <button type="button" role="radio" aria-checked="false" data-k="kraft">
+        <span class="duotono"><i style="background:#d6b894"></i><i style="background:#7d2d12"></i></span>
+        <span>Kraft</span>
+      </button>
+      <button type="button" role="radio" aria-checked="false" data-k="cobalto">
+        <span class="duotono"><i style="background:#1032a3"></i><i style="background:#df3b47"></i></span>
+        <span>Cobalto</span>
+      </button>
+      <button type="button" role="radio" aria-checked="false" data-k="amarillo">
+        <span class="duotono"><i style="background:#141412"></i><i style="background:#ffd400"></i></span>
+        <span>Negro / Oro</span>
+      </button>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  const btns = [...document.querySelectorAll('.tinteros button')];
+  const cod = document.getElementById('cod');
+  const names = {
+    periodico: 'PAPEL PERIÓDICO',
+    kraft: 'CARTÓN KRAFT',
+    cobalto: 'TINTA COBALTO',
+    amarillo: 'NEGRO Y AMARILLO'
+  };
+  function set(i) {
+    const idx = (i + btns.length) % btns.length;
+    const k = btns[idx].dataset.k;
+    document.body.dataset.tinta = k;
+    cod.textContent = names[k];
+    btns.forEach((b, j) => b.setAttribute('aria-checked', String(j === idx)));
+    btns[idx].focus({ preventScroll: true });
+  }
+  btns.forEach((b, i) => {
+    b.addEventListener('click', () => set(i));
+    b.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); set(i + 1); }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); set(i - 1); }
+    });
+  });
+})();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

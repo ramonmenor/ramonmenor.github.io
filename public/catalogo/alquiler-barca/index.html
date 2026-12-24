@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Barcas del Ebro — El viento decide cuánto cuesta remar</title>
+<meta name="description" content="Alquiler de kayaks, barcas de remos y paddle surf en el Ebro. Ajusta el viento para ver ruta sugerida, esfuerzo y precio en directo.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root{--bg:#f5efe3;--card:#fcfaf4;--ink:#13343b;--red:#c43c2b;--olive:#4d6b47;--mut:#556666;--line:#d5cebf}
+  body{background:var(--bg);color:var(--ink);font-family:"Urbanist",sans-serif;margin:0;padding-bottom:5rem}
+  h1,h2{font-family:"Rokkitt",serif;font-weight:700;line-height:1.06;margin:0}
+  .mono{font-family:"IBM Plex Mono",monospace}
+  .wrap{max-width:1060px;margin:0 auto;padding:1.5rem 1.25rem}
+  .top{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1.5px solid var(--ink);padding-bottom:.7rem;margin-bottom:1.5rem;flex-wrap:wrap;gap:.5rem}
+  .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:1.4rem;align-items:start}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1.25rem}
+  .boats{display:grid;grid-template-columns:repeat(3,1fr);gap:.55rem;margin:.6rem 0 1rem}
+  .bbtn{border:1.5px solid var(--line);background:#fff;color:var(--ink);padding:.65rem .5rem;border-radius:10px;cursor:pointer;font-size:.86rem;font-weight:600;text-align:center}
+  .bbtn[aria-pressed="true"]{background:var(--ink);color:#f5efe3;border-color:var(--ink)}
+  .durs{display:flex;gap:.5rem;margin:.5rem 0 1rem}
+  .dbtn{flex:1;border:1.5px solid var(--line);background:transparent;color:var(--ink);padding:.45rem;border-radius:8px;cursor:pointer;font-family:"IBM Plex Mono",monospace;font-size:.8rem}
+  .dbtn[aria-pressed="true"]{background:var(--olive);border-color:var(--olive);color:#fff}
+  input[type="range"]{width:100%;accent-color:var(--red)}
+  .status{padding:.85rem;border-radius:10px;background:#e8f0ed;border-left:4px solid var(--olive);margin-top:.8rem}
+  .status.warn{background:#fbeee9;border-left-color:var(--red)}
+  .price{font-family:"IBM Plex Mono",monospace;font-size:2.3rem;font-weight:700;color:var(--ink);margin-top:.35rem}
+  @media(max-width:780px){.grid{grid-template-columns:1fr}.boats{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <span style="font-family:'Rokkitt',serif;font-weight:700;font-size:1.5rem">Barcas del Ebro</span>
+    <span class="mono" style="font-size:.74rem;color:var(--mut)">EMBARCADERO DEL SOTO · KM 184</span>
+  </header>
+
+  <h1 style="font-size:clamp(2.3rem,5vw,3.7rem);margin-bottom:.45rem">El viento decide cuánto cuesta remar.</h1>
+  <p style="color:var(--mut);max-width:56ch;margin:0 0 1.4rem">Elige embarcación, duración y prueba el cierzo del día para conocer la ruta recomendada antes de soltar amarras.</p>
+
+  <div class="grid">
+    <section class="panel">
+      <span class="mono" style="font-size:.74rem;color:var(--mut);text-transform:uppercase">Embarcación</span>
+      <div class="boats" role="group" aria-label="Tipo de embarcación">
+        <button type="button" class="bbtn" data-b="kayak" aria-pressed="true">Kayak doble<br><small class="mono">14 €/h</small></button>
+        <button type="button" class="bbtn" data-b="barca" aria-pressed="false">Barca remos<br><small class="mono">18 €/h</small></button>
+        <button type="button" class="bbtn" data-b="sup" aria-pressed="false">Paddle surf<br><small class="mono">12 €/h</small></button>
+      </div>
+
+      <span class="mono" style="font-size:.74rem;color:var(--mut);text-transform:uppercase">Duración</span>
+      <div class="durs" role="group" aria-label="Duración">
+        <button type="button" class="dbtn" data-d="1" aria-pressed="false">1 hora</button>
+        <button type="button" class="dbtn" data-d="2" aria-pressed="true">2 horas</button>
+        <button type="button" class="dbtn" data-d="4" aria-pressed="false">4 horas</button>
+      </div>
+
+      <label class="mono" style="font-size:.82rem;display:block;margin-top:.8rem">Viento en lámina: <strong id="wVal">10 km/h</strong>
+        <input type="range" id="wind" min="0" max="32" value="10">
+      </label>
+
+      <div style="margin-top:1.1rem;border-top:1.5px solid var(--ink);padding-top:.75rem;display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap">
+        <span class="mono" style="font-size:.74rem;color:var(--mut);text-transform:uppercase">Tarifa total</span>
+        <span class="price" id="pOut">25&nbsp;€</span>
+      </div>
+    </section>
+
+    <aside class="panel" aria-live="polite">
+      <svg id="vane" viewBox="0 0 360 150" style="width:100%;height:auto;border-radius:10px;background:#dce8ea" role="img" aria-label="Esquema del río e intensidad del viento"></svg>
+      <div class="status" id="advBox">
+        <strong id="rName" style="display:block;font-size:1.1rem">Tramo abierto: Meandro de los Chopos</strong>
+        <p id="rDesc" style="margin:.35rem 0 0;font-size:.9rem;color:#2b3f42">Corriente suave y viento flojo. Ideal para subir una hora y bajar dejándose llevar.</p>
+        <p class="mono" style="margin:.55rem 0 0;font-size:.76rem" id="rEffort">Esfuerzo: Bajo · Apto para principiantes</p>
+      </div>
+    </aside>
+  </div>
+</main>
+<script>
+const rates = { kayak:14, barca:18, sup:12 };
+let boat = 'kayak', dur = 2;
+const wind = document.getElementById('wind');
+function render(){
+  const w = +wind.value;
+  document.getElementById('wVal').textContent = `${w} km/h`;
+  const mult = dur === 4 ? 0.85 : dur === 2 ? 0.9 : 1;
+  const total = Math.round(rates[boat] * dur * mult);
+  document.getElementById('pOut').textContent = `${total}\u00a0€`;
+
+  const box = document.getElementById('advBox'), rN = document.getElementById('rName'), rD = document.getElementById('rDesc'), rE = document.getElementById('rEffort');
+  if(w <= 12){
+    box.className = 'status';
+    rN.textContent = 'Tramo abierto: Meandro de los Chopos';
+    rD.textContent = 'Agua casi espejo y brisa ligera. Buen día para cruzar hacia la isla de garzas y volver con calma.';
+    rE.textContent = 'Esfuerzo: Bajo · Apto para principiantes';
+  } else if(w <= 22){
+    box.className = 'status';
+    rN.textContent = 'Ruta protegida: Canal de los Juncos';
+    rD.textContent = 'Ráfagas medias en zona abierta. Recomendamos ceñirse a la orilla norte, resguardada por carrizo.';
+    rE.textContent = boat==='sup' ? 'Esfuerzo: Alto (mejor de rodillas en el paddle)' : 'Esfuerzo: Medio · Llevar gorra con cordón';
+  } else {
+    box.className = 'status warn';
+    rN.textContent = 'Solo dársena interior (Cierzo fuerte)';
+    rD.textContent = 'Más de 22 km/h en el cauce principal. Mantenemos el embarque en la poza tranquila hasta que amaine.';
+    rE.textContent = boat==='sup' ? 'Aviso: Paddle surf suspendido en río abierto' : 'Esfuerzo: Alto · Chaleco obligatorio en todo momento';
+  }
+
+  const waves = w <= 12 ? 3 : w <= 22 ? 8 : 14;
+  document.getElementById('vane').innerHTML = `
+    <path d="M0 95 Q45 ${95-waves} 90 95 T180 95 T270 95 T360 95 L360 150 L0 150Z" fill="#13343b" opacity=".28"/>
+    <path d="M0 112 Q45 ${112+waves/2} 90 112 T180 112 T270 112 T360 112 L360 150 L0 150Z" fill="#13343b" opacity=".52"/>
+    <g transform="translate(180,48)">
+      <line x1="-60" y1="0" x2="${-20 + w*2.4}" y2="0" stroke="${w>22?'#c43c2b':'#13343b'}" stroke-width="4" stroke-linecap="round"/>
+      <polygon points="${-14+w*2.4},0 ${-28+w*2.4},-8 ${-28+w*2.4},8" fill="${w>22?'#c43c2b':'#13343b'}"/>
+      <text y="24" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="#13343b">VIENTO ${w} KM/H</text>
+    </g>`;
+}
+document.querySelector('.boats').addEventListener('click', e=>{ const b=e.target.closest('.bbtn'); if(!b)return; boat=b.dataset.b; document.querySelectorAll('.bbtn').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); render(); });
+document.querySelector('.durs').addEventListener('click', e=>{ const b=e.target.closest('.dbtn'); if(!b)return; dur=+b.dataset.d; document.querySelectorAll('.dbtn').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); render(); });
+wind.addEventListener('input', render);
+render();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

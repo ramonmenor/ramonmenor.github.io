@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scroll regla escolar — Componente</title>
+<meta name="description" content="Regla translúcida de plástico escolar fija en el borde superior con marcas de color clicables para cada capítulo y cursor deslizante.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root {
+    --paper: #faf9f5; --ink: #1f2428; --muted: #5b636b;
+    --c1: #e11d48; --c2: #d97706; --c3: #059669; --c4: #2563eb; --c5: #7c3aed; --foco: #2563eb;
+  }
+  body { background: var(--paper); color: var(--ink); font-family: "Hanken Grotesk", system-ui, sans-serif; padding-bottom: 96px; }
+  .ruler { position: sticky; top: 0; z-index: 40; height: 64px; background: linear-gradient(180deg, rgba(214,238,247,.88), rgba(188,225,240,.78)); backdrop-filter: blur(8px); border-bottom: 2px solid rgba(31,36,40,.22); box-shadow: inset 0 1px 0 rgba(255,255,255,.75), 0 4px 14px rgba(31,36,40,.08); overflow: hidden; }
+  .mm-grid { position: absolute; inset: 0 0 auto 0; height: 22px; background-image:
+    repeating-linear-gradient(90deg, rgba(31,36,40,.55) 0 1px, transparent 1px 10px),
+    repeating-linear-gradient(90deg, rgba(31,36,40,.85) 0 1.5px, transparent 1.5px 50px);
+    background-size: 10px 9px, 50px 18px; background-repeat: repeat-x; pointer-events: none; }
+  .chapters-nav { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: flex-end; height: 100%; padding: 0 16px 8px; gap: 6px; }
+  .notch { display: flex; align-items: center; gap: 6px; padding: 4px 9px; font-family: "IBM Plex Mono", monospace; font-size: 11px; font-weight: 600; background: rgba(255,255,255,.76); border: 1px solid rgba(31,36,40,.18); border-radius: 3px; color: var(--ink); transition: transform .15s, background .15s; white-space: nowrap; }
+  .notch::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); flex-shrink: 0; }
+  .notch.on { background: #1f2428; color: #fff; border-color: #1f2428; transform: translateY(-1px); }
+  .cursor { position: absolute; top: 0; bottom: 0; width: 2px; background: #e11d48; left: 0; z-index: 3; pointer-events: none; }
+  .cursor::after { content: attr(data-mm); position: absolute; top: 20px; left: 4px; font-family: "IBM Plex Mono", monospace; font-size: 10px; font-weight: 600; color: #be123c; background: rgba(255,255,255,.9); padding: 1px 4px; border-radius: 2px; }
+  main { max-width: 720px; margin: 0 auto; padding: 44px 20px 40px; }
+  .kicker { font-family: "IBM Plex Mono", monospace; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+  h1 { font-family: "Libre Caslon Display", Georgia, serif; font-size: clamp(2.4rem, 6vw, 3.8rem); line-height: 1.05; margin-bottom: 16px; }
+  .lead { font-size: 1.1rem; color: var(--muted); max-width: 56ch; margin-bottom: 36px; }
+  .sheet { background: #fff; border: 1px solid #e2dfd5; border-left: 6px solid var(--bar); padding: 28px; margin-bottom: 32px; background-image: repeating-linear-gradient(180deg, transparent 0 31px, rgba(37,99,235,.06) 31px 32px); }
+  .sheet .idx { font-family: "IBM Plex Mono", monospace; font-size: 11px; font-weight: 600; color: var(--bar); text-transform: uppercase; letter-spacing: .1em; margin-bottom: 6px; display: block; }
+  .sheet h2 { font-family: "Libre Caslon Display", Georgia, serif; font-size: 1.9rem; margin-bottom: 12px; }
+  .sheet p { font-size: 1.03rem; line-height: 32px; margin-bottom: 12px; }
+  .sheet p:last-child { margin-bottom: 0; }
+  @media (max-width: 600px) {
+    .chapters-nav { padding: 0 8px 8px; gap: 4px; }
+    .notch { padding: 4px 6px; font-size: 10px; }
+    .notch span { display: none; }
+    .cursor::after { display: none; }
+  }
+</style>
+</head>
+<body>
+<header class="ruler" aria-label="Regla de capítulos">
+  <div class="mm-grid" aria-hidden="true"></div>
+  <div class="cursor" id="cursor" data-mm="0 mm" aria-hidden="true"></div>
+  <nav class="chapters-nav" aria-label="Capítulos en la regla">
+    <button class="notch on" type="button" style="--dot:var(--c1)" data-to="s1">1<span> · Trazo</span></button>
+    <button class="notch" type="button" style="--dot:var(--c2)" data-to="s2">2<span> · Margen</span></button>
+    <button class="notch" type="button" style="--dot:var(--c3)" data-to="s3">3<span> · Escala</span></button>
+    <button class="notch" type="button" style="--dot:var(--c4)" data-to="s4">4<span> · Pulso</span></button>
+    <button class="notch" type="button" style="--dot:var(--c5)" data-to="s5">5<span> · Firma</span></button>
+  </nav>
+</header>
+
+<main>
+  <p class="kicker">Objeto · Regla de plástico</p>
+  <h1>Cada capítulo es una marca de color</h1>
+  <p class="lead">Apoya la mirada en la regla translúcida: la línea roja avanza sobre los milímetros y las pestañas de color te permiten saltar al instante con ratón o teclado.</p>
+
+  <section class="sheet" id="s1" style="--bar:var(--c1)">
+    <span class="idx">Capítulo 1 · 0–40 mm</span>
+    <h2>El primer trazo recto</h2>
+    <p>Una regla escolar de plástico transparente no tapa lo que tienes debajo: te deja ver las líneas del cuaderno mientras ordena tu trabajo. Esa es la virtud de una buena barra de navegación fija: acompañar sin invadir el espacio de lectura.</p>
+    <p>El borde biselado y las marcas milimétricas bastan para evocar el estuche del pupitre sin necesidad de añadir sombras exageradas ni texturas pesadas.</p>
+  </section>
+
+  <section class="sheet" id="s2" style="--bar:var(--c2)">
+    <span class="idx">Capítulo 2 · 40–80 mm</span>
+    <h2>Respetar el margen izquierdo</h2>
+    <p>En la libreta pautada todo empieza en la raya del margen. Si cada párrafo arranca en su sitio, el ojo descansa y puede concentrarse en comparar ideas en vez de descifrar la estructura.</p>
+    <p>Por eso cada sección lleva una franja lateral del mismo color que su marca en la regla: el código cromático une mapa y territorio sin explicaciones.</p>
+  </section>
+
+  <section class="sheet" id="s3" style="--bar:var(--c3)">
+    <span class="idx">Capítulo 3 · 80–120 mm</span>
+    <h2>Medir en escala humana</h2>
+    <p>En pantallas no importa cuántos píxeles totales tenga un documento; lo útil es saber cuántos bloques temáticos existen y en cuál te encuentras ahora. Doscientos milímetros simbólicos comunican esa proporción con naturalidad.</p>
+    <p>En móvil los rótulos largos se esconden y solo quedan el número y el punto de color, manteniendo intacta la legibilidad sin desbordamiento.</p>
+  </section>
+
+  <section class="sheet" id="s4" style="--bar:var(--c4)">
+    <span class="idx">Capítulo 4 · 120–160 mm</span>
+    <h2>Un pulso firme para leer</h2>
+    <p>Al deslizar la página, el cursor rojo se mueve en línea continua para no dar saltos bruscos. Si prefieres ir directo a un apartado, pulsa su pestaña o muévete entre ellas con Tab y Enter.</p>
+    <p>La regla también responde a las flechas izquierda y derecha cuando el foco está dentro de la barra de navegación.</p>
+  </section>
+
+  <section class="sheet" id="s5" style="--bar:var(--c5)">
+    <span class="idx">Capítulo 5 · 160–200 mm</span>
+    <h2>Subrayar y cerrar</h2>
+    <p>Al llegar al extremo derecho la hoja queda terminada, con los cinco capítulos alineados como apuntes pasados a limpio. La simplicidad de una regla bien graduada nunca pasa de moda.</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  const cursor = document.getElementById('cursor');
+  const btns = [...document.querySelectorAll('.notch')];
+  const secs = btns.map((b) => document.getElementById(b.dataset.to));
+
+  const render = () => {
+    const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const p = Math.min(1, Math.max(0, window.scrollY / max));
+    const mm = Math.round(p * 200);
+    cursor.style.left = `calc(${p * 100}% - ${p * 2}px)`;
+    cursor.dataset.mm = `${mm} mm`;
+
+    let active = 0;
+    secs.forEach((sec, i) => {
+      if (sec.getBoundingClientRect().top <= window.innerHeight * 0.38) active = i;
+    });
+    if (p > 0.96) active = secs.length - 1;
+    btns.forEach((b, i) => b.classList.toggle('on', i === active));
+  };
+
+  btns.forEach((b, i) => {
+    b.addEventListener('click', () => {
+      secs[i].scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    b.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') { e.preventDefault(); btns[(i + 1) % btns.length].focus(); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); btns[(i - 1 + btns.length) % btns.length].focus(); }
+    });
+  });
+
+  window.addEventListener('scroll', () => requestAnimationFrame(render), { passive: true });
+  window.addEventListener('resize', render);
+  render();
+})();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cinta Doble — Podcast de crónicas en dos caras</title>
+<meta name="description" content="Episodios breves grabados en cinta magnética. Da la vuelta al casete para oír la cara B y explora los capítulos.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root {
+    --fondo: #151418;
+    --panel: #1f1e24;
+    --cinta: #d9d2c2;
+    --tinta: #f4f1ea;
+    --gris: #a7a39b;
+    --naranja: #ff5e1a;
+    --oliva: #2f3f33;
+    --foco: var(--naranja);
+  }
+  body {
+    background: var(--fondo);
+    color: var(--tinta);
+    font-family: "Host Grotesk", sans-serif;
+    min-height: 100svh;
+    padding-bottom: 88px;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+  header {
+    display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    padding: 20px 0; border-bottom: 1px solid rgba(255,255,255,.12);
+    font-family: "IBM Plex Mono", monospace; font-size: 12px; text-transform: uppercase; letter-spacing: .06em;
+  }
+  .logo { font-family: "Syne", sans-serif; font-weight: 800; font-size: 1.05rem; letter-spacing: -.01em; color: var(--tinta); text-decoration: none; }
+  .logo span { color: var(--naranja); }
+  .hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 44px; align-items: center; padding: 48px 0 36px; }
+  .kicker { font-family: "IBM Plex Mono", monospace; font-size: 12px; color: var(--naranja); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 12px; }
+  h1 { font-family: "Syne", sans-serif; font-weight: 800; font-size: clamp(2.4rem, 5vw, 4.1rem); line-height: 1; letter-spacing: -.03em; }
+  .desc { margin-top: 16px; font-size: 1.08rem; color: var(--gris); max-width: 44ch; }
+  .deck-ctrl { margin-top: 26px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .btn {
+    padding: 12px 18px; font-family: "IBM Plex Mono", monospace; font-size: 12px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .06em; border: 1.5px solid var(--tinta); color: var(--tinta);
+  }
+  .btn-play { background: var(--naranja); border-color: var(--naranja); color: #151418; }
+  .btn-play:hover { background: #ff773d; }
+  .btn-flip:hover { background: rgba(255,255,255,.1); }
+  .reloj { font-family: "IBM Plex Mono", monospace; font-size: 14px; color: var(--cinta); min-width: 92px; }
+  .casete-wrap { perspective: 1100px; }
+  .casete {
+    background: #2b292e; border: 2px solid #48444d; border-radius: 14px; padding: 20px;
+    box-shadow: 0 24px 60px -24px rgba(0,0,0,.85);
+    transition: transform .5s cubic-bezier(.22,.8,.28,1);
+    transform-style: preserve-3d;
+  }
+  .casete.girando { transform: rotateY(360deg); }
+  .etiqueta {
+    background: var(--cinta); color: #17161a; border-radius: 6px; padding: 14px 16px 18px;
+    border-top: 8px solid var(--naranja);
+  }
+  .casete.cara-b .etiqueta { border-top-color: var(--oliva); background: #dfd9cc; }
+  .etq-top { display: flex; justify-content: space-between; align-items: baseline; font-family: "IBM Plex Mono", monospace; font-size: 12px; font-weight: 600; border-bottom: 1px solid rgba(23,22,26,.22); padding-bottom: 6px; margin-bottom: 10px; }
+  .etq-titulo { font-family: "Syne", sans-serif; font-weight: 700; font-size: 1.25rem; line-height: 1.15; margin-bottom: 14px; }
+  .ventana {
+    background: #17161a; border-radius: 6px; padding: 14px 18px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  .bobina {
+    width: 48px; height: 48px; border-radius: 50%; border: 4px solid #e6e0d4;
+    background: radial-gradient(circle, #17161a 0 11px, #d9d2c2 11px 14px, transparent 14px);
+    display: grid; place-items: center; position: relative;
+    animation: gira 2.4s linear infinite; animation-play-state: paused;
+  }
+  .bobina::before, .bobina::after {
+    content: ""; position: absolute; width: 28px; height: 3px; background: #e6e0d4;
+  }
+  .bobina::after { transform: rotate(90deg); }
+  .casete.play .bobina { animation-play-state: running; }
+  @keyframes gira { to { transform: rotate(360deg); } }
+  .cinta-media { flex: 1; height: 10px; background: repeating-linear-gradient(90deg, #5a3826 0 12px, #3b2216 12px 24px); border-radius: 2px; opacity: .9; }
+  .tornillos { display: flex; justify-content: space-between; margin-top: 14px; padding: 0 6px; font-family: "IBM Plex Mono", monospace; font-size: 10px; color: var(--gris); letter-spacing: .08em; }
+  .capitulos { margin-top: 16px; background: var(--panel); border: 1px solid rgba(255,255,255,.1); padding: 20px; }
+  .capitulos h2 { font-family: "IBM Plex Mono", monospace; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--gris); margin-bottom: 12px; }
+  .lista-cap { display: grid; gap: 8px; }
+  .cap {
+    display: grid; grid-template-columns: 60px 1fr auto; gap: 12px; align-items: center;
+    padding: 12px 14px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.08);
+    color: var(--tinta); width: 100%;
+  }
+  .cap:hover, .cap[aria-current="true"] { border-color: var(--naranja); background: rgba(255,94,26,.1); }
+  .cap time { font-family: "IBM Plex Mono", monospace; font-size: 12px; color: var(--naranja); }
+  .cap span { font-weight: 500; }
+  .cap small { font-family: "IBM Plex Mono", monospace; font-size: 11px; color: var(--gris); }
+  @media (max-width: 840px) {
+    .hero { grid-template-columns: 1fr; gap: 32px; padding-top: 32px; }
+    .cap { grid-template-columns: 54px 1fr; }
+    .cap small { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a href="#" class="logo">Cinta<span>Doble</span></a>
+    <span>Temp. 03 · Audio binaural y ensayo</span>
+  </header>
+
+  <main>
+    <section class="hero" aria-label="Reproductor de casete">
+      <div>
+        <p class="kicker">Podcast en dos caras · TDK D-60</p>
+        <h1>Crónicas con el calor de la cinta analógica.</h1>
+        <p class="desc">Cada episodio se graba en dos mitades de treinta minutos. Da la vuelta al casete para pasar de la entrevista de calle a las notas nocturnas en el estudio.</p>
+        <div class="deck-ctrl">
+          <button type="button" class="btn btn-play" id="btn-play" aria-pressed="false">▶ Reproducir</button>
+          <button type="button" class="btn btn-flip" id="btn-flip">↻ Da la vuelta</button>
+          <span class="reloj" id="reloj" aria-live="polite">00:00 / 30:00</span>
+        </div>
+      </div>
+
+      <div class="casete-wrap">
+        <div class="casete" id="casete">
+          <div class="etiqueta">
+            <div class="etq-top"><span id="cara-label">CARA A</span><span id="cinta-code">C-60 · ESTÉREO</span></div>
+            <div class="etq-titulo" id="cara-titulo">Ep. 18 — Los oficios que suenan antes del alba</div>
+            <div class="ventana" aria-hidden="true">
+              <div class="bobina"></div>
+              <div class="cinta-media"></div>
+              <div class="bobina"></div>
+            </div>
+          </div>
+          <div class="tornillos"><span>● TYPE I</span><span>NORMAL BIAS 120μs</span><span>●</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="capitulos" aria-label="Capítulos de la cara activa">
+      <h2 id="cap-head">Capítulos — Cara A</h2>
+      <div class="lista-cap" id="lista-cap"></div>
+    </section>
+  </main>
+</div>
+
+<script src="../shared/pieza.js"></script>
+<script>
+(() => {
+  const CARAS = {
+    A: {
+      label: 'CARA A',
+      code: 'C-60 · ESTÉREO',
+      titulo: 'Ep. 18 — Los oficios que suenan antes del alba',
+      caps: [
+        { t: '00:00', s: 0, nom: 'El panadero que enciende el horno a las 4:10', dur: '8 min' },
+        { t: '08:15', s: 495, nom: 'Llegada del camión de pescado al mercado central', dur: '11 min' },
+        { t: '19:40', s: 1180, nom: 'Barrido hidráulico y primera persiana metálica', dur: '10 min' }
+      ]
+    },
+    B: {
+      label: 'CARA B',
+      code: 'C-60 · DIARIO DE NOCHE',
+      titulo: 'Ep. 18B — Notas de mesa y descarte sonoro',
+      caps: [
+        { t: '00:00', s: 0, nom: 'Qué se quedó fuera de la mezcla final', dur: '6 min' },
+        { t: '06:30', s: 390, nom: 'Tres minutos continuos de lluvia sobre lona', dur: '9 min' },
+        { t: '15:50', s: 950, nom: 'Lectura de cartas de oyentes nocturnos', dur: '14 min' }
+      ]
+    }
+  };
+
+  let cara = 'A', sonando = false, seg = 0, capIdx = 0, timer = null, ctx = null, gain = null, oscs = [];
+  const casete = document.getElementById('casete');
+  const btnPlay = document.getElementById('btn-play');
+  const btnFlip = document.getElementById('btn-flip');
+  const reloj = document.getElementById('reloj');
+  const lista = document.getElementById('lista-cap');
+
+  const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2,'0')}:${String(s % 60).padStart(2,'0')}`;
+
+  function audio(on) {
+    try {
+      if (on) {
+        if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (ctx.state === 'suspended') ctx.resume();
+        stopOsc();
+        gain = ctx.createGain();
+        gain.gain.value = 0.025;
+        gain.connect(ctx.destination);
+        const freqs = cara === 'A' ? [146.8, 220, 293.6] : [130.8, 196, 261.6];
+        oscs = freqs.map((f) => {
+          const o = ctx.createOscillator();
+          o.type = 'triangle';
+          o.frequency.value = f;
+          o.connect(gain);
+          o.start();
+          return o;
+        });
+      } else {
+        stopOsc();
+      }
+    } catch (_) {}
+  }
+  function stopOsc() {
+    oscs.forEach((o) => { try { o.stop(); } catch (_) {} });
+    oscs = [];
+  }
+
+  function pinta() {
+    const d = CARAS[cara];
+    document.getElementById('cara-label').textContent = d.label;
+    document.getElementById('cinta-code').textContent = d.code;
+    document.getElementById('cara-titulo').textContent = d.titulo;
+    document.getElementById('cap-head').textContent = `Capítulos — ${d.label}`;
+    casete.classList.toggle('cara-b', cara === 'B');
+    casete.classList.toggle('play', sonando);
+    btnPlay.textContent = sonando ? '❚❚ Pausar' : '▶ Reproducir';
+    btnPlay.setAttribute('aria-pressed', String(sonando));
+    reloj.textContent = `${fmt(seg)} / 30:00`;
+    lista.innerHTML = d.caps.map((c, i) => `
+      <button type="button" class="cap" data-i="${i}" ${i === capIdx ? 'aria-current="true"' : ''}>
+        <time>${c.t}</time><span>${c.nom}</span><small>${c.dur}</small>
+      </button>
+    `).join('');
+  }
+
+  btnPlay.addEventListener('click', () => {
+    sonando = !sonando;
+    audio(sonando);
+    clearInterval(timer);
+    if (sonando) timer = setInterval(() => { seg = (seg + 1) % 1800; reloj.textContent = `${fmt(seg)} / 30:00`; }, 1000);
+    pinta();
+  });
+
+  btnFlip.addEventListener('click', () => {
+    cara = cara === 'A' ? 'B' : 'A';
+    capIdx = 0; seg = 0;
+    casete.classList.add('girando');
+    setTimeout(() => casete.classList.remove('girando'), 520);
+    if (sonando) audio(true);
+    pinta();
+  });
+
+  lista.addEventListener('click', (e) => {
+    const b = e.target.closest('.cap');
+    if (!b) return;
+    capIdx = Number(b.dataset.i);
+    seg = CARAS[cara].caps[capIdx].s;
+    sonando = true;
+    audio(true);
+    clearInterval(timer);
+    timer = setInterval(() => { seg = (seg + 1) % 1800; reloj.textContent = `${fmt(seg)} / 30:00`; }, 1000);
+    pinta();
+  });
+
+  pinta();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pensión La Plaza — Cada habitación da a un sitio distinto</title>
+<meta name="description" content="Pensión de ocho habitaciones con plano interactivo: elige ventana, luz de mañana, nivel de ruido y reserva al momento.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root{--bg:#f6efe4;--card:#fffaf2;--ink:#1f2a1f;--mut:#5c6155;--acc:#b8432b;--brass:#9a7128;--line:#d8ccb8}
+  body{background:var(--bg);color:var(--ink);font-family:"Newsreader",serif;line-height:1.5;margin:0;padding-bottom:5rem}
+  h1,h2,h3,.disp{font-family:"Yeseva One",serif;font-weight:400;line-height:1.12;margin:0}
+  .mono{font-family:"IBM Plex Mono",monospace}
+  .wrap{max-width:1060px;margin:0 auto;padding:1.5rem 1.25rem}
+  .top{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:.9rem;margin-bottom:2rem;gap:1rem;flex-wrap:wrap}
+  .brand{font-family:"Yeseva One",serif;font-size:1.3rem;letter-spacing:.01em}
+  .meta{font-size:.78rem;color:var(--mut);text-transform:uppercase;letter-spacing:.08em}
+  .hero{display:grid;grid-template-columns:1.1fr .9fr;gap:2.2rem;align-items:start}
+  h1{font-size:clamp(2.3rem,5vw,3.8rem);margin-bottom:.75rem}
+  .lead{font-size:1.15rem;color:var(--mut);max-width:46ch;margin:0 0 1.4rem}
+  .keys{display:flex;flex-wrap:wrap;gap:.6rem;margin:1.25rem 0 1.5rem}
+  .key{display:inline-flex;align-items:center;gap:.45rem;border:1.5px solid var(--brass);background:var(--card);color:var(--ink);padding:.48rem .85rem;border-radius:999px;cursor:pointer;font-family:"IBM Plex Mono",monospace;font-size:.82rem;transition:background .2s,color .2s,transform .15s}
+  .key:hover{transform:translateY(-1px)}
+  .key[aria-pressed="true"]{background:var(--ink);color:#fffaf2;border-color:var(--ink)}
+  .key .hole{width:8px;height:8px;border-radius:50%;border:1.5px solid currentColor}
+  .plan-box,.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1.25rem}
+  .plan-box svg{width:100%;height:auto;display:block}
+  .room-hit{cursor:pointer;transition:opacity .2s}
+  .room-hit:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.75rem;margin:1rem 0}
+  .stat{border-top:2px solid var(--line);padding-top:.55rem}
+  .stat small{display:block;font-size:.7rem;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);font-family:"IBM Plex Mono",monospace}
+  .stat strong{font-size:1.15rem;font-family:"IBM Plex Mono",monospace}
+  .bar{height:8px;background:#e8dfd1;border-radius:99px;overflow:hidden;margin-top:.35rem}
+  .bar span{display:block;height:100%;background:var(--acc);transition:width .25s}
+  .btn{background:var(--acc);color:#fff;border:0;padding:.75rem 1.25rem;border-radius:8px;font-family:"IBM Plex Mono",monospace;font-size:.85rem;cursor:pointer}
+  .btn:hover{filter:brightness(.93)}
+  .drawer{margin-top:1rem;border-top:1px dashed var(--line);padding-top:1rem}
+  .drawer label{display:block;font-size:.82rem;margin-bottom:.6rem;font-family:"IBM Plex Mono",monospace}
+  .drawer input,.drawer select{width:100%;box-sizing:border-box;padding:.55rem .65rem;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);font-family:inherit;margin-top:.25rem}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:.65rem}
+  .hecho{background:#eef4ea;border:1px solid #9bb691;padding:.8rem;border-radius:8px;color:#1f3b18;font-size:.92rem}
+  .hecho small{display:block;margin-top:.3rem;color:#475d42}
+  .fallo{color:var(--acc);font-size:.75rem;display:block;margin-top:.2rem}
+  @media(max-width:780px){.hero{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <div class="brand">Pensión La Plaza</div>
+    <div class="meta mono">Plaza Mayor, 4 · 41004 · 8 llaves</div>
+  </header>
+
+  <section class="hero">
+    <div>
+      <p class="meta mono" style="color:var(--acc);margin:0 0 .5rem">Llavero de habitación</p>
+      <h1>Cada habitación da a un sitio distinto.</h1>
+      <p class="lead">Toca una llave o pulsa sobre el plano de la primera planta para ver qué entra por la ventana: campanas, naranjos, silencio o luz de tarde.</p>
+
+      <div class="keys" role="group" aria-label="Llaves de habitación" id="keys"></div>
+
+      <article class="panel" aria-live="polite">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:.5rem;flex-wrap:wrap">
+          <h2 id="rName" style="font-size:1.6rem">101 · Balcón a la Plaza</h2>
+          <span class="mono" style="font-size:1.25rem;color:var(--acc)" id="rPrice">68&nbsp;€ / noche</span>
+        </div>
+        <p id="rDesc" style="margin:.5rem 0 .85rem;color:var(--mut)"></p>
+
+        <div class="stats">
+          <div class="stat"><small>Ruido medio</small><strong id="rNoise">54 dB</strong><div class="bar"><span id="rNoiseBar" style="width:54%"></span></div></div>
+          <div class="stat"><small>Luz de mañana</small><strong id="rLight">4,5 h</strong></div>
+          <div class="stat"><small>Superficie</small><strong id="rSize">19 m²</strong></div>
+        </div>
+
+        <button type="button" class="btn" id="openBook" aria-expanded="false" aria-controls="bookDrawer">Reservar esta llave</button>
+
+        <div class="drawer" id="bookDrawer" hidden>
+          <form data-ok="Reserva anotada para {nombre} en la habitación {hab}.">
+            <input type="hidden" name="hab" id="habInput" value="101">
+            <div class="row2">
+              <label>Nombre <input type="text" name="nombre" required placeholder="Lucía Serrano"></label>
+              <label>Teléfono <input type="tel" name="tel" required pattern="[0-9 ]{9,12}" placeholder="612 345 678"></label>
+            </div>
+            <div class="row2">
+              <label>Noches <select name="noches" id="nochesSel"><option value="1">1 noche</option><option value="2" selected>2 noches</option><option value="3">3 noches</option><option value="4">4 noches</option></select></label>
+              <label>Total estimado <input type="text" id="totalEst" readonly value="136 €"></label>
+            </div>
+            <button type="submit" class="btn">Confirmar estancia</button>
+          </form>
+        </div>
+      </article>
+    </div>
+
+    <aside class="plan-box">
+      <div class="meta mono" style="margin-bottom:.65rem;display:flex;justify-content:space-between"><span>Planta 1 · Orientación Sur</span><span id="rViewTag">Vista: Plaza</span></div>
+      <svg viewBox="0 0 380 280" role="img" aria-label="Plano interactivo de habitaciones de la pensión">
+        <rect x="8" y="8" width="364" height="264" rx="10" fill="#efe6d6" stroke="#c7b9a1"/>
+        <text x="190" y="28" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#6b6456">N · CALLEJA DEL HORNO</text>
+        <text x="190" y="264" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#6b6456">S · PLAZA MAYOR (SOL)</text>
+        <g id="floorRooms"></g>
+        <rect x="130" y="112" width="120" height="56" rx="6" fill="#d9ccb6"/>
+        <text x="190" y="144" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="#4f4a3f">PATIO INTERIOR</text>
+      </svg>
+      <div style="margin-top:.9rem;border-top:1px solid var(--line);padding-top:.75rem">
+        <svg id="winSvg" viewBox="0 0 360 110" style="width:100%;height:auto;border-radius:8px;border:1px solid var(--line)" aria-hidden="true"></svg>
+      </div>
+    </aside>
+  </section>
+</main>
+<script src="../shared/web.js"></script>
+<script>
+const rooms = [
+  { id:'101', name:'101 · Balcón a la Plaza', view:'Plaza', price:68, noise:56, light:'4,5 h', size:'19 m²', desc:'Doble con balcón de hierro sobre los soportales. Se oye la campana de las nueve y el rumor del mercado.', x:18, y:180, w:162, h:68, bg:'#f4d6c4', sky:'#f7e3b5', fg:'#b8432b' },
+  { id:'102', name:'102 · Esquina del Reloj', view:'Plaza', price:74, noise:60, light:'5,2 h', size:'22 m²', desc:'Dos balcones en ángulo y sol de media mañana. Ideal si te gusta el pulso del centro desde temprano.', x:200, y:180, w:162, h:68, bg:'#f2d9b8', sky:'#f9e6b2', fg:'#9a7128' },
+  { id:'103', name:'103 · Galería del Patio', view:'Patio', price:58, noise:28, light:'2,5 h', size:'16 m²', desc:'Da al patio de naranjos y azulejo antiguo. Silencio casi total y frescor en julio.', x:18, y:42, w:162, h:62, bg:'#d8e4d3', sky:'#dfeee0', fg:'#3d6340' },
+  { id:'104', name:'104 · Alcoba de la Calleja', view:'Calleja', price:54, noise:34, light:'1,8 h', size:'15 m²', desc:'Pequeña y tranquila, con contraventanas de pino y sombra todo el día. Perfecta para dormir sin prisa.', x:200, y:42, w:162, h:62, bg:'#dfe3ea', sky:'#cfd9e8', fg:'#3f536e' }
+];
+let sel = rooms[0];
+const keys = document.getElementById('keys'), floor = document.getElementById('floorRooms'), win = document.getElementById('winSvg');
+const drawer = document.getElementById('bookDrawer'), btn = document.getElementById('openBook'), noches = document.getElementById('nochesSel');
+
+function drawWindow(r){
+  win.innerHTML = `<rect width="360" height="110" fill="${r.sky}"/>
+    <circle cx="${r.id==='102'?290:r.id==='101'?240:90}" cy="34" r="18" fill="#fff6d6" opacity=".88"/>
+    ${r.view==='Plaza' ? `<rect x="0" y="72" width="360" height="38" fill="${r.fg}" opacity=".22"/><path d="M24 110V68h36v42M84 110V62h44v48M220 110V58h52v52M300 110V66h40v44" fill="${r.fg}" opacity=".55"/>` :
+      r.view==='Patio' ? `<rect x="0" y="84" width="360" height="26" fill="#5e7f54" opacity=".45"/><circle cx="110" cy="68" r="24" fill="#466e43"/><circle cx="118" cy="62" r="4" fill="#d97a26"/><circle cx="102" cy="70" r="4" fill="#d97a26"/><circle cx="250" cy="72" r="20" fill="#537d4f"/>` :
+      `<rect x="0" y="0" width="90" height="110" fill="#6f7a88" opacity=".4"/><rect x="270" y="0" width="90" height="110" fill="#5b6573" opacity=".45"/><path d="M160 110V78h40v32" fill="#3f536e" opacity=".4"/>`}
+    <line x1="180" y1="0" x2="180" y2="110" stroke="#1f2a1f" stroke-width="5" opacity=".7"/>
+    <rect x="0" y="0" width="360" height="110" fill="none" stroke="#1f2a1f" stroke-width="8" opacity=".8"/>`;
+}
+
+function render(){
+  keys.innerHTML = rooms.map(r => `<button type="button" class="key" data-id="${r.id}" aria-pressed="${r.id===sel.id}"><span class="hole"></span>${r.id} · ${r.view}</button>`).join('');
+  floor.innerHTML = rooms.map(r => {
+    const on = r.id === sel.id;
+    return `<g class="room-hit" tabindex="0" role="button" aria-label="Habitación ${r.name}" data-id="${r.id}">
+      <rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="8" fill="${on ? '#1f2a1f' : r.bg}" stroke="${on ? '#b8432b' : '#b7a990'}" stroke-width="${on ? 2.5 : 1.5}"/>
+      <text x="${r.x+12}" y="${r.y+26}" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="${on ? '#fffaf2' : '#1f2a1f'}">${r.id}</text>
+      <text x="${r.x+12}" y="${r.y+46}" font-family="Newsreader, serif" font-size="13" fill="${on ? '#e9dfd0' : '#4a4d42'}">${r.view} · ${r.price} €</text>
+    </g>`;
+  }).join('');
+  document.getElementById('rName').textContent = sel.name;
+  document.getElementById('rPrice').textContent = `${sel.price}\u00a0€ / noche`;
+  document.getElementById('rDesc').textContent = sel.desc;
+  document.getElementById('rNoise').textContent = `${sel.noise} dB`;
+  document.getElementById('rNoiseBar').style.width = `${sel.noise}%`;
+  document.getElementById('rLight').textContent = sel.light;
+  document.getElementById('rSize').textContent = sel.size;
+  document.getElementById('rViewTag').textContent = `Vista: ${sel.view}`;
+  document.getElementById('habInput').value = sel.id;
+  document.getElementById('totalEst').value = `${sel.price * Number(noches.value)} €`;
+  drawWindow(sel);
+}
+
+keys.addEventListener('click', e => { const b = e.target.closest('[data-id]'); if(b){ sel = rooms.find(r=>r.id===b.dataset.id); render(); } });
+floor.addEventListener('click', e => { const g = e.target.closest('[data-id]'); if(g){ sel = rooms.find(r=>r.id===g.dataset.id); render(); } });
+floor.addEventListener('keydown', e => { if((e.key==='Enter'||e.key===' ') && e.target.dataset.id){ e.preventDefault(); sel = rooms.find(r=>r.id===e.target.dataset.id); render(); } });
+noches.addEventListener('change', () => { document.getElementById('totalEst').value = `${sel.price * Number(noches.value)} €`; });
+btn.addEventListener('click', () => { const open = drawer.hidden; drawer.hidden = !open; btn.setAttribute('aria-expanded', String(open)); });
+render();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

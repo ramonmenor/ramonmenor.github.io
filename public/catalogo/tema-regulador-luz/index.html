@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tema regulador — Dimmer circular</title>
+<meta name="description" content="Regulador giratorio de intensidad que dosifica la luz de la página grado a grado entre 0 % y 100 %.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root {
+    --lvl: 0.72;
+    --bg: #cbc2b2;
+    --panel: #ddd5c6;
+    --ink: #1d1914;
+    --muted: #52493f;
+    --line: rgba(29, 25, 20, .18);
+    --amber: #e28e1b;
+    --foco: #e28e1b;
+  }
+  body {
+    min-height: 100svh;
+    background: var(--bg);
+    color: var(--ink);
+    font: 400 17px/1.55 "Manrope", system-ui, sans-serif;
+  }
+  main {
+    min-height: 100svh;
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: clamp(28px, 6vw, 60px) clamp(20px, 5vw, 56px) 92px;
+    display: grid;
+    grid-template-columns: minmax(280px, 390px) minmax(0, 1fr);
+    gap: clamp(32px, 6vw, 76px);
+    align-items: center;
+  }
+  .dial-box {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 28px;
+    padding: 30px 24px 24px;
+    display: grid;
+    justify-items: center;
+    gap: 18px;
+  }
+  .dial {
+    position: relative;
+    width: 224px;
+    height: 224px;
+    border-radius: 50%;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    display: grid;
+    place-items: center;
+    cursor: grab;
+  }
+  .dial:active { cursor: grabbing; }
+  .dial svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .perilla {
+    width: 146px;
+    height: 146px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 28%, #5b5e63, #24262b 72%);
+    box-shadow: 0 14px 28px rgba(0,0,0,.38), inset 0 2px 3px rgba(255,255,255,.22);
+    position: relative;
+    transform: rotate(var(--ang, 60deg));
+  }
+  .perilla::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 14px;
+    width: 8px;
+    height: 28px;
+    margin-left: -4px;
+    border-radius: 99px;
+    background: #ffb347;
+    box-shadow: 0 0 10px rgba(255, 179, 71, .8);
+  }
+  .lectura {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    font-family: "Martian Mono", monospace;
+  }
+  .lectura strong { font: 700 42px/1 "Urbanist", sans-serif; color: var(--amber); }
+  .slider-row { width: 100%; display: grid; gap: 6px; }
+  .slider-row label { font: 600 12px/1.2 "Martian Mono", monospace; text-transform: uppercase; color: var(--muted); }
+  input[type="range"] { width: 100%; accent-color: var(--amber); min-height: 32px; cursor: pointer; }
+  .presets { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .presets button {
+    padding: 8px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    font: 600 13px/1 "Martian Mono", monospace;
+    min-height: 36px;
+  }
+  .presets button[aria-pressed="true"] { background: var(--amber); color: #16120c; border-color: transparent; }
+
+  .contenido h1 { font: 800 clamp(38px, 5vw, 62px)/1 "Urbanist", sans-serif; letter-spacing: -.03em; margin-bottom: 14px; }
+  .contenido p { color: var(--muted); max-width: 44ch; margin-bottom: 22px; }
+  .ficha {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 22px;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 18px;
+    align-items: center;
+  }
+  .filamento { width: 58px; height: 78px; }
+  .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .meta div span { display: block; font: 500 11px/1.2 "Martian Mono", monospace; text-transform: uppercase; color: var(--muted); }
+  .meta div b { font: 700 19px/1.2 "Urbanist", sans-serif; }
+  @media (max-width: 760px) {
+    main { grid-template-columns: 1fr; }
+    .dial-box { padding: 24px 18px; }
+    .ficha { grid-template-columns: 1fr; justify-items: start; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <section class="dial-box" aria-label="Control de intensidad de luz">
+    <div class="dial" id="dial" aria-hidden="true">
+      <svg viewBox="0 0 220 220">
+        <circle cx="110" cy="110" r="96" fill="none" stroke="currentColor" stroke-opacity=".16" stroke-width="10" stroke-linecap="round" stroke-dasharray="452 151" transform="rotate(135 110 110)"/>
+        <circle id="arco" cx="110" cy="110" r="96" fill="none" stroke="#e28e1b" stroke-width="10" stroke-linecap="round" stroke-dasharray="452 603" stroke-dashoffset="126" transform="rotate(135 110 110)"/>
+      </svg>
+      <div class="perilla" id="perilla"></div>
+    </div>
+    <div class="lectura" aria-live="polite">
+      <strong id="pct">72%</strong>
+      <span id="kelvin">3880 K</span>
+    </div>
+    <div class="slider-row">
+      <label for="rango">Regular intensidad</label>
+      <input id="rango" type="range" min="0" max="100" value="72">
+    </div>
+    <div class="presets" role="group" aria-label="Niveles rápidos">
+      <button type="button" data-v="0">0%</button>
+      <button type="button" data-v="25">25%</button>
+      <button type="button" data-v="50">50%</button>
+      <button type="button" data-v="72" aria-pressed="true">72%</button>
+      <button type="button" data-v="100">100%</button>
+    </div>
+  </section>
+
+  <section class="contenido">
+    <h1>Tema regulador</h1>
+    <p>Un dimmer de pared sin saltos bruscos: gira la rueda, arrastra el mando o usa las flechas para pasar de la penumbra cálida a la luz de estudio.</p>
+    <div class="ficha">
+      <svg class="filamento" viewBox="0 0 58 78" aria-hidden="true">
+        <path d="M29 6c-12 0-21 9-21 21 0 9 5 15 10 20 3 3 4 6 4 10h14c0-4 1-7 4-10 5-5 10-11 10-20C50 15 41 6 29 6Z" id="bulbo" fill="#ffcf70" stroke="currentColor" stroke-width="2.5"/>
+        <path d="M24 44v-9l5 6 5-6v9" fill="none" stroke="#ff941a" stroke-width="2.4" stroke-linecap="round"/>
+        <rect x="20" y="57" width="18" height="14" rx="3" fill="currentColor" opacity=".75"/>
+      </svg>
+      <div class="meta">
+        <div><span>Ambiente</span><b id="modo">Estudio cálido</b></div>
+        <div><span>Luminancia</span><b id="lum">Media-alta</b></div>
+        <div><span>Contraste</span><b id="contraste">AAA</b></div>
+        <div><span>Paso</span><b>1 %</b></div>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  const root = document.documentElement;
+  const dial = document.getElementById('dial');
+  const perilla = document.getElementById('perilla');
+  const arco = document.getElementById('arco');
+  const rango = document.getElementById('rango');
+  const pct = document.getElementById('pct');
+  const kelvin = document.getElementById('kelvin');
+  const modo = document.getElementById('modo');
+  const lum = document.getElementById('lum');
+  const bulbo = document.getElementById('bulbo');
+  const btns = [...document.querySelectorAll('.presets button')];
+  const ARC = 452;
+
+  function mix(a, b, t) { return Math.round(a + (b - a) * t); }
+  function rgb(c1, c2, t) { return `rgb(${mix(c1[0],c2[0],t)},${mix(c1[1],c2[1],t)},${mix(c1[2],c2[2],t)})`; }
+
+  function aplicar(v) {
+    v = Math.max(0, Math.min(100, Math.round(v)));
+    const t = v / 100;
+    const bg = rgb([15,17,22], [244,240,232], t);
+    const panel = rgb([27,30,38], [255,253,249], t);
+    const claro = t > 0.48;
+    root.style.setProperty('--bg', bg);
+    root.style.setProperty('--panel', panel);
+    root.style.setProperty('--ink', claro ? '#1c1813' : '#f2ede4');
+    root.style.setProperty('--muted', claro ? '#574f44' : '#b2aa9c');
+    root.style.setProperty('--line', claro ? 'rgba(28,24,19,.18)' : 'rgba(242,237,228,.18)');
+    root.style.setProperty('--amber', claro ? '#b86300' : '#ffba4a');
+    perilla.style.setProperty('--ang', `${-135 + t * 270}deg`);
+    arco.setAttribute('stroke-dashoffset', String(ARC * (1 - t)));
+    bulbo.setAttribute('fill', rgb([46,50,60], [255,222,128], t));
+    rango.value = v;
+    pct.textContent = `${v}%`;
+    kelvin.textContent = `${Math.round(1800 + t * 3400)} K`;
+    modo.textContent = v < 15 ? 'Oscuridad' : v < 40 ? 'Velada íntima' : v < 75 ? 'Estudio cálido' : 'Luz plena';
+    lum.textContent = v < 25 ? 'Baja' : v < 65 ? 'Media' : v < 88 ? 'Alta' : 'Máxima';
+    btns.forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.v) === v)));
+  }
+
+  let drag = false;
+  function desdePuntero(e) {
+    const r = dial.getBoundingClientRect();
+    const ang = Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI;
+    let rel = ang + 90;
+    if (rel > 180) rel -= 360;
+    rel = Math.max(-135, Math.min(135, rel));
+    aplicar(((rel + 135) / 270) * 100);
+  }
+  dial.addEventListener('pointerdown', (e) => { drag = true; dial.setPointerCapture(e.pointerId); desdePuntero(e); });
+  dial.addEventListener('pointermove', (e) => { if (drag) desdePuntero(e); });
+  dial.addEventListener('pointerup', () => { drag = false; });
+  rango.addEventListener('input', () => aplicar(Number(rango.value)));
+  btns.forEach(b => b.addEventListener('click', () => aplicar(Number(b.dataset.v))));
+  aplicar(72);
+})();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

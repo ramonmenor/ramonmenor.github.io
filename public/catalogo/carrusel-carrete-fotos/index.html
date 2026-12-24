@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Carrusel carrete — Tira de negativos</title>
+  <meta name="description" content="Visor interactivo de tira de negativos de 35 mm sobre mesa de luz con perforaciones, lupa activa y modo positivo/negativo.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="../shared/web.css">
+  <style>
+    :root { --bg: #181c21; --table: #e9edf0; --film: #121417; --amber: #d97724; --ink: #eef2f5; --muted: #9aa5b1; --foco: #f59e0b; }
+    body { min-height: 100svh; background: var(--bg); color: var(--ink); font-family: "Instrument Sans", sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 28px 16px 84px; }
+    header { text-align: center; max-width: 680px; }
+    .meta { font-family: "Martian Mono", monospace; font-size: 11px; color: var(--amber); letter-spacing: .12em; text-transform: uppercase; }
+    h1 { font-size: clamp(1.9rem, 4.8vw, 3.1rem); font-weight: 700; letter-spacing: -.03em; margin-top: 4px; }
+    .sub { color: var(--muted); font-size: 14px; margin-top: 6px; }
+    .lightbox { width: min(1040px, 100%); background: linear-gradient(180deg, #272d34 0%, #1b2026 100%); border: 1px solid #353d47; border-radius: 12px; padding: 22px 0; box-shadow: inset 0 0 60px rgba(255,255,255,.05), 0 24px 60px rgba(0,0,0,.45); overflow: hidden; }
+    .strip-viewport { position: relative; overflow: hidden; padding: 14px 0; touch-action: pan-y; }
+    .strip { display: flex; gap: 0; will-change: transform; transition: transform .36s cubic-bezier(.22,.8,.28,1); padding: 0 calc(50% - 125px); }
+    .film-frame { flex: 0 0 250px; background: var(--film); padding: 24px 12px; position: relative; border-left: 1px solid #26292e; cursor: pointer; transition: opacity .25s; opacity: .55; }
+    .film-frame[aria-selected="true"] { opacity: 1; }
+    .holes { position: absolute; left: 10px; right: 10px; height: 11px; display: flex; justify-content: space-between; pointer-events: none; }
+    .holes.top { top: 7px; }
+    .holes.bot { bottom: 7px; }
+    .holes i { width: 16px; height: 11px; border-radius: 2px; background: #cfd8e0; opacity: .82; display: block; }
+    .pic { width: 100%; aspect-ratio: 3/2; background: #000; overflow: hidden; border: 1px solid #2d3138; transition: filter .25s ease; }
+    .pic.neg { filter: invert(1) sepia(.55) hue-rotate(-14deg) contrast(1.08); }
+    .edge-num { font-family: "Martian Mono", monospace; font-size: 9px; color: var(--amber); margin-top: 4px; display: flex; justify-content: space-between; }
+    .loupe { position: absolute; left: 50%; top: 50%; width: 266px; height: 212px; transform: translate(-50%, -50%); border: 3px solid #cbd5e1; border-radius: 10px; box-shadow: 0 0 0 5px rgba(15,20,25,.75), 0 0 40px rgba(217,119,36,.28), inset 0 0 24px rgba(255,255,255,.12); pointer-events: none; }
+    .panel { width: min(680px, 100%); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; background: #21262d; border: 1px solid #353d47; border-radius: 10px; padding: 14px 18px; }
+    .info { flex: 1 1 240px; }
+    .info strong { display: block; font-size: 16px; color: #fff; }
+    .info span { font-size: 13px; color: var(--muted); }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn { font-family: "Martian Mono", monospace; font-size: 11px; padding: 10px 13px; background: #2e353e; color: #fff; border: 1px solid #49525e; border-radius: 6px; text-transform: uppercase; letter-spacing: .06em; }
+    .btn:hover { background: #3c4550; }
+    .btn[aria-pressed="true"] { background: var(--amber); border-color: var(--amber); color: #121417; font-weight: 700; }
+    @media (max-width: 480px) {
+      .strip { padding: 0 calc(50% - 108px); }
+      .film-frame { flex-basis: 216px; }
+      .loupe { width: 228px; height: 190px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <p class="meta">Carrusel · Tira de negativos · ISO 400</p>
+    <h1>Carrusel carrete</h1>
+    <p class="sub">Desliza la tira cuadro a cuadro y revela la foto bajo la lupa.</p>
+  </header>
+
+  <main class="lightbox" aria-roledescription="carrusel" aria-label="Tira de negativos de 35 mm">
+    <div class="strip-viewport" id="viewport">
+      <div class="strip" id="strip" role="tablist" aria-label="Fotogramas del carrete"></div>
+      <div class="loupe" aria-hidden="true"></div>
+    </div>
+  </main>
+
+  <section class="panel" aria-live="polite">
+    <div class="info">
+      <strong id="title">01 · Escaleras del metro</strong>
+      <span id="desc">Contraluz cenital en estación de Chamberí, 1/125s f/4.</span>
+    </div>
+    <div class="actions">
+      <button class="btn" id="prev" type="button" aria-label="Fotograma anterior">‹</button>
+      <button class="btn" id="next" type="button" aria-label="Fotograma siguiente">›</button>
+      <button class="btn" id="invert" type="button" aria-pressed="true">Ver positivo</button>
+    </div>
+  </section>
+
+  <script>
+    const frames = [
+      { n: "12A", t: "Escaleras del metro", d: "Contraluz cenital en estación de Chamberí, 1/125s f/4.", svg: `<rect width="300" height="200" fill="#182026"/><polygon points="70,0 230,0 280,200 20,200" fill="#dbe3ea"/><g fill="#2b333b"><rect x="45" y="120" width="210" height="10"/><rect x="35" y="142" width="230" height="10"/><rect x="25" y="164" width="250" height="10"/><rect x="15" y="186" width="270" height="14"/></g><circle cx="150" cy="48" r="24" fill="#fff"/>` },
+      { n: "13A", t: "Toldo a mediodía", d: "Sombras duras de agosto en una plaza de Cádiz.", svg: `<rect width="300" height="200" fill="#f0ead8"/><polygon points="0,0 300,0 240,86 60,86" fill="#2c3d59"/><polygon points="60,86 240,86 280,200 20,200" fill="#c9beaa"/><rect x="122" y="110" width="56" height="90" fill="#1c1f24"/><circle cx="150" cy="140" r="14" fill="#e6be6c"/>` },
+      { n: "14A", t: "Bicicleta apoyada", d: "Cuadro de acero frente a fachada encalada.", svg: `<rect width="300" height="200" fill="#e4e8ec"/><rect y="148" width="300" height="52" fill="#464d54"/><g fill="none" stroke="#181c20" stroke-width="5"><circle cx="96" cy="132" r="30"/><circle cx="204" cy="132" r="30"/><path d="M96 132 L138 90 L186 90 L204 132 M138 90 L150 132 L96 132 M186 90 L176 74 L196 74"/></g>` },
+      { n: "15A", t: "Farola en la niebla", d: "Exposición larga al anochecer, 1/8s f/2.8.", svg: `<rect width="300" height="200" fill="#232c36"/><rect y="152" width="300" height="48" fill="#14191f"/><circle cx="150" cy="64" r="56" fill="#f5e7c4" opacity=".28"/><circle cx="150" cy="64" r="16" fill="#fff6db"/><rect x="146" y="76" width="8" height="90" fill="#0d1014"/>` },
+      { n: "16A", t: "Olas en rompeolas", d: "Bloques de hormigón y espuma en Gijón.", svg: `<rect width="300" height="200" fill="#8ea1b2"/><rect y="110" width="300" height="90" fill="#253647"/><path d="M0 140 Q70 95 140 130 T300 120 V155 H0Z" fill="#eef4f7"/><polygon points="180,200 230,130 300,130 300,200" fill="#181c20"/>` },
+      { n: "17A", t: "Ventanas gemelas", d: "Simetría de carpintería vieja en Bilbao.", svg: `<rect width="300" height="200" fill="#d5cfc6"/><rect x="38" y="34" width="90" height="132" fill="#28313b"/><rect x="172" y="34" width="90" height="132" fill="#28313b"/><g fill="#f0ece3"><rect x="48" y="44" width="32" height="52"/><rect x="86" y="44" width="32" height="52"/><rect x="182" y="44" width="32" height="52"/><rect x="220" y="44" width="32" height="52"/></g>` }
+    ];
+
+    const strip = document.getElementById('strip');
+    const viewport = document.getElementById('viewport');
+    const titleEl = document.getElementById('title');
+    const descEl = document.getElementById('desc');
+    const invertBtn = document.getElementById('invert');
+    let idx = 2, isNeg = false, startX = 0;
+
+    frames.forEach((f, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'film-frame';
+      btn.role = 'tab';
+      btn.setAttribute('aria-label', `Fotograma ${f.n}: ${f.t}`);
+      btn.innerHTML = `
+        <div class="holes top"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="pic"><svg viewBox="0 0 300 200" aria-hidden="true">${f.svg}</svg></div>
+        <div class="edge-num"><span>KODAK 400</span><span>${f.n}</span></div>
+        <div class="holes bot"><i></i><i></i><i></i><i></i><i></i><i></i></div>`;
+      btn.addEventListener('click', () => go(i));
+      strip.appendChild(btn);
+    });
+
+    function frameWidth() { return window.innerWidth <= 480 ? 216 : 250; }
+    function update() {
+      strip.style.transform = `translateX(${-idx * frameWidth()}px)`;
+      [...strip.children].forEach((el, i) => {
+        el.setAttribute('aria-selected', String(i === idx));
+        el.querySelector('.pic').classList.toggle('neg', isNeg);
+      });
+      const f = frames[idx];
+      titleEl.textContent = `${f.n} · ${f.t}`;
+      descEl.textContent = f.d;
+      invertBtn.setAttribute('aria-pressed', String(!isNeg));
+      invertBtn.textContent = isNeg ? 'Ver positivo' : 'Ver negativo';
+    }
+    function go(next) { idx = (next + frames.length) % frames.length; update(); }
+
+    document.getElementById('prev').addEventListener('click', () => go(idx - 1));
+    document.getElementById('next').addEventListener('click', () => go(idx + 1));
+    invertBtn.addEventListener('click', () => { isNeg = !isNeg; update(); });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') go(idx - 1);
+      if (e.key === 'ArrowRight') go(idx + 1);
+    });
+    viewport.addEventListener('pointerdown', (e) => { startX = e.clientX; });
+    viewport.addEventListener('pointerup', (e) => {
+      const dx = e.clientX - startX;
+      if (Math.abs(dx) > 36) go(dx < 0 ? idx + 1 : idx - 1);
+    });
+    window.addEventListener('resize', update);
+    update();
+  </script>
+  <script src="../shared/pieza.js"></script>
+</body>
+</html>

@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menú archivador — Catálogo</title>
+<meta name="description" content="Pestañas escalonadas de carpeta en un archivador metálico que sacan la ficha seleccionada con metadatos de folio.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root {
+    --steel: #2c3539;
+    --steel-dark: #1d2427;
+    --manila: #e9dcb8;
+    --paper: #f7f2e3;
+    --ink: #1c1a16;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100svh;
+    font: 400 16px/1.5 "Rokkitt", Georgia, serif;
+    background: linear-gradient(180deg, #3a464b 0%, var(--steel) 55%, var(--steel-dark) 100%);
+    color: var(--paper);
+    overflow-x: hidden;
+  }
+  main {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: clamp(28px, 5vw, 56px) clamp(16px, 4vw, 32px) 92px;
+  }
+  .eyebrow { font: 400 12px/1 "Martian Mono", monospace; letter-spacing: .12em; text-transform: uppercase; color: #d8c796; margin: 0 0 8px; }
+  h1 { font: 700 clamp(38px, 6vw, 60px)/1 "Rokkitt", Georgia, serif; margin: 0; }
+  .sub { margin: 8px 0 28px; color: #cbd4d8; max-width: 52ch; font-size: 18px; }
+
+  .drawer {
+    background: #1f272a;
+    border: 3px solid #49565c;
+    border-radius: 14px;
+    padding: 24px 18px 20px;
+    box-shadow: 0 26px 54px rgba(0,0,0,.45), inset 0 6px 18px rgba(0,0,0,.4);
+  }
+  .tabs-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: flex-end;
+    padding: 0 8px;
+  }
+  .tab-btn {
+    border: 0;
+    padding: 10px 16px 12px;
+    border-radius: 10px 10px 0 0;
+    font: 600 15px/1 "Rokkitt", Georgia, serif;
+    color: #fff;
+    cursor: pointer;
+    position: relative;
+    transition: transform .28s cubic-bezier(.22,1,.36,1), filter .2s ease;
+    filter: brightness(.88);
+    box-shadow: 0 -2px 8px rgba(0,0,0,.22);
+  }
+  .tab-btn:hover { filter: brightness(1); transform: translateY(-3px); }
+  .tab-btn.active {
+    filter: brightness(1.04);
+    transform: translateY(-6px);
+    padding-bottom: 16px;
+    z-index: 3;
+  }
+  .tab-btn:focus-visible { outline: 3px solid var(--paper); outline-offset: 2px; }
+
+  .sheet {
+    position: relative;
+    background: var(--paper);
+    color: var(--ink);
+    border-radius: 8px 10px 10px 10px;
+    padding: clamp(22px, 4vw, 36px);
+    margin-top: -6px;
+    z-index: 2;
+    border-top: 6px solid var(--tab-color, #6f8252);
+    box-shadow: 0 14px 30px rgba(0,0,0,.25);
+    min-height: 240px;
+    background-image: repeating-linear-gradient(0deg, transparent, transparent 31px, rgba(28,26,22,.07) 32px);
+  }
+  .folio-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    font: 400 11px/1.2 "Martian Mono", monospace;
+    text-transform: uppercase;
+    color: #5d5646;
+    margin-bottom: 14px;
+  }
+  .folio-meta span { background: var(--manila); padding: 4px 8px; border-radius: 3px; }
+  .sheet h2 { font: 700 clamp(28px, 4vw, 40px)/1.05 "Rokkitt", Georgia, serif; margin: 0 0 10px; }
+  .sheet p { margin: 0 0 16px; font-size: 19px; color: #332e25; max-width: 56ch; }
+  .stamp {
+    display: inline-block;
+    border: 2px solid var(--tab-color, #6f8252);
+    color: var(--tab-color, #6f8252);
+    padding: 4px 12px;
+    font: 400 12px/1 "Martian Mono", monospace;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    transform: rotate(-2deg);
+    margin-top: 6px;
+  }
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">Menús · Pestañas de carpeta</p>
+  <h1>Menú archivador</h1>
+  <p class="sub">Tira de la pestaña para abrir el cajón. Cada carpeta extrae su ficha con código de folio y estado de archivo.</p>
+
+  <section class="drawer" aria-label="Cajón de carpetas">
+    <div class="tabs-row" id="tabs" role="tablist" aria-label="Carpetas"></div>
+    <article class="sheet" id="sheet" role="tabpanel" aria-live="polite">
+      <div class="folio-meta">
+        <span id="f-code"></span>
+        <span id="f-date"></span>
+        <span id="f-count"></span>
+      </div>
+      <h2 id="f-title"></h2>
+      <p id="f-desc"></p>
+      <div class="stamp" id="f-stamp"></div>
+    </article>
+  </section>
+</main>
+<script>
+(() => {
+  const folders = [
+    { label: '01 · Actas', code: 'FOL-2026-01', date: '14 MAR 2026', count: '12 folios', color: '#6f8252', title: 'Actas de reunión', desc: 'Resumen cronológico de acuerdos, fechas de entrega y responsables asignados durante el primer trimestre.', stamp: 'Verificado' },
+    { label: '02 · Facturas', code: 'FOL-2026-02', date: '28 MAR 2026', count: '29 folios', color: '#b85c38', title: 'Facturación y recibos', desc: 'Justificantes numerados por proveedor y estado de cobro, listos para cierre mensual sin hojas sueltas.', stamp: 'Al día' },
+    { label: '03 · Planos', code: 'FOL-2026-03', date: '03 ABR 2026', count: '8 láminas', color: '#4a6b82', title: 'Planos técnicos', desc: 'Copias a escala con anotaciones de obra, revisiones en lápiz azul y medidas finales comprobadas.', stamp: 'Revisión B' },
+    { label: '04 · Cartas', code: 'FOL-2026-04', date: '11 ABR 2026', count: '17 cartas', color: '#c79a38', title: 'Correspondencia', desc: 'Envíos recibidos y borradores aprobados para clientes, imprentas y colaboradores externos.', stamp: 'Archivo activo' }
+  ];
+  const tabs = document.getElementById('tabs');
+  const sheet = document.getElementById('sheet');
+  let active = 0;
+
+  const btns = folders.map((f, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'tab-btn';
+    b.style.background = f.color;
+    b.setAttribute('role', 'tab');
+    b.textContent = f.label;
+    b.addEventListener('click', () => setActive(i));
+    tabs.appendChild(b);
+    return b;
+  });
+
+  function setActive(idx, focus = false) {
+    active = (idx + folders.length) % folders.length;
+    btns.forEach((b, i) => {
+      const isAct = i === active;
+      b.classList.toggle('active', isAct);
+      b.setAttribute('aria-selected', String(isAct));
+      b.tabIndex = isAct ? 0 : -1;
+      if (isAct && focus) b.focus();
+    });
+    const f = folders[active];
+    sheet.style.setProperty('--tab-color', f.color);
+    document.getElementById('f-code').textContent = f.code;
+    document.getElementById('f-date').textContent = f.date;
+    document.getElementById('f-count').textContent = f.count;
+    document.getElementById('f-title').textContent = f.title;
+    document.getElementById('f-desc').textContent = f.desc;
+    document.getElementById('f-stamp').textContent = f.stamp;
+  }
+
+  tabs.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); setActive(active + 1, true); }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); setActive(active - 1, true); }
+    if (e.key === 'Home') { e.preventDefault(); setActive(0, true); }
+    if (e.key === 'End') { e.preventDefault(); setActive(folders.length - 1, true); }
+  });
+  setActive(0);
+})();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

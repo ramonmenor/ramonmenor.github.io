@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menú línea de metro — Catálogo</title>
+<meta name="description" content="Menú en plano de metro SVG con ramal de correspondencia, tren animado y panel de estación.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root {
+    --bg: #f7f8fa;
+    --ink: #141923;
+    --red: #d93829;
+    --blue: #0072b2;
+    --amber: #e69f00;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100svh;
+    font: 400 16px/1.5 "Atkinson Hyperlegible Next", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    overflow-x: hidden;
+  }
+  main {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: clamp(28px, 5vw, 56px) clamp(16px, 4vw, 32px) 92px;
+  }
+  .eyebrow { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--blue); font-weight: 700; margin: 0 0 8px; }
+  h1 { font: 700 clamp(38px, 6vw, 64px)/.98 "Barlow Condensed", system-ui, sans-serif; margin: 0; text-transform: uppercase; letter-spacing: .01em; }
+  .sub { margin: 8px 0 24px; color: #475262; max-width: 52ch; }
+
+  .map-card {
+    background: #fff;
+    border: 2px solid #dfe4ec;
+    border-radius: 16px;
+    padding: clamp(14px, 3vw, 24px);
+    box-shadow: 0 18px 38px rgba(20,25,35,.08);
+    margin-bottom: 20px;
+  }
+  svg.map { width: 100%; height: auto; display: block; overflow: visible; }
+  .stop-btn { cursor: pointer; }
+  .stop-btn:focus-visible .ring { stroke: var(--ink); stroke-width: 4; }
+  .stop-label { font: 700 15px/1 "Barlow Condensed", system-ui, sans-serif; fill: var(--ink); }
+  .train { transition: transform .42s cubic-bezier(.22,1,.36,1); }
+
+  .board {
+    background: var(--ink);
+    color: #f7f8fa;
+    border-radius: 14px;
+    padding: 22px 26px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 16px;
+    align-items: center;
+  }
+  .line-pill {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 4px;
+    font: 700 13px/1 "Barlow Condensed", system-ui, sans-serif;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: #fff;
+    margin-bottom: 8px;
+  }
+  .board h2 { font: 700 clamp(26px, 4vw, 38px)/1 "Barlow Condensed", system-ui, sans-serif; margin: 0 0 6px; letter-spacing: .02em; }
+  .board p { margin: 0; color: #cbd5e1; max-width: 54ch; }
+  .eta { text-align: right; background: #1f2837; padding: 12px 16px; border-radius: 10px; border: 1px solid #334155; }
+  .eta strong { display: block; font: 700 30px/1 "Barlow Condensed", system-ui, sans-serif; color: var(--amber); }
+  .eta span { font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: .08em; }
+  @media (max-width: 640px) {
+    .board { grid-template-columns: 1fr; }
+    .eta { text-align: left; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">Menús · Plano de metro</p>
+  <h1>Menú línea de metro</h1>
+  <p class="sub">Salta de estación en estación por la línea principal o desvía el viaje por el ramal de correspondencia.</p>
+
+  <section class="map-card" aria-label="Plano interactivo de estaciones">
+    <svg class="map" viewBox="0 0 760 260" role="group" aria-label="Estaciones de metro">
+      <line x1="70" y1="100" x2="690" y2="100" stroke="#d93829" stroke-width="10" stroke-linecap="round"/>
+      <path d="M380 100 L440 190 L660 190" fill="none" stroke="#0072b2" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+      <g id="stops"></g>
+      <g id="train" class="train" transform="translate(70,100)">
+        <circle r="15" fill="none" stroke="#e69f00" stroke-width="4"/>
+        <circle r="6" fill="#141923"/>
+      </g>
+    </svg>
+  </section>
+
+  <section class="board" aria-live="polite">
+    <div>
+      <span class="line-pill" id="b-line"></span>
+      <h2 id="b-title"></h2>
+      <p id="b-desc"></p>
+    </div>
+    <div class="eta">
+      <strong id="b-time"></strong>
+      <span id="b-stops"></span>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  const stations = [
+    { id: 'origen', name: 'Portada', x: 70, y: 100, ly: 66, line: 'Línea 1 · Central', color: '#d93829', time: '0 min', stops: 'Origen', desc: 'Estación de salida con los accesos rápidos, novedades del día y el plano general.' },
+    { id: 'obras', name: 'Obras', x: 225, y: 100, ly: 66, line: 'Línea 1 · Central', color: '#d93829', time: '3 min', stops: '1 parada', desc: 'Colección seleccionada de proyectos publicados con fichas técnicas y capturas limpias.' },
+    { id: 'nudo', name: 'Intercambiador', x: 380, y: 100, ly: 66, line: 'Correspondencia L1 / L2', color: '#141923', time: '6 min', stops: '2 paradas', desc: 'Nodo central que conecta la línea roja con el ramal azul de documentación y contacto.' },
+    { id: 'equipo', name: 'Estudio', x: 535, y: 100, ly: 66, line: 'Línea 1 · Central', color: '#d93829', time: '9 min', stops: '3 paradas', desc: 'Quiénes trabajamos aquí, cómo organizamos las entregas y nuestro calendario semanal.' },
+    { id: 'prensa', name: 'Archivo', x: 690, y: 100, ly: 66, line: 'Línea 1 · Central', color: '#d93829', time: '12 min', stops: 'Final de línea', desc: 'Hemeroteca, notas antiguas y versiones anteriores de los documentos públicos.' },
+    { id: 'docs', name: 'Guías', x: 510, y: 190, ly: 228, line: 'Ramal L2 · Azul', color: '#0072b2', time: '10 min', stops: 'Ramal +1', desc: 'Manuales de uso, preguntas frecuentes y especificaciones técnicas descargables.' },
+    { id: 'contacto', name: 'Contacto', x: 660, y: 190, ly: 228, line: 'Ramal L2 · Azul', color: '#0072b2', time: '14 min', stops: 'Ramal terminal', desc: 'Buzón directo para consultas, propuestas de colaboración y soporte.' }
+  ];
+  const ns = 'http://www.w3.org/2000/svg';
+  const gStops = document.getElementById('stops');
+  const train = document.getElementById('train');
+  let active = 0;
+
+  const nodes = stations.map((s, i) => {
+    const g = document.createElementNS(ns, 'g');
+    g.setAttribute('class', 'stop-btn');
+    g.setAttribute('role', 'button');
+    g.setAttribute('tabindex', i === 0 ? '0' : '-1');
+    g.setAttribute('aria-label', `${s.name}, ${s.line}`);
+    const c = document.createElementNS(ns, 'circle');
+    c.setAttribute('class', 'ring');
+    c.setAttribute('cx', s.x);
+    c.setAttribute('cy', s.y);
+    c.setAttribute('r', s.id === 'nudo' ? 12 : 9);
+    c.setAttribute('fill', '#fff');
+    c.setAttribute('stroke', s.color);
+    c.setAttribute('stroke-width', '4');
+    const t = document.createElementNS(ns, 'text');
+    t.setAttribute('class', 'stop-label');
+    t.setAttribute('x', s.x);
+    t.setAttribute('y', s.ly);
+    t.setAttribute('text-anchor', 'middle');
+    t.textContent = s.name;
+    g.append(c, t);
+    g.addEventListener('click', () => setActive(i));
+    g.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActive(i); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); setActive(i + 1, true); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); setActive(i - 1, true); }
+    });
+    gStops.appendChild(g);
+    return { g, c };
+  });
+
+  function setActive(idx, focus = false) {
+    active = (idx + stations.length) % stations.length;
+    const s = stations[active];
+    train.setAttribute('transform', `translate(${s.x},${s.y})`);
+    nodes.forEach((n, i) => {
+      n.g.setAttribute('tabindex', i === active ? '0' : '-1');
+      n.c.setAttribute('fill', i <= active ? stations[i].color : '#fff');
+      if (i === active && focus) n.g.focus();
+    });
+    const pill = document.getElementById('b-line');
+    pill.textContent = s.line;
+    pill.style.background = s.color;
+    document.getElementById('b-title').textContent = s.name;
+    document.getElementById('b-desc').textContent = s.desc;
+    document.getElementById('b-time').textContent = s.time;
+    document.getElementById('b-stops').textContent = s.stops;
+  }
+  setActive(0);
+})();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

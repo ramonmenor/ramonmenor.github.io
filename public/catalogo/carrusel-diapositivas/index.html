@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Carrusel de diapositivas — Proyector de fotos</title>
+  <meta name="description" content="Carrusel interactivo inspirado en un proyector de diapositivas de 35 mm con viñeta cálida, marco de cartón y cargador circular indexado.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="../shared/web.css">
+  <style>
+    :root { --bg: #11100e; --screen: #1b1814; --mount: #ede6d4; --mount-sh: #cbbda1; --lamp: #f6e7c1; --ink: #1e1a15; --red: #c63b2b; --brass: #c99a3a; --foco: #f6e7c1; }
+    body { min-height: 100svh; background: radial-gradient(circle at 50% 34%, #2c251c 0%, var(--bg) 68%); color: var(--lamp); font-family: "IBM Plex Mono", monospace; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 28px 18px 82px; gap: 22px; }
+    header { text-align: center; max-width: 680px; }
+    .kicker { font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--brass); }
+    h1 { font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: clamp(2.1rem, 5vw, 3.4rem); letter-spacing: .04em; text-transform: uppercase; line-height: 1; margin-top: 4px; color: #fff8ea; }
+    .sub { font-size: 13px; color: #cfc3ab; margin-top: 6px; }
+    .stage { position: relative; width: min(640px, 100%); aspect-ratio: 4/3; border-radius: 10px; background: var(--screen); box-shadow: 0 30px 80px rgba(0,0,0,.7), 0 0 90px rgba(246,231,193,.12), inset 0 0 0 1px rgba(255,248,234,.08); display: grid; place-items: center; padding: clamp(14px, 4vw, 34px); overflow: hidden; touch-action: pan-y; }
+    .stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 42%, rgba(0,0,0,.62) 100%); }
+    .mount { position: relative; width: 100%; height: 100%; background: var(--mount); color: var(--ink); border-radius: 4px; padding: clamp(12px, 3.4vw, 28px) clamp(12px, 3.4vw, 28px) clamp(32px, 6vw, 48px); box-shadow: 0 12px 32px rgba(0,0,0,.45), inset 0 -3px 0 var(--mount-sh); display: flex; flex-direction: column; transition: transform .22s ease, opacity .14s ease, filter .25s ease; }
+    .mount.clunk { opacity: .08; transform: scale(.94) translateY(6px); filter: brightness(.55); }
+    .mount.soft { filter: blur(1.4px) saturate(.92); }
+    .window { position: relative; flex: 1; background: #0c0c0d; border-radius: 2px; overflow: hidden; box-shadow: inset 0 0 18px rgba(0,0,0,.65); }
+    .window svg { width: 100%; height: 100%; object-fit: cover; }
+    .stamp { position: absolute; bottom: clamp(7px, 1.8vw, 13px); left: clamp(12px, 3.4vw, 28px); right: clamp(12px, 3.4vw, 28px); display: flex; justify-content: space-between; align-items: baseline; font-size: clamp(10px, 2.2vw, 12px); color: #544a3c; text-transform: uppercase; letter-spacing: .08em; }
+    .stamp strong { color: var(--red); font-weight: 600; }
+    .lamp-beam { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 50% 45%, rgba(255,244,214,.14), transparent 62%); mix-blend-mode: screen; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; width: min(640px, 100%); }
+    .btn { background: #221d17; color: #fff8ea; border: 1px solid rgba(201,154,58,.45); padding: 10px 16px; font-size: 12px; text-transform: uppercase; letter-spacing: .12em; border-radius: 4px; transition: background .15s, transform .1s; }
+    .btn:hover { background: #332a1f; }
+    .btn:active { transform: translateY(1px); }
+    .btn[aria-pressed="true"] { background: var(--brass); color: #16120c; border-color: var(--brass); }
+    .readout { font-size: 12px; color: var(--lamp); padding: 8px 14px; background: rgba(0,0,0,.45); border: 1px solid rgba(246,231,193,.18); border-radius: 4px; min-width: 96px; text-align: center; }
+    .tray { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: 640px; padding: 10px 14px; background: rgba(12,10,8,.7); border: 1px solid rgba(201,154,58,.28); border-radius: 999px; }
+    .slot { width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid rgba(246,231,193,.3); color: #d8ccb2; font-size: 12px; font-weight: 600; display: grid; place-items: center; transition: transform .18s, background .18s, color .18s, border-color .18s; }
+    .slot:hover { border-color: var(--lamp); color: #fff; }
+    .slot[aria-selected="true"] { background: var(--red); border-color: var(--lamp); color: #fff; transform: scale(1.12); box-shadow: 0 0 14px rgba(198,59,43,.55); }
+    .caption { text-align: center; font-size: 13px; color: #e2d8c3; max-width: 560px; min-height: 2.2em; }
+  </style>
+</head>
+<body>
+  <header>
+    <p class="kicker">Carrusel · Proyector de 35 mm</p>
+    <h1>Carrusel de diapositivas</h1>
+    <p class="sub">Pasa con el clic seco del carrusel. Flechas del teclado o desliza la pantalla.</p>
+  </header>
+
+  <main style="width:100%;display:flex;flex-direction:column;align-items:center;gap:18px;">
+    <section class="stage" id="stage" aria-roledescription="carrusel" aria-label="Diapositivas de archivo">
+      <div class="mount" id="mount" role="tabpanel" aria-live="polite">
+        <div class="window" id="window"></div>
+        <div class="lamp-beam"></div>
+        <div class="stamp"><strong id="kodak">KODACHROME · 01</strong><span id="loc">COSTA BRAVA · 1978</span></div>
+      </div>
+    </section>
+
+    <p class="caption" id="caption"></p>
+
+    <div class="controls">
+      <button class="btn" id="prev" type="button" aria-label="Diapositiva anterior">‹ Anterior</button>
+      <span class="readout" id="counter">01 / 06</span>
+      <button class="btn" id="next" type="button" aria-label="Siguiente diapositiva">Siguiente ›</button>
+      <button class="btn" id="focusBtn" type="button" aria-pressed="false">Desenfocar</button>
+    </div>
+
+    <div class="tray" id="tray" role="tablist" aria-label="Cargador circular de diapositivas"></div>
+  </main>
+
+  <script>
+    const slides = [
+      { id: "01", loc: "COSTA BRAVA · 1978", cap: "Faro de Cap de Creus al amanecer, verano del 78.", bg: "#263a52", svg: `<rect width="600" height="400" fill="#1b314a"/><circle cx="430" cy="120" r="56" fill="#f7c56b"/><path d="M0 280 Q150 250 300 280 T600 270 V400 H0Z" fill="#0f2236"/><path d="M0 300 L180 230 L270 310 Z" fill="#2d2621"/><rect x="166" y="138" width="28" height="96" fill="#f2eadb"/><rect x="160" y="128" width="40" height="14" fill="#c63b2b"/><polygon points="180,130 430,85 430,155" fill="#fff3c4" opacity=".24"/>` },
+      { id: "02", loc: "PIRINEO · 1981", cap: "Refugio de alta montaña tras la primera nevada.", bg: "#314252", svg: `<rect width="600" height="400" fill="#6f90a8"/><polygon points="0,290 140,120 290,290" fill="#e8eef2"/><polygon points="210,290 380,90 540,290" fill="#cfdbe3"/><polygon points="140,120 190,180 140,175 110,190" fill="#a8bcc9"/><rect y="290" width="600" height="110" fill="#f4f7f9"/><rect x="275" y="255" width="64" height="42" fill="#6b442a"/><polygon points="265,258 307,225 349,258" fill="#c63b2b"/><rect x="299" y="272" width="16" height="25" fill="#2b1d14"/>` },
+      { id: "03", loc: "MADRID · 1983", cap: "Atardecer naranja sobre las azoteas de Lavapiés.", bg: "#4a241b", svg: `<rect width="600" height="400" fill="#d96a38"/><circle cx="300" cy="210" r="88" fill="#ffd26a"/><rect x="0" y="250" width="120" height="150" fill="#2a1612"/><rect x="115" y="210" width="105" height="190" fill="#3a1e18"/><rect x="215" y="238" width="130" height="162" fill="#22110e"/><rect x="340" y="198" width="120" height="202" fill="#341a15"/><rect x="455" y="242" width="145" height="158" fill="#261310"/><g fill="#f7c865" opacity=".75"><rect x="136" y="236" width="14" height="22"/><rect x="166" y="236" width="14" height="22"/><rect x="368" y="228" width="14" height="22"/><rect x="398" y="268" width="14" height="22"/></g>` },
+      { id: "04", loc: "CABO DE GATA · 1985", cap: "Salinas rosas y horizonte quieto a mediodía.", bg: "#6c484a", svg: `<rect width="600" height="400" fill="#89b6d4"/><rect y="195" width="600" height="75" fill="#d99ea5"/><rect y="270" width="600" height="130" fill="#e6b89c"/><path d="M0 205 L180 165 L350 205 Z" fill="#b38867"/><path d="M260 205 L460 155 L600 205 Z" fill="#9c7253"/><ellipse cx="180" cy="295" rx="90" ry="12" fill="#f5e9dc" opacity=".6"/><ellipse cx="420" cy="330" rx="120" ry="16" fill="#f5e9dc" opacity=".5"/>` },
+      { id: "05", loc: "VALENCIA · 1987", cap: "Naranjal en sombra después del riego.", bg: "#263d28", svg: `<rect width="600" height="400" fill="#f2d6a2"/><rect y="260" width="600" height="140" fill="#3b5e35"/><circle cx="150" cy="180" r="85" fill="#2e522a"/><circle cx="430" cy="175" r="95" fill="#284724"/><rect x="142" y="230" width="16" height="60" fill="#5b3e24"/><rect x="422" y="230" width="16" height="68" fill="#5b3e24"/><g fill="#eb7d1c"><circle cx="120" cy="160" r="10"/><circle cx="176" cy="195" r="11"/><circle cx="145" cy="135" r="9"/><circle cx="400" cy="155" r="11"/><circle cx="458" cy="185" r="10"/><circle cx="428" cy="128" r="9"/></g>` },
+      { id: "06", loc: "SANTIAGO · 1990", cap: "Piedra mojada bajo la lluvia fina de octubre.", bg: "#252930", svg: `<rect width="600" height="400" fill="#5e6973"/><g fill="#9aa4ad" opacity=".45"><rect x="60" y="0" width="2" height="400"/><rect x="180" y="0" width="2" height="400"/><rect x="330" y="0" width="2" height="400"/><rect x="480" y="0" width="2" height="400"/></g><rect y="275" width="600" height="125" fill="#3b4046"/><path d="M210 275 V165 L235 120 L260 165 V275Z" fill="#2d3036"/><path d="M340 275 V165 L365 120 L390 165 V275Z" fill="#2d3036"/><rect x="260" y="195" width="80" height="80" fill="#34383e"/><circle cx="300" cy="230" r="18" fill="#e5b96b" opacity=".8"/>` }
+    ];
+
+    const mount = document.getElementById('mount');
+    const win = document.getElementById('window');
+    const kodak = document.getElementById('kodak');
+    const loc = document.getElementById('loc');
+    const cap = document.getElementById('caption');
+    const counter = document.getElementById('counter');
+    const tray = document.getElementById('tray');
+    const stage = document.getElementById('stage');
+    const focusBtn = document.getElementById('focusBtn');
+    let idx = 0, timer = null, startX = 0;
+
+    slides.forEach((s, i) => {
+      const b = document.createElement('button');
+      b.className = 'slot';
+      b.type = 'button';
+      b.role = 'tab';
+      b.textContent = s.id;
+      b.setAttribute('aria-label', `Diapositiva ${s.id}: ${s.loc}`);
+      b.addEventListener('click', () => go(i));
+      tray.appendChild(b);
+    });
+
+    function render() {
+      const s = slides[idx];
+      win.innerHTML = `<svg viewBox="0 0 600 400" role="img" aria-label="${s.cap}">${s.svg}</svg>`;
+      kodak.textContent = `KODACHROME · ${s.id}`;
+      loc.textContent = s.loc;
+      cap.textContent = s.cap;
+      counter.textContent = `${s.id} / 0${slides.length}`;
+      [...tray.children].forEach((el, i) => el.setAttribute('aria-selected', String(i === idx)));
+    }
+
+    function go(next) {
+      const target = (next + slides.length) % slides.length;
+      if (target === idx && win.innerHTML) return;
+      clearTimeout(timer);
+      mount.classList.add('clunk');
+      timer = setTimeout(() => {
+        idx = target;
+        render();
+        mount.classList.remove('clunk');
+      }, 115);
+    }
+
+    document.getElementById('prev').addEventListener('click', () => go(idx - 1));
+    document.getElementById('next').addEventListener('click', () => go(idx + 1));
+    focusBtn.addEventListener('click', () => {
+      const soft = mount.classList.toggle('soft');
+      focusBtn.setAttribute('aria-pressed', String(soft));
+      focusBtn.textContent = soft ? 'Enfocar' : 'Desenfocar';
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') go(idx - 1);
+      if (e.key === 'ArrowRight') go(idx + 1);
+    });
+    stage.addEventListener('pointerdown', (e) => { startX = e.clientX; });
+    stage.addEventListener('pointerup', (e) => {
+      const dx = e.clientX - startX;
+      if (Math.abs(dx) > 40) go(dx < 0 ? idx + 1 : idx - 1);
+    });
+    render();
+  </script>
+  <script src="../shared/pieza.js"></script>
+</body>
+</html>

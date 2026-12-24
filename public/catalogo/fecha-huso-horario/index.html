@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fecha husos — Regla horaria mundial</title>
+<meta name="description" content="Regla de husos horarios interactiva para comparar Madrid, Lisboa, Londres, Nueva York, Buenos Aires y Tokio a la vez.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root { --fondo: #f1f4f6; --regla: #1b242e; --naranja: #e05a24; --dia: #dff0f0; --dia-b: #1c6b6e; --noche: #1d2942; --tarde: #f8e8cf; --tinta: #141c24; --suave: #526170; }
+  body { min-height: 100svh; font: 400 15px/1.5 "Hanken Grotesk", system-ui, sans-serif; color: var(--tinta); overflow-x: hidden; background: var(--fondo); }
+  main { max-width: 1120px; margin: 0 auto; padding: clamp(24px, 5vw, 52px) clamp(16px, 4vw, 40px) 92px; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 22px; }
+  .kicker { font: 600 11px/1 "IBM Plex Mono", monospace; letter-spacing: .16em; text-transform: uppercase; color: var(--naranja); margin-bottom: 8px; }
+  h1 { font: 800 clamp(38px, 6vw, 64px)/.92 "Big Shoulders", sans-serif; text-transform: uppercase; margin: 0; letter-spacing: .01em; }
+  .ctrl-ref { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  input[type="date"] { font: 500 14px/1 "IBM Plex Mono", monospace; min-height: 40px; padding: 0 10px; border: 1.5px solid #9aa8b6; border-radius: 6px; background: #fff; color: var(--tinta); }
+  button { font: 600 14px/1 "Hanken Grotesk", system-ui, sans-serif; min-height: 40px; padding: 0 14px; border-radius: 6px; cursor: pointer;
+    border: 1.5px solid var(--regla); background: #fff; color: var(--tinta); }
+  button:hover { background: var(--regla); color: #fff; }
+  button:focus-visible, input:focus-visible { outline: 3px solid var(--naranja); outline-offset: 2px; }
+  .regla-box { background: var(--regla); color: #f8fafc; border-radius: 12px; padding: 18px 20px; margin-bottom: 18px; }
+  .regla-top { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+  .regla-top strong { font: 700 22px/1 "IBM Plex Mono", monospace; color: #ff8a5b; }
+  .regla-top span { font: 500 13px/1 "IBM Plex Mono", monospace; color: #b5c3d1; }
+  input[type="range"] { width: 100%; accent-color: var(--naranja); height: 30px; cursor: pointer; }
+  .marcas-h { display: flex; justify-content: space-between; font: 500 11px/1 "IBM Plex Mono", monospace; color: #9db0c2; margin-top: 2px; }
+  .ciudades { display: grid; gap: 10px; }
+  .ciudad { background: #fff; border: 1px solid #cfd8e2; border-radius: 10px; padding: 14px 16px; display: grid; grid-template-columns: 170px 1fr 112px; gap: 14px; align-items: center; }
+  .c-nom strong { display: block; font: 700 18px/1.1 "Hanken Grotesk", sans-serif; }
+  .c-nom span { font: 500 12px/1.2 "IBM Plex Mono", monospace; color: var(--suave); }
+  .franja { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 1px; border-radius: 4px; overflow: hidden; height: 28px; position: relative; }
+  .franja i { display: block; }
+  .franja i.n { background: var(--noche); }
+  .franja i.t { background: #e8b878; }
+  .franja i.d { background: #74b4b6; }
+  .franja i.act { box-shadow: inset 0 0 0 2px var(--naranja); background: var(--naranja) !important; }
+  .c-hora { text-align: right; }
+  .c-hora strong { font: 700 26px/1 "IBM Plex Mono", monospace; display: block; }
+  .c-hora span { font: 600 11px/1 "IBM Plex Mono", monospace; color: var(--naranja); }
+  .leyenda { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 16px; font: 500 12px/1 "IBM Plex Mono", monospace; color: var(--suave); }
+  .leyenda b { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -2px; margin-right: 6px; }
+  @media (max-width: 720px) {
+    .ciudad { grid-template-columns: 1fr auto; gap: 8px; }
+    .franja { grid-column: 1 / -1; order: 3; height: 22px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <p class="kicker">Regla deslizante mundial</p>
+      <h1>Fecha husos</h1>
+    </div>
+    <div class="ctrl-ref">
+      <label style="font:600 12px/1 'IBM Plex Mono',monospace;color:var(--suave);" for="fecha">Fecha</label>
+      <input id="fecha" type="date">
+      <button type="button" id="ahora">Ahora</button>
+    </div>
+  </header>
+
+  <section class="regla-box" aria-label="Control de hora de referencia en Madrid">
+    <div class="regla-top">
+      <span id="ref-lbl">Hora base en Madrid (Europe/Madrid)</span>
+      <strong id="ref-hora">12:00</strong>
+    </div>
+    <input id="slider" type="range" min="0" max="95" value="48" aria-label="Hora de referencia en pasos de 15 minutos">
+    <div class="marcas-h" aria-hidden="true"><span>00</span><span>04</span><span>08</span><span>12</span><span>16</span><span>20</span><span>24</span></div>
+  </section>
+
+  <section class="ciudades" id="ciudades" aria-live="polite"></section>
+  <div class="leyenda" aria-hidden="true">
+    <span><b style="background:#74b4b6"></b>Día (08–19 h)</span>
+    <span><b style="background:#e8b878"></b>Amanecer / tarde (06–07, 20–21 h)</span>
+    <span><b style="background:#1d2942"></b>Noche</span>
+    <span><b style="background:#e05a24"></b>Hora seleccionada</span>
+  </div>
+</main>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s), slider = $('#slider'), fecha = $('#fecha'), cont = $('#ciudades');
+  const ZONAS = [
+    { nombre: 'Madrid', pais: 'España', tz: 'Europe/Madrid' },
+    { nombre: 'Lisboa', pais: 'Portugal', tz: 'Europe/Lisbon' },
+    { nombre: 'Londres', pais: 'Reino Unido', tz: 'Europe/London' },
+    { nombre: 'Nueva York', pais: 'EE. UU.', tz: 'America/New_York' },
+    { nombre: 'Buenos Aires', pais: 'Argentina', tz: 'America/Argentina/Buenos_Aires' },
+    { nombre: 'Tokio', pais: 'Japón', tz: 'Asia/Tokyo' }
+  ];
+  const partes = (date, tz) => {
+    const map = {};
+    new Intl.DateTimeFormat('en-GB', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })
+      .formatToParts(date).forEach((p) => { map[p.type] = p.value; });
+    return { y: +map.year, m: +map.month, d: +map.day, h: +map.hour % 24, min: +map.minute, key: `${map.year}-${map.month}-${map.day}` };
+  };
+  const madridUTC = (y, m, d, h, min) => {
+    const guess = new Date(Date.UTC(y, m - 1, d, h, min));
+    const p = partes(guess, 'Europe/Madrid');
+    const diff = Date.UTC(y, m - 1, d, h, min) - Date.UTC(p.y, p.m - 1, p.d, p.h, p.min);
+    return new Date(guess.getTime() + diff);
+  };
+  const offsetTxt = (date, tz) => {
+    const p = new Intl.DateTimeFormat('en-US', { timeZone: tz, timeZoneName: 'shortOffset' }).formatToParts(date).find((x) => x.type === 'timeZoneName');
+    return p ? p.value.replace('GMT', 'UTC') : 'UTC';
+  };
+  const pad = (n) => String(n).padStart(2, '0');
+  const hoy = partes(new Date(), 'Europe/Madrid');
+  fecha.value = `${hoy.y}-${pad(hoy.m)}-${pad(hoy.d)}`;
+  slider.value = Math.round((hoy.h * 60 + hoy.min) / 15) % 96;
+
+  function render() {
+    const [y, m, d] = (fecha.value || `${hoy.y}-${pad(hoy.m)}-${pad(hoy.d)}`).split('-').map(Number);
+    const totalMin = Number(slider.value) * 15, h = Math.floor(totalMin / 60), min = totalMin % 60;
+    const baseDate = madridUTC(y, m, d, h, min);
+    const baseKey = partes(baseDate, 'Europe/Madrid').key;
+    $('#ref-hora').textContent = `${pad(h)}:${pad(min)}`;
+    cont.innerHTML = '';
+    ZONAS.forEach((z) => {
+      const p = partes(baseDate, z.tz);
+      const diffDay = p.key > baseKey ? '+1 día' : p.key < baseKey ? '−1 día' : 'Mismo día';
+      const el = document.createElement('article'); el.className = 'ciudad';
+      let bars = '';
+      for (let slot = 0; slot < 24; slot++) {
+        const hh = (p.h + slot - h + 24) % 24;
+        const cls = slot === h ? 'act' : (hh >= 8 && hh <= 19) ? 'd' : (hh === 6 || hh === 7 || hh === 20 || hh === 21) ? 't' : 'n';
+        bars += `<i class="${cls}" title="${pad(hh)}:00 en ${z.nombre}"></i>`;
+      }
+      el.innerHTML = `
+        <div class="c-nom"><strong>${z.nombre}</strong><span>${z.pais} · ${offsetTxt(baseDate, z.tz)}</span></div>
+        <div class="franja" aria-hidden="true">${bars}</div>
+        <div class="c-hora"><strong>${pad(p.h)}:${pad(p.min)}</strong><span>${diffDay}</span></div>`;
+      cont.append(el);
+    });
+  }
+  slider.addEventListener('input', render);
+  fecha.addEventListener('change', render);
+  $('#ahora').addEventListener('click', () => {
+    const n = partes(new Date(), 'Europe/Madrid');
+    fecha.value = `${n.y}-${pad(n.m)}-${pad(n.d)}`;
+    slider.value = Math.round((n.h * 60 + n.min) / 15) % 96;
+    render();
+  });
+  render();
+})();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

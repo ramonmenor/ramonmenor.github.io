@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hemeroteca — Visor de microfilm y prensa histórica</title>
+<meta name="description" content="Consulta portadas digitalizadas de 1928 a 2014 en un visor de microfilm con control de contraste y lente de aumento.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root {
+    --sala: #0e1714;
+    --consola: #16221e;
+    --ambar: #f0b35c;
+    --salvia: #96ada3;
+    --papel: #ebe6d7;
+    --tinta: #1b1915;
+    --foco: var(--ambar);
+  }
+  body {
+    background: var(--sala);
+    color: var(--papel);
+    font-family: "IBM Plex Mono", monospace;
+    min-height: 100svh;
+    padding-bottom: 92px;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  header {
+    display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    padding: 18px 0; border-bottom: 1px solid rgba(240,179,92,.25);
+    font-size: 12px; letter-spacing: .06em; text-transform: uppercase;
+  }
+  .marca { color: var(--ambar); text-decoration: none; font-weight: 600; }
+  .intro { padding: 32px 0 24px; display: flex; justify-content: space-between; align-items: end; gap: 24px; flex-wrap: wrap; }
+  h1 { font-family: "Gloock", serif; font-size: clamp(2.2rem, 4.8vw, 3.8rem); font-weight: 400; line-height: 1; color: var(--papel); }
+  .intro p { max-width: 46ch; color: var(--salvia); font-family: "Source Serif 4", serif; font-size: 1.05rem; }
+  .visor {
+    display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 24px; align-items: start;
+    background: var(--consola); border: 1px solid rgba(240,179,92,.28); padding: 20px;
+  }
+  .controles h2 { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--ambar); margin-bottom: 10px; }
+  .anios { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 18px; }
+  .anio { padding: 8px 6px; border: 1px solid rgba(235,230,215,.22); font-size: 12px; text-align: center; color: var(--papel); }
+  .anio[aria-pressed="true"] { background: var(--ambar); color: #0e1714; border-color: var(--ambar); font-weight: 600; }
+  .campo { margin-bottom: 18px; }
+  .campo label { display: flex; justify-content: space-between; font-size: 11px; color: var(--salvia); margin-bottom: 6px; }
+  .campo input[type="range"] { width: 100%; accent-color: var(--ambar); }
+  .modos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .modo { padding: 7px 4px; border: 1px solid rgba(235,230,215,.22); font-size: 11px; text-align: center; color: var(--papel); }
+  .modo[aria-pressed="true"] { background: var(--papel); color: #0e1714; font-weight: 600; }
+  .ficha { margin-top: 20px; padding-top: 14px; border-top: 1px dashed rgba(240,179,92,.28); font-size: 11px; color: var(--salvia); line-height: 1.6; }
+  .pantalla-wrap {
+    background: #0a100e; border: 2px solid #2e4039; overflow: auto;
+    max-height: 560px; padding: 20px;
+  }
+  .diario {
+    background: var(--papel); color: var(--tinta); padding: 24px 26px;
+    transform-origin: top left; transition: transform .2s ease, filter .25s ease;
+    font-family: "Source Serif 4", Georgia, serif;
+    box-shadow: 0 0 40px rgba(235,230,215,.1);
+  }
+  .pantalla-wrap.negativo .diario { filter: invert(1) contrast(1.15); }
+  .pantalla-wrap.sepia .diario { filter: sepia(.68) contrast(1.08); }
+  .cab { border-top: 3px solid var(--tinta); border-bottom: 2px solid var(--tinta); padding: 10px 0; text-align: center; }
+  .cab-meta { display: flex; justify-content: space-between; font-family: "IBM Plex Mono", monospace; font-size: 10px; text-transform: uppercase; border-bottom: 1px solid var(--tinta); padding-bottom: 5px; margin-bottom: 8px; }
+  .cab-nom { font-family: "Gloock", serif; font-size: clamp(1.8rem, 3.6vw, 2.7rem); line-height: 1; letter-spacing: .01em; }
+  .titular { font-family: "Gloock", serif; font-size: clamp(1.4rem, 2.8vw, 2.15rem); line-height: 1.1; margin: 16px 0 8px; }
+  .subtit { font-style: italic; font-size: 1rem; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid rgba(27,25,21,.25); }
+  .cols { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 18px; font-size: .88rem; line-height: 1.5; }
+  .cols p + p { margin-top: 10px; }
+  .cols aside { border-left: 1px solid rgba(27,25,21,.3); padding-left: 14px; font-family: "IBM Plex Mono", monospace; font-size: 11px; }
+  .cols aside b { display: block; margin-bottom: 6px; text-transform: uppercase; }
+  @media (max-width: 860px) {
+    .visor { grid-template-columns: 1fr; }
+    .cols { grid-template-columns: 1fr; }
+    .cols aside { border-left: 0; border-top: 1px solid rgba(27,25,21,.3); padding: 12px 0 0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a href="#" class="marca">▣ Hemeroteca Municipal</a>
+    <span>Rollo 042 · Archivo 1928–2014</span>
+  </header>
+
+  <main>
+    <section class="intro">
+      <h1>Pasa los años y busca en las portadas.</h1>
+      <p>Seis ediciones emblemáticas escaneadas en negativo de 35 mm. Ajusta el aumento o invierte la lente para leer la letra pequeña.</p>
+    </section>
+
+    <section class="visor" aria-label="Visor de microfilm">
+      <div class="controles">
+        <h2>Seleccionar edición</h2>
+        <div class="anios" id="anios" role="group" aria-label="Años disponibles"></div>
+
+        <div class="campo">
+          <label for="zoom"><span>Aumento de lente</span><span id="zoom-val">100%</span></label>
+          <input id="zoom" type="range" min="100" max="155" step="5" value="100">
+        </div>
+
+        <h2>Filtro de lámpara</h2>
+        <div class="modos" role="group" aria-label="Modo de contraste">
+          <button type="button" class="modo" data-m="nitido" aria-pressed="true">Nítido</button>
+          <button type="button" class="modo" data-m="sepia" aria-pressed="false">Sepia</button>
+          <button type="button" class="modo" data-m="negativo" aria-pressed="false">Negativo</button>
+        </div>
+
+        <div class="ficha" id="ficha"></div>
+      </div>
+
+      <div class="pantalla-wrap" id="pantalla">
+        <article class="diario" id="diario">
+          <div class="cab">
+            <div class="cab-meta"><span id="d-num">N.º 412</span><span id="d-fecha">14 MAYO 1928</span><span id="d-precio">10 CTS.</span></div>
+            <div class="cab-nom" id="d-cab">EL CORREO DE LA TARDE</div>
+          </div>
+          <h3 class="titular" id="d-tit"></h3>
+          <p class="subtit" id="d-sub"></p>
+          <div class="cols">
+            <div><p id="d-c1"></p></div>
+            <div><p id="d-c2"></p></div>
+            <aside><b id="d-btit">Breves del día</b><p id="d-breve"></p></aside>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="../shared/pieza.js"></script>
+<script>
+(() => {
+  const EDICIONES = [
+    { anio: '1928', num: 'N.º 412', fecha: '14 MAYO 1928', precio: '10 CTS.', cab: 'EL CORREO DE LA TARDE',
+      tit: 'Se inaugura la línea nocturna de tranvías hasta la estación del Norte',
+      sub: 'Más de tres mil vecinos asistieron al primer trayecto iluminado por faroles de gas y arco voltaico.',
+      c1: 'A las ocho en punto partió el coche número siete con la banda municipal en la plataforma trasera. Los viajeros destacaron la suavidad del frenado en la cuesta de San Vicente.',
+      c2: 'La compañía ha anunciado un abono quincenal para aprendices y tipógrafos que salen de taller después de medianoche.',
+      breve: 'Mañana se subastan dos lotes de papel prensa en el muelle tres. Se esperan lluvias débiles por la tarde.',
+      rollo: 'Rollo 014 · Fotograma 08 · Resolución 600 ppp' },
+    { anio: '1947', num: 'N.º 1.908', fecha: '03 NOV 1947', precio: '50 CTS.', cab: 'DIARIO GRÁFICO',
+      tit: 'Vuelve el papel de trapo a las librerías del centro',
+      sub: 'Dos molinos del valle retoman la fabricación artesanal para ediciones de bolsillo y cuadernos de dibujo.',
+      c1: 'Los encuadernadores señalan que el grano largo aguanta mejor la tinta ferrogálica y no amarillea tras varios veranos en escaparate.',
+      c2: 'El gremio abrirá una muestra de muestras de verjurado el próximo jueves en la planta baja del ateneo.',
+      breve: 'El observatorio anuncia niebla persistente en la ribera hasta el mediodía. Farmacia de turno en calle Ancha.',
+      rollo: 'Rollo 029 · Fotograma 19 · Resolución 600 ppp' },
+    { anio: '1969', num: 'N.º 8.210', fecha: '21 JUL 1969', precio: '3 PTAS.', cab: 'CRÓNICA MATINAL',
+      tit: 'La madrugada en que nadie cerró el bar de la esquina',
+      sub: 'Decenas de televisores sacados a la acera reunieron a familias enteras para ver el primer paso lunar.',
+      c1: 'La señal llegaba con franjas de nieve, pero el silencio en la plaza fue absoluto cuando la voz metálica cruzó el océano.',
+      c2: 'Los kioscos agotaron las tres tiradas especiales antes de las diez de la mañana.',
+      breve: 'Servicio extraordinario de autobuses desde las siete. Se recomienda precaución en el cruce de la glorieta.',
+      rollo: 'Rollo 051 · Fotograma 04 · Resolución 900 ppp' },
+    { anio: '1982', num: 'N.º 12.404', fecha: '18 OCT 1982', precio: '30 PTAS.', cab: 'LA VOZ URBANA',
+      tit: 'Las radios libres multiplican sus antenas en las azoteas',
+      sub: 'Colectivos de estudiantes y músicos graban programas en casete para emitir de madrugada sin publicidad.',
+      c1: 'Con una emisora de diez vatios y un cable colgado del tendedero basta para cubrir seis manzanas de barrio.',
+      c2: 'El Ayuntamiento estudia ceder una sala insonorizada en el antiguo matadero cultural.',
+      breve: 'Festival de fanzines el sábado en el parque del oeste. Entrada gratuita con intercambio de revistas.',
+      rollo: 'Rollo 088 · Fotograma 31 · Resolución 900 ppp' },
+    { anio: '1999', num: 'N.º 18.022', fecha: '09 SEP 1999', precio: '150 PTAS.', cab: 'EDICIÓN DIGITAL',
+      tit: 'El primer archivo de prensa en red abre con cinco mil portadas',
+      sub: 'Bibliotecarios y programadores completan dos años de escaneo para consultar el siglo en segundos.',
+      c1: 'El buscador permite filtrar por año, cabecera y palabra clave desde cualquier terminal de la sala pública.',
+      c2: 'Los investigadores destacan que la lectura de microfilm seguirá viva para preservar los tonos originales.',
+      breve: 'Taller abierto de catalogación el viernes. Se ruega reservar plaza en el mostrador de entrada.',
+      rollo: 'Rollo 112 · Fotograma 12 · Escaneo directo' },
+    { anio: '2014', num: 'N.º 23.890', fecha: '26 ABR 2014', precio: '1,20 €', cab: 'NUEVO DIARIO',
+      tit: 'El regreso de las imprentas pequeñas al corazón de los barrios',
+      sub: 'Talleres cooperativos de risografía y tipos móviles recuperan la edición lenta y las tiradas numeradas.',
+      c1: 'Jóvenes diseñadores comparten guillotinas y prensas de segunda mano para imprimir boletines, carteles y mapas locales.',
+      c2: 'Cada tirada agota sus trescientos ejemplares en ferias de fin de semana sin intermediarios.',
+      breve: 'Mercado de autoedición este domingo de 11 a 20 h. Habrá demostración de encuadernación cosida.',
+      rollo: 'Archivo Digital · TIFF 1200 ppp' }
+  ];
+
+  let idx = 0;
+  const aniosEl = document.getElementById('anios');
+  const pantalla = document.getElementById('pantalla');
+  const diario = document.getElementById('diario');
+  const zoom = document.getElementById('zoom');
+
+  aniosEl.innerHTML = EDICIONES.map((e, i) => `<button type="button" class="anio" data-i="${i}" aria-pressed="${i===0}">${e.anio}</button>`).join('');
+
+  function pinta() {
+    const e = EDICIONES[idx];
+    document.getElementById('d-num').textContent = e.num;
+    document.getElementById('d-fecha').textContent = e.fecha;
+    document.getElementById('d-precio').textContent = e.precio;
+    document.getElementById('d-cab').textContent = e.cab;
+    document.getElementById('d-tit').textContent = e.tit;
+    document.getElementById('d-sub').textContent = e.sub;
+    document.getElementById('d-c1').textContent = e.c1;
+    document.getElementById('d-c2').textContent = e.c2;
+    document.getElementById('d-breve').textContent = e.breve;
+    document.getElementById('ficha').innerHTML = `<strong>Referencia:</strong><br>${e.rollo}`;
+    aniosEl.querySelectorAll('.anio').forEach((b, i) => b.setAttribute('aria-pressed', String(i === idx)));
+  }
+
+  aniosEl.addEventListener('click', (e) => {
+    const b = e.target.closest('.anio');
+    if (!b) return;
+    idx = Number(b.dataset.i);
+    pinta();
+  });
+
+  zoom.addEventListener('input', () => {
+    document.getElementById('zoom-val').textContent = `${zoom.value}%`;
+    diario.style.transform = `scale(${zoom.value / 100})`;
+    diario.style.width = `${100 / (zoom.value / 100)}%`;
+  });
+
+  document.querySelectorAll('.modo').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('.modo').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    pantalla.classList.remove('sepia', 'negativo');
+    if (b.dataset.m !== 'nitido') pantalla.classList.add(b.dataset.m);
+  }));
+
+  pinta();
+})();
+</script>
+</body>
+</html>

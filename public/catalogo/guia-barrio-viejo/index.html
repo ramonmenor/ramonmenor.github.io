@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Barrio Viejo — Un paseo distinto según la hora</title>
+<meta name="description" content="Plano plegado interactivo del casco histórico: elige hora del día y ritmo para trazar un paseo distinto con paradas y minutos totales.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root{--bg:#faf6ee;--ink:#181818;--mut:#5b574f;--blue:#1d4ed8;--ochre:#d49a1a;--line:#d5cebf}
+  body{background:var(--bg);color:var(--ink);font-family:"Hanken Grotesk",sans-serif;margin:0;padding-bottom:5rem;background-image:linear-gradient(90deg,transparent 49.8%,rgba(0,0,0,.04) 50%,transparent 50.2%)}
+  h1,h2{font-family:"Gloock",serif;font-weight:400;line-height:1.12;margin:0}
+  .mono{font-family:"IBM Plex Mono",monospace}
+  .wrap{max-width:1080px;margin:0 auto;padding:1.5rem 1.25rem}
+  .top{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1.5px solid var(--ink);padding-bottom:.7rem;margin-bottom:1.6rem;flex-wrap:wrap;gap:.5rem}
+  .controls{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin:1rem 0 1.4rem;align-items:center}
+  .tabs{display:flex;flex-wrap:wrap;gap:.45rem}
+  .tab{border:1.5px solid var(--ink);background:transparent;color:var(--ink);padding:.42rem .85rem;border-radius:999px;cursor:pointer;font-size:.86rem}
+  .tab[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+  .grid{display:grid;grid-template-columns:1.2fr .8fr;gap:1.4rem;align-items:start}
+  .map{background:#fffdf8;border:1.5px solid var(--ink);border-radius:10px;padding:.85rem;box-shadow:6px 6px 0 rgba(24,24,24,.08)}
+  .map svg{width:100%;height:auto;display:block}
+  .stops{list-style:none;padding:0;margin:0;display:grid;gap:.65rem}
+  .stop{background:#fffdf8;border:1px solid var(--line);border-left:4px solid var(--blue);padding:.75rem .9rem;border-radius:6px}
+  .stop strong{display:block;font-size:1rem}
+  .stop span{font-size:.86rem;color:var(--mut)}
+  .summary{display:flex;gap:1.2rem;margin-bottom:1rem;padding-bottom:.75rem;border-bottom:1px dashed var(--line)}
+  .summary b{display:block;font-size:1.45rem;font-family:"IBM Plex Mono",monospace}
+  .summary small{font-size:.7rem;color:var(--mut);text-transform:uppercase;font-family:"IBM Plex Mono",monospace}
+  @media(max-width:800px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <span style="font-family:'Gloock',serif;font-size:1.4rem">Barrio Viejo</span>
+    <span class="mono" style="font-size:.74rem;color:var(--mut)">PLANO PLEGADO · ESCALA 1:4.000</span>
+  </header>
+
+  <h1 style="font-size:clamp(2.2rem,5vw,3.6rem);margin-bottom:.45rem">Un paseo distinto según la hora.</h1>
+  <p style="color:var(--mut);max-width:56ch;margin:0">El casco antiguo no huele ni suena igual a las nueve que a medianoche. Elige momento y paso para trazar tu recorrido.</p>
+
+  <div class="controls">
+    <div class="tabs" id="timeTabs" role="group" aria-label="Hora del día">
+      <button type="button" class="tab" data-t="manana" aria-pressed="true">Mañana · 09:30</button>
+      <button type="button" class="tab" data-t="mediodia" aria-pressed="false">Mediodía · 13:00</button>
+      <button type="button" class="tab" data-t="tarde" aria-pressed="false">Atardecer · 19:00</button>
+      <button type="button" class="tab" data-t="noche" aria-pressed="false">Noche · 22:30</button>
+    </div>
+    <div class="tabs" id="paceTabs" role="group" aria-label="Ritmo de paseo">
+      <button type="button" class="tab" data-p="lento" aria-pressed="true">Tranquilo (3 km/h)</button>
+      <button type="button" class="tab" data-p="vivo" aria-pressed="false">Vivo (4,5 km/h)</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <section class="map">
+      <svg viewBox="0 0 500 310" role="img" aria-label="Plano de calles y ruta del Barrio Viejo">
+        <rect width="500" height="310" fill="#f3ede0"/>
+        <path d="M0 70 H500 M0 155 H500 M0 240 H500 M95 0 V310 M210 0 V310 M330 0 V310 M430 0 V310" stroke="#dfd6c3" stroke-width="10"/>
+        <path d="M60 30 L460 280" stroke="#dfd6c3" stroke-width="7"/>
+        <polyline id="routeLine" fill="none" stroke="#1d4ed8" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+        <g id="routeDots"></g>
+      </svg>
+    </section>
+
+    <aside aria-live="polite">
+      <div class="summary">
+        <div><small>Duración</small><b id="durOut">54 min</b></div>
+        <div><small>Distancia</small><b id="distOut">2,4 km</b></div>
+        <div><small>Paradas</small><b id="stopCount">4</b></div>
+      </div>
+      <ol class="stops" id="stopsList"></ol>
+    </aside>
+  </div>
+</main>
+<script>
+const routes = {
+  manana: { km:2.1, color:'#1d4ed8', pts:[
+    {n:'Mercado de Abastos', d:'Fruta de huerta y café en barra antes de que llene.', x:95, y:70},
+    {n:'Horno de San Juan', d:'Ensaimadas y pan candeal recién sacado.', x:210, y:155},
+    {n:'Claustro del Olmo', d:'Luz oblicua en los arcos de piedra y silencio.', x:330, y:70},
+    {n:'Librería del Arco', d:'Apertura de persiana y mesa de segunda mano.', x:430, y:155}
+  ]},
+  mediodia: { km:2.5, color:'#d49a1a', pts:[
+    {n:'Plaza del Pozo', d:'Sombra de toldos y vermú frío de grifo.', x:95, y:240},
+    {n:'Museo del Grabado', d:'Salas frescas y patio interior con fuente.', x:210, y:155},
+    {n:'Soportales de la Lana', d:'Galerías cubiertas para esquivar el sol alto.', x:330, y:240},
+    {n:'Taberna La Esquina', d:'Menú de cuchara y postre de la casa.', x:430, y:155}
+  ]},
+  tarde: { km:2.8, color:'#c2410c', pts:[
+    {n:'Muralla Oeste', d:'Hora dorada sobre los tejados de arcilla.', x:95, y:70},
+    {n:'Cuesta de los Naranjos', d:'Balcones con macetas y olor a azahar.', x:210, y:70},
+    {n:'Mirador del Campanario', d:'La ciudad encendida con el cielo malva.', x:330, y:155},
+    {n:'Taller de Cerámica', d:'Última hora con el horno aún templado.', x:430, y:240}
+  ]},
+  noche: { km:1.9, color:'#1e293b', pts:[
+    {n:'Puerta del Reloj', d:'Farolas de forja y las campanadas de las diez.', x:95, y:155},
+    {n:'Calleja del Silencio', d:'Adiós al tráfico: eco de pasos en adoquín.', x:210, y:240},
+    {n:'Patio de la Música', d:'Trío acústico los jueves y viernes.', x:330, y:155},
+    {n:'Chocolate del Puerto', d:'Taza espesa para cerrar la vuelta.', x:430, y:70}
+  ]}
+};
+let curT = 'manana', curP = 'lento';
+function render(){
+  const r = routes[curT];
+  const speed = curP === 'lento' ? 3 : 4.5;
+  const mins = Math.round((r.km / speed) * 60) + r.pts.length * 4;
+  document.getElementById('durOut').textContent = `${mins} min`;
+  document.getElementById('distOut').textContent = `${r.km.toFixed(1).replace('.',',')} km`;
+  document.getElementById('stopCount').textContent = r.pts.length;
+  const line = document.getElementById('routeLine');
+  line.setAttribute('points', r.pts.map(p=>`${p.x},${p.y}`).join(' '));
+  line.setAttribute('stroke', r.color);
+  document.getElementById('routeDots').innerHTML = r.pts.map((p,i)=>`<g>
+    <circle cx="${p.x}" cy="${p.y}" r="12" fill="${r.color}" stroke="#fff" stroke-width="2.5"/>
+    <text x="${p.x}" y="${p.y+4}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#fff">${i+1}</text>
+  </g>`).join('');
+  document.getElementById('stopsList').innerHTML = r.pts.map((p,i)=>`<li class="stop" style="border-left-color:${r.color}"><strong>${i+1}. ${p.n}</strong><span>${p.d}</span></li>`).join('');
+}
+document.getElementById('timeTabs').addEventListener('click', e=>{ const b=e.target.closest('.tab'); if(!b)return; curT=b.dataset.t; document.querySelectorAll('#timeTabs .tab').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); render(); });
+document.getElementById('paceTabs').addEventListener('click', e=>{ const b=e.target.closest('.tab'); if(!b)return; curP=b.dataset.p; document.querySelectorAll('#paceTabs .tab').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); render(); });
+render();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

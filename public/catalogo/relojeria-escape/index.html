@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escape — Relojería mecánica y puesta a punto</title>
+<meta name="description" content="Regula el latido del escape mecánico y calcula el presupuesto de revisión de tu reloj en Escape.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root { --bg:#0d1114; --panel:#141a20; --ink:#f1ede4; --muted:#97a2ad; --brass:#d4a84f; --blue:#5c9ce6; --line:#27313b; --foco:#d4a84f; }
+  body { background:var(--bg); color:var(--ink); font-family:"Hanken Grotesk",system-ui,sans-serif; padding-bottom:76px; }
+  .wrap { max-width:1080px; margin:0 auto; padding:0 24px; }
+  header { display:flex; align-items:center; justify-content:space-between; padding:22px 0; border-bottom:1px solid var(--line); }
+  .logo { font-family:"Gloock",serif; font-size:24px; letter-spacing:.04em; color:var(--brass); text-decoration:none; }
+  .nav { display:flex; gap:20px; font-size:14px; } .nav a { text-decoration:none; color:var(--muted); } .nav a:hover { color:var(--ink); }
+  .stage { display:grid; grid-template-columns:1fr 1fr; gap:36px; align-items:center; padding:42px 0; border-bottom:1px solid var(--line); }
+  .tag { font-family:"Martian Mono",monospace; font-size:11px; color:var(--brass); letter-spacing:.12em; text-transform:uppercase; margin-bottom:12px; }
+  h1 { font-family:"Gloock",serif; font-size:clamp(40px,5.6vw,68px); line-height:1.02; margin-bottom:16px; }
+  p.lead { color:var(--muted); max-width:42ch; font-size:16px; }
+  .dial { background:radial-gradient(circle at center,#1a222b 0%,#0f1419 70%); border:1px solid var(--line); padding:24px; display:flex; flex-direction:column; align-items:center; gap:14px; }
+  .dial svg { width:260px; height:260px; }
+  .rate-bar { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; }
+  .rate-bar button { font-family:"Martian Mono",monospace; font-size:11px; padding:7px 10px; border:1px solid var(--line); color:var(--muted); }
+  .rate-bar button[aria-pressed="true"] { border-color:var(--brass); color:var(--brass); background:rgba(212,168,79,.1); }
+  .quote { display:grid; grid-template-columns:1.2fr .8fr; gap:28px; padding:34px 0; }
+  .cards { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:20px; }
+  .svc { background:var(--panel); border:1px solid var(--line); padding:18px; text-align:left; }
+  .svc b { display:block; font-size:16px; margin-bottom:6px; } .svc small { color:var(--muted); font-size:13px; display:block; }
+  .svc span { display:block; margin-top:12px; font-family:"Martian Mono",monospace; color:var(--brass); font-size:14px; }
+  .svc[aria-pressed="true"] { border-color:var(--brass); box-shadow:inset 0 0 0 1px var(--brass); }
+  .addons { display:flex; flex-wrap:wrap; gap:12px; }
+  .addons label { display:flex; align-items:center; gap:8px; padding:10px 14px; background:var(--panel); border:1px solid var(--line); font-size:14px; cursor:pointer; }
+  .addons input { accent-color:var(--brass); }
+  .summary { background:var(--panel); border:1px solid var(--brass); padding:24px; display:flex; flex-direction:column; justify-content:space-between; }
+  .summary dl { display:grid; grid-template-columns:1fr auto; gap:10px 12px; font-size:14px; margin-bottom:18px; }
+  .summary dt { color:var(--muted); } .summary dd { font-family:"Martian Mono",monospace; text-align:right; }
+  .total { border-top:1px solid var(--line); padding-top:14px; display:flex; justify-content:space-between; align-items:baseline; }
+  .total b { font-family:"Gloock",serif; font-size:36px; color:var(--brass); }
+  .mono-btn { margin-top:16px; width:100%; background:var(--brass); color:#0d1114; font-weight:700; padding:12px; text-align:center; font-size:14px; }
+  @media (max-width:860px){ .stage,.quote,.cards { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="logo" href="#top">ESCAPE</a>
+    <nav class="nav" aria-label="Principal">
+      <a href="#escape">Calibre</a>
+      <a href="#presupuesto">Presupuesto</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="stage" id="escape">
+      <div>
+        <p class="tag">Relojería independiente · Desde 1984</p>
+        <h1>Cada tic regula el precio del repaso.</h1>
+        <p class="lead">Ajusta las alternancias por hora del volante para ver cómo trabaja el tren de engranajes y elige el alcance de la intervención para tu calibre.</p>
+      </div>
+      <div class="dial">
+        <svg viewBox="0 0 240 240" aria-label="Engranaje y volante de reloj mecánico">
+          <circle cx="120" cy="120" r="106" fill="none" stroke="#27313b" stroke-width="2"/>
+          <circle cx="120" cy="120" r="96" fill="none" stroke="#d4a84f" stroke-width="1" stroke-dasharray="2 8"/>
+          <g id="gearA" transform="translate(92,120)"></g>
+          <g id="balance" transform="translate(154,120)">
+            <circle r="38" fill="none" stroke="#5c9ce6" stroke-width="3.5"/>
+            <line x1="-38" y1="0" x2="38" y2="0" stroke="#5c9ce6" stroke-width="2"/>
+            <circle r="6" fill="#d4a84f"/>
+          </g>
+          <text id="hzTxt" x="120" y="212" text-anchor="middle" fill="#f1ede4" font-family="Martian Mono,monospace" font-size="11">28.800 A/h · 4,0 Hz</text>
+        </svg>
+        <div class="rate-bar" role="group" aria-label="Alternancias por hora">
+          <button type="button" data-ah="18000" aria-pressed="false">18.000 A/h</button>
+          <button type="button" data-ah="21600" aria-pressed="false">21.600 A/h</button>
+          <button type="button" data-ah="28800" aria-pressed="true">28.800 A/h</button>
+          <button type="button" data-ah="36000" aria-pressed="false">36.000 A/h</button>
+          <button type="button" id="toggleRun" aria-pressed="false">Pausar</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="quote" id="presupuesto" aria-label="Selector de servicio">
+      <div>
+        <p class="tag">Intervención</p>
+        <div class="cards" role="group" aria-label="Tipo de revisión">
+          <button type="button" class="svc" data-s="basico" aria-pressed="false">
+            <b>Básico</b><small>Hermeticidad, marcha y limpieza exterior.</small><span>95 €</span>
+          </button>
+          <button type="button" class="svc" data-s="revision" aria-pressed="true">
+            <b>Revisión</b><small>Desmontaje completo, ultrasonidos y aceitado.</small><span>240 €</span>
+          </button>
+          <button type="button" class="svc" data-s="restauracion" aria-pressed="false">
+            <b>Restauración</b><small>Fabricación de eje, pulido fino y esfera.</small><span>520 €</span>
+          </button>
+        </div>
+        <p class="tag">Extras de taller</p>
+        <div class="addons">
+          <label><input type="checkbox" id="ex-cristal"> Cristal zafiro (+110 €)</label>
+          <label><input type="checkbox" id="ex-juntas"> Juntas y corona (+55 €)</label>
+          <label><input type="checkbox" id="ex-crono"> Módulo cronógrafo (+160 €)</label>
+        </div>
+      </div>
+
+      <aside class="summary">
+        <div>
+          <p class="tag">Ficha estimada</p>
+          <dl>
+            <dt>Calibre</dt><dd id="o-ah">28.800 A/h</dd>
+            <dt>Precisión objetivo</dt><dd id="o-prec">−2 / +4 s/día</dd>
+            <dt>Plazo de taller</dt><dd id="o-dias">10 días</dd>
+            <dt>Garantía</dt><dd id="o-gar">24 meses</dd>
+          </dl>
+        </div>
+        <div>
+          <div class="total"><span>Presupuesto</span><b id="o-total">260 €</b></div>
+          <button class="mono-btn" type="button" id="saveBtn">Anotar encargo en banco</button>
+          <p id="okMsg" role="status" style="font-size:13px;color:var(--brass);margin-top:10px;min-height:18px"></p>
+        </div>
+      </aside>
+    </section>
+  </main>
+</div>
+
+<script>
+const SVC = { basico:{p:95,d:3,g:12}, revision:{p:240,d:10,g:24}, restauracion:{p:520,d:28,g:36} };
+const RATE = { 18000:{hz:2.5,add:0,prec:'−5 / +8 s/día'}, 21600:{hz:3,add:0,prec:'−4 / +6 s/día'}, 28800:{hz:4,add:20,prec:'−2 / +4 s/día'}, 36000:{hz:5,add:55,prec:'−1 / +2 s/día'} };
+let ah = 28800, svc = 'revision', running = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const gearA = document.getElementById('gearA');
+let dPath = '';
+const teeth = 14, r1 = 36, r2 = 44;
+for (let i = 0; i < teeth; i++) {
+  const a0 = i / teeth * Math.PI * 2, a1 = (i + .3) / teeth * Math.PI * 2, a2 = (i + .5) / teeth * Math.PI * 2, a3 = (i + .8) / teeth * Math.PI * 2;
+  dPath += `${i?'L':'M'}${Math.cos(a0)*r1},${Math.sin(a0)*r1} L${Math.cos(a1)*r2},${Math.sin(a1)*r2} L${Math.cos(a2)*r2},${Math.sin(a2)*r2} L${Math.cos(a3)*r1},${Math.sin(a3)*r1} `;
+}
+gearA.innerHTML = `<path d="${dPath}Z" fill="#d4a84f" opacity=".92"/><circle r="14" fill="#141a20" stroke="#0d1114" stroke-width="2"/><line x1="-26" y1="0" x2="26" y2="0" stroke="#141a20" stroke-width="4"/><line x1="0" y1="-26" x2="0" y2="26" stroke="#141a20" stroke-width="4"/>`;
+
+let ang = 0, last = performance.now();
+const bal = document.getElementById('balance');
+function tick(now) {
+  const dt = (now - last) / 1000; last = now;
+  if (running) {
+    const hz = RATE[ah].hz;
+    ang += dt * hz * 18;
+    gearA.setAttribute('transform', `translate(92,120) rotate(${ang.toFixed(1)})`);
+    const swing = Math.sin(now / 1000 * hz * Math.PI * 2) * 58;
+    bal.setAttribute('transform', `translate(154,120) rotate(${swing.toFixed(1)})`);
+  }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+function calc() {
+  const s = SVC[svc], r = RATE[ah];
+  const extras = (document.getElementById('ex-cristal').checked?110:0) + (document.getElementById('ex-juntas').checked?55:0) + (document.getElementById('ex-crono').checked?160:0);
+  document.getElementById('hzTxt').textContent = `${ah.toLocaleString('es-ES')} A/h · ${r.hz.toFixed(1).replace('.',',')} Hz`;
+  document.getElementById('o-ah').textContent = `${ah.toLocaleString('es-ES')} A/h`;
+  document.getElementById('o-prec').textContent = r.prec;
+  document.getElementById('o-dias').textContent = `${s.d} días`;
+  document.getElementById('o-gar').textContent = `${s.g} meses`;
+  document.getElementById('o-total').textContent = `${(s.p + r.add + extras).toLocaleString('es-ES')}\u00a0€`;
+}
+document.querySelectorAll('[data-ah]').forEach(b=>b.onclick=()=>{ah=+b.dataset.ah;document.querySelectorAll('[data-ah]').forEach(x=>x.setAttribute('aria-pressed',x===b));calc();});
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{svc=b.dataset.s;document.querySelectorAll('[data-s]').forEach(x=>x.setAttribute('aria-pressed',x===b));calc();});
+['ex-cristal','ex-juntas','ex-crono'].forEach(id=>document.getElementById(id).onchange=calc);
+const tr = document.getElementById('toggleRun');
+tr.onclick = () => { running = !running; tr.textContent = running ? 'Pausar' : 'Reanudar'; tr.setAttribute('aria-pressed', !running); };
+document.getElementById('saveBtn').onclick = () => {
+  document.getElementById('okMsg').textContent = `Ficha guardada (${document.getElementById('o-total').textContent}). Es una demo sin envío real.`;
+};
+calc();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

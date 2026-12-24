@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Refugio El Collado — El tiempo y las camas cambian con la cota</title>
+<meta name="description" content="Refugio de alta montaña con altímetro interactivo: ajusta cota y estación para ver temperatura, equipo recomendado y literas libres.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root{--bg:#eef2f5;--card:#ffffff;--ink:#1b252e;--mut:#52616e;--org:#d94f1c;--blue:#2a5c8a;--line:#cfd8df}
+  body{background:var(--bg);color:var(--ink);font-family:"Atkinson Hyperlegible Next",sans-serif;margin:0;padding-bottom:5rem}
+  h1,h2{font-family:"Barlow Condensed",sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.01em;line-height:1;margin:0}
+  .mono{font-family:"IBM Plex Mono",monospace}
+  .wrap{max-width:1060px;margin:0 auto;padding:1.5rem 1.25rem}
+  .top{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--ink);padding-bottom:.65rem;margin-bottom:1.6rem;flex-wrap:wrap;gap:.5rem}
+  .grid{display:grid;grid-template-columns:1.1fr .9fr;gap:1.4rem;align-items:start}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1.25rem}
+  .seasons{display:flex;flex-wrap:wrap;gap:.45rem;margin:.75rem 0 1.2rem}
+  .sbtn{border:1.5px solid var(--line);background:transparent;color:var(--ink);padding:.4rem .8rem;border-radius:6px;cursor:pointer;font-size:.86rem}
+  .sbtn[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .alt-big{font-family:"IBM Plex Mono",monospace;font-size:clamp(2.4rem,5vw,3.4rem);font-weight:600;color:var(--org);line-height:1}
+  input[type="range"]{width:100%;accent-color:var(--org);margin:.6rem 0}
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:.7rem;margin:1rem 0}
+  .kpi{background:var(--bg);border-radius:8px;padding:.7rem}
+  .kpi small{display:block;font-size:.7rem;color:var(--mut);font-family:"IBM Plex Mono",monospace;text-transform:uppercase}
+  .kpi strong{font-size:1.25rem;font-family:"IBM Plex Mono",monospace}
+  .gear{list-style:none;padding:0;margin:.75rem 0 0;display:grid;gap:.45rem}
+  .gear label{display:flex;align-items:center;gap:.55rem;padding:.45rem .6rem;border:1px solid var(--line);border-radius:6px;cursor:pointer;font-size:.92rem}
+  .gear input:checked + span{text-decoration:line-through;color:var(--mut)}
+  .bunks{display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.55rem}
+  .bunk{width:28px;height:20px;border-radius:4px;border:1px solid var(--blue);background:#e3eef7}
+  .bunk.occ{background:var(--ink);border-color:var(--ink);opacity:.3}
+  @media(max-width:780px){.grid{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <span style="font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:1.45rem;letter-spacing:.04em">REFUGIO EL COLLADO</span>
+    <span class="mono" style="font-size:.74rem;color:var(--mut)">PIRINEO ORIENTAL · CANAL 7/7</span>
+  </header>
+
+  <h1 style="font-size:clamp(2.6rem,6vw,4.3rem);margin-bottom:.5rem">El tiempo y las camas cambian con la cota.</h1>
+  <p style="color:var(--mut);max-width:56ch;margin:0 0 1.35rem">Mueve el altímetro para comprobar las condiciones en la aproximación, el vivac o el refugio guardado antes de salir.</p>
+
+  <div class="grid">
+    <section class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:.5rem">
+        <span class="mono" style="font-size:.75rem;text-transform:uppercase;color:var(--mut)">Altímetro de ruta</span>
+        <span class="alt-big" id="altOut">2.150 m</span>
+      </div>
+      <input type="range" id="alt" min="1400" max="2850" step="50" value="2150" aria-label="Altitud en metros">
+
+      <svg id="profile" viewBox="0 0 460 130" style="width:100%;height:auto;border-radius:8px;background:#e3ebf1;margin:.4rem 0 .8rem" role="img" aria-label="Perfil topográfico de la ascensión">
+        <path d="M0 120 L70 98 L160 80 L250 56 L345 36 L420 22 L460 32 L460 130 L0 130Z" fill="#2a5c8a" opacity=".2"/>
+        <path d="M0 120 L70 98 L160 80 L250 56 L345 36 L420 22 L460 32" fill="none" stroke="#1b252e" stroke-width="2.5"/>
+        <line id="snowLine" x1="0" y1="60" x2="460" y2="60" stroke="#2a5c8a" stroke-dasharray="5 4"/>
+        <circle id="marker" cx="235" cy="59" r="7" fill="#d94f1c" stroke="#fff" stroke-width="2"/>
+      </svg>
+
+      <div class="seasons" role="group" aria-label="Estación del año">
+        <button type="button" class="sbtn" data-s="primavera" aria-pressed="false">Primavera</button>
+        <button type="button" class="sbtn" data-s="verano" aria-pressed="true">Verano</button>
+        <button type="button" class="sbtn" data-s="otono" aria-pressed="false">Otoño</button>
+        <button type="button" class="sbtn" data-s="invierno" aria-pressed="false">Invierno</button>
+      </div>
+
+      <div class="kpis" aria-live="polite">
+        <div class="kpi"><small>Temperatura</small><strong id="kTemp">12 °C</strong></div>
+        <div class="kpi"><small>Viento cima</small><strong id="kWind">24 km/h</strong></div>
+        <div class="kpi"><small>Cota nieve</small><strong id="kSnow">2.750 m</strong></div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <h2 style="font-size:1.55rem">Literas en <span id="hutZone">Refugio Guardado</span></h2>
+      <p class="mono" style="font-size:.78rem;color:var(--mut);margin:.3rem 0" id="bunkText">8 de 14 plazas libres esta noche</p>
+      <div class="bunks" id="bunks" aria-hidden="true"></div>
+
+      <h2 style="font-size:1.45rem;margin-top:1.3rem">Equipo según cota (<span id="gearCount">0</span>/<span id="gearTotal">4</span>)</h2>
+      <ul class="gear" id="gearList"></ul>
+    </aside>
+  </div>
+</main>
+<script>
+const baseTemp = { primavera:14, verano:20, otono:11, invierno:2 };
+const baseSnow = { primavera:2150, verano:2950, otono:2300, invierno:1350 };
+const baseWind = { primavera:22, verano:14, otono:28, invierno:38 };
+let season = 'verano';
+const alt = document.getElementById('alt');
+function update(){
+  const m = +alt.value;
+  const drop = (m - 1400) * 0.0065;
+  const temp = Math.round(baseTemp[season] - drop);
+  const wind = Math.round(baseWind[season] + (m - 1400) / 85);
+  const snow = baseSnow[season];
+  document.getElementById('altOut').textContent = `${m.toLocaleString('es-ES')} m`;
+  document.getElementById('kTemp').textContent = `${temp} °C`;
+  document.getElementById('kWind').textContent = `${wind} km/h`;
+  document.getElementById('kSnow').textContent = snow > 2850 ? '> 2.850 m' : `${snow.toLocaleString('es-ES')} m`;
+
+  const t = (m - 1400) / (2850 - 1400);
+  const mx = 20 + t * 400, my = 112 - t * 88;
+  const mk = document.getElementById('marker'); mk.setAttribute('cx', mx); mk.setAttribute('cy', my);
+  const st = Math.max(0, Math.min(1, (snow - 1400) / (2850 - 1400)));
+  const sy = 112 - st * 88;
+  const sl = document.getElementById('snowLine'); sl.setAttribute('y1', sy); sl.setAttribute('y2', sy);
+
+  const zone = m < 1900 ? 'Albergue del Valle' : m < 2450 ? 'Refugio Guardado' : 'Vivac de Cresta';
+  const total = m < 1900 ? 16 : m < 2450 ? 14 : 6;
+  const free = Math.max(1, total - Math.floor((m - 1300) / 220) - (season==='verano'?3:1));
+  document.getElementById('hutZone').textContent = zone;
+  document.getElementById('bunkText').textContent = `${free} de ${total} plazas libres esta noche`;
+  document.getElementById('bunks').innerHTML = Array.from({length:total}, (_,i)=>`<span class="bunk ${i<free?'':'occ'}"></span>`).join('');
+
+  const items = ['Agua 1,5 L y frontal'];
+  if(temp <= 10) items.push('Segunda capa térmica / forro');
+  if(wind >= 25) items.push('Cortavientos con capucha');
+  if(m >= snow || season==='invierno') items.push('Polainas y crampones');
+  else items.push('Gorra y crema solar FPS 50');
+  if(m >= 2450) items.push('Saco de -5 °C y funda vivac');
+  document.getElementById('gearList').innerHTML = items.map(it=>`<li><label><input type="checkbox"><span>${it}</span></label></li>`).join('');
+  document.getElementById('gearTotal').textContent = items.length;
+  countGear();
+}
+function countGear(){ document.getElementById('gearCount').textContent = document.querySelectorAll('#gearList input:checked').length; }
+alt.addEventListener('input', update);
+document.getElementById('gearList').addEventListener('change', countGear);
+document.querySelector('.seasons').addEventListener('click', e => {
+  const b = e.target.closest('.sbtn'); if(!b) return;
+  season = b.dataset.s;
+  document.querySelectorAll('.sbtn').forEach(x=>x.setAttribute('aria-pressed', String(x===b)));
+  update();
+});
+update();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

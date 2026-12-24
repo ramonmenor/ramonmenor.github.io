@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menú llavero — Catálogo</title>
+<meta name="description" content="Llavero de latón con llaves etiquetadas en SVG que giran y desbloquean cada sección.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root {
+    --slate: #23272e;
+    --pewter: #313740;
+    --brass: #cfa354;
+    --copper: #b96b43;
+    --parch: #f1ece2;
+    --ink: #1a1c20;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100svh;
+    font: 400 16px/1.5 "IBM Plex Mono", ui-monospace, monospace;
+    background: linear-gradient(160deg, #1b1f25 0%, var(--slate) 60%, #1d2127 100%);
+    color: var(--parch);
+    overflow-x: hidden;
+  }
+  main {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: clamp(28px, 5vw, 56px) clamp(16px, 4vw, 32px) 92px;
+  }
+  .eyebrow { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--brass); margin: 0 0 8px; }
+  h1 { font: 700 clamp(36px, 5.5vw, 58px)/1.02 "Bricolage Grotesque", system-ui, sans-serif; margin: 0; }
+  .sub { margin: 10px 0 28px; color: #b8c0ca; max-width: 52ch; font-size: 14px; }
+
+  .board {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    align-items: stretch;
+  }
+  .rack {
+    background: var(--pewter);
+    border: 1px solid #48505d;
+    border-radius: 16px;
+    padding: 24px 18px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-shadow: inset 0 2px 12px rgba(0,0,0,.35);
+  }
+  .ring-wrap { position: relative; width: 100%; max-width: 420px; text-align: center; }
+  .keys-row {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: -18px;
+  }
+  .key-btn {
+    border: 0;
+    background: transparent;
+    padding: 4px;
+    cursor: pointer;
+    transform-origin: 50% 8px;
+    transition: transform .36s cubic-bezier(.22,1,.36,1), filter .25s ease;
+    color: var(--parch);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .key-btn:hover { transform: rotate(-7deg); }
+  .key-btn.active { transform: rotate(0deg) translateY(6px) scale(1.06); filter: drop-shadow(0 8px 14px rgba(207,163,84,.45)); }
+  .key-btn:focus-visible { outline: 2px solid var(--brass); outline-offset: 4px; border-radius: 8px; }
+  .key-label { font-size: 11px; letter-spacing: .04em; background: #1e2228; padding: 3px 7px; border-radius: 4px; border: 1px solid #4c535f; }
+  .key-btn.active .key-label { background: var(--brass); color: var(--ink); border-color: var(--brass); font-weight: 700; }
+
+  .door {
+    background: var(--parch);
+    color: var(--ink);
+    border-radius: 16px;
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border-left: 8px solid var(--brass);
+    box-shadow: 0 22px 48px rgba(0,0,0,.38);
+  }
+  .status-line { display: flex; align-items: center; gap: 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: #5b5142; margin-bottom: 14px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #2c7a4b; box-shadow: 0 0 0 4px rgba(44,122,75,.2); }
+  .door h2 { font: 700 clamp(26px, 4vw, 38px)/1.05 "Bricolage Grotesque", system-ui, sans-serif; margin: 0 0 12px; }
+  .door p { margin: 0 0 18px; font-size: 14px; color: #36383c; }
+  .code-box {
+    background: #e3dcd0;
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 12px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    color: #3f382d;
+  }
+  @media (max-width: 780px) {
+    .board { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">Menús · Llavero</p>
+  <h1>Menú llavero</h1>
+  <p class="sub">Cada llave abre una sección. Pulsa una llave o usa las flechas ← → para girar el diente y desbloquear su apartado.</p>
+
+  <section class="board" aria-label="Selector en llavero">
+    <div class="rack">
+      <div class="ring-wrap">
+        <svg viewBox="0 0 220 72" width="100%" height="72" aria-hidden="true">
+          <ellipse cx="110" cy="40" rx="54" ry="24" fill="none" stroke="#8a6b2f" stroke-width="10"/>
+          <ellipse cx="110" cy="38" rx="54" ry="24" fill="none" stroke="#e1bc74" stroke-width="5"/>
+          <path d="M98 16 C106 14 114 14 122 16" fill="none" stroke="#fff3cf" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <div class="keys-row" id="keys" role="tablist" aria-label="Llaves de navegación"></div>
+      </div>
+    </div>
+
+    <article class="door" id="door" aria-live="polite">
+      <div>
+        <div class="status-line"><span class="dot"></span><span id="status-txt">Cerradura abierta</span></div>
+        <h2 id="door-title"></h2>
+        <p id="door-desc"></p>
+      </div>
+      <div class="code-box"><span id="door-code"></span><span id="door-meta"></span></div>
+    </article>
+  </section>
+</main>
+<script>
+(() => {
+  const keys = [
+    { label: 'Portal', code: 'LL-01', teeth: 'M24 58 h10 v6 h-6 v6 h8 v6 h-12 z', color: '#cfa354', title: 'Portal principal', desc: 'Acceso al vestíbulo del estudio, los avisos del mes y el estado de las entregas activas.', meta: 'Puerta exterior · Pública' },
+    { label: 'Estudio', code: 'LL-02', teeth: 'M24 56 h12 v8 h-8 v5 h10 v7 h-14 z', color: '#b96b43', title: 'Estudio y taller', desc: 'Mesa de trabajo, planos recientes y el inventario de materiales que tenemos en almacén.', meta: 'Planta baja · Interior' },
+    { label: 'Archivo', code: 'LL-03', teeth: 'M24 58 h8 v5 h8 v6 h-6 v7 h-10 z', color: '#d8b772', title: 'Archivo histórico', desc: 'Carpetas selladas de proyectos anteriores con notas de proceso, presupuestos y fotos.', meta: 'Sótano B · Referencia' },
+    { label: 'Almacén', code: 'LL-04', teeth: 'M24 55 h11 v6 h-5 v6 h9 v5 h-15 z', color: '#a89f91', title: 'Almacén de piezas', desc: 'Control de tiradas cortas, embalajes preparados y envíos pendientes de mensajería.', meta: 'Nave 2 · Logística' },
+    { label: 'Despacho', code: 'LL-05', teeth: 'M24 57 h9 v7 h-4 v4 h11 v8 h-16 z', color: '#c4834c', title: 'Despacho privado', desc: 'Facturación, contratos abiertos y agenda reservada para reuniones de seguimiento.', meta: 'Primera planta · Clave' }
+  ];
+  const row = document.getElementById('keys');
+  let active = 0;
+
+  const btns = keys.map((k, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'key-btn';
+    b.setAttribute('role', 'tab');
+    b.innerHTML = `
+      <svg viewBox="0 0 44 90" width="44" height="90" aria-hidden="true">
+        <circle cx="22" cy="18" r="14" fill="${k.color}" stroke="#1a1c20" stroke-width="2"/>
+        <circle cx="22" cy="14" r="4" fill="#313740"/>
+        <rect x="19" y="30" width="6" height="50" rx="2" fill="${k.color}" stroke="#1a1c20" stroke-width="1.6"/>
+        <path d="${k.teeth}" fill="${k.color}" stroke="#1a1c20" stroke-width="1.6" stroke-linejoin="round"/>
+      </svg>
+      <span class="key-label">${k.label}</span>`;
+    b.addEventListener('click', () => setActive(i));
+    row.appendChild(b);
+    return b;
+  });
+
+  function setActive(idx, focus = false) {
+    active = (idx + keys.length) % keys.length;
+    btns.forEach((b, i) => {
+      const isAct = i === active;
+      b.classList.toggle('active', isAct);
+      b.setAttribute('aria-selected', String(isAct));
+      b.tabIndex = isAct ? 0 : -1;
+      if (isAct && focus) b.focus();
+    });
+    const k = keys[active];
+    document.getElementById('status-txt').textContent = `Cerradura ${k.code} abierta`;
+    document.getElementById('door-title').textContent = k.title;
+    document.getElementById('door-desc').textContent = k.desc;
+    document.getElementById('door-code').textContent = `MUESCA: ${k.code}`;
+    document.getElementById('door-meta').textContent = k.meta;
+  }
+
+  row.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') { e.preventDefault(); setActive(active + 1, true); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); setActive(active - 1, true); }
+    if (e.key === 'Home') { e.preventDefault(); setActive(0, true); }
+    if (e.key === 'End') { e.preventDefault(); setActive(keys.length - 1, true); }
+  });
+  setActive(0);
+})();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avisos tablón — Catálogo</title>
+<meta name="description" content="Banner de alertas inspirado en un panel de salidas de aeropuerto que voltea cada mensaje letra a letra.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root { --negro: #101114; --chapa: #1c1f24; --tile: #24272d; --crema: #f6f2e6; --ambar: #f5b82e; --rojo: #e24a3f; --verde: #4ad189; --foco: #f5b82e; }
+  body { min-height: 100svh; background: radial-gradient(circle at 50% 0%, #23262d, var(--negro) 58%); color: var(--crema); font-family: "Barlow Condensed", sans-serif; display: flex; align-items: center; justify-content: center; padding: 26px 16px 86px; }
+  .terminal { width: min(980px, 100%); display: flex; flex-direction: column; gap: 22px; }
+  .cab { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 10px; border-bottom: 2px solid #2e333c; padding-bottom: 10px; }
+  h1 { font: 700 clamp(30px, 4.5vw, 48px)/1 "Barlow Condensed", sans-serif; letter-spacing: .04em; text-transform: uppercase; color: var(--ambar); }
+  .piloto { display: inline-flex; align-items: center; gap: 8px; font: 600 13px/1 "IBM Plex Mono", monospace; letter-spacing: .06em; text-transform: uppercase; }
+  .luz { width: 12px; height: 12px; border-radius: 50%; background: var(--verde); box-shadow: 0 0 12px var(--verde); }
+  .marco { background: #16181c; border: 4px solid #353a44; padding: clamp(14px, 3vw, 24px); box-shadow: 0 22px 46px rgba(0,0,0,.6), inset 0 2px 12px rgba(0,0,0,.65); }
+  .fila { display: grid; grid-template-columns: repeat(22, minmax(0, 1fr)); gap: 4px; }
+  .celda { aspect-ratio: 3 / 4.2; background: linear-gradient(to bottom, #2a2e36 0 49%, #121417 49% 51%, #202329 51% 100%); border-radius: 3px; display: grid; place-items: center; font: 600 clamp(14px, 2.5vw, 30px)/1 "IBM Plex Mono", monospace; color: var(--crema); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 2px 4px rgba(0,0,0,.5); position: relative; transition: transform .08s; }
+  .celda.gira { transform: scaleY(.25); }
+  .meta-fila { display: flex; justify-content: space-between; margin-top: 12px; font: 400 13px/1.2 "IBM Plex Mono", monospace; color: #a7b0bd; }
+  .controles { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .controles button { min-height: 40px; padding: 0 14px; font: 700 16px/1 "Barlow Condensed", sans-serif; letter-spacing: .04em; text-transform: uppercase; background: #23272f; color: var(--crema); border: 1.5px solid #444b57; }
+  .controles button:hover { border-color: var(--ambar); color: var(--ambar); }
+  .custom { display: flex; gap: 8px; flex: 1 1 240px; min-width: 0; width: 100%; }
+  .custom input { flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; background: #14161a; border: 1.5px solid #444b57; color: var(--crema); font: 600 14px/1 "IBM Plex Mono", monospace; text-transform: uppercase; }
+  .custom button { background: var(--ambar); color: #15120a; border-color: var(--ambar); flex-shrink: 0; }
+  @media (max-width: 680px) { .fila { grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 3px; } .celda { aspect-ratio: 3 / 3.8; font-size: 16px; } .marco { padding: 12px; } }
+</style>
+</head>
+<body>
+<main class="terminal">
+  <header class="cab">
+    <h1>Avisos tablón</h1>
+    <span class="piloto" id="estado"><span class="luz" id="luz"></span><span id="etiqueta">En hora</span></span>
+  </header>
+  <section class="marco" aria-label="Panel de salidas">
+    <div class="fila" id="fila" aria-hidden="true"></div>
+    <p class="oculto" id="sr" aria-live="polite"></p>
+    <div class="meta-fila">
+      <span id="hora">--:--:--</span>
+      <span id="sub">LISTO · PULSA UN AVISO O ESCRIBE EL TUYO</span>
+    </div>
+  </section>
+  <div class="controles">
+    <button type="button" data-m="PUERTA 04 EMBARCANDO" data-t="ok" data-e="Embarcando">Embarque</button>
+    <button type="button" data-m="RETRASO 25 MINUTOS" data-t="warn" data-e="Retraso">Retraso</button>
+    <button type="button" data-m="VUELO 408 CANCELADO" data-t="err" data-e="Cancelado">Cancelado</button>
+    <button type="button" data-m="COPIA COMPLETADA OK" data-t="ok" data-e="Completado">Copia OK</button>
+    <form class="custom" id="form">
+      <label class="oculto" for="msg">Mensaje personalizado</label>
+      <input id="msg" maxlength="22" placeholder="ESCRIBE TU AVISO..." autocomplete="off">
+      <button type="submit">Voltear</button>
+    </form>
+  </div>
+</main>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const ALF = ' ABCDEFGHIJKLMNÑOPQRSTUVWXYZ0123456789:-';
+  const N = 22, fila = $('#fila');
+  const celdas = Array.from({ length: N }, () => {
+    const d = document.createElement('div'); d.className = 'celda'; d.textContent = ' '; fila.append(d); return d;
+  });
+  const COLOR = { ok: '#4ad189', warn: '#f5b82e', err: '#e24a3f' };
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let token = 0;
+
+  function voltear(texto, tipo = 'ok', etiqueta = 'Actualizado') {
+    const my = ++token;
+    const limpio = texto.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').slice(0, N).padEnd(N, ' ');
+    $('#luz').style.background = COLOR[tipo];
+    $('#luz').style.boxShadow = `0 0 12px ${COLOR[tipo]}`;
+    $('#etiqueta').textContent = etiqueta;
+    $('#sr').textContent = texto;
+    $('#sub').textContent = `ÚLTIMO AVISO · ${texto.toUpperCase()}`;
+
+    celdas.forEach((c, idx) => {
+      const target = ALF.includes(limpio[idx]) ? limpio[idx] : ' ';
+      if (quieto) { c.textContent = target; return; }
+      let steps = 5 + (idx % 6);
+      setTimeout(() => {
+        const iv = setInterval(() => {
+          if (my !== token) { clearInterval(iv); return; }
+          c.classList.add('gira');
+          setTimeout(() => {
+            c.textContent = steps <= 1 ? target : ALF[Math.floor(Math.random() * ALF.length)];
+            c.classList.remove('gira');
+          }, 35);
+          if (--steps <= 0) clearInterval(iv);
+        }, 72);
+      }, idx * 24);
+    });
+  }
+
+  document.querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', () => voltear(b.dataset.m, b.dataset.t, b.dataset.e)));
+  $('#form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = $('#msg').value.trim();
+    if (v) { voltear(v, 'warn', 'Mensaje'); $('#msg').value = ''; }
+  });
+  const tick = () => $('#hora').textContent = new Date().toLocaleTimeString('es-ES');
+  tick(); setInterval(tick, 1000);
+  voltear('PUERTA 04 EMBARCANDO', 'ok', 'Embarcando');
+})();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

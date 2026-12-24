@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Carrusel moviola — Cinta de cine</title>
+  <meta name="description" content="Carrusel de planos en mesa de montaje moviola con manivela giratoria, reproducción paso a paso, control de fps y contador de escena.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="../shared/web.css">
+  <style>
+    :root { --bg: #141618; --panel: #1f2327; --border: #343b42; --green: #4ade80; --red: #ef4444; --sepia: #e2c290; --ink: #edf0f2; --foco: #4ade80; }
+    body { min-height: 100svh; background: var(--bg); color: var(--ink); font-family: "Chakra Petch", monospace; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px 16px 86px; }
+    header { text-align: center; max-width: 680px; }
+    .kicker { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--green); }
+    h1 { font-family: "Big Shoulders", sans-serif; font-weight: 800; font-size: clamp(2.2rem, 5.5vw, 3.6rem); letter-spacing: .04em; text-transform: uppercase; line-height: 1; margin-top: 4px; }
+    .sub { font-size: 13px; color: #9ea6ad; margin-top: 6px; }
+    .deck { width: min(860px, 100%); background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px; display: grid; grid-template-columns: 1fr auto; gap: 18px; align-items: center; box-shadow: 0 24px 56px rgba(0,0,0,.45); }
+    .monitor { position: relative; aspect-ratio: 16/9; background: #0c0d0e; border: 2px solid #3c434a; border-radius: 6px; overflow: hidden; touch-action: pan-y; }
+    .monitor svg { width: 100%; height: 100%; object-fit: cover; }
+    .hud { position: absolute; top: 10px; left: 12px; right: 12px; display: flex; justify-content: space-between; font-size: 11px; color: var(--green); text-shadow: 0 1px 4px #000; pointer-events: none; }
+    .rec { display: inline-flex; align-items: center; gap: 6px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+    .dot.live { background: var(--red); }
+    .crank-box { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 8px; }
+    .crank { width: 92px; height: 92px; border-radius: 50%; background: radial-gradient(circle, #464e56 0%, #24292e 70%); border: 3px solid var(--sepia); position: relative; transition: transform .25s ease-out; cursor: pointer; display: grid; place-items: center; color: var(--sepia); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
+    .crank::after { content: ""; position: absolute; top: 10px; left: 50%; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: var(--sepia); box-shadow: 0 2px 6px rgba(0,0,0,.55); }
+    .controls { width: min(860px, 100%); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; }
+    .group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn { padding: 8px 14px; font-size: 12px; font-weight: 600; text-transform: uppercase; background: #2c3238; border: 1px solid #48515a; border-radius: 6px; color: #fff; }
+    .btn:hover { background: #3a424a; }
+    .btn[aria-pressed="true"] { background: var(--green); color: #0c120d; border-color: var(--green); }
+    .tc { font-size: 14px; font-weight: 600; color: var(--green); background: #0c0f12; border: 1px solid #2e3830; padding: 7px 12px; border-radius: 6px; letter-spacing: .08em; }
+    .board { width: min(860px, 100%); display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+    .thumb { border: 2px solid #2f363d; border-radius: 4px; overflow: hidden; opacity: .55; transition: opacity .15s, border-color .15s; background: #0e1012; padding: 0; }
+    .thumb[aria-selected="true"] { opacity: 1; border-color: var(--sepia); }
+    .thumb span { display: block; font-size: 10px; padding: 3px 4px; text-align: center; color: #c7cdd4; }
+    @media (max-width: 680px) {
+      .deck { grid-template-columns: 1fr; }
+      .crank-box { flex-direction: row; justify-content: center; }
+      .crank { width: 64px; height: 64px; }
+      .board { grid-template-columns: repeat(3, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <p class="kicker">Carrusel · Mesa de montaje moviola</p>
+    <h1>Carrusel moviola</h1>
+    <p class="sub">Mueve la manivela o pulsa reproducir para avanzar plano a plano.</p>
+  </header>
+
+  <main style="width:100%;display:flex;flex-direction:column;align-items:center;gap:14px;">
+    <section class="deck" aria-roledescription="carrusel" aria-label="Storyboard de secuencia">
+      <div class="monitor" id="monitor" aria-live="polite">
+        <div id="screen"></div>
+        <div class="hud">
+          <span class="rec"><i class="dot" id="dot"></i><span id="sceneLbl">ESC 01 · PLANO GENERAL</span></span>
+          <span id="fpsHud">2 FPS</span>
+        </div>
+      </div>
+      <div class="crank-box">
+        <button class="crank" id="crank" type="button" aria-label="Girar manivela para avanzar un plano">Girar</button>
+        <span style="font-size:11px;color:#9ea6ad">Manivela</span>
+      </div>
+    </section>
+
+    <div class="controls">
+      <div class="group">
+        <button class="btn" id="prev" type="button" aria-label="Plano anterior">‹</button>
+        <button class="btn" id="play" type="button" aria-pressed="false">Reproducir</button>
+        <button class="btn" id="next" type="button" aria-label="Siguiente plano">›</button>
+      </div>
+      <span class="tc" id="tc">00:00:01:00</span>
+      <div class="group" role="group" aria-label="Velocidad en fotogramas por segundo">
+        <button class="btn fps" data-fps="1" type="button" aria-pressed="false">1 fps</button>
+        <button class="btn fps" data-fps="2" type="button" aria-pressed="true">2 fps</button>
+        <button class="btn fps" data-fps="4" type="button" aria-pressed="false">4 fps</button>
+      </div>
+    </div>
+
+    <div class="board" id="board" role="tablist" aria-label="Planos del storyboard"></div>
+  </main>
+
+  <script>
+    const shots = [
+      { n: "01", lbl: "PLANO GENERAL", svg: `<rect width="480" height="270" fill="#232a33"/><rect y="185" width="480" height="85" fill="#16191e"/><rect x="80" y="95" width="320" height="90" fill="#3a434d"/><rect x="190" y="128" width="100" height="57" fill="#e2c290"/><circle cx="380" cy="54" r="24" fill="#f1d9a6"/>` },
+      { n: "02", lbl: "ACERCAMIENTO", svg: `<rect width="480" height="270" fill="#2c241d"/><rect x="120" y="40" width="240" height="230" fill="#1c1612"/><circle cx="240" cy="118" r="52" fill="#e2c290"/><rect x="190" y="182" width="100" height="88" fill="#5b4938"/>` },
+      { n: "03", lbl: "DETALLE LLAVE", svg: `<rect width="480" height="270" fill="#1b1f22"/><rect x="160" y="88" width="220" height="94" rx="12" fill="#464d54"/><circle cx="206" cy="135" r="26" fill="#e2c290"/><rect x="232" y="127" width="120" height="16" fill="#e2c290"/>` },
+      { n: "04", lbl: "CONTRAPICADO", svg: `<rect width="480" height="270" fill="#17222d"/><polygon points="0,270 180,20 300,20 480,270" fill="#e2c290" opacity=".2"/><polygon points="60,270 190,60 220,270" fill="#0f1419"/><polygon points="420,270 290,60 260,270" fill="#0f1419"/>` },
+      { n: "05", lbl: "TRAVELLING", svg: `<rect width="480" height="270" fill="#222529"/><line x1="0" y1="90" x2="480" y2="90" stroke="#e2c290" stroke-width="2" stroke-dasharray="18 12"/><rect x="130" y="110" width="220" height="72" rx="14" fill="#e2c290"/><circle cx="178" cy="186" r="20" fill="#0d0f11"/><circle cx="302" cy="186" r="20" fill="#0d0f11"/>` },
+      { n: "06", lbl: "FUNDIDO FINAL", svg: `<rect width="480" height="270" fill="#111315"/><circle cx="240" cy="135" r="78" fill="#e2c290" opacity=".88"/><circle cx="240" cy="135" r="40" fill="#111315" opacity=".32"/>` }
+    ];
+
+    const screen = document.getElementById('screen');
+    const sceneLbl = document.getElementById('sceneLbl');
+    const tc = document.getElementById('tc');
+    const board = document.getElementById('board');
+    const crank = document.getElementById('crank');
+    const playBtn = document.getElementById('play');
+    const dot = document.getElementById('dot');
+    const fpsHud = document.getElementById('fpsHud');
+    const monitor = document.getElementById('monitor');
+    let idx = 0, angle = 0, fps = 2, timer = null, startX = 0;
+
+    shots.forEach((s, i) => {
+      const t = document.createElement('button');
+      t.type = 'button';
+      t.className = 'thumb';
+      t.role = 'tab';
+      t.setAttribute('aria-label', `Escena ${s.n}: ${s.lbl}`);
+      t.innerHTML = `<svg viewBox="0 0 480 270" aria-hidden="true">${s.svg}</svg><span>ESC ${s.n}</span>`;
+      t.addEventListener('click', () => go(i));
+      board.appendChild(t);
+    });
+
+    function update() {
+      const s = shots[idx];
+      screen.innerHTML = `<svg viewBox="0 0 480 270" role="img" aria-label="Escena ${s.n}: ${s.lbl}">${s.svg}</svg>`;
+      sceneLbl.textContent = `ESC ${s.n} · ${s.lbl}`;
+      tc.textContent = `00:00:0${idx + 1}:00`;
+      fpsHud.textContent = `${fps} FPS`;
+      crank.style.transform = `rotate(${angle}deg)`;
+      [...board.children].forEach((b, i) => b.setAttribute('aria-selected', String(i === idx)));
+    }
+    function go(next) {
+      const step = next > idx ? 60 : -60;
+      angle += step;
+      idx = (next + shots.length) % shots.length;
+      update();
+    }
+    function stop() {
+      clearInterval(timer); timer = null;
+      playBtn.setAttribute('aria-pressed', 'false');
+      playBtn.textContent = 'Reproducir';
+      dot.classList.remove('live');
+    }
+    function togglePlay() {
+      if (timer) return stop();
+      playBtn.setAttribute('aria-pressed', 'true');
+      playBtn.textContent = 'Pausar';
+      dot.classList.add('live');
+      timer = setInterval(() => go(idx + 1), Math.round(1000 / fps));
+    }
+
+    crank.addEventListener('click', () => go(idx + 1));
+    document.getElementById('prev').addEventListener('click', () => go(idx - 1));
+    document.getElementById('next').addEventListener('click', () => go(idx + 1));
+    playBtn.addEventListener('click', togglePlay);
+    document.querySelectorAll('.fps').forEach((b) => b.addEventListener('click', () => {
+      fps = Number(b.dataset.fps);
+      document.querySelectorAll('.fps').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      if (timer) { stop(); togglePlay(); } else update();
+    }));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') go(idx - 1);
+      if (e.key === 'ArrowRight') go(idx + 1);
+      if (e.key === ' ' && e.target === document.body) { e.preventDefault(); togglePlay(); }
+    });
+    monitor.addEventListener('pointerdown', (e) => { startX = e.clientX; });
+    monitor.addEventListener('pointerup', (e) => {
+      const dx = e.clientX - startX;
+      if (Math.abs(dx) > 36) go(dx < 0 ? idx + 1 : idx - 1);
+    });
+    update();
+  </script>
+  <script src="../shared/pieza.js"></script>
+</body>
+</html>

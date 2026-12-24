@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Butaca Siete — Cineclub de barrio en 35 mm</title>
+<meta name="description" content="Ciclos de cine clásico y copia restaurada. Elige fila en el patio de butacas y comprueba el ángulo de visión antes de reservar.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root {
+    --noche: #0c1220;
+    --panel: #151e33;
+    --oro: #e5b34b;
+    --terciopelo: #8c1f2e;
+    --ocupada: #2e384f;
+    --tinta: #f4efe3;
+    --gris: #a9b2c6;
+    --foco: var(--oro);
+  }
+  body {
+    background: var(--noche);
+    color: var(--tinta);
+    font-family: "Atkinson Hyperlegible Next", sans-serif;
+    min-height: 100svh;
+    padding-bottom: 92px;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  header {
+    display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    padding: 20px 0; border-bottom: 1px solid rgba(255,255,255,.12);
+    font-family: "Martian Mono", monospace; font-size: 11px; text-transform: uppercase; letter-spacing: .06em;
+  }
+  .marca { font-family: "Limelight", serif; font-size: 1.4rem; color: var(--oro); text-decoration: none; letter-spacing: .02em; text-transform: none; }
+  .hero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 40px; padding: 40px 0 36px; align-items: start; }
+  h1 { font-family: "Limelight", serif; font-size: clamp(2.3rem, 4.8vw, 3.8rem); font-weight: 400; line-height: 1.05; color: var(--tinta); }
+  .sub { margin-top: 12px; color: var(--gris); max-width: 46ch; }
+  .sala {
+    margin-top: 24px; background: var(--panel); border: 1px solid rgba(255,255,255,.12);
+    padding: 24px 20px;
+  }
+  .pantalla {
+    height: 14px; border-radius: 50% / 100% 100% 0 0;
+    background: linear-gradient(180deg, #dce6f5, #8da3c4);
+    box-shadow: 0 12px 32px rgba(220,230,245,.3);
+    margin: 0 auto 10px; max-width: 82%;
+  }
+  .pantalla-lbl { text-align: center; font-family: "Martian Mono", monospace; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--gris); margin-bottom: 22px; }
+  .mapa { display: grid; gap: 10px; justify-content: center; }
+  .fila { display: grid; grid-template-columns: 28px repeat(8, minmax(26px, 38px)); gap: 7px; align-items: center; }
+  .fila-lbl { font-family: "Martian Mono", monospace; font-size: 11px; color: var(--gris); text-align: center; }
+  .butaca {
+    height: 30px; border-radius: 7px 7px 3px 3px; background: var(--terciopelo);
+    border: 1px solid rgba(255,255,255,.14); color: #fff; font-family: "Martian Mono", monospace; font-size: 10px;
+    display: grid; place-items: center;
+  }
+  .butaca:hover:not(:disabled) { background: #b1283b; }
+  .butaca[aria-pressed="true"] { background: var(--oro); color: #0c1220; font-weight: 700; box-shadow: 0 0 0 2px #fff; }
+  .butaca:disabled { background: var(--ocupada); color: rgba(255,255,255,.35); cursor: not-allowed; }
+  .leyenda { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; margin-top: 18px; font-family: "Martian Mono", monospace; font-size: 10px; color: var(--gris); }
+  .leyenda i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 5px; }
+  .panel-info { background: var(--panel); border: 1px solid rgba(255,255,255,.12); padding: 24px; }
+  .panel-info h2 { font-family: "Limelight", serif; font-weight: 400; font-size: 1.55rem; color: var(--oro); }
+  .metricas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 18px 0; }
+  .m { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); padding: 12px 10px; }
+  .m b { display: block; font-family: "Martian Mono", monospace; font-size: 1.15rem; color: var(--tinta); }
+  .m span { font-size: 11px; color: var(--gris); }
+  .reserva label { display: block; font-size: 13px; color: var(--gris); margin: 12px 0 5px; }
+  .reserva input { width: 100%; padding: 10px 12px; background: var(--noche); border: 1px solid rgba(255,255,255,.22); color: var(--tinta); }
+  .reserva button { width: 100%; margin-top: 16px; padding: 13px; background: var(--oro); color: #0c1220; font-family: "Martian Mono", monospace; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+  .reserva button:hover { background: #f2c461; }
+  .hecho { margin-top: 14px; padding: 14px; background: rgba(229,179,75,.14); border: 1px solid var(--oro); color: var(--tinta); }
+  .ciclos { margin-top: 32px; padding-top: 26px; border-top: 1px solid rgba(255,255,255,.12); }
+  .filtros { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .pill { padding: 8px 14px; border: 1px solid rgba(255,255,255,.22); font-family: "Martian Mono", monospace; font-size: 11px; text-transform: uppercase; color: var(--tinta); }
+  .pill[aria-pressed="true"] { background: var(--oro); color: #0c1220; border-color: var(--oro); font-weight: 700; }
+  .cartelera { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px; }
+  .peli { background: var(--panel); border: 1px solid rgba(255,255,255,.12); padding: 18px; }
+  .peli small { font-family: "Martian Mono", monospace; font-size: 10px; color: var(--oro); text-transform: uppercase; }
+  .peli h3 { margin: 8px 0 6px; font-size: 1.15rem; }
+  .peli p { font-size: .92rem; color: var(--gris); }
+  @media (max-width: 880px) {
+    .hero { grid-template-columns: 1fr; }
+    .cartelera { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 520px) {
+    .fila { grid-template-columns: 22px repeat(8, 1fr); gap: 5px; }
+    .butaca { height: 26px; font-size: 9px; }
+    .metricas { grid-template-columns: 1fr 1fr; }
+    .cartelera { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a href="#" class="marca">Butaca Siete</a>
+    <span>Calle del Olmo 14 · Sesión única 20:30</span>
+  </header>
+
+  <main>
+    <section class="hero" aria-label="Selector de patio de butacas">
+      <div>
+        <h1>Elige tu ángulo antes de apagar las luces.</h1>
+        <p class="sub">Sala pequeña de 40 localidades con proyector de 35 mm. Pulsa cualquier butaca libre para comprobar la línea de visión y el equilibrio estéreo.</p>
+        <div class="sala">
+          <div class="pantalla" aria-hidden="true"></div>
+          <div class="pantalla-lbl">Pantalla · 6,4 m</div>
+          <div class="mapa" id="mapa" role="group" aria-label="Plano de butacas"></div>
+          <div class="leyenda">
+            <span><i style="background:#8c1f2e"></i>Libre</span>
+            <span><i style="background:#e5b34b"></i>Elegida</span>
+            <span><i style="background:#2e384f"></i>Ocupada</span>
+          </div>
+        </div>
+      </div>
+
+      <aside class="panel-info" aria-live="polite">
+        <h2 id="seat-title">Fila C · Butaca 4</h2>
+        <p id="seat-note" style="color:var(--gris);margin-top:6px;">Zona dulce del patio: pantalla centrada sin girar el cuello.</p>
+        <div class="metricas">
+          <div class="m"><b id="m-score">98/100</b><span>Visión</span></div>
+          <div class="m"><b id="m-ang">2°</b><span>Ángulo</span></div>
+          <div class="m"><b id="m-dist">7,2 m</b><span>Distancia</span></div>
+        </div>
+        <form class="reserva" data-ok="Reservada la {butaca} a nombre de {nombre}. Pasa por taquilla 15 min antes.">
+          <input type="hidden" name="butaca" id="input-butaca" value="Fila C · Butaca 4">
+          <label for="nombre">Nombre para taquilla</label>
+          <input id="nombre" name="nombre" type="text" required placeholder="Ej. Marta Ruiz">
+          <label for="correo">Correo de confirmación</label>
+          <input id="correo" name="correo" type="email" required placeholder="marta@correo.es">
+          <button type="submit">Reservar butaca</button>
+        </form>
+      </aside>
+    </section>
+
+    <section class="ciclos" aria-label="Próximos ciclos">
+      <div class="filtros" role="group" aria-label="Filtrar por ciclo">
+        <button type="button" class="pill" data-c="todo" aria-pressed="true">Todo</button>
+        <button type="button" class="pill" data-c="noir" aria-pressed="false">Noir</button>
+        <button type="button" class="pill" data-c="scifi" aria-pressed="false">Sci-Fi 70</button>
+        <button type="button" class="pill" data-c="japon" aria-pressed="false">Japón</button>
+      </div>
+      <div class="cartelera" id="cartelera"></div>
+    </section>
+  </main>
+</div>
+
+<script src="../shared/web.js"></script>
+<script src="../shared/pieza.js"></script>
+<script>
+(() => {
+  const FILAS = ['A', 'B', 'C', 'D', 'E'];
+  const OCUPADAS = new Set(['A2','A6','B3','B4','C6','C7','D1','E5']);
+  const PELIS = [
+    { cat: 'noir', dia: 'Vie 21 · 20:30', tit: 'El tercer hombre', desc: 'Copia restaurada en 35 mm · Carol Reed (1949).' },
+    { cat: 'scifi', dia: 'Sáb 22 · 20:30', tit: 'Solaris', desc: 'Sesión con coloquio breve · Andréi Tarkovski (1972).' },
+    { cat: 'japon', dia: 'Dom 23 · 19:00', tit: 'Cuentos de Tokio', desc: 'Versión original subtitulada · Yasujirō Ozu (1953).' },
+    { cat: 'noir', dia: 'Vie 28 · 20:30', tit: 'Perdición', desc: 'Presentación sobre fotografía · Billy Wilder (1944).' },
+    { cat: 'scifi', dia: 'Sáb 29 · 20:30', tit: 'Stalker', desc: 'Proyección íntegra sin descanso · 1979.' },
+    { cat: 'japon', dia: 'Dom 30 · 19:00', tit: 'Rashomon', desc: 'Doble bobina original · Akira Kurosawa (1950).' }
+  ];
+
+  let sel = 'C4';
+  const mapa = document.getElementById('mapa');
+  const cartelera = document.getElementById('cartelera');
+
+  function score(id) {
+    const fi = FILAS.indexOf(id[0]);
+    const col = Number(id.slice(1));
+    const off = Math.abs(col - 4.5);
+    const dist = 4.2 + fi * 1.5;
+    const ang = Math.round(Math.atan2(off * 0.9, dist) * 180 / Math.PI);
+    const rowPen = Math.abs(fi - 2) * 5;
+    const pt = Math.max(62, Math.round(100 - off * 6 - rowPen));
+    const note = pt >= 92 ? 'Zona dulce del patio: pantalla centrada sin girar el cuello.'
+      : fi === 0 ? 'Primera fila: sensación inmersiva y ángulo algo elevado.'
+      : fi === 4 ? 'Última fila: buena perspectiva general, audio ligeramente más seco.'
+      : 'Buen ángulo lateral con visibilidad completa de subtítulos.';
+    return { pt, ang, dist: dist.toFixed(1).replace('.', ','), note };
+  }
+
+  function pintaMapa() {
+    mapa.innerHTML = FILAS.map((f) => `
+      <div class="fila">
+        <span class="fila-lbl" aria-hidden="true">${f}</span>
+        ${Array.from({length: 8}, (_, i) => {
+          const id = `${f}${i + 1}`, occ = OCUPADAS.has(id);
+          return `<button type="button" class="butaca" data-id="${id}" aria-label="Fila ${f}, butaca ${i+1}${occ ? ' ocupada' : ''}" aria-pressed="${sel === id}" ${occ ? 'disabled' : ''}>${i+1}</button>`;
+        }).join('')}
+      </div>
+    `).join('');
+    const s = score(sel);
+    const txt = `Fila ${sel[0]} · Butaca ${sel.slice(1)}`;
+    document.getElementById('seat-title').textContent = txt;
+    document.getElementById('seat-note').textContent = s.note;
+    document.getElementById('m-score').textContent = `${s.pt}/100`;
+    document.getElementById('m-ang').textContent = `${s.ang}°`;
+    document.getElementById('m-dist').textContent = `${s.dist} m`;
+    const inp = document.getElementById('input-butaca');
+    if (inp) inp.value = txt;
+  }
+
+  mapa.addEventListener('click', (e) => {
+    const b = e.target.closest('.butaca');
+    if (!b || b.disabled) return;
+    sel = b.dataset.id;
+    pintaMapa();
+  });
+
+  function pintaPelis(cat = 'todo') {
+    const list = cat === 'todo' ? PELIS : PELIS.filter((p) => p.cat === cat);
+    cartelera.innerHTML = list.map((p) => `
+      <article class="peli"><small>${p.dia}</small><h3>${p.tit}</h3><p>${p.desc}</p></article>
+    `).join('');
+  }
+  document.querySelectorAll('.pill').forEach((p) => p.addEventListener('click', () => {
+    document.querySelectorAll('.pill').forEach((x) => x.setAttribute('aria-pressed', String(x === p)));
+    pintaPelis(p.dataset.c);
+  }));
+
+  pintaMapa();
+  pintaPelis();
+})();
+</script>
+</body>
+</html>

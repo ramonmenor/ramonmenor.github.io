@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Formulario telegrama — Cinta de teletipo</title>
+  <meta name="description" content="Compositor de telegramas que convierte la puntuación en STOP, cuenta palabras y calcula la tarifa en directo.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="../shared/web.css">
+  <style>
+    :root { --mesa: #1e3a32; --papel: #f2e4b8; --cinta: #fcf7e1; --tinta: #1c1a17; --carmin: #9e2020; --foco: #f2e4b8; }
+    body { background: radial-gradient(circle at 20% 20%, #2a5146, var(--mesa)); color: var(--tinta); font-family: "Newsreader", serif; min-height: 100svh; display: grid; place-items: center; padding: 28px 16px 88px; }
+    .hoja { width: 100%; max-width: 720px; background: var(--papel); border: 2px solid var(--tinta); padding: 28px; box-shadow: 0 22px 44px rgba(0,0,0,.38); }
+    .cab { border-top: 3px solid var(--carmin); border-bottom: 1.5px solid var(--tinta); padding: 8px 0 12px; display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); letter-spacing: .04em; text-transform: uppercase; color: var(--carmin); line-height: 1; }
+    .cab span { font-family: "Martian Mono", monospace; font-size: 11px; letter-spacing: .12em; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 12px; }
+    label { display: block; font-family: "Martian Mono", monospace; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; margin-bottom: 5px; font-weight: 600; }
+    input, textarea { width: 100%; padding: 9px 10px; border: 1.5px solid var(--tinta); background: #fffbf0; font-family: "Martian Mono", monospace; font-size: 13px; }
+    .tiras { background: #e6d5a3; border: 1px solid #b5a373; padding: 14px; margin: 16px 0; min-height: 92px; display: flex; flex-wrap: wrap; gap: 8px 6px; align-content: start; }
+    .palabra { background: var(--cinta); padding: 4px 7px; font-family: "Martian Mono", monospace; font-size: 12px; box-shadow: 1px 2px 0 rgba(0,0,0,.15); transform: rotate(var(--r, 0deg)); }
+    .palabra.stop { background: var(--carmin); color: #fff; font-weight: 700; }
+    .pie { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; border-top: 1.5px solid var(--tinta); padding-top: 14px; }
+    .contadores { font-family: "Martian Mono", monospace; font-size: 12px; }
+    .contadores strong { font-size: 1.15rem; color: var(--carmin); }
+    .btn { padding: 10px 20px; background: var(--carmin); color: #fff; font-family: "Martian Mono", monospace; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; border: 2px solid var(--tinta); }
+    #estado { font-family: "Martian Mono", monospace; font-size: 12px; margin-top: 10px; color: #165934; min-height: 18px; }
+    @media (max-width: 600px) { .grid2 { grid-template-columns: 1fr; } .hoja { padding: 18px; } }
+  </style>
+</head>
+<body>
+  <main class="hoja">
+    <div class="cab">
+      <h1>Formulario telegrama</h1>
+      <span>CORREOS · TARIFA 0,35 € / PALABRA</span>
+    </div>
+    <form id="f" novalidate>
+      <div class="grid2">
+        <div><label for="rem">Remitente</label><input id="rem" value="MARTA SOLER"></div>
+        <div><label for="des">Destino</label><input id="des" value="VALENCIA"></div>
+      </div>
+      <div>
+        <label for="txt">Mensaje (los signos . ! ? ; se convierten en STOP)</label>
+        <textarea id="txt" rows="3">Llego el martes. Reserva mesa para cuatro! Traigo planos.</textarea>
+      </div>
+      <div class="tiras" id="tiras" aria-label="Cinta de telegrama en directo" aria-live="polite"></div>
+      <div class="pie">
+        <div class="contadores">Palabras: <strong id="nw">0</strong> · Coste estimado: <strong id="coste">0,00 €</strong></div>
+        <button type="submit" class="btn">Transmitir telegrama</button>
+      </div>
+      <p id="estado" aria-live="polite"></p>
+    </form>
+  </main>
+
+  <script>
+    const txt = document.getElementById('txt'), tiras = document.getElementById('tiras'), nw = document.getElementById('nw'), coste = document.getElementById('coste'), estado = document.getElementById('estado');
+    const render = () => {
+      const raw = txt.value.trim();
+      const norm = raw.replace(/[.!?;,\n]+/g, ' STOP ').replace(/\s+/g, ' ').trim();
+      const toks = norm ? norm.split(' ') : [];
+      if (toks.length && toks[toks.length - 1] !== 'STOP') toks.push('STOP');
+      tiras.innerHTML = '';
+      toks.forEach((w, i) => {
+        const sp = document.createElement('span');
+        sp.className = 'palabra' + (w === 'STOP' ? ' stop' : '');
+        sp.style.setProperty('--r', (((i * 13) % 5) - 2) * 0.6 + 'deg');
+        sp.textContent = w.toUpperCase();
+        tiras.appendChild(sp);
+      });
+      nw.textContent = toks.length;
+      coste.textContent = (toks.length * 0.35).toFixed(2).replace('.', ',') + ' €';
+    };
+    txt.addEventListener('input', () => { estado.textContent = ''; render(); });
+    document.getElementById('f').addEventListener('submit', e => {
+      e.preventDefault();
+      if (!txt.value.trim()) { estado.textContent = 'Escribe al menos una palabra.'; return; }
+      estado.textContent = `✓ Telegrama transmitido a ${document.getElementById('des').value.trim() || 'DESTINO'} (${nw.textContent} palabras).`;
+    });
+    render();
+  </script>
+  <script src="../shared/pieza.js"></script>
+</body>
+</html>

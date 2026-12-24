@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cincha — Tapicería de butacas y muestrario</title>
+<meta name="description" content="Prueba tejidos, colores, vivo y madera de patas sobre una butaca antes de tapizar en Cincha.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root { --bg:#e9ede6; --card:#f7f9f5; --ink:#1d231f; --muted:#566159; --accent:#2f4538; --terra:#b85c38; --line:#c9d2c5; --foco:#b85c38; }
+  body { background:var(--bg); color:var(--ink); font-family:"Manrope",system-ui,sans-serif; padding-bottom:76px; }
+  .wrap { max-width:1080px; margin:0 auto; padding:0 24px; }
+  header { display:flex; justify-content:space-between; align-items:center; padding:22px 0; border-bottom:1px solid var(--line); }
+  .brand { font-family:"Brygada 1918",serif; font-size:25px; font-weight:700; text-decoration:none; }
+  .tag { font-family:"IBM Plex Mono",monospace; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .grid { display:grid; grid-template-columns:1.05fr .95fr; gap:32px; padding:34px 0; align-items:start; }
+  h1 { font-family:"Brygada 1918",serif; font-size:clamp(38px,5.4vw,60px); line-height:1.04; margin-bottom:12px; }
+  .lead { color:var(--muted); margin-bottom:22px; max-width:44ch; }
+  .preview { background:var(--card); border:1px solid var(--line); padding:28px; display:flex; flex-direction:column; align-items:center; }
+  .preview svg { width:100%; max-width:340px; height:auto; }
+  .panel { background:var(--card); border:1px solid var(--line); padding:24px; display:grid; gap:18px; }
+  .lbl { display:block; font-family:"IBM Plex Mono",monospace; font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin-bottom:8px; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; }
+  .btn { padding:8px 12px; border:1px solid var(--line); font-size:13px; font-weight:600; background:var(--bg); }
+  .btn[aria-pressed="true"] { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .sw { width:32px; height:32px; border:2px solid transparent; outline:1px solid rgba(0,0,0,.18); }
+  .sw[aria-pressed="true"] { border-color:var(--card); outline:2px solid var(--ink); }
+  .chk { display:flex; align-items:center; gap:8px; font-size:14px; font-weight:600; cursor:pointer; }
+  .chk input { accent-color:var(--accent); }
+  .sum { border-top:1px solid var(--line); padding-top:16px; display:flex; justify-content:space-between; align-items:baseline; }
+  .sum b { font-family:"Brygada 1918",serif; font-size:38px; color:var(--accent); }
+  @media (max-width:840px){ .grid { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="#top">Cincha</a>
+    <span class="tag">Tapicería de taller · Bilbao</span>
+  </header>
+
+  <main id="top" class="grid">
+    <div>
+      <h1>Prueba la tela sobre la butaca.</h1>
+      <p class="lead">Alterna trama, color, contraste del vivo y acabado de la madera. Calculamos los metros de tela y el presupuesto de retapizado.</p>
+      <div class="preview">
+        <svg viewBox="0 0 320 290" role="img" aria-label="Vista previa de butaca tapizada">
+          <defs>
+            <pattern id="pat-lino" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 3h6M3 0v6" stroke="#000" stroke-opacity=".08" stroke-width="1"/></pattern>
+            <pattern id="pat-espiga" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 6L6 0L12 6M0 12L6 6L12 12" fill="none" stroke="#000" stroke-opacity=".12" stroke-width="1"/></pattern>
+            <pattern id="pat-boucle" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.4" fill="#fff" fill-opacity=".18"/><circle cx="6" cy="6" r="1.4" fill="#000" fill-opacity=".1"/></pattern>
+            <pattern id="pat-tercio" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#fff" fill-opacity=".05"/></pattern>
+          </defs>
+          <ellipse cx="160" cy="256" rx="110" ry="12" fill="#d0d8cb"/>
+          <g id="legs" fill="#6b4b32">
+            <path d="M84 198 L72 254 L84 254 L98 198 Z"/>
+            <path d="M236 198 L248 254 L236 254 L222 198 Z"/>
+          </g>
+          <path id="back" class="fab" d="M74 52 Q160 32 246 52 L254 176 L66 176 Z" fill="#2f4538" stroke="#2f4538" stroke-width="4"/>
+          <path id="texBack" d="M74 52 Q160 32 246 52 L254 176 L66 176 Z" fill="url(#pat-lino)" pointer-events="none"/>
+          <rect id="armL" class="fab" x="48" y="132" width="32" height="72" rx="10" fill="#2f4538"/>
+          <rect id="armR" class="fab" x="240" y="132" width="32" height="72" rx="10" fill="#2f4538"/>
+          <rect id="seat" class="fab" x="68" y="160" width="184" height="44" rx="8" fill="#2f4538" stroke="#e9ede6" stroke-width="4"/>
+          <rect id="texSeat" x="68" y="160" width="184" height="44" rx="8" fill="url(#pat-lino)" pointer-events="none"/>
+        </svg>
+        <p class="tag" id="spec" style="margin-top:10px">Lino lavado · Musgo · 3,8 m</p>
+      </div>
+    </div>
+
+    <div class="panel" aria-label="Selector de tapicería">
+      <div><span class="lbl">Tejido</span>
+        <div class="row" role="group" aria-label="Tipo de tejido">
+          <button type="button" class="btn" data-t="lino" aria-pressed="true">Lino lavado</button>
+          <button type="button" class="btn" data-t="tercio" aria-pressed="false">Terciopelo</button>
+          <button type="button" class="btn" data-t="boucle" aria-pressed="false">Bouclé</button>
+          <button type="button" class="btn" data-t="espiga" aria-pressed="false">Espiga lana</button>
+        </div>
+      </div>
+      <div><span class="lbl">Color</span>
+        <div class="row" role="group" aria-label="Color de tela">
+          <button type="button" class="sw" data-c="#2f4538" data-n="Musgo" aria-label="Musgo" aria-pressed="true" style="background:#2f4538"></button>
+          <button type="button" class="sw" data-c="#b85c38" data-n="Caldera" aria-label="Caldera" aria-pressed="false" style="background:#b85c38"></button>
+          <button type="button" class="sw" data-c="#c19645" data-n="Ocre" aria-label="Ocre" aria-pressed="false" style="background:#c19645"></button>
+          <button type="button" class="sw" data-c="#3c5468" data-n="Pizarra" aria-label="Pizarra" aria-pressed="false" style="background:#3c5468"></button>
+          <button type="button" class="sw" data-c="#d6cfc1" data-n="Crudo" aria-label="Crudo" aria-pressed="false" style="background:#d6cfc1"></button>
+          <button type="button" class="sw" data-c="#5c3648" data-n="Ciruela" aria-label="Ciruela" aria-pressed="false" style="background:#5c3648"></button>
+        </div>
+      </div>
+      <div><span class="lbl">Vivo (ribete)</span>
+        <div class="row" role="group" aria-label="Color de vivo">
+          <button type="button" class="btn" data-v="#e9ede6" aria-pressed="true">Crudo</button>
+          <button type="button" class="btn" data-v="#1d231f" aria-pressed="false">Negro</button>
+          <button type="button" class="btn" data-v="#c19645" aria-pressed="false">Mostaza</button>
+          <button type="button" class="btn" data-v="same" aria-pressed="false">A juego</button>
+        </div>
+      </div>
+      <div><span class="lbl">Madera de patas</span>
+        <div class="row" role="group" aria-label="Madera de patas">
+          <button type="button" class="btn" data-w="#6b4b32" aria-pressed="true">Nogal</button>
+          <button type="button" class="btn" data-w="#b0895e" aria-pressed="false">Roble</button>
+          <button type="button" class="btn" data-w="#c9ab81" aria-pressed="false">Haya</button>
+          <button type="button" class="btn" data-w="#3a2c22" aria-pressed="false">Tinte wengué</button>
+        </div>
+      </div>
+      <label class="chk"><input type="checkbox" id="espuma" checked> Renovar espuma HR35 y cinchas (+95 €)</label>
+      <div class="sum">
+        <div><span class="tag">Metraje estimado</span><br><strong id="metros">3,8 m</strong></div>
+        <b id="total">465 €</b>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+const TEX = { lino:{n:'Lino lavado',m:3.8,pm:42}, tercio:{n:'Terciopelo',m:4.1,pm:58}, boucle:{n:'Bouclé',m:3.9,pm:64}, espiga:{n:'Espiga lana',m:4.0,pm:54} };
+let st = { t:'lino', c:'#2f4538', cn:'Musgo', v:'#e9ede6', w:'#6b4b32' };
+function render() {
+  const tx = TEX[st.t], vivo = st.v === 'same' ? st.c : st.v;
+  document.querySelectorAll('.fab').forEach(el => el.setAttribute('fill', st.c));
+  document.getElementById('back').setAttribute('stroke', vivo);
+  document.getElementById('seat').setAttribute('stroke', vivo);
+  document.getElementById('texBack').setAttribute('fill', `url(#pat-${st.t})`);
+  document.getElementById('texSeat').setAttribute('fill', `url(#pat-${st.t})`);
+  document.getElementById('legs').setAttribute('fill', st.w);
+  const foam = document.getElementById('espuma').checked ? 95 : 0;
+  const total = Math.round((210 + tx.m * tx.pm + foam) / 5) * 5;
+  document.getElementById('spec').textContent = `${tx.n} · ${st.cn} · ${tx.m.toFixed(1).replace('.',',')} m`;
+  document.getElementById('metros').textContent = `${tx.m.toFixed(1).replace('.',',')} m`;
+  document.getElementById('total').textContent = `${total} €`;
+}
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{st.t=b.dataset.t;document.querySelectorAll('[data-t]').forEach(x=>x.setAttribute('aria-pressed',x===b));render();});
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{st.c=b.dataset.c;st.cn=b.dataset.n;document.querySelectorAll('[data-c]').forEach(x=>x.setAttribute('aria-pressed',x===b));render();});
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{st.v=b.dataset.v;document.querySelectorAll('[data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));render();});
+document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{st.w=b.dataset.w;document.querySelectorAll('[data-w]').forEach(x=>x.setAttribute('aria-pressed',x===b));render();});
+document.getElementById('espuma').onchange = render;
+render();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

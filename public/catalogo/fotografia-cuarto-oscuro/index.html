@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cuarto Oscuro — Laboratorio de revelado analógico</title>
+  <meta name="description" content="Revela la tira de contactos: elige tipo de carrete, forzado y escaneo para ver tiempos de químico, tono de la tira y precio.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="../shared/web.css">
+  <style>
+    :root { --fondo: #110c0c; --panel: #1a1212; --luz: #d93829; --ambar: #f2b880; --plata: #d8d2cb; --borde: #3a2626; --foco: #f2b880; }
+    body { background: radial-gradient(circle at 80% 10%, rgba(217,56,41,.18), transparent 45%), var(--fondo); color: var(--plata); font-family: "Figtree", sans-serif; padding-bottom: 92px; }
+    .wrap { width: min(1100px, 100% - 32px); margin: 0 auto; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 68px; border-bottom: 1px solid var(--borde); }
+    .marca { font-family: "Instrument Serif", serif; font-size: 1.75rem; color: var(--plata); text-decoration: none; display: inline-flex; align-items: center; gap: 10px; }
+    .led { width: 10px; height: 10px; border-radius: 50%; background: var(--luz); box-shadow: 0 0 12px var(--luz); }
+    .nav { display: flex; gap: 20px; font-size: .92rem; }
+    .nav a { text-decoration: none; color: #b8aea6; } .nav a:hover { color: var(--ambar); }
+    .hero { padding: 38px 0 24px; }
+    .ceja { font-family: "IBM Plex Mono", monospace; font-size: .78rem; letter-spacing: .12em; color: var(--luz); text-transform: uppercase; }
+    h1 { font-family: "Instrument Serif", serif; font-size: clamp(2.6rem, 6vw, 4.4rem); line-height: .98; margin-top: 8px; color: #f6f1eb; font-weight: 400; }
+    .lead { max-width: 56ch; color: #b9afa7; margin-top: 12px; }
+    .lab { display: grid; grid-template-columns: 330px 1fr; gap: 24px; padding: 20px 0 38px; align-items: start; }
+    .controles { background: var(--panel); border: 1px solid var(--borde); padding: 20px; display: grid; gap: 18px; }
+    .grupo legend { font-family: "IBM Plex Mono", monospace; font-size: .74rem; text-transform: uppercase; letter-spacing: .1em; color: var(--ambar); margin-bottom: 8px; }
+    .pills { display: grid; gap: 8px; }
+    .pills.row { grid-template-columns: repeat(4, 1fr); }
+    .pill { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border: 1px solid var(--borde); cursor: pointer; font-size: .92rem; background: #140e0e; }
+    .pills.row .pill { justify-content: center; font-family: "IBM Plex Mono", monospace; font-size: .86rem; padding: 9px 4px; }
+    .pill:has(input:checked) { border-color: var(--luz); background: rgba(217,56,41,.18); color: #fff; }
+    .timer-box { background: #0b0707; border: 1px solid var(--borde); padding: 14px; display: flex; justify-content: space-between; align-items: center; }
+    .crono { font-family: "IBM Plex Mono", monospace; font-size: 2rem; font-weight: 600; color: var(--luz); letter-spacing: .06em; }
+    .precio-big { font-family: "Instrument Serif", serif; font-size: 2.2rem; color: var(--ambar); line-height: 1; }
+    .btn { background: var(--luz); color: #fff; font-weight: 600; padding: 11px 16px; width: 100%; text-align: center; }
+    .btn:hover { background: #bf2c1f; }
+    .tira-wrap { background: #0d0909; border: 1px solid var(--borde); padding: 18px; }
+    .tira-info { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 14px; font-family: "IBM Plex Mono", monospace; font-size: .78rem; color: var(--ambar); }
+    .carrete { background: #050404; padding: 14px 10px; border-top: 2px solid #2b2121; border-bottom: 2px solid #2b2121; position: relative; }
+    .perf { display: flex; justify-content: space-between; gap: 8px; margin: 4px 2px 10px; }
+    .perf.bot { margin: 10px 2px 2px; }
+    .perf i { width: 14px; height: 9px; border-radius: 2px; background: #1d1515; border: 1px solid #312525; }
+    .fotogramas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .frame { aspect-ratio: 3/2; position: relative; overflow: hidden; border: 1px solid #2a2020; transition: filter .35s ease, opacity .35s ease; }
+    .frame::after { content: attr(data-n); position: absolute; bottom: -1px; right: 4px; font-family: "IBM Plex Mono", monospace; font-size: .62rem; color: rgba(242,184,128,.85); }
+    .f-sol { background: linear-gradient(180deg, #e8cbb0 0%, #c88d67 55%, #3c2b24 55%, #231915 100%); }
+    .f-calle { background: linear-gradient(135deg, #2d3238 0%, #5b6066 48%, #d7d2c8 48%, #8f8a82 100%); }
+    .f-mar { background: linear-gradient(180deg, #98b4c4 0%, #d4dee0 46%, #2c4c5d 46%, #182b36 100%); }
+    .f-retrato { background: radial-gradient(circle at 50% 42%, #e6cfb8 0 18%, #6d5344 19% 35%, #281f1b 36% 100%); }
+    .nota-quimico { margin-top: 14px; font-size: .9rem; color: #b8aea6; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+    @media (max-width: 860px) { .lab { grid-template-columns: 1fr; } }
+    @media (max-width: 520px) { .fotogramas { grid-template-columns: repeat(2, 1fr); } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="marca" href="#inicio"><i class="led" aria-hidden="true"></i>Cuarto Oscuro</a>
+      <nav class="nav" aria-label="Principal">
+        <a href="#mesa">Revelado</a>
+        <a href="#tira">Contactos</a>
+        <a href="#envio">Entrega</a>
+      </nav>
+    </header>
+
+    <section id="inicio" class="hero">
+      <p class="ceja">Laboratorio analógico · 35 mm y medio formato</p>
+      <h1>Revela la tira de contactos.</h1>
+      <p class="lead">Selecciona película, forzado y tipo de escaneo. Mira al instante el tiempo de baño, el carácter tonal de tus negativos y el coste del carrete.</p>
+    </section>
+
+    <main id="mesa" class="lab">
+      <form class="controles" id="form-lab">
+        <fieldset class="grupo">
+          <legend>Proceso / Película</legend>
+          <div class="pills">
+            <label class="pill radio"><input type="radio" name="tipo" value="bn" checked><span>Blanco y negro (B&amp;N)</span><strong>8 €</strong></label>
+            <label class="pill radio"><input type="radio" name="tipo" value="c41"><span>Color C-41</span><strong>9 €</strong></label>
+            <label class="pill radio"><input type="radio" name="tipo" value="e6"><span>Diapositiva E-6</span><strong>15 €</strong></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="grupo">
+          <legend>Forzado (Push / Pull)</legend>
+          <div class="pills row">
+            <label class="pill radio"><input type="radio" name="push" value="-1"><span>-1</span></label>
+            <label class="pill radio"><input type="radio" name="push" value="0" checked><span>0</span></label>
+            <label class="pill radio"><input type="radio" name="push" value="1"><span>+1</span></label>
+            <label class="pill radio"><input type="radio" name="push" value="2"><span>+2</span></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="grupo">
+          <legend>Escaneo y copias</legend>
+          <div class="pills">
+            <label class="pill radio"><input type="radio" name="scan" value="web" checked><span>Solo revelado + web</span><strong>+4 €</strong></label>
+            <label class="pill radio"><input type="radio" name="scan" value="tiff"><span>Alta resolución TIFF</span><strong>+9 €</strong></label>
+            <label class="pill radio"><input type="radio" name="scan" value="tira"><span>Escaneo + tira en papel</span><strong>+14 €</strong></label>
+          </div>
+        </fieldset>
+
+        <div class="timer-box">
+          <div>
+            <div class="ceja">Tiempo de baño</div>
+            <div class="crono" id="crono" aria-live="polite">08:30</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="ceja">Total</div>
+            <div class="precio-big" id="total">12 €</div>
+          </div>
+        </div>
+        <button type="button" class="btn" id="btn-sim">Simular baño rápido</button>
+      </form>
+
+      <section id="tira" class="tira-wrap" aria-label="Vista previa de tira de contactos">
+        <div class="tira-info">
+          <span id="info-pelicula">B&amp;N · 20 °C · Agitación cada 60 s</span>
+          <span id="info-estado">Listo para revelar</span>
+        </div>
+        <div class="carrete">
+          <div class="perf" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="fotogramas" id="frames"></div>
+          <div class="perf bot" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+        <div class="nota-quimico" id="envio">
+          <span id="nota-ev">Exposición nominal (0 EV): grano equilibrado y negros limpios.</span>
+          <span id="nota-plazo">Entrega digital en 48 h.</span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="../shared/web.js"></script>
+  <script src="../shared/pieza.js"></script>
+  <script>
+    (() => {
+      const f = W.$('#form-lab'), frames = W.$('#frames'), crono = W.$('#crono'), total = W.$('#total'), infoP = W.$('#info-pelicula'), infoE = W.$('#info-estado'), notaEv = W.$('#nota-ev'), notaPlazo = W.$('#nota-plazo'), btnSim = W.$('#btn-sim');
+      const motivos = ['f-sol', 'f-calle', 'f-mar', 'f-retrato'];
+      frames.innerHTML = Array.from({ length: 12 }, (_, i) => `<div class="frame ${motivos[i % 4]}" data-n="${String(i + 1).padStart(2, '0')}A"></div>`).join('');
+      const DATA = {
+        bn: { nom: 'B&N · 20 °C · Agitación 60 s', base: 8, sec: 510, plazo: 'Entrega digital en 48 h.' },
+        c41: { nom: 'Color C-41 · 38 °C · Tanque rotativo', base: 9, sec: 195, plazo: 'Entrega digital en 24–48 h.' },
+        e6: { nom: 'Diapositiva E-6 · 38 °C · 6 baños', base: 15, sec: 360, plazo: 'Entrega digital en 72 h.' }
+      };
+      const SCAN = { web: 4, tiff: 9, tira: 14 };
+      let timerId = null, segActual = 510;
+      const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+
+      function aplicaFiltro(tipo, push) {
+        const c = 100 + push * 18;
+        const b = 100 - push * 5;
+        let flt = `contrast(${c}%) brightness(${b}%)`;
+        if (tipo === 'bn') flt = `grayscale(1) contrast(${c + 12}%) brightness(${b}%)`;
+        if (tipo === 'c41') flt = `saturate(1.18) sepia(.12) contrast(${c}%) brightness(${b}%)`;
+        if (tipo === 'e6') flt = `saturate(1.45) contrast(${c + 15}%) brightness(${b + 4}%)`;
+        frames.querySelectorAll('.frame').forEach(el => { el.style.filter = flt; el.style.opacity = '1'; });
+      }
+
+      W.calc(f, (v) => {
+        if (timerId) { clearInterval(timerId); timerId = null; infoE.textContent = 'Listo para revelar'; }
+        const d = DATA[v.tipo], push = +v.push;
+        const pushExtra = push > 0 ? push * 2 : 0;
+        segActual = Math.max(120, d.sec + push * 75);
+        crono.textContent = fmt(segActual);
+        total.textContent = W.eur(d.base + SCAN[v.scan] + pushExtra);
+        infoP.textContent = d.nom;
+        notaPlazo.textContent = d.plazo;
+        notaEv.textContent = push === 0 ? 'Exposición nominal (0 EV): grano equilibrado.' : push < 0 ? 'Pull (−1 EV): menos contraste y luces suaves.' : `Push (+${push} EV): más contraste, grano marcado (+${pushExtra} €).`;
+        aplicaFiltro(v.tipo, push);
+      });
+
+      btnSim.addEventListener('click', () => {
+        if (timerId) { clearInterval(timerId); timerId = null; }
+        if (W.quieto) { infoE.textContent = 'Revelado completado'; return; }
+        let rest = 12;
+        infoE.textContent = 'Revelando en tanque…';
+        frames.querySelectorAll('.frame').forEach(el => { el.style.opacity = '.28'; });
+        timerId = setInterval(() => {
+          rest--;
+          const p = 1 - rest / 12;
+          crono.textContent = fmt(Math.round(segActual * (1 - p)));
+          frames.querySelectorAll('.frame').forEach(el => { el.style.opacity = String(.28 + p * .72); });
+          if (rest <= 0) { clearInterval(timerId); timerId = null; crono.textContent = '00:00'; infoE.textContent = '¡Tira fijada y lavada!'; }
+        }, 120);
+      });
+    })();
+  </script>
+</body>
+</html>

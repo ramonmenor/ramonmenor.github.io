@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pedal Rápido — Mensajería en bici por barrios</title>
+  <meta name="description" content="Marca dos barrios y mira si llegamos hoy: plano interactivo de zonas con distancia, ahorro de CO₂, horario disponible y tarifa cerrada.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="../shared/web.css">
+  <style>
+    :root { --asfalto: #141918; --lima: #a8e838; --off: #f3f5f1; --tinta: #111615; --ambar: #f2a900; --foco: #a8e838; }
+    body { background: var(--off); color: var(--tinta); font-family: "Urbanist", sans-serif; padding-bottom: 92px; }
+    .wrap { width: min(1100px, 100% - 32px); margin: 0 auto; }
+    header { background: var(--asfalto); color: #fff; }
+    .cab { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 66px; }
+    .marca { font-family: "Syne", sans-serif; font-weight: 800; font-size: 1.35rem; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
+    .marca i { width: 12px; height: 12px; border-radius: 50%; background: var(--lima); display: inline-block; }
+    .nav { display: flex; gap: 20px; font-weight: 600; font-size: .95rem; }
+    .nav a { text-decoration: none; } .nav a:hover { color: var(--lima); }
+    .hero { background: var(--asfalto); color: #fff; padding: 28px 0 38px; border-bottom: 4px solid var(--lima); }
+    .ceja { font-family: "IBM Plex Mono", monospace; font-size: .78rem; color: var(--lima); text-transform: uppercase; letter-spacing: .1em; }
+    h1 { font-family: "Syne", sans-serif; font-size: clamp(2.1rem, 5vw, 3.6rem); line-height: 1.03; margin-top: 6px; }
+    .lead { max-width: 54ch; color: #c7d0cc; margin-top: 10px; }
+    .grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 24px; padding: 26px 0 34px; align-items: start; }
+    .mapa-card { background: #fff; border: 2px solid var(--asfalto); padding: 16px; }
+    .mapa-tip { font-family: "IBM Plex Mono", monospace; font-size: .78rem; color: #4e5a56; margin-bottom: 10px; display: flex; justify-content: space-between; gap: 8px; }
+    .mapa-card svg { width: 100%; height: auto; background: #e8ede7; border: 1px solid #cdd6cd; }
+    .zona { cursor: pointer; transition: opacity .15s; }
+    .zona circle { transition: fill .15s, stroke-width .15s; }
+    .zona:hover circle { stroke-width: 4; }
+    .ticket { background: var(--asfalto); color: #fff; padding: 22px; display: grid; gap: 16px; }
+    .ticket label { display: grid; gap: 4px; font-size: .86rem; color: #c7d0cc; }
+    .ticket select { background: #202826; color: #fff; border: 1px solid #3c4a46; padding: 10px 12px; }
+    .franjas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .franja-opt { text-align: center; padding: 9px 4px; border: 1px solid #3c4a46; cursor: pointer; font-size: .84rem; color: #dce3e0; }
+    .franja-opt:has(input:checked) { background: var(--lima); color: var(--asfalto); border-color: var(--lima); font-weight: 700; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; border-top: 1px dashed #3d4a46; padding-top: 14px; }
+    .stat span { display: block; font-size: .72rem; color: #9ea9a5; text-transform: uppercase; }
+    .stat strong { font-family: "IBM Plex Mono", monospace; font-size: 1.05rem; color: var(--lima); }
+    .tarifa-row { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px dashed #3d4a46; padding-top: 14px; }
+    .precio { font-family: "Syne", sans-serif; font-size: 2.2rem; font-weight: 800; color: var(--lima); line-height: 1; }
+    .estado-hoy { font-family: "IBM Plex Mono", monospace; font-size: .8rem; color: var(--lima); background: rgba(168,232,56,.12); padding: 8px 10px; }
+    .pedir { background: #fff; border: 2px solid var(--asfalto); padding: 22px; display: grid; grid-template-columns: 1fr 1.2fr; gap: 20px; align-items: start; }
+    .pedir h2 { font-family: "Syne", sans-serif; font-size: 1.5rem; }
+    .pedir form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .pedir label { display: grid; gap: 4px; font-size: .88rem; font-weight: 600; }
+    .pedir input { border: 1.5px solid #c5cec8; padding: 9px 11px; background: var(--off); }
+    .pedir .full { grid-column: 1 / -1; }
+    .btn { background: var(--lima); color: var(--asfalto); font-weight: 800; padding: 12px 16px; width: 100%; text-align: center; }
+    .btn:hover { background: #96d32b; }
+    .hecho { background: var(--asfalto); color: var(--lima); padding: 14px; }
+    @media (max-width: 840px) { .grid, .pedir { grid-template-columns: 1fr; } }
+    @media (max-width: 540px) { .pedir form { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap cab">
+      <a class="marca" href="#inicio"><i aria-hidden="true"></i>Pedal Rápido</a>
+      <nav class="nav" aria-label="Principal">
+        <a href="#plano">Plano de zonas</a>
+        <a href="#enviar">Pedir bici</a>
+      </nav>
+    </div>
+  </header>
+
+  <section id="inicio" class="hero">
+    <div class="wrap">
+      <p class="ceja">Mensajería urbana sin motor · Cero emisiones</p>
+      <h1>Marca dos barrios y mira si llegamos hoy.</h1>
+      <p class="lead">Haz clic en dos nodos del plano o elígelos en el ticket. Calculamos la distancia en bici, el CO₂ que ahorras frente a furgoneta y el precio exacto.</p>
+    </div>
+  </section>
+
+  <main class="wrap">
+    <section id="plano" class="grid">
+      <div class="mapa-card">
+        <div class="mapa-tip">
+          <span id="mapa-hint">Toca un barrio de recogida o entrega</span>
+          <span id="mapa-ruta">Centro → Puerto</span>
+        </div>
+        <svg id="svg-mapa" viewBox="0 0 500 320" role="img" aria-label="Plano interactivo de 6 barrios conectados"></svg>
+      </div>
+
+      <form class="ticket" id="form-bici">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <label>Recogida
+            <select name="orig" id="sel-orig"></select>
+          </label>
+          <label>Entrega
+            <select name="dest" id="sel-dest"></select>
+          </label>
+        </div>
+        <label>Tamaño y peso
+          <select name="peso">
+            <option value="0">Sobre o paquete &lt; 2 kg</option>
+            <option value="2.5">Caja mediana 2–6 kg (+2,50 €)</option>
+            <option value="5">Cargobici hasta 15 kg (+5 €)</option>
+          </select>
+        </label>
+        <fieldset>
+          <legend style="font-size:.86rem;color:#c7d0cc;margin-bottom:6px;">Franja</legend>
+          <div class="franjas">
+            <label class="franja-opt radio"><input type="radio" name="slot" value="hoy" checked><span>Hoy mismo</span></label>
+            <label class="franja-opt radio"><input type="radio" name="slot" value="exp"><span>60 min</span></label>
+            <label class="franja-opt radio"><input type="radio" name="slot" value="prog"><span>Mañana</span></label>
+          </div>
+        </fieldset>
+        <div class="stats" aria-live="polite">
+          <div class="stat"><span>Distancia</span><strong id="s-km">3,4 km</strong></div>
+          <div class="stat"><span>Tiempo</span><strong id="s-min">22 min</strong></div>
+          <div class="stat"><span>CO₂ ahorrado</span><strong id="s-co2">610 g</strong></div>
+        </div>
+        <div class="estado-hoy" id="s-estado">✓ Llegamos hoy antes de las 20:00</div>
+        <div class="tarifa-row">
+          <span>Tarifa cerrada</span>
+          <strong class="precio" id="precio">7,50 €</strong>
+        </div>
+      </form>
+    </section>
+
+    <section id="enviar" class="pedir">
+      <div>
+        <h2>Lanzamos el mensajero</h2>
+        <p style="color:#485450;margin-top:6px;">Te mandamos el nombre del ciclista y enlace de seguimiento cuando salga a recoger el paquete.</p>
+      </div>
+      <form data-ok="Bici asignada para {nombre}. Pasamos a recoger por el trayecto {ruta}.">
+        <label>Nombre o tienda <input type="text" name="nombre" required placeholder="Panadería Trigo"></label>
+        <label>Teléfono <input type="tel" name="tel" required pattern="[0-9\s]{9,12}" placeholder="612345678"></label>
+        <label class="full">Trayecto y tarifa <input type="text" name="ruta" id="campo-ruta" readonly></label>
+        <button class="btn full" type="submit">Confirmar recogida</button>
+      </form>
+    </section>
+  </main>
+
+  <script src="../shared/web.js"></script>
+  <script src="../shared/pieza.js"></script>
+  <script>
+    (() => {
+      const Z = [
+        { id: 'centro', n: 'Centro', x: 245, y: 155 },
+        { id: 'norte', n: 'Norte', x: 245, y: 55 },
+        { id: 'ensanche', n: 'Ensanche', x: 115, y: 120 },
+        { id: 'parque', n: 'Parque', x: 385, y: 115 },
+        { id: 'puerto', n: 'Puerto', x: 375, y: 245 },
+        { id: 'sur', n: 'Sur', x: 145, y: 255 }
+      ];
+      const svg = W.$('#svg-mapa'), selO = W.$('#sel-orig'), selD = W.$('#sel-dest'), f = W.$('#form-bici'), sKm = W.$('#s-km'), sMin = W.$('#s-min'), sCo2 = W.$('#s-co2'), sEst = W.$('#s-estado'), pEl = W.$('#precio'), mR = W.$('#mapa-ruta'), cR = W.$('#campo-ruta'), hint = W.$('#mapa-hint');
+      selO.innerHTML = selD.innerHTML = Z.map(z => `<option value="${z.id}">${z.n}</option>`).join('');
+      selO.value = 'centro'; selD.value = 'puerto';
+      let turno = 'dest';
+
+      const distKm = (a, b) => a.id === b.id ? 0.9 : Math.max(1.2, Math.round(Math.hypot(a.x - b.x, a.y - b.y) / 48 * 10) / 10);
+
+      function dibujaMapa(o, d) {
+        let calles = '';
+        for (let i = 0; i < Z.length; i++) for (let j = i + 1; j < Z.length; j++) {
+          if (Math.hypot(Z[i].x - Z[j].x, Z[i].y - Z[j].y) < 220) calles += `<line x1="${Z[i].x}" y1="${Z[i].y}" x2="${Z[j].x}" y2="${Z[j].y}" stroke="#c2ccc2" stroke-width="4"/>`;
+        }
+        const ruta = o.id === d.id ? '' : `<line x1="${o.x}" y1="${o.y}" x2="${d.x}" y2="${d.y}" stroke="#141918" stroke-width="6" stroke-dasharray="10 7" stroke-linecap="round"/><line x1="${o.x}" y1="${o.y}" x2="${d.x}" y2="${d.y}" stroke="#a8e838" stroke-width="3" stroke-dasharray="10 7" stroke-linecap="round"/>`;
+        const nodos = Z.map(z => {
+          const isO = z.id === o.id, isD = z.id === d.id;
+          const fill = isO ? '#a8e838' : isD ? '#f2a900' : '#fff';
+          const tag = isO ? 'A' : isD ? 'B' : '';
+          return `<g class="zona" data-id="${z.id}" tabindex="0" role="button" aria-label="Seleccionar barrio ${z.n}"><circle cx="${z.x}" cy="${z.y}" r="${isO || isD ? 20 : 14}" fill="${fill}" stroke="#141918" stroke-width="3"/><text x="${z.x}" y="${z.y + 4}" text-anchor="middle" font-family="IBM Plex Mono" font-weight="600" font-size="11" fill="#141918">${tag}</text><text x="${z.x}" y="${z.y + 34}" text-anchor="middle" font-family="Urbanist" font-weight="700" font-size="12.5" fill="#141918">${z.n}</text></g>`;
+        }).join('');
+        svg.innerHTML = `${calles}${ruta}${nodos}`;
+        svg.querySelectorAll('.zona').forEach(g => {
+          const pick = () => {
+            if (turno === 'orig') { selO.value = g.dataset.id; turno = 'dest'; hint.textContent = 'Ahora elige destino (B)'; }
+            else { selD.value = g.dataset.id; turno = 'orig'; hint.textContent = 'Siguiente toque cambia origen (A)'; }
+            actualiza();
+          };
+          g.addEventListener('click', pick);
+          g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
+        });
+      }
+
+      const actualiza = () => {
+        const v = Object.fromEntries(new FormData(f));
+        const o = Z.find(z => z.id === v.orig), d = Z.find(z => z.id === v.dest);
+        const km = distKm(o, d);
+        const peso = +v.peso;
+        const multSlot = v.slot === 'exp' ? 4 : v.slot === 'prog' ? -1 : 0;
+        const tarifa = Math.max(4.5, 4.5 + km * 0.9 + peso + multSlot);
+        const min = v.slot === 'exp' ? Math.max(15, Math.round(km * 6)) : Math.max(25, Math.round(km * 9 + 12));
+        const co2 = Math.round(km * 180);
+        sKm.textContent = `${W.num(km, 1)} km`;
+        sMin.textContent = v.slot === 'prog' ? 'Mañana AM' : `${min} min`;
+        sCo2.textContent = `${W.num(co2)} g`;
+        pEl.textContent = W.eur(tarifa, 2);
+        sEst.textContent = v.slot === 'exp' ? '✓ Mensajero libre ahora mismo (60 min)' : v.slot === 'prog' ? '✓ Franja programada mañana 10:00–13:00' : '✓ Llegamos hoy antes de las 20:00';
+        mR.textContent = `${o.n} → ${d.n}`;
+        cR.value = `${o.n} → ${d.n} (${W.num(km, 1)} km) — ${W.eur(tarifa, 2)}`;
+        dibujaMapa(o, d);
+      };
+      f.addEventListener('input', actualiza);
+      actualiza();
+    })();
+  </script>
+</body>
+</html>

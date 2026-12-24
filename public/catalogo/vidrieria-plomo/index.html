@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vitral — Vidrieras emplomadas y luz solar</title>
+<meta name="description" content="Pinta cada cristal de la vidriera, gira la hora del sol y observa el reflejo sobre la piedra en Vitral.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root { --bg:#11151c; --panel:#191f2a; --ink:#ece8df; --muted:#9da5b4; --line:#2e3748; --amber:#e5a93b; --foco:#e5a93b; }
+  body { background:var(--bg); color:var(--ink); font-family:"Jost",system-ui,sans-serif; padding-bottom:76px; }
+  .wrap { max-width:1080px; margin:0 auto; padding:0 24px; }
+  header { display:flex; justify-content:space-between; align-items:center; padding:22px 0; border-bottom:1px solid var(--line); }
+  .brand { font-family:"Marcellus",serif; font-size:24px; letter-spacing:.08em; text-decoration:none; }
+  .meta { font-family:"IBM Plex Mono",monospace; font-size:11px; color:var(--muted); text-transform:uppercase; }
+  .layout { display:grid; grid-template-columns:1fr 1fr; gap:36px; padding:34px 0; align-items:center; }
+  h1 { font-family:"Marcellus",serif; font-size:clamp(38px,5.5vw,62px); line-height:1.05; margin-bottom:14px; }
+  .lead { color:var(--muted); margin-bottom:22px; max-width:42ch; }
+  .window-wrap { position:relative; background:#0d1016; border:1px solid var(--line); padding:24px 24px 44px; overflow:hidden; }
+  .light-beam { position:absolute; inset:auto 0 0 0; height:120px; pointer-events:none; filter:blur(26px); opacity:.42; transition:background .3s, transform .3s; }
+  .pane { cursor:pointer; transition:fill .18s; stroke:#1b2029; stroke-width:5; }
+  .pane:hover,.pane:focus-visible { opacity:.86; outline:none; stroke:#ece8df; }
+  .palette { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px; }
+  .pbtn { display:flex; align-items:center; gap:7px; padding:8px 12px; border:1px solid var(--line); background:var(--panel); font-size:13px; }
+  .pbtn i { width:14px; height:14px; display:inline-block; border:1px solid rgba(255,255,255,.35); }
+  .pbtn[aria-pressed="true"] { border-color:var(--ink); }
+  .ctrl { background:var(--panel); border:1px solid var(--line); padding:18px; margin-bottom:18px; }
+  .ctrl label { display:flex; justify-content:space-between; font-size:13px; font-weight:600; margin-bottom:8px; }
+  .ctrl label span { font-family:"IBM Plex Mono",monospace; color:var(--amber); }
+  input[type=range] { width:100%; accent-color:var(--amber); }
+  .presets { display:flex; flex-wrap:wrap; gap:8px; }
+  .presets button { padding:8px 12px; border:1px solid var(--line); font-size:13px; }
+  .presets button:hover { border-color:var(--amber); color:var(--amber); }
+  .quote-line { display:flex; justify-content:space-between; align-items:baseline; border-top:1px solid var(--line); padding-top:16px; margin-top:18px; }
+  .quote-line b { font-family:"Marcellus",serif; font-size:34px; color:var(--amber); }
+  @media (max-width:840px){ .layout { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="#top">VITRAL</a>
+    <span class="meta">Vidrieras emplomadas · León</span>
+  </header>
+
+  <main id="top" class="layout">
+    <div class="window-wrap">
+      <div class="light-beam" id="beam"></div>
+      <svg viewBox="0 0 280 340" role="group" aria-label="Vidriera con cristales clicables" style="width:100%;max-width:290px;margin:0 auto;position:relative;z-index:1">
+        <path id="p0" class="pane" tabindex="0" role="button" aria-label="Cristal superior izquierdo" d="M24 140 A116 116 0 0 1 140 24 L140 140 Z" fill="#2b5fa8"/>
+        <path id="p1" class="pane" tabindex="0" role="button" aria-label="Cristal superior derecho" d="M140 24 A116 116 0 0 1 256 140 L140 140 Z" fill="#b82e3a"/>
+        <rect id="p2" class="pane" tabindex="0" role="button" aria-label="Cristal medio izquierdo" x="24" y="140" width="77" height="84" fill="#e5a93b"/>
+        <rect id="p3" class="pane" tabindex="0" role="button" aria-label="Cristal central" x="101" y="140" width="78" height="84" fill="#238a68"/>
+        <rect id="p4" class="pane" tabindex="0" role="button" aria-label="Cristal medio derecho" x="179" y="140" width="77" height="84" fill="#2b5fa8"/>
+        <rect id="p5" class="pane" tabindex="0" role="button" aria-label="Cristal inferior izquierdo" x="24" y="224" width="116" height="92" fill="#7c4296"/>
+        <rect id="p6" class="pane" tabindex="0" role="button" aria-label="Cristal inferior derecho" x="140" y="224" width="116" height="92" fill="#e5a93b"/>
+        <circle id="p7" class="pane" tabindex="0" role="button" aria-label="Rosetón central" cx="140" cy="140" r="34" fill="#f0d9a8"/>
+      </svg>
+    </div>
+
+    <div>
+      <h1>Pinta los cristales y deja pasar el sol.</h1>
+      <p class="lead">Elige un vidrio catedralicio y pulsa sobre cualquier panel del arco. Mueve la hora solar para comprobar cómo tiñe la luz en el suelo.</p>
+
+      <div class="palette" role="group" aria-label="Color de vidrio activo">
+        <button type="button" class="pbtn" data-c="#e5a93b" aria-pressed="true"><i style="background:#e5a93b"></i>Ámbar</button>
+        <button type="button" class="pbtn" data-c="#b82e3a" aria-pressed="false"><i style="background:#b82e3a"></i>Rubí</button>
+        <button type="button" class="pbtn" data-c="#2b5fa8" aria-pressed="false"><i style="background:#2b5fa8"></i>Cobalto</button>
+        <button type="button" class="pbtn" data-c="#238a68" aria-pressed="false"><i style="background:#238a68"></i>Esmeralda</button>
+        <button type="button" class="pbtn" data-c="#7c4296" aria-pressed="false"><i style="background:#7c4296"></i>Amatista</button>
+        <button type="button" class="pbtn" data-c="#e8e2d2" aria-pressed="false"><i style="background:#e8e2d2"></i>Catedral</button>
+      </div>
+
+      <div class="ctrl">
+        <label for="sun">Ángulo solar <span id="sunTxt">11:30 · Sureste</span></label>
+        <input id="sun" type="range" min="8" max="20" step="0.5" value="11.5">
+      </div>
+
+      <div class="ctrl">
+        <label for="sqm">Superficie del hueco <span id="sqmTxt">1,4 m²</span></label>
+        <input id="sqm" type="range" min="0.6" max="4.0" step="0.2" value="1.4">
+      </div>
+
+      <div class="presets">
+        <button type="button" data-pre="gotico">Gótico</button>
+        <button type="button" data-pre="atardecer">Atardecer</button>
+        <button type="button" data-pre="mar">Costa</button>
+      </div>
+
+      <div class="quote-line">
+        <span class="meta">Emplomado artesanal · 8 piezas</span>
+        <b id="qPrice">1.190 €</b>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+let brush = '#e5a93b';
+const panes = [...document.querySelectorAll('.pane')];
+const PRE = {
+  gotico: ['#2b5fa8','#b82e3a','#e5a93b','#238a68','#2b5fa8','#7c4296','#e5a93b','#f0d9a8'],
+  atardecer: ['#b82e3a','#e5a93b','#e5a93b','#b82e3a','#7c4296','#b82e3a','#e5a93b','#f0d9a8'],
+  mar: ['#2b5fa8','#238a68','#238a68','#e8e2d2','#2b5fa8','#2b5fa8','#238a68','#e8e2d2']
+};
+
+function paintBeam() {
+  const h = +document.getElementById('sun').value;
+  const shift = ((h - 14) / 6) * 90;
+  const colors = [panes[5].getAttribute('fill'), panes[7].getAttribute('fill'), panes[6].getAttribute('fill')];
+  const beam = document.getElementById('beam');
+  beam.style.background = `linear-gradient(90deg, ${colors[0]}, ${colors[1]}, ${colors[2]})`;
+  beam.style.transform = `translateX(${shift}px)`;
+  const hh = Math.floor(h), mm = h % 1 ? '30' : '00';
+  const dir = h < 11 ? 'Este' : h < 14 ? 'Sureste' : h < 17 ? 'Sur' : 'Oeste';
+  document.getElementById('sunTxt').textContent = `${hh}:${mm} · ${dir}`;
+  const m2 = +document.getElementById('sqm').value;
+  document.getElementById('sqmTxt').textContent = `${m2.toFixed(1).replace('.',',')} m²`;
+  const price = Math.round((m2 * 850) / 10) * 10;
+  document.getElementById('qPrice').textContent = `${price.toLocaleString('es-ES')}\u00a0€`;
+}
+
+function paintPane(p) { p.setAttribute('fill', brush); paintBeam(); }
+panes.forEach(p => {
+  p.onclick = () => paintPane(p);
+  p.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); paintPane(p); } };
+});
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{brush=b.dataset.c;document.querySelectorAll('[data-c]').forEach(x=>x.setAttribute('aria-pressed',x===b));});
+document.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>{PRE[b.dataset.pre].forEach((c,i)=>panes[i].setAttribute('fill',c));paintBeam();});
+document.getElementById('sun').oninput = paintBeam;
+document.getElementById('sqm').oninput = paintBeam;
+paintBeam();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

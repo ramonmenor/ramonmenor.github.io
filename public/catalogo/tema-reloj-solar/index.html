@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tema reloj de sol — Paleta por horas</title>
+<meta name="description" content="Reloj solar interactivo de 00h a 24h que interpola las paletas de alba, mediodía, atardecer y noche.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root {
+    --cielo-a: #89b9e6;
+    --cielo-b: #f4f7fb;
+    --panel: rgba(255,255,255,.78);
+    --ink: #162436;
+    --muted: #42566e;
+    --accent: #c96418;
+    --foco: #c96418;
+  }
+  body {
+    min-height: 100svh;
+    background: linear-gradient(180deg, var(--cielo-a), var(--cielo-b));
+    color: var(--ink);
+    font: 400 17px/1.55 "Jost", system-ui, sans-serif;
+  }
+  main {
+    min-height: 100svh;
+    max-width: 980px;
+    margin: 0 auto;
+    padding: clamp(26px, 5vw, 52px) clamp(18px, 5vw, 48px) 92px;
+    display: grid;
+    gap: 28px;
+    align-content: center;
+  }
+  header { text-align: center; }
+  h1 { font: 600 clamp(40px, 6vw, 68px)/.98 "Cormorant", Georgia, serif; letter-spacing: -.02em; }
+  header p { margin: 10px auto 0; max-width: 48ch; color: var(--muted); }
+  .panel {
+    background: var(--panel);
+    backdrop-filter: blur(10px);
+    border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+    border-radius: 26px;
+    padding: clamp(18px, 3vw, 28px);
+    display: grid;
+    gap: 20px;
+  }
+  .arco-wrap { width: 100%; max-width: 720px; margin: 0 auto; }
+  .arco-wrap svg { width: 100%; height: auto; touch-action: none; }
+  #sol { cursor: grab; }
+  .hora-row {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 16px;
+    align-items: center;
+  }
+  .hora-num { font: 600 38px/1 "Cormorant", serif; min-width: 92px; color: var(--accent); }
+  .hora-nom { font: 600 14px/1 "Jost", sans-serif; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+  input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 32px; cursor: pointer; }
+  .hitos { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .hitos button {
+    padding: 8px 16px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
+    font: 500 14px/1 "Jost", sans-serif;
+    min-height: 38px;
+  }
+  .hitos button[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: transparent; }
+  @media (max-width: 600px) {
+    .hora-row { grid-template-columns: 1fr; text-align: center; }
+    .hora-num { min-width: 0; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Tema reloj de sol</h1>
+    <p>La hora decide la paleta del día: arrastra el sol por el arco o mueve el control para recorrer alba, mediodía, atardecer y noche.</p>
+  </header>
+
+  <section class="panel" aria-label="Selector de hora solar">
+    <div class="arco-wrap">
+      <svg id="svg" viewBox="0 0 640 240" role="img" aria-label="Arco solar con la posición del sol y la sombra del gnomon">
+        <path d="M 50 198 A 270 165 0 0 1 590 198" fill="none" stroke="currentColor" stroke-opacity=".22" stroke-width="2" stroke-dasharray="6 8"/>
+        <line x1="20" y1="198" x2="620" y2="198" stroke="currentColor" stroke-opacity=".35" stroke-width="2"/>
+        <line id="sombra" x1="320" y1="198" x2="380" y2="198" stroke="currentColor" stroke-opacity=".35" stroke-width="6" stroke-linecap="round"/>
+        <polygon points="312,198 328,198 320,162" fill="currentColor" opacity=".82"/>
+        <g id="sol" transform="translate(320,33)">
+          <circle r="24" fill="var(--accent)" opacity=".24"/>
+          <circle id="disco" r="14" fill="#ffbe3b" stroke="#fff" stroke-width="2"/>
+        </g>
+        <text x="50" y="224" font-size="13" fill="currentColor" opacity=".7" text-anchor="middle">00 h</text>
+        <text x="185" y="224" font-size="13" fill="currentColor" opacity=".7" text-anchor="middle">06 h</text>
+        <text x="320" y="224" font-size="13" fill="currentColor" opacity=".7" text-anchor="middle">12 h</text>
+        <text x="455" y="224" font-size="13" fill="currentColor" opacity=".7" text-anchor="middle">18 h</text>
+        <text x="590" y="224" font-size="13" fill="currentColor" opacity=".7" text-anchor="middle">24 h</text>
+      </svg>
+    </div>
+    <div class="hora-row">
+      <div class="hora-num" id="hora">12:30</div>
+      <label class="oculto" for="rango">Hora del día</label>
+      <input id="rango" type="range" min="0" max="24" step="0.25" value="12.5">
+      <div class="hora-nom" id="fase">Mediodía</div>
+    </div>
+    <div class="hitos" role="group" aria-label="Momentos del día">
+      <button type="button" data-h="6.5">Alba · 06:30</button>
+      <button type="button" data-h="12.5" aria-pressed="true">Mediodía · 12:30</button>
+      <button type="button" data-h="19.5">Atardecer · 19:30</button>
+      <button type="button" data-h="23">Noche · 23:00</button>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  const root = document.documentElement;
+  const svg = document.getElementById('svg');
+  const sol = document.getElementById('sol');
+  const disco = document.getElementById('disco');
+  const sombra = document.getElementById('sombra');
+  const rango = document.getElementById('rango');
+  const horaEl = document.getElementById('hora');
+  const faseEl = document.getElementById('fase');
+  const btns = [...document.querySelectorAll('.hitos button')];
+  const stops = [
+    { h: 0,  a:[12,18,38],  b:[28,36,64],  i:[236,240,248], m:[168,180,204], ac:'#f0b868', d:'#dfe8ff' },
+    { h: 6,  a:[198,128,118], b:[248,214,186], i:[44,28,30], m:[102,68,64], ac:'#b84b26', d:'#ffd27d' },
+    { h: 12, a:[124,179,226], b:[244,248,252], i:[18,35,54], m:[68,90,114], ac:'#b85d19', d:'#ffc53d' },
+    { h: 19, a:[66,42,74],  b:[234,142,96],  i:[255,244,230], m:[240,214,190], ac:'#ffbe6b', d:'#ff944d' },
+    { h: 24, a:[12,18,38],  b:[28,36,64],  i:[236,240,248], m:[168,180,204], ac:'#f0b868', d:'#dfe8ff' }
+  ];
+  const mix = (x,y,t) => Math.round(x + (y - x) * t);
+  const rgb = (c1,c2,t) => `rgb(${mix(c1[0],c2[0],t)},${mix(c1[1],c2[1],t)},${mix(c1[2],c2[2],t)})`;
+  function aplicar(h) {
+    h = Math.max(0, Math.min(24, h));
+    let s1 = stops[0], s2 = stops[1];
+    for (let i = 0; i < stops.length - 1; i++) if (h >= stops[i].h && h <= stops[i+1].h) { s1 = stops[i]; s2 = stops[i+1]; break; }
+    const t = (h - s1.h) / (s2.h - s1.h || 1);
+    const claro = h > 5.2 && h < 17.8;
+    root.style.setProperty('--cielo-a', rgb(s1.a, s2.a, t));
+    root.style.setProperty('--cielo-b', rgb(s1.b, s2.b, t));
+    root.style.setProperty('--ink', rgb(s1.i, s2.i, t));
+    root.style.setProperty('--muted', rgb(s1.m, s2.m, t));
+    root.style.setProperty('--panel', claro ? 'rgba(255,255,255,.72)' : 'rgba(18,24,42,.58)');
+    root.style.setProperty('--accent', t < 0.5 ? s1.ac : s2.ac);
+    disco.setAttribute('fill', t < 0.5 ? s1.d : s2.d);
+    const ang = Math.PI - (h / 24) * Math.PI;
+    const x = 320 + Math.cos(ang) * 270;
+    const y = 198 - Math.sin(ang) * 165;
+    sol.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)})`);
+    sombra.setAttribute('x2', (320 - Math.cos(ang) * 130).toFixed(1));
+    const hh = Math.floor(h), mm = Math.round((h - hh) * 60);
+    horaEl.textContent = `${String(hh === 24 ? 0 : hh).padStart(2,'0')}:${String(mm === 60 ? 0 : mm).padStart(2,'0')}`;
+    faseEl.textContent = h < 5.5 || h >= 21 ? 'Noche' : h < 9.5 ? 'Alba' : h < 17 ? 'Mediodía' : 'Atardecer';
+    rango.value = h;
+    btns.forEach(b => b.setAttribute('aria-pressed', String(Math.abs(Number(b.dataset.h) - h) < 0.3)));
+  }
+  let drag = false;
+  function mover(e) {
+    const r = svg.getBoundingClientRect();
+    const nx = Math.max(0, Math.min(1, ((e.clientX - r.left) / r.width * 640 - 50) / 540));
+    aplicar(nx * 24);
+  }
+  svg.addEventListener('pointerdown', (e) => { drag = true; svg.setPointerCapture(e.pointerId); mover(e); });
+  svg.addEventListener('pointermove', (e) => { if (drag) mover(e); });
+  svg.addEventListener('pointerup', () => { drag = false; });
+  rango.addEventListener('input', () => aplicar(Number(rango.value)));
+  btns.forEach(b => b.addEventListener('click', () => aplicar(Number(b.dataset.h))));
+  aplicar(12.5);
+})();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

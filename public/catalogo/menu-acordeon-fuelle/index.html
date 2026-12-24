@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menú fuelle — Catálogo</title>
+<meta name="description" content="Navegación en pliegues de acordeón que se abren y comprimen con ratón, tacto y teclado.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root {
+    --lacquer: #5a1622;
+    --lacquer-dark: #380c14;
+    --cream: #f6efe2;
+    --cream-shade: #e2d5be;
+    --brass: #d4a24c;
+    --ink: #1a1612;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100svh;
+    font: 400 16px/1.5 "Epilogue", system-ui, sans-serif;
+    background: radial-gradient(circle at 20% 10%, #2c241f 0%, #191512 65%);
+    color: var(--cream);
+    overflow-x: hidden;
+  }
+  main {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: clamp(28px, 6vw, 64px) clamp(16px, 4vw, 36px) 92px;
+  }
+  header { margin-bottom: 32px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 16px; }
+  .eyebrow { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--brass); margin: 0 0 8px; }
+  h1 { font: 400 clamp(38px, 6vw, 64px)/1 "Yeseva One", Georgia, serif; margin: 0; color: var(--cream); }
+  .sub { margin: 8px 0 0; color: #c9bfb0; max-width: 44ch; }
+  .controls { display: flex; align-items: center; gap: 12px; background: #26201c; border: 1px solid #47392e; padding: 8px 14px; border-radius: 999px; }
+  .controls label { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--brass); }
+  .controls input[type="range"] { accent-color: var(--brass); width: 110px; }
+
+  .acordeon {
+    display: grid;
+    grid-template-columns: minmax(260px, 340px) 1fr;
+    background: linear-gradient(135deg, var(--lacquer), var(--lacquer-dark));
+    border: 2px solid #7d2c38;
+    border-radius: 14px;
+    padding: 18px;
+    gap: 18px;
+    box-shadow: 0 28px 60px rgba(0,0,0,.48);
+  }
+  .fuelle {
+    display: flex;
+    flex-direction: column;
+    gap: calc(2px + var(--gap, 0px));
+    transition: gap .35s cubic-bezier(.22,1,.36,1);
+  }
+  .pliegue {
+    background: linear-gradient(180deg, var(--cream) 0%, var(--cream-shade) 50%, #d4c4a8 100%);
+    color: var(--ink);
+    border: 0;
+    border-top: 2px solid #fffaf0;
+    border-bottom: 2px solid #b8a382;
+    border-radius: 4px;
+    overflow: hidden;
+    box-shadow: 0 3px 0 rgba(0,0,0,.22);
+    transition: transform .3s cubic-bezier(.22,1,.36,1), box-shadow .3s ease;
+  }
+  .pliegue.abierto {
+    transform: translateX(calc(6px + var(--pull, 0px)));
+    box-shadow: -6px 8px 18px rgba(0,0,0,.32);
+    background: linear-gradient(180deg, #fffdf8 0%, var(--cream) 100%);
+  }
+  .pliegue-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: 600 15px/1.2 "Epilogue", system-ui, sans-serif;
+    text-align: left;
+    cursor: pointer;
+  }
+  .pliegue-btn:focus-visible { outline: 3px solid var(--brass); outline-offset: -3px; }
+  .pliegue-num { font: 400 13px/1 "Yeseva One", Georgia, serif; color: var(--lacquer); opacity: .75; }
+  .pliegue-ico { font-size: 18px; line-height: 1; transition: transform .3s ease; color: var(--lacquer); }
+  .pliegue.abierto .pliegue-ico { transform: rotate(90deg); }
+  .pliegue-body {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows .32s cubic-bezier(.22,1,.36,1);
+  }
+  .pliegue.abierto .pliegue-body { grid-template-rows: 1fr; }
+  .pliegue-inner { overflow: hidden; padding: 0 16px; }
+  .pliegue.abierto .pliegue-inner { padding-bottom: 14px; }
+  .pliegue-inner a {
+    display: block;
+    padding: 6px 0;
+    font-size: 14px;
+    color: #462328;
+    text-decoration: none;
+    border-top: 1px dashed rgba(90,22,34,.2);
+  }
+  .pliegue-inner a:hover, .pliegue-inner a:focus-visible { color: var(--lacquer); font-weight: 600; outline: none; text-decoration: underline; }
+
+  .escenario {
+    background: var(--cream);
+    color: var(--ink);
+    border-radius: 8px;
+    padding: clamp(22px, 4vw, 38px);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border: 1px solid #d5c6ab;
+    min-height: 320px;
+  }
+  .badge { display: inline-block; padding: 4px 10px; background: var(--lacquer); color: var(--cream); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; border-radius: 2px; margin-bottom: 14px; }
+  .escenario h2 { font: 400 clamp(28px, 4vw, 42px)/1.05 "Yeseva One", Georgia, serif; margin: 0 0 12px; color: var(--lacquer-dark); }
+  .escenario p { margin: 0 0 18px; color: #3d342d; max-width: 52ch; }
+  .meta-row { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 16px; border-top: 1px solid #d6c8b0; font-size: 13px; color: #635547; }
+  .meta-row span { background: #ebe1cf; padding: 4px 10px; border-radius: 3px; }
+  .hint { margin-top: 14px; font-size: 13px; color: #b7ab9b; }
+  @media (max-width: 760px) {
+    .acordeon { grid-template-columns: 1fr; }
+    .pliegue.abierto { transform: translateX(0) scale(1.01); }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <p class="eyebrow">Menús · Acordeón</p>
+      <h1>Menú fuelle</h1>
+      <p class="sub">Los enlaces se abren como un fuelle: tira de una tecla para desplegar sus pliegues mientras los demás se cierran.</p>
+    </div>
+    <div class="controls">
+      <label for="fuelle-range">Aire</label>
+      <input id="fuelle-range" type="range" min="0" max="100" value="35" aria-label="Apertura del fuelle">
+    </div>
+  </header>
+
+  <section class="acordeon" aria-label="Menú en fuelle de acordeón">
+    <nav class="fuelle" id="fuelle" aria-label="Secciones"></nav>
+    <article class="escenario" id="escenario" aria-live="polite"></article>
+  </section>
+  <p class="hint">Usa ratón, toque o las flechas ↑ ↓, Inicio y Fin para cambiar de pliegue.</p>
+</main>
+<script>
+(() => {
+  const data = [
+    { id: 'taller', num: '01', titulo: 'Taller y lutería', desc: 'Ajuste fino de voces, ceras y fieltros. Cada acordeón entra para recuperar la presión uniforme en ambos sentidos.', enlaces: ['Afinación de lengüetas', 'Sellado de fuelle', 'Cambio de correas'], tags: ['Compás 3/4', '3 servicios', 'Cita previa'] },
+    { id: 'repertorio', num: '02', titulo: 'Repertorio', desc: 'Partituras digitadas para mano derecha y bajos estándar, pensadas para estudio lento y lectura limpia.', enlaces: ['Valses de plaza', 'Pasodobles cortos', 'Estudios de fuelle'], tags: ['18 cuadernos', 'PDF impreso', 'Nivel medio'] },
+    { id: 'clases', num: '03', titulo: 'Clases sueltas', desc: 'Sesiones de cincuenta minutos sin matrícula. Trabajamos el cambio de dirección sin cortar el fraseo.', enlaces: ['Iniciación', 'Bajos libres', 'Improvisación modal'], tags: ['Presencial', 'Online', 'Martes a sábado'] },
+    { id: 'archivo', num: '04', titulo: 'Archivo sonoro', desc: 'Grabaciones de instrumentos antiguos tomadas con micrófono de cinta antes y después de la restauración.', enlaces: ['Cromáticos 1958', 'Diatónicos de madera', 'Comparativas'], tags: ['24 registros', 'Sin comprimir', 'Acceso abierto'] },
+    { id: 'contacto', num: '05', titulo: 'Contacto', desc: 'Escríbenos con el modelo y los síntomas del fuelle para enviarte una estimación realista de tiempo y coste.', enlaces: ['Pedir presupuesto', 'Dónde estamos', 'Horario de recogida'], tags: ['Respuesta en 24 h', 'Madrid', 'Taller #4'] }
+  ];
+  const nav = document.getElementById('fuelle');
+  const stage = document.getElementById('escenario');
+  const range = document.getElementById('fuelle-range');
+  let active = 0;
+
+  function renderStage(idx) {
+    const item = data[idx];
+    stage.innerHTML = `
+      <div>
+        <span class="badge">Pliegue ${item.num}</span>
+        <h2>${item.titulo}</h2>
+        <p>${item.desc}</p>
+        <p style="font-size:14px;color:#5a1622;font-weight:600">Subenlaces activos: ${item.enlaces.join(' · ')}</p>
+      </div>
+      <div class="meta-row">${item.tags.map(t => `<span>${t}</span>`).join('')}</div>`;
+  }
+
+  function setActive(idx, focusBtn = false) {
+    active = (idx + data.length) % data.length;
+    [...nav.querySelectorAll('.pliegue')].forEach((el, i) => {
+      const open = i === active;
+      el.classList.toggle('abierto', open);
+      const btn = el.querySelector('.pliegue-btn');
+      btn.setAttribute('aria-expanded', String(open));
+      if (open && focusBtn) btn.focus();
+    });
+    renderStage(active);
+  }
+
+  data.forEach((item, i) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'pliegue' + (i === 0 ? ' abierto' : '');
+    wrap.innerHTML = `
+      <button type="button" class="pliegue-btn" aria-expanded="${i === 0}" aria-controls="panel-${item.id}">
+        <span><span class="pliegue-num">${item.num}</span> &nbsp;${item.titulo}</span>
+        <span class="pliegue-ico" aria-hidden="true">›</span>
+      </button>
+      <div class="pliegue-body" id="panel-${item.id}">
+        <div class="pliegue-inner">
+          ${item.enlaces.map(l => `<a href="#${item.id}" data-idx="${i}">${l}</a>`).join('')}
+        </div>
+      </div>`;
+    wrap.querySelector('.pliegue-btn').addEventListener('click', () => setActive(i));
+    wrap.querySelectorAll('a').forEach(a => a.addEventListener('click', (e) => { e.preventDefault(); setActive(i); }));
+    nav.appendChild(wrap);
+  });
+
+  nav.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); setActive(active + 1, true); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); setActive(active - 1, true); }
+    if (e.key === 'Home') { e.preventDefault(); setActive(0, true); }
+    if (e.key === 'End') { e.preventDefault(); setActive(data.length - 1, true); }
+  });
+
+  function updateAir() {
+    const v = Number(range.value);
+    nav.style.setProperty('--gap', (v * 0.14).toFixed(1) + 'px');
+    nav.style.setProperty('--pull', (v * 0.12).toFixed(1) + 'px');
+  }
+  range.addEventListener('input', updateAir);
+  updateAir();
+  renderStage(0);
+})();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

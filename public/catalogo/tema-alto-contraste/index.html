@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tema lupa — Cartel de estación accesible</title>
+<meta name="description" content="Selector de accesibilidad con estética de cartel ferroviario: estándar, alto contraste, ámbar nocturno y lectura grande.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root {
+    --bg: #f1f4f8;
+    --board: #ffffff;
+    --ink: #122136;
+    --muted: #45566e;
+    --accent: #0b5bd3;
+    --scale: 1;
+    --foco: #0b5bd3;
+  }
+  [data-modo="alto"] {
+    --bg: #000000;
+    --board: #000000;
+    --ink: #ffffff;
+    --muted: #f2f2f2;
+    --accent: #ffff00;
+    --foco: #ffff00;
+  }
+  [data-modo="ambar"] {
+    --bg: #120e07;
+    --board: #1d170c;
+    --ink: #ffca6b;
+    --muted: #e5b25b;
+    --accent: #ffe09e;
+    --foco: #ffe09e;
+  }
+  [data-modo="grande"] {
+    --bg: #faf8f2;
+    --board: #ffffff;
+    --ink: #181816;
+    --muted: #474742;
+    --accent: #0b5bd3;
+    --scale: 1.22;
+    --foco: #0b5bd3;
+  }
+  body {
+    min-height: 100svh;
+    background: var(--bg);
+    color: var(--ink);
+    font: 400 calc(17px * var(--scale)) / 1.55 "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  }
+  main {
+    min-height: 100svh;
+    max-width: 980px;
+    margin: 0 auto;
+    padding: clamp(26px, 5vw, 52px) clamp(18px, 5vw, 48px) 92px;
+    display: grid;
+    align-content: center;
+    gap: 24px;
+  }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 12px; }
+  h1 { font: 700 clamp(34px, 5vw, 54px)/1.05 "Atkinson Hyperlegible Next", sans-serif; }
+  .ratio {
+    font: 600 14px/1 "Martian Mono", monospace;
+    padding: 8px 12px;
+    border: 2px solid var(--accent);
+    color: var(--ink);
+  }
+  .modos {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .modos button {
+    min-height: 52px;
+    padding: 10px 14px;
+    border: 2px solid var(--ink);
+    background: var(--board);
+    color: var(--ink);
+    font-weight: 700;
+    font-size: 16px;
+    text-align: center;
+  }
+  .modos button[aria-checked="true"] {
+    background: var(--accent);
+    color: #000000;
+    border-color: var(--accent);
+  }
+  [data-modo="estandar"] .modos button[aria-checked="true"],
+  [data-modo="grande"] .modos button[aria-checked="true"] {
+    color: #ffffff;
+  }
+  .panel {
+    background: var(--board);
+    border: 3px solid var(--ink);
+    padding: clamp(16px, 3vw, 24px);
+    display: grid;
+    gap: 12px;
+  }
+  .panel-head {
+    display: flex;
+    justify-content: space-between;
+    font: 600 13px/1.2 "Martian Mono", monospace;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 10px;
+  }
+  .fila {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 14px;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px dashed color-mix(in srgb, var(--ink) 38%, transparent);
+  }
+  .fila:last-child { border-bottom: 0; }
+  .hora { font: 700 1em/1 "Martian Mono", monospace; color: var(--accent); }
+  .via { font: 700 .95em/1 "Martian Mono", monospace; padding: 6px 10px; border: 2px solid var(--ink); }
+  @media (max-width: 720px) {
+    .modos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .fila { grid-template-columns: auto 1fr; }
+    .via { grid-column: 1 / -1; justify-self: start; }
+  }
+</style>
+</head>
+<body data-modo="estandar">
+<main>
+  <header>
+    <h1>Tema lupa</h1>
+    <span class="ratio" id="ratio" aria-live="polite">14.2:1 AAA</span>
+  </header>
+
+  <div class="modos" role="radiogroup" aria-label="Elegir modo de lectura">
+    <button type="button" role="radio" aria-checked="true" data-m="estandar">Estándar</button>
+    <button type="button" role="radio" aria-checked="false" data-m="alto">Alto contraste</button>
+    <button type="button" role="radio" aria-checked="false" data-m="ambar">Ámbar nocturno</button>
+    <button type="button" role="radio" aria-checked="false" data-m="grande">Lectura grande</button>
+  </div>
+
+  <section class="panel" aria-label="Panel de salidas de ejemplo">
+    <div class="panel-head">
+      <span>Próximas salidas</span>
+      <span>Andén</span>
+    </div>
+    <div class="fila"><span class="hora">08:15</span><span>Cercanías · Dirección Centro</span><span class="via">Vía 2</span></div>
+    <div class="fila"><span class="hora">08:28</span><span>Media Distancia · Norte</span><span class="via">Vía 4</span></div>
+    <div class="fila"><span class="hora">08:42</span><span>Alta Velocidad · Costa</span><span class="via">Vía 1</span></div>
+  </section>
+</main>
+<script>
+(() => {
+  const btns = [...document.querySelectorAll('.modos button')];
+  const ratio = document.getElementById('ratio');
+  const labels = {
+    estandar: '14.2:1 AAA',
+    alto: '21.0:1 AAA',
+    ambar: '11.4:1 AAA',
+    grande: '17.6:1 AAA · ×1.22'
+  };
+  function elegir(i) {
+    const idx = (i + btns.length) % btns.length;
+    const m = btns[idx].dataset.m;
+    document.body.dataset.modo = m;
+    ratio.textContent = labels[m];
+    btns.forEach((b, j) => b.setAttribute('aria-checked', String(j === idx)));
+    btns[idx].focus({ preventScroll: true });
+  }
+  btns.forEach((b, i) => {
+    b.addEventListener('click', () => elegir(i));
+    b.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); elegir(i + 1); }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); elegir(i - 1); }
+    });
+  });
+})();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

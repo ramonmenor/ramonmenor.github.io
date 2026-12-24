@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Torno Rojo — Alfarería de gres y esmaltes</title>
+<meta name="description" content="Moldea el perfil de tu vasija, elige esmalte y calcula el peso de barro y la cocción en Torno Rojo.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root { --bg:#f3ece2; --card:#fbf7f1; --ink:#26201c; --muted:#6b5f55; --clay:#8f3b24; --line:#d9ccbd; --foco:#8f3b24; }
+  body { background:var(--bg); color:var(--ink); font-family:"Onest",system-ui,sans-serif; padding-bottom:76px; }
+  .wrap { max-width:1060px; margin:0 auto; padding:0 24px; }
+  header { display:flex; justify-content:space-between; align-items:center; padding:22px 0; border-bottom:1px solid var(--line); }
+  .brand { font-family:"Young Serif",serif; font-size:24px; color:var(--clay); text-decoration:none; }
+  .loc { font-family:"IBM Plex Mono",monospace; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .hero { padding:38px 0 24px; border-bottom:1px solid var(--line); }
+  h1 { font-family:"Young Serif",serif; font-size:clamp(38px,5.6vw,66px); line-height:1.02; margin-bottom:12px; max-width:15ch; }
+  .lead { color:var(--muted); max-width:48ch; font-size:16px; }
+  .wheel { display:grid; grid-template-columns:1fr 1fr; gap:32px; padding:32px 0; align-items:start; }
+  .stage { background:var(--card); border:1px solid var(--line); padding:24px; display:flex; flex-direction:column; align-items:center; }
+  .stage svg { width:100%; max-width:320px; height:320px; }
+  .controls { display:grid; gap:18px; background:var(--card); border:1px solid var(--line); padding:24px; }
+  .ctrl label { display:flex; justify-content:space-between; font-size:13px; font-weight:700; margin-bottom:6px; }
+  .ctrl label span { font-family:"IBM Plex Mono",monospace; color:var(--clay); font-weight:400; }
+  input[type=range] { width:100%; accent-color:var(--clay); }
+  .glazes { display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
+  .gz { display:flex; align-items:center; gap:7px; padding:7px 11px; border:1px solid var(--line); font-size:13px; font-weight:600; background:var(--bg); }
+  .gz i { width:14px; height:14px; border-radius:50%; display:inline-block; border:1px solid rgba(0,0,0,.2); }
+  .gz[aria-pressed="true"] { border-color:var(--ink); background:var(--ink); color:#fff; }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; border-top:1px solid var(--line); padding-top:16px; }
+  .stats small { display:block; font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
+  .stats b { font-family:"IBM Plex Mono",monospace; font-size:18px; }
+  .price { display:flex; justify-content:space-between; align-items:baseline; border-top:1px solid var(--line); padding-top:14px; }
+  .price b { font-family:"Young Serif",serif; font-size:36px; color:var(--clay); }
+  @media (max-width:820px){ .wheel { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="#top">Torno Rojo</a>
+    <span class="loc">Horno eléctrico · 1.240 °C</span>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <h1>Da forma al barro con el deslizador.</h1>
+      <p class="lead">Mueve altura, panza y boca para definir la silueta sobre el torno. Calculamos al instante el peso en gres, el esmalte y el precio de horneado.</p>
+    </section>
+
+    <section class="wheel" aria-label="Modelador de vasija">
+      <div class="stage">
+        <svg viewBox="0 0 300 320" aria-label="Perfil interactivo de vasija de cerámica">
+          <defs>
+            <linearGradient id="vaseGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop id="g1" offset="0%" stop-color="#8f3b24"/>
+              <stop id="g2" offset="42%" stop-color="#c46a4a"/>
+              <stop id="g3" offset="100%" stop-color="#5d2313"/>
+            </linearGradient>
+          </defs>
+          <ellipse cx="150" cy="284" rx="112" ry="16" fill="#d9ccbd"/>
+          <ellipse cx="150" cy="278" rx="108" ry="14" fill="#c7b6a3"/>
+          <line x1="150" y1="20" x2="150" y2="280" stroke="#9e8f81" stroke-dasharray="4 4" stroke-width="1"/>
+          <path id="vase" d="" fill="url(#vaseGrad)" stroke="#26201c" stroke-width="2" stroke-linejoin="round"/>
+          <ellipse id="rim" cx="150" cy="120" rx="34" ry="7" fill="#26201c" opacity=".32"/>
+        </svg>
+        <p class="loc" id="dimTxt" style="margin-top:8px">Ø panza 18 cm · Alto 22 cm</p>
+      </div>
+
+      <div class="controls">
+        <div class="ctrl">
+          <label for="h">Altura <span id="vh">22 cm</span></label>
+          <input id="h" type="range" min="10" max="36" value="22">
+        </div>
+        <div class="ctrl">
+          <label for="b">Anchura de panza <span id="vb">18 cm</span></label>
+          <input id="b" type="range" min="10" max="28" value="18">
+        </div>
+        <div class="ctrl">
+          <label for="r">Apertura de boca <span id="vr">9 cm</span></label>
+          <input id="r" type="range" min="4" max="22" value="9">
+        </div>
+        <div class="ctrl">
+          <label>Esmalte mineral</label>
+          <div class="glazes" role="group" aria-label="Color de esmalte">
+            <button type="button" class="gz" data-g="terracota" aria-pressed="true"><i style="background:#8f3b24"></i>Óxido rojo</button>
+            <button type="button" class="gz" data-g="celadon" aria-pressed="false"><i style="background:#6d8b80"></i>Celadón</button>
+            <button type="button" class="gz" data-g="cobalto" aria-pressed="false"><i style="background:#2d4f8a"></i>Cobalto</button>
+            <button type="button" class="gz" data-g="tenmoku" aria-pressed="false"><i style="background:#2e2521"></i>Tenmoku</button>
+            <button type="button" class="gz" data-g="crudo" aria-pressed="false"><i style="background:#d9cbb6"></i>Gres crudo</button>
+          </div>
+        </div>
+        <div class="stats">
+          <div><small>Barro</small><b id="s-peso">1.180 g</b></div>
+          <div><small>Esmalte</small><b id="s-esm">140 ml</b></div>
+          <div><small>Cocción</small><b id="s-temp">1.240 °C</b></div>
+        </div>
+        <div class="price">
+          <span class="loc">Pieza torneada y bizcochada</span>
+          <b id="s-precio">64 €</b>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const GLZ = {
+  terracota: ['#8f3b24','#c76b4b','#5a2112',1240,0],
+  celadon: ['#567368','#96b5a9','#394f47',1260,8],
+  cobalto: ['#264275','#527cc0','#172a4d',1260,12],
+  tenmoku: ['#2c221d','#624e42','#17110e',1280,10],
+  crudo: ['#c4b39b','#ebe0ce','#96846c',1220,0]
+};
+let st = { h:22, b:18, r:9, g:'terracota' };
+
+function render() {
+  const { h, b, r } = st, gl = GLZ[st.g];
+  const baseY = 276, topY = baseY - h * 6.4;
+  const baseW = Math.max(24, b * 2.1);
+  const bellyW = b * 4.2, rimW = r * 4.0;
+  const midY = baseY - (baseY - topY) * 0.44;
+  const neckY = topY + (baseY - topY) * 0.16;
+  const d = `M${150-baseW} ${baseY} C${150-bellyW} ${midY+16},${150-bellyW} ${midY-28},${150-rimW} ${neckY} L${150-rimW} ${topY} L${150+rimW} ${topY} L${150+rimW} ${neckY} C${150+bellyW} ${midY-28},${150+bellyW} ${midY+16},${150+baseW} ${baseY} Z`;
+  document.getElementById('vase').setAttribute('d', d);
+  const rim = document.getElementById('rim');
+  rim.setAttribute('cy', topY); rim.setAttribute('rx', rimW);
+  document.getElementById('g1').setAttribute('stop-color', gl[0]);
+  document.getElementById('g2').setAttribute('stop-color', gl[1]);
+  document.getElementById('g3').setAttribute('stop-color', gl[2]);
+  const peso = Math.round((h * 28 + b * 24 + r * 14) / 10) * 10;
+  const esm = Math.round((h * b) * 0.36);
+  const precio = Math.round(28 + peso * 0.026 + gl[4]);
+  document.getElementById('vh').textContent = `${h} cm`;
+  document.getElementById('vb').textContent = `${b} cm`;
+  document.getElementById('vr').textContent = `${r} cm`;
+  document.getElementById('dimTxt').textContent = `Ø panza ${b} cm · Alto ${h} cm · Boca ${r} cm`;
+  document.getElementById('s-peso').textContent = `${peso.toLocaleString('es-ES')} g`;
+  document.getElementById('s-esm').textContent = `${esm} ml`;
+  document.getElementById('s-temp').textContent = `${gl[3].toLocaleString('es-ES')} °C`;
+  document.getElementById('s-precio').textContent = `${precio} €`;
+}
+['h','b','r'].forEach(id => document.getElementById(id).oninput = e => { st[id] = +e.target.value; render(); });
+document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{st.g=b.dataset.g;document.querySelectorAll('[data-g]').forEach(x=>x.setAttribute('aria-pressed',x===b));render();});
+render();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

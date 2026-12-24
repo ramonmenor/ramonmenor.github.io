@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scroll vela — Componente</title>
+<meta name="description" content="Vela de cera en SVG que se consume hacia la base con una llama titilante mientras avanzas por la lectura y descuenta los minutos restantes.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root {
+    --bg: #171210; --card: #211a16; --ink: #f4e8d4; --muted: #b6a38d;
+    --wax: #f3d9a4; --amber: #f59e0b; --clay: #9a4a2c; --foco: #f59e0b;
+  }
+  body { background: radial-gradient(circle at 18% 12%, #2c1e14 0%, var(--bg) 52%); color: var(--ink); font-family: "Source Serif 4", Georgia, serif; padding-bottom: 96px; }
+  .layout { max-width: 960px; margin: 0 auto; padding: 44px 20px 40px; display: grid; grid-template-columns: 200px 1fr; gap: 48px; align-items: start; }
+  .sconce { position: sticky; top: 28px; background: var(--card); border: 1px solid rgba(243,217,164,.18); padding: 20px 14px; text-align: center; box-shadow: 0 18px 38px rgba(0,0,0,.45); }
+  .candle-svg { width: 110px; height: 220px; margin: 0 auto 10px; }
+  .flame { transform-box: fill-box; transform-origin: 50% 85%; animation: flicker 1.6s ease-in-out infinite alternate; }
+  @keyframes flicker {
+    0% { transform: scale(1, 1) rotate(-2deg); opacity: .95; }
+    50% { transform: scale(0.94, 1.08) rotate(2deg); opacity: 1; }
+    100% { transform: scale(1.03, 0.96) rotate(-1deg); opacity: .92; }
+  }
+  .time-left { font-family: "IBM Plex Mono", monospace; font-size: 1.15rem; color: var(--wax); display: block; }
+  .time-sub { font-family: "IBM Plex Mono", monospace; font-size: 11px; color: var(--muted); display: block; margin: 4px 0 14px; text-transform: uppercase; letter-spacing: .08em; }
+  .relight { width: 100%; padding: 8px 10px; font-family: "IBM Plex Mono", monospace; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; border: 1px solid var(--clay); color: var(--wax); background: rgba(154,74,44,.2); }
+  .relight:hover { background: rgba(154,74,44,.42); }
+  .kicker { font-family: "IBM Plex Mono", monospace; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--amber); margin-bottom: 10px; }
+  h1 { font-family: "Cormorant", Georgia, serif; font-weight: 600; font-size: clamp(2.6rem, 6.2vw, 4.4rem); line-height: 1; margin-bottom: 18px; }
+  .lead { font-size: 1.18rem; color: var(--muted); max-width: 52ch; margin-bottom: 40px; }
+  .folio { margin-bottom: 44px; padding-bottom: 34px; border-bottom: 1px solid rgba(243,217,164,.14); }
+  .folio:last-of-type { border-bottom: 0; }
+  .folio h2 { font-family: "Cormorant", Georgia, serif; font-weight: 600; font-size: 2rem; color: var(--wax); margin-bottom: 12px; }
+  .folio p { font-size: 1.1rem; line-height: 1.72; margin-bottom: 14px; max-width: 60ch; }
+  .mob-wax { display: none; }
+  @media (max-width: 740px) {
+    .layout { grid-template-columns: 1fr; padding-top: 14px; gap: 20px; }
+    .sconce { position: sticky; top: 8px; z-index: 40; display: flex; align-items: center; gap: 12px; padding: 10px 14px; text-align: left; }
+    .candle-svg { display: none; }
+    .mob-wax { display: block; flex: 1; height: 10px; background: #2f251f; border-radius: 99px; overflow: hidden; }
+    .mob-wax i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, var(--clay), var(--wax), var(--amber)); border-radius: 99px; }
+    .time-sub { display: none; }
+    .relight { width: auto; padding: 6px 8px; font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sconce" aria-label="Vela de lectura">
+    <svg class="candle-svg" viewBox="0 0 110 220" role="img" aria-label="Vela que se consume con el scroll">
+      <defs>
+        <radialGradient id="halo" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.55"/>
+          <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="waxGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#d5b378"/>
+          <stop offset="45%" stop-color="#f7e3b6"/>
+          <stop offset="100%" stop-color="#caa365"/>
+        </linearGradient>
+      </defs>
+      <circle id="glow" cx="55" cy="40" r="38" fill="url(#halo)"/>
+      <g id="flameGroup">
+        <line id="wick" x1="55" y1="48" x2="55" y2="58" stroke="#2c221b" stroke-width="2.5" stroke-linecap="round"/>
+        <path class="flame" d="M55 24 C63 36 64 46 55 50 C46 46 47 36 55 24 Z" fill="#f59e0b"/>
+        <path class="flame" d="M55 34 C59 41 59 46 55 48 C51 46 51 41 55 34 Z" fill="#fef3c7"/>
+      </g>
+      <rect id="candleBody" x="34" y="56" width="42" height="134" rx="4" fill="url(#waxGrad)"/>
+      <ellipse id="candleTop" cx="55" cy="56" rx="21" ry="5" fill="#fff2d2"/>
+      <path id="drip" d="M40 58 C40 76 46 78 46 66 Z" fill="#f3d9a4"/>
+      <ellipse cx="55" cy="196" rx="42" ry="9" fill="#9a4a2c"/>
+      <ellipse cx="55" cy="194" rx="34" ry="6" fill="#b45a36"/>
+    </svg>
+    <div class="mob-wax" aria-hidden="true"><i id="mobBar"></i></div>
+    <div>
+      <span class="time-left" id="timeOut" aria-live="polite">3:00</span>
+      <span class="time-sub" id="subOut">Cera restante</span>
+    </div>
+    <button class="relight" id="relightBtn" type="button">Encender</button>
+  </aside>
+
+  <main>
+    <p class="kicker">Objeto · Vela de cera</p>
+    <h1>Leer consume la vela hasta la base</h1>
+    <p class="lead">Cada párrafo derrite un milímetro de cera de abeja y baja suavemente el punto de luz hacia el platillo de barro.</p>
+
+    <article class="folio">
+      <h2>La medida cálida del rato</h2>
+      <p>Mucho antes de que existieran las barras de progreso, una vela marcada con rayas servía para saber cuánto tiempo quedaba de lectura o de vigilia. La cera se encargaba de hacer visible la atención gastada.</p>
+      <p>Al trasladar ese gesto a una página web el tono cambia por completo: el lector ya no mira una fría estadística técnica, sino una llama serena que le acompaña hasta el final.</p>
+    </article>
+
+    <article class="folio">
+      <h2>Luz que desciende contigo</h2>
+      <p>Cuando bajas por el artículo el cuerpo cilíndrico se acorta y el halo ámbar desciende junto a la mecha. La vista no necesita abandonar la columna de texto para intuir en qué tercio de la historia se encuentra.</p>
+      <p>En entornos de lectura nocturna el contraste cálido entre crema y espresso reduce el cansancio visual frente al blanco puro de una pantalla desnuda.</p>
+    </article>
+
+    <article class="folio">
+      <h2>Una gota en el borde</h2>
+      <p>La imperfección es lo que vuelve creíble al objeto. Una pequeña gota de cera que resbala por el costado rompe la simetría geométrica y recuerda que el material reacciona al calor.</p>
+      <p>En dispositivos con movimiento reducido activado, el parpadeo de la llama se calma automáticamente gracias a la regla global de accesibilidad de la hoja base.</p>
+    </article>
+
+    <article class="folio">
+      <h2>Último resplandor</h2>
+      <p>Cuando el tiempo estimado llega a 0:00 la vela reposa en su base de terracota. Si deseas volver a empezar la lectura, pulsa <em>Encender</em> en el panel y la página regresará suavemente al comienzo.</p>
+    </article>
+  </main>
+</div>
+
+<script>
+(() => {
+  const TOTAL_SEC = 180;
+  const bodyRect = document.getElementById('candleBody');
+  const topEll = document.getElementById('candleTop');
+  const drip = document.getElementById('drip');
+  const flameGroup = document.getElementById('flameGroup');
+  const glow = document.getElementById('glow');
+  const mobBar = document.getElementById('mobBar');
+  const timeOut = document.getElementById('timeOut');
+  const subOut = document.getElementById('subOut');
+  const relightBtn = document.getElementById('relightBtn');
+
+  const render = () => {
+    const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const p = Math.min(1, Math.max(0, window.scrollY / max));
+    const rem = 1 - p;
+    const base = 190;
+    const h = 16 + rem * 118; // 134 -> 16
+    const topY = base - h;
+
+    bodyRect.setAttribute('y', topY.toFixed(1));
+    bodyRect.setAttribute('height', h.toFixed(1));
+    topEll.setAttribute('cy', topY.toFixed(1));
+    const dLen = 6 + p * 18;
+    drip.setAttribute('d', `M40 ${(topY + 2).toFixed(1)} C40 ${(topY + dLen + 8).toFixed(1)} 46 ${(topY + dLen + 10).toFixed(1)} 46 ${(topY + 8).toFixed(1)} Z`);
+    const offset = topY - 56;
+    flameGroup.setAttribute('transform', `translate(0 ${offset.toFixed(1)})`);
+    glow.setAttribute('cy', (40 + offset).toFixed(1));
+    glow.setAttribute('opacity', String((0.35 + rem * 0.65).toFixed(2)));
+    mobBar.style.width = `${Math.max(3, rem * 100)}%`;
+
+    const sec = Math.max(0, Math.round(rem * TOTAL_SEC));
+    timeOut.textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+    subOut.textContent = sec === 0 ? 'Vela consumida' : 'Cera restante';
+    relightBtn.textContent = p > 0.9 ? 'Encender' : 'Al final';
+  };
+
+  relightBtn.addEventListener('click', () => {
+    const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    const p = max > 0 ? window.scrollY / max : 0;
+    window.scrollTo({ top: p > 0.9 ? 0 : max, behavior: 'smooth' });
+  });
+
+  window.addEventListener('scroll', () => requestAnimationFrame(render), { passive: true });
+  window.addEventListener('resize', render);
+  render();
+})();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

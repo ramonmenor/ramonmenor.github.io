@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tema faro — Haz de luz marino</title>
+<meta name="description" content="Tema nocturno atlántico con un faro cuyo haz gira manual o automáticamente iluminando bandas de lectura de alto contraste.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root {
+    --pos: 38;
+    --bg: #08131d;
+    --card: #102130;
+    --ink: #ecf3f8;
+    --muted: #98b0c4;
+    --haz: #ffd46b;
+    --foco: #ffd46b;
+  }
+  body {
+    min-height: 100svh;
+    background: var(--bg);
+    color: var(--ink);
+    font: 400 17px/1.5 "Figtree", system-ui, sans-serif;
+  }
+  main {
+    min-height: 100svh;
+    max-width: 1020px;
+    margin: 0 auto;
+    padding: clamp(26px, 5vw, 52px) clamp(18px, 5vw, 48px) 92px;
+    display: grid;
+    gap: 24px;
+    align-content: center;
+  }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 16px; }
+  h1 { font: 700 clamp(44px, 6.4vw, 72px)/.92 "Barlow Condensed", sans-serif; letter-spacing: .01em; text-transform: uppercase; }
+  .eyebrow { font: 500 12px/1.2 "IBM Plex Mono", monospace; letter-spacing: .12em; color: var(--haz); text-transform: uppercase; margin-bottom: 6px; }
+  .controles { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .btn {
+    min-height: 42px;
+    padding: 0 16px;
+    border-radius: 999px;
+    background: var(--haz);
+    color: #0b1620;
+    font: 600 14px/1 "Figtree", sans-serif;
+  }
+  .btn[aria-pressed="false"] { background: var(--card); color: var(--ink); border: 1px solid rgba(255,255,255,.22); }
+  .escena {
+    position: relative;
+    border-radius: 22px;
+    overflow: hidden;
+    background: radial-gradient(circle at 12% 38%, rgba(255,212,107,.12), transparent 36%), linear-gradient(180deg, #0b1a28, #07111a);
+    border: 1px solid rgba(236,243,248,.14);
+    padding: clamp(20px, 4vw, 32px);
+    display: grid;
+    gap: 14px;
+  }
+  .beam {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse 30% 140% at calc(var(--pos) * 1%) 50%, rgba(255,212,107,.24), rgba(255,212,107,.06) 55%, transparent 78%);
+  }
+  .bandas {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .banda {
+    background: rgba(16,33,48,.76);
+    border: 1px solid rgba(236,243,248,.16);
+    border-radius: 14px;
+    padding: 16px;
+    opacity: .68;
+    transition: opacity .25s ease, border-color .25s ease, background .25s ease;
+  }
+  .banda.activa {
+    opacity: 1;
+    background: rgba(255,212,107,.14);
+    border-color: var(--haz);
+  }
+  .banda span { display: block; font: 600 12px/1.2 "IBM Plex Mono", monospace; color: var(--haz); margin-bottom: 6px; }
+  .banda h2 { font: 700 24px/1 "Barlow Condensed", sans-serif; margin-bottom: 6px; letter-spacing: .02em; }
+  .banda p { font-size: 14px; color: var(--ink); opacity: .92; }
+  .dial-row { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; }
+  .dial-row label { font: 500 13px/1 "IBM Plex Mono", monospace; color: var(--muted); }
+  input[type="range"] { width: 100%; accent-color: var(--haz); min-height: 32px; cursor: pointer; }
+  .rumbo { font: 600 14px/1 "IBM Plex Mono", monospace; color: var(--haz); min-width: 68px; text-align: right; }
+  @media (max-width: 760px) {
+    .bandas { grid-template-columns: 1fr 1fr; }
+    .dial-row { grid-template-columns: 1fr; }
+    .rumbo { text-align: left; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <p class="eyebrow">43° 23′ N · 8° 24′ O</p>
+      <h1>Tema faro</h1>
+    </div>
+    <div class="controles">
+      <button class="btn" id="auto" type="button" aria-pressed="true">Pausar barrido</button>
+    </div>
+  </header>
+
+  <section class="escena" aria-label="Barrido luminoso sobre estaciones costeras">
+    <div class="beam" aria-hidden="true"></div>
+    <div class="bandas">
+      <article class="banda" data-idx="0"><span>000° – 090°</span><h2>Norte</h2><p>Mar de fondo largo y cielo despejado sobre la línea del horizonte.</p></article>
+      <article class="banda" data-idx="1"><span>090° – 180°</span><h2>Ría</h2><p>Agua abrigada con balizas verdes señalando el canal de entrada.</p></article>
+      <article class="banda" data-idx="2"><span>180° – 270°</span><h2>Acantilado</h2><p>Roca oscura que refleja el destello cálido de la lente de Fresnel.</p></article>
+      <article class="banda" data-idx="3"><span>270° – 360°</span><h2>Puerto</h2><p>Muelle en calma con lectura nítida para la guardia de noche.</p></article>
+    </div>
+  </section>
+
+  <div class="dial-row">
+    <label for="rango">Orientar haz</label>
+    <input id="rango" type="range" min="0" max="100" value="38">
+    <span class="rumbo" id="rumbo">137°</span>
+  </div>
+</main>
+<script>
+(() => {
+  const root = document.documentElement;
+  const rango = document.getElementById('rango');
+  const rumbo = document.getElementById('rumbo');
+  const autoBtn = document.getElementById('auto');
+  const bandas = [...document.querySelectorAll('.banda')];
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let pos = 38, dir = 1, auto = !reduce, raf = null;
+
+  function pintar(v) {
+    pos = Math.max(0, Math.min(100, v));
+    root.style.setProperty('--pos', pos.toFixed(1));
+    rango.value = Math.round(pos);
+    rumbo.textContent = `${Math.round(pos * 3.6)}°`;
+    const active = Math.min(3, Math.floor(pos / 25));
+    bandas.forEach((b, i) => b.classList.toggle('activa', i === active));
+  }
+  function tick() {
+    if (!auto) return;
+    pos += dir * 0.28;
+    if (pos >= 98) dir = -1;
+    if (pos <= 2) dir = 1;
+    pintar(pos);
+    raf = requestAnimationFrame(tick);
+  }
+  function syncBtn() {
+    autoBtn.setAttribute('aria-pressed', String(auto));
+    autoBtn.textContent = auto ? 'Pausar barrido' : 'Reanudar barrido';
+  }
+  autoBtn.addEventListener('click', () => {
+    auto = !auto;
+    syncBtn();
+    if (auto) tick(); else cancelAnimationFrame(raf);
+  });
+  rango.addEventListener('input', () => {
+    if (auto) { auto = false; syncBtn(); cancelAnimationFrame(raf); }
+    pintar(Number(rango.value));
+  });
+  syncBtn();
+  pintar(pos);
+  if (auto) tick();
+})();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

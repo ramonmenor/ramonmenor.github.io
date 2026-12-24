@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tema gafas de sol — Filtros ópticos</title>
+<meta name="description" content="Selector de tema con aspecto de lentes polarizadas: cristal claro, sepia, ámbar y verde botella.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root {
+    --bg: #f5f4ef;
+    --card: #ffffff;
+    --ink: #1a1a18;
+    --muted: #58564f;
+    --accent: #222220;
+    --lente: rgba(255,255,255,.12);
+    --foco: #222220;
+  }
+  [data-lente="sepia"] {
+    --bg: #efe3d0;
+    --card: #f8f0e2;
+    --ink: #2f2216;
+    --muted: #695039;
+    --accent: #8a5628;
+    --lente: rgba(168, 114, 58, .38);
+    --foco: #8a5628;
+  }
+  [data-lente="ambar"] {
+    --bg: #f8e9bf;
+    --card: #fff6dc;
+    --ink: #332208;
+    --muted: #6d4f16;
+    --accent: #b56c00;
+    --lente: rgba(235, 168, 34, .42);
+    --foco: #b56c00;
+  }
+  [data-lente="verde"] {
+    --bg: #dde9e2;
+    --card: #eef5f0;
+    --ink: #122920;
+    --muted: #396050;
+    --accent: #1f6b4e;
+    --lente: rgba(34, 112, 82, .42);
+    --foco: #1f6b4e;
+  }
+  body {
+    min-height: 100svh;
+    background: var(--bg);
+    color: var(--ink);
+    font: 400 17px/1.55 "Onest", system-ui, sans-serif;
+    transition: background .35s ease, color .3s ease;
+  }
+  main {
+    min-height: 100svh;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: clamp(28px, 6vw, 60px) clamp(20px, 5vw, 48px) 92px;
+    display: grid;
+    gap: 28px;
+    align-content: center;
+  }
+  .gafas { width: min(360px, 100%); margin: 0 auto; }
+  .gafas svg { width: 100%; height: auto; }
+  .cristal { fill: var(--lente); transition: fill .35s ease; }
+  header { text-align: center; }
+  h1 { font: 700 clamp(38px, 5.8vw, 62px)/1 "Syne", sans-serif; letter-spacing: -.03em; }
+  header p { margin: 12px auto 0; max-width: 48ch; color: var(--muted); }
+  .filtros {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .filtros button {
+    background: var(--card);
+    border: 2px solid color-mix(in srgb, var(--ink) 16%, transparent);
+    border-radius: 18px;
+    padding: 16px 14px;
+    display: grid;
+    gap: 8px;
+    justify-items: center;
+    text-align: center;
+    min-height: 92px;
+    transition: transform .15s ease, border-color .2s ease;
+  }
+  .filtros button[aria-checked="true"] { border-color: var(--accent); transform: translateY(-2px); }
+  .muestra { width: 32px; height: 32px; border-radius: 50%; border: 2px solid rgba(0,0,0,.22); }
+  .filtros strong { font-size: 15px; }
+  .filtros small { font-size: 12px; color: var(--muted); }
+  .resumen {
+    background: var(--card);
+    border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+    border-radius: 18px;
+    padding: 18px 22px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 15px;
+  }
+  .resumen b { color: var(--accent); }
+  @media (max-width: 720px) {
+    .filtros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>
+</head>
+<body data-lente="claro">
+<main>
+  <div class="gafas" aria-hidden="true">
+    <svg viewBox="0 0 360 110">
+      <rect x="24" y="18" width="128" height="74" rx="28" class="cristal" stroke="currentColor" stroke-width="8"/>
+      <rect x="208" y="18" width="128" height="74" rx="28" class="cristal" stroke="currentColor" stroke-width="8"/>
+      <path d="M152 44c12-10 44-10 56 0" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>
+      <path d="M6 40l18 6M354 40l-18 6" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>
+      <path d="M48 34l22-6M232 34l22-6" stroke="#fff" stroke-opacity=".55" stroke-width="5" stroke-linecap="round"/>
+    </svg>
+  </div>
+
+  <header>
+    <h1>Tema gafas de sol</h1>
+    <p>Ponte un filtro óptico encima de la página: cambia el tinte con clic, toque o flechas ← →.</p>
+  </header>
+
+  <div class="filtros" role="radiogroup" aria-label="Elegir tinte de lente">
+    <button type="button" role="radio" aria-checked="true" data-k="claro">
+      <span class="muestra" style="background:#f5f4ef"></span>
+      <strong>Cristal claro</strong>
+      <small>92 % luz</small>
+    </button>
+    <button type="button" role="radio" aria-checked="false" data-k="sepia">
+      <span class="muestra" style="background:#c49363"></span>
+      <strong>Sepia</strong>
+      <small>62 % luz</small>
+    </button>
+    <button type="button" role="radio" aria-checked="false" data-k="ambar">
+      <span class="muestra" style="background:#e8a838"></span>
+      <strong>Ámbar</strong>
+      <small>54 % luz</small>
+    </button>
+    <button type="button" role="radio" aria-checked="false" data-k="verde">
+      <span class="muestra" style="background:#2d6a52"></span>
+      <strong>Verde botella</strong>
+      <small>48 % luz</small>
+    </button>
+  </div>
+
+  <div class="resumen" aria-live="polite">
+    <span>Filtro activo: <b id="nom">Cristal claro</b></span>
+    <span>Transmitancia: <b id="trans">92 %</b></span>
+    <span>Protección: <b id="uv">UV 400</b></span>
+  </div>
+</main>
+<script>
+(() => {
+  const btns = [...document.querySelectorAll('.filtros button')];
+  const nom = document.getElementById('nom');
+  const trans = document.getElementById('trans');
+  const info = {
+    claro: ['Cristal claro', '92 %'],
+    sepia: ['Polarizado sepia', '62 %'],
+    ambar: ['Ámbar contraste', '54 %'],
+    verde: ['Verde botella', '48 %']
+  };
+  let idx = 0;
+  function elegir(i) {
+    idx = (i + btns.length) % btns.length;
+    const k = btns[idx].dataset.k;
+    document.body.dataset.lente = k;
+    btns.forEach((b, j) => b.setAttribute('aria-checked', String(j === idx)));
+    nom.textContent = info[k][0];
+    trans.textContent = info[k][1];
+    btns[idx].focus({ preventScroll: true });
+  }
+  btns.forEach((b, i) => {
+    b.addEventListener('click', () => elegir(i));
+    b.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); elegir(i + 1); }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); elegir(i - 1); }
+    });
+  });
+})();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

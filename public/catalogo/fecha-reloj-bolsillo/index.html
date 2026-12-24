@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fecha reloj de bolsillo — Selector analógico</title>
+<meta name="description" content="Esfera de reloj de bolsillo interactiva para fijar la hora moviendo las manecillas con ratón, tacto o teclado.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root { --nogal: #241914; --nogal-2: #32231c; --laton: #cfa252; --laton-o: #8c6423; --esmalte: #fbf5e6; --acero: #18324f; --rojo: #a62b2b; --texto: #f5ecda; --suave: #d0bfa2; }
+  body { min-height: 100svh; font: 400 16px/1.55 "Manrope", system-ui, sans-serif; color: var(--texto); overflow-x: hidden;
+    background: radial-gradient(circle at 28% 35%, #3d2a21 0%, var(--nogal) 65%, #160f0c 100%); }
+  main { min-height: 100svh; max-width: 1120px; margin: 0 auto; padding: clamp(28px, 5vw, 56px) clamp(18px, 5vw, 48px) 92px;
+    display: grid; grid-template-columns: minmax(290px, 430px) minmax(260px, 1fr); gap: clamp(32px, 6vw, 84px); align-items: center; }
+  .caja-reloj { display: grid; place-items: center; position: relative; }
+  .anilla { width: 58px; height: 34px; border: 6px solid var(--laton); border-bottom: 0; border-radius: 34px 34px 0 0; margin-bottom: -10px; position: relative; z-index: 1;
+    box-shadow: inset 0 2px 3px rgba(0,0,0,.35), 0 4px 10px rgba(0,0,0,.35); }
+  .corona { width: 32px; height: 14px; background: linear-gradient(90deg, var(--laton-o), #f2d591, var(--laton-o)); border-radius: 4px 4px 0 0; margin-bottom: -5px; z-index: 2; }
+  .esfera { width: min(100%, 390px); aspect-ratio: 1; display: block; cursor: grab; touch-action: none; user-select: none; border-radius: 50%;
+    filter: drop-shadow(0 26px 38px rgba(0,0,0,.55)); }
+  .esfera:active { cursor: grabbing; }
+  .esfera:focus-visible { outline: 3px solid #f2d591; outline-offset: 8px; }
+  .kicker { font: 500 12px/1 "IBM Plex Mono", monospace; letter-spacing: .16em; text-transform: uppercase; color: var(--laton); margin-bottom: 12px; }
+  h1 { font: 700 clamp(34px, 5vw, 58px)/1.02 "Bodoni Moda", Georgia, serif; letter-spacing: -.01em; margin: 0 0 14px; }
+  .lead { color: var(--suave); max-width: 34ch; margin: 0 0 26px; }
+  .lectura { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; padding: 18px 22px; background: rgba(15,10,8,.42); border: 1px solid rgba(207,162,82,.38); border-radius: 10px; margin-bottom: 18px; }
+  .hora-big { font: 600 clamp(38px, 6vw, 54px)/1 "IBM Plex Mono", monospace; letter-spacing: .04em; color: #fff6df; }
+  .periodo { font: 600 13px/1 "IBM Plex Mono", monospace; color: var(--laton); text-transform: uppercase; letter-spacing: .12em; }
+  .en-palabras { font: italic 400 20px/1.3 "Bodoni Moda", Georgia, serif; color: var(--suave); margin: 0 0 24px; min-height: 1.4em; }
+  .controles { display: grid; gap: 14px; margin-bottom: 20px; }
+  .campo { display: grid; gap: 6px; }
+  .campo label { display: flex; justify-content: space-between; font: 500 13px/1.2 "IBM Plex Mono", monospace; color: var(--suave); }
+  input[type="range"] { width: 100%; accent-color: var(--laton); cursor: pointer; height: 28px; }
+  .fila-btn { display: flex; flex-wrap: wrap; gap: 8px; }
+  button { font: 600 14px/1 "Manrope", system-ui, sans-serif; min-height: 44px; padding: 0 15px; border-radius: 6px; cursor: pointer;
+    border: 1px solid rgba(207,162,82,.45); background: var(--nogal-2); color: var(--texto); transition: background .15s, color .15s; }
+  button:hover { background: var(--laton); color: #1a120d; }
+  button[aria-pressed="true"] { background: var(--laton); color: #1a120d; border-color: #f2d591; }
+  button:focus-visible { outline: 3px solid #f2d591; outline-offset: 2px; }
+  @media (max-width: 820px) { main { grid-template-columns: 1fr; text-align: left; gap: 28px; } .caja-reloj { max-width: 330px; margin: 0 auto; width: 100%; } }
+</style>
+</head>
+<body>
+<main>
+  <section class="caja-reloj" aria-label="Esfera interactiva">
+    <div class="anilla" aria-hidden="true"></div>
+    <div class="corona" aria-hidden="true"></div>
+    <svg id="reloj" class="esfera" viewBox="0 0 320 320" tabindex="0" role="slider" aria-label="Hora del reloj" aria-valuemin="0" aria-valuemax="1439">
+      <defs>
+        <linearGradient id="aro" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#f2d692"/><stop offset="48%" stop-color="#b48332"/><stop offset="100%" stop-color="#6b4a16"/>
+        </linearGradient>
+        <radialGradient id="porcelana" cx="42%" cy="34%" r="68%">
+          <stop offset="0%" stop-color="#fffdf7"/><stop offset="78%" stop-color="#f5ecd6"/><stop offset="100%" stop-color="#dfd0b2"/>
+        </radialGradient>
+      </defs>
+      <circle cx="160" cy="160" r="154" fill="url(#aro)"/>
+      <circle cx="160" cy="160" r="139" fill="#4f3715"/>
+      <circle cx="160" cy="160" r="134" fill="url(#porcelana)"/>
+      <circle cx="160" cy="160" r="124" fill="none" stroke="#18324f" stroke-width="1" stroke-opacity=".35"/>
+      <circle cx="160" cy="160" r="88" fill="none" stroke="#18324f" stroke-width=".6" stroke-dasharray="2 3" stroke-opacity=".4"/>
+      <g id="marcas"></g>
+      <text x="160" y="96" text-anchor="middle" font-family="Bodoni Moda, Georgia, serif" font-size="11" letter-spacing="2.2" fill="#5a4630">CRONÓMETRO</text>
+      <text x="160" y="232" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" fill="#7c6345" id="dial-ampm">AM</text>
+      <g id="manecilla-hora" transform="rotate(0 160 160)">
+        <path d="M160 176 L154 156 L160 88 L166 156 Z" fill="#18324f"/>
+      </g>
+      <g id="manecilla-min" transform="rotate(0 160 160)">
+        <path d="M160 182 L156.8 158 L160 54 L163.2 158 Z" fill="#a62b2b"/>
+      </g>
+      <circle cx="160" cy="160" r="8.5" fill="url(#aro)" stroke="#18324f" stroke-width="1.5"/>
+      <circle cx="160" cy="160" r="3" fill="#18324f"/>
+    </svg>
+  </section>
+
+  <section>
+    <p class="kicker">Selector de hora · 24 h</p>
+    <h1>Fecha reloj de bolsillo</h1>
+    <p class="lead">Mueve las manecillas sobre la esfera, desliza los mandos o usa las flechas del teclado para fijar la hora exacta.</p>
+    <div class="lectura" aria-live="polite">
+      <span class="hora-big" id="salida">10:10</span>
+      <span class="periodo" id="periodo">de la mañana</span>
+    </div>
+    <p class="en-palabras" id="palabras"></p>
+
+    <div class="controles">
+      <div class="campo">
+        <label for="r-hora"><span>Hora (0–23)</span><span id="l-hora">10</span></label>
+        <input id="r-hora" type="range" min="0" max="23" value="10">
+      </div>
+      <div class="campo">
+        <label for="r-min"><span>Minutos (0–59)</span><span id="l-min">10</span></label>
+        <input id="r-min" type="range" min="0" max="59" value="10">
+      </div>
+    </div>
+
+    <div class="fila-btn" role="group" aria-label="Ajustes rápidos">
+      <button type="button" data-delta="-60">−1 h</button>
+      <button type="button" data-delta="-15">−15 min</button>
+      <button type="button" data-delta="15">+15 min</button>
+      <button type="button" data-delta="60">+1 h</button>
+      <button type="button" id="btn-ampm" aria-pressed="false">Cambiar AM / PM</button>
+      <button type="button" id="btn-ahora">Ahora</button>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const svg = $('#reloj'), marcas = $('#marcas'), hHand = $('#manecilla-hora'), mHand = $('#manecilla-min');
+  const rHora = $('#r-hora'), rMin = $('#r-min'), salida = $('#salida'), periodo = $('#periodo'), palabras = $('#palabras');
+  const ROM = ['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI'];
+  const NUM = ['doce','una','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','once','doce'];
+  for (let i = 0; i < 60; i++) {
+    const a = (i * 6 - 90) * Math.PI / 180, esHora = i % 5 === 0;
+    const r1 = esHora ? 116 : 120, r2 = 128;
+    const ln = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    ln.setAttribute('x1', 160 + Math.cos(a) * r1); ln.setAttribute('y1', 160 + Math.sin(a) * r1);
+    ln.setAttribute('x2', 160 + Math.cos(a) * r2); ln.setAttribute('y2', 160 + Math.sin(a) * r2);
+    ln.setAttribute('stroke', esHora ? '#18324f' : '#8b7a62'); ln.setAttribute('stroke-width', esHora ? 2.4 : 1);
+    marcas.append(ln);
+    if (esHora) {
+      const idx = i / 5, tx = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      tx.setAttribute('x', 160 + Math.cos(a) * 101); tx.setAttribute('y', 160 + Math.sin(a) * 101 + 6);
+      tx.setAttribute('text-anchor', 'middle'); tx.setAttribute('font-family', 'Bodoni Moda, Georgia, serif');
+      tx.setAttribute('font-size', idx % 3 === 0 ? '20' : '15'); tx.setAttribute('font-weight', '700');
+      tx.setAttribute('fill', '#1f1610'); tx.textContent = ROM[idx]; marcas.append(tx);
+    }
+  }
+
+  let total = 10 * 60 + 10;
+  const pad = (n) => String(n).padStart(2, '0');
+  const frase = (h, m) => {
+    const h12 = h % 12, prox = (h12 + 1) % 12;
+    const art = (n) => n === 1 ? 'la una' : `las ${NUM[n]}`;
+    if (m === 0) return `Es ${art(h12)} en punto`.replace('Es las', 'Son las');
+    if (m === 15) return `${h12 === 1 ? 'Es' : 'Son'} ${art(h12)} y cuarto`;
+    if (m === 30) return `${h12 === 1 ? 'Es' : 'Son'} ${art(h12)} y media`;
+    if (m === 45) return `${prox === 1 ? 'Es' : 'Son'} ${art(prox)} menos cuarto`;
+    if (m > 30) return `${prox === 1 ? 'Es' : 'Son'} ${art(prox)} menos ${60 - m}`;
+    return `${h12 === 1 ? 'Es' : 'Son'} ${art(h12)} y ${m}`;
+  };
+  const tramo = (h) => h < 6 ? 'de la madrugada' : h < 12 ? 'de la mañana' : h < 20 ? 'de la tarde' : 'de la noche';
+
+  function render() {
+    total = ((Math.round(total) % 1440) + 1440) % 1440;
+    const h = Math.floor(total / 60), m = total % 60;
+    hHand.setAttribute('transform', `rotate(${(h % 12) * 30 + m * 0.5} 160 160)`);
+    mHand.setAttribute('transform', `rotate(${m * 6} 160 160)`);
+    $('#dial-ampm').textContent = h < 12 ? 'AM' : 'PM';
+    salida.textContent = `${pad(h)}:${pad(m)}`;
+    periodo.textContent = tramo(h);
+    palabras.textContent = `“${frase(h, m)} ${tramo(h)}.”`;
+    rHora.value = h; rMin.value = m;
+    $('#l-hora').textContent = pad(h); $('#l-min').textContent = pad(m);
+    $('#btn-ampm').setAttribute('aria-pressed', String(h >= 12));
+    svg.setAttribute('aria-valuenow', total);
+    svg.setAttribute('aria-valuetext', `${pad(h)}:${pad(m)}`);
+  }
+
+  let arrastrando = false, prevAng = 0;
+  const angulo = (e) => {
+    const r = svg.getBoundingClientRect();
+    return ((Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI) + 450) % 360;
+  };
+  svg.addEventListener('pointerdown', (e) => {
+    arrastrando = true; svg.setPointerCapture(e.pointerId);
+    const a = angulo(e), h = Math.floor(total / 60);
+    const m = Math.round(a / 6) % 60;
+    prevAng = a; total = h * 60 + m; render();
+  });
+  svg.addEventListener('pointermove', (e) => {
+    if (!arrastrando) return;
+    const a = angulo(e); let delta = a - prevAng;
+    if (delta > 180) delta -= 360; if (delta < -180) delta += 360;
+    prevAng = a; total += delta / 6; render();
+  });
+  const soltar = () => { arrastrando = false; };
+  svg.addEventListener('pointerup', soltar); svg.addEventListener('pointercancel', soltar);
+  svg.addEventListener('keydown', (e) => {
+    const step = e.shiftKey ? 15 : 1;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); total += step; render(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); total -= step; render(); }
+    else if (e.key === 'PageUp') { e.preventDefault(); total += 60; render(); }
+    else if (e.key === 'PageDown') { e.preventDefault(); total -= 60; render(); }
+  });
+
+  rHora.addEventListener('input', () => { total = Number(rHora.value) * 60 + (total % 60); render(); });
+  rMin.addEventListener('input', () => { total = Math.floor(total / 60) * 60 + Number(rMin.value); render(); });
+  document.querySelectorAll('[data-delta]').forEach((b) => b.addEventListener('click', () => { total += Number(b.dataset.delta); render(); }));
+  $('#btn-ampm').addEventListener('click', () => { total += 720; render(); });
+  $('#btn-ahora').addEventListener('click', () => { const d = new Date(); total = d.getHours() * 60 + d.getMinutes(); render(); });
+  render();
+})();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

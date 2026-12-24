@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Formulario candado — Discos de contraseña</title>
+  <meta name="description" content="Validador de contraseña con cuatro discos de latón que giran al cumplir cada regla hasta abrir el arco.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="../shared/web.css">
+  <style>
+    :root { --bg: #171a1e; --card: #22272e; --laton: #d1a74f; --laton-osc: #876621; --acero: #aeb8c2; --ok: #38b86d; --mal: #d94a4a; --foco: #d1a74f; }
+    body { background: radial-gradient(circle at 50% 10%, #262b33, var(--bg)); color: #f0f3f7; font-family: "Chakra Petch", sans-serif; min-height: 100svh; display: grid; place-items: center; padding: 28px 16px 88px; }
+    .escena { width: 100%; max-width: 780px; display: grid; grid-template-columns: 1.05fr .95fr; gap: 28px; align-items: center; }
+    .panel { background: var(--card); border: 1.5px solid #3c4450; border-radius: 12px; padding: 26px; box-shadow: 0 20px 44px rgba(0,0,0,.45); }
+    .eyebrow { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--laton); font-weight: 600; }
+    h1 { font-size: clamp(1.8rem, 4vw, 2.4rem); line-height: 1.02; margin: 4px 0 8px; }
+    .sub { font-size: 13px; color: #b5bec9; margin-bottom: 18px; }
+    .inp-wrap { display: flex; gap: 8px; margin-bottom: 16px; }
+    input { flex: 1; min-width: 0; padding: 11px 12px; background: #14171b; border: 1.5px solid #525c6b; border-radius: 6px; color: #fff; font-family: "Martian Mono", monospace; font-size: 13px; }
+    .btn { padding: 10px 14px; background: #313842; border: 1.5px solid #525c6b; border-radius: 6px; font-size: 12px; font-weight: 600; color: #f0f3f7; white-space: nowrap; }
+    .reglas { display: grid; gap: 8px; margin-bottom: 16px; }
+    .reglas li { font-size: 13px; display: flex; align-items: center; gap: 10px; color: #9ea8b5; }
+    .reglas li::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--mal); flex: none; }
+    .reglas li.ok { color: #dcf5e6; font-weight: 600; }
+    .reglas li.ok::before { background: var(--ok); }
+    .estado { font-family: "Martian Mono", monospace; font-size: 12px; color: var(--laton); }
+    .candado-box { display: grid; place-items: center; }
+    .arco { transition: transform .42s cubic-bezier(.2,1.2,.3,1); transform-origin: 120px 100px; }
+    .abierto .arco { transform: translateY(-28px) rotate(-8deg); }
+    .disco { transition: transform .35s cubic-bezier(.2,1.1,.3,1); }
+    .disco-txt { font-family: "Martian Mono", monospace; font-size: 11px; font-weight: 700; fill: #1d1709; text-anchor: middle; dominant-baseline: middle; }
+    @media (max-width: 720px) { .escena { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main class="escena">
+    <section class="panel" aria-labelledby="titulo">
+      <p class="eyebrow">Componente · Formularios</p>
+      <h1 id="titulo">Formulario candado</h1>
+      <p class="sub">Cada regla alinea un disco de latón hasta abrir el arco.</p>
+      <label for="pw" class="oculto">Contraseña</label>
+      <div class="inp-wrap">
+        <input id="pw" type="password" placeholder="Escribe una clave…" autocomplete="new-password">
+        <button type="button" class="btn" id="ver">Ver</button>
+      </div>
+      <ul class="reglas" aria-live="polite">
+        <li id="r0">Disco 1 · Al menos 8 caracteres</li>
+        <li id="r1">Disco 2 · Una letra mayúscula (A–Z)</li>
+        <li id="r2">Disco 3 · Un número (0–9)</li>
+        <li id="r3">Disco 4 · Un símbolo (!@#$%…)</li>
+      </ul>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <button type="button" class="btn" id="gen">Generar clave fuerte</button>
+        <span class="estado" id="est">0 / 4 CLICS</span>
+      </div>
+    </section>
+
+    <aside class="candado-box" aria-label="Candado de combinación en directo">
+      <svg id="lock" width="240" height="260" viewBox="0 0 240 260" role="img" aria-label="Candado cerrado">
+        <path class="arco" d="M68 112 V68 A52 52 0 0 1 172 68 V112" fill="none" stroke="#aeb8c2" stroke-width="20" stroke-linecap="round"/>
+        <rect x="42" y="106" width="156" height="132" rx="18" fill="url(#latonGrad)" stroke="#614815" stroke-width="3"/>
+        <defs>
+          <linearGradient id="latonGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#e8c776"/><stop offset="50%" stop-color="#c4983f"/><stop offset="100%" stop-color="#876621"/>
+          </linearGradient>
+        </defs>
+        <line x1="58" y1="126" x2="182" y2="126" stroke="#3c2d0c" stroke-width="2" stroke-dasharray="4 4"/>
+        <g id="d0" transform="translate(76,172)"><circle r="19" fill="#f3dca0" stroke="#4f3b11" stroke-width="2.5"/><text class="disco-txt" y="1">?</text></g>
+        <g id="d1" transform="translate(105,172)"><circle r="19" fill="#f3dca0" stroke="#4f3b11" stroke-width="2.5"/><text class="disco-txt" y="1">?</text></g>
+        <g id="d2" transform="translate(135,172)"><circle r="19" fill="#f3dca0" stroke="#4f3b11" stroke-width="2.5"/><text class="disco-txt" y="1">?</text></g>
+        <g id="d3" transform="translate(164,172)"><circle r="19" fill="#f3dca0" stroke="#4f3b11" stroke-width="2.5"/><text class="disco-txt" y="1">?</text></g>
+        <text id="badge" x="120" y="218" text-anchor="middle" font-family="Martian Mono, monospace" font-size="11" font-weight="700" fill="#2e2107">BLOQUEADO</text>
+      </svg>
+    </aside>
+  </main>
+
+  <script>
+    const pw = document.getElementById('pw'), lock = document.getElementById('lock'), est = document.getElementById('est'), badge = document.getElementById('badge');
+    const checks = [v => v.length >= 8, v => /[A-Z]/.test(v), v => /\d/.test(v), v => /[^A-Za-z0-9]/.test(v)];
+    const labels = ['8+','AZ','09','*!'];
+    const evalPw = () => {
+      let ok = 0;
+      checks.forEach((fn, i) => {
+        const pass = fn(pw.value); if (pass) ok++;
+        document.getElementById('r' + i).classList.toggle('ok', pass);
+        const g = document.getElementById('d' + i);
+        const c = g.querySelector('circle'), t = g.querySelector('text');
+        c.setAttribute('fill', pass ? '#5ed48e' : '#f3dca0');
+        t.textContent = pass ? labels[i] : '•';
+      });
+      const open = ok === 4;
+      lock.classList.toggle('abierto', open);
+      lock.setAttribute('aria-label', open ? 'Candado abierto' : 'Candado cerrado');
+      badge.textContent = open ? 'ABIERTO ✓' : 'BLOQUEADO';
+      est.textContent = open ? '4 / 4 ¡CLIC!' : `${ok} / 4 CLICS`;
+    };
+    pw.addEventListener('input', evalPw);
+    document.getElementById('ver').addEventListener('click', e => {
+      const show = pw.type === 'password'; pw.type = show ? 'text' : 'password'; e.target.textContent = show ? 'Ocultar' : 'Ver';
+    });
+    document.getElementById('gen').addEventListener('click', () => {
+      pw.value = 'Clave#2026'; pw.type = 'text'; document.getElementById('ver').textContent = 'Ocultar'; evalPw();
+    });
+    evalPw();
+  </script>
+  <script src="../shared/pieza.js"></script>
+</body>
+</html>

@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scroll ascensor — Componente</title>
+<meta name="description" content="Indicador semicircular de ascensor clásico en latón y esmeralda que señala cada planta de la página con botones clicables.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root {
+    --bg: #0c241e; --panel: #071612; --card: #12332b;
+    --ink: #f5efe2; --muted: #b9c5bc; --brass: #d6b267; --foco: #d6b267;
+  }
+  body { background: var(--bg); color: var(--ink); font-family: "EB Garamond", Georgia, serif; padding-bottom: 96px; }
+  .shell { max-width: 980px; margin: 0 auto; padding: 36px 20px 40px; display: grid; grid-template-columns: 1fr 220px; gap: 40px; align-items: start; }
+  .kicker { font-family: "Josefin Sans", sans-serif; font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: var(--brass); margin-bottom: 10px; }
+  h1 { font-family: "Marcellus", Georgia, serif; font-weight: 400; font-size: clamp(2.4rem, 6vw, 4rem); line-height: 1.06; margin-bottom: 16px; color: var(--brass); }
+  .lead { font-size: 1.2rem; color: var(--muted); max-width: 52ch; margin-bottom: 36px; }
+  .floor { background: var(--card); border: 1px solid rgba(214,178,103,.32); padding: 30px; margin-bottom: 34px; position: relative; }
+  .floor::before { content: attr(data-floor); position: absolute; top: 14px; right: 18px; font-family: "Josefin Sans", sans-serif; font-size: 13px; letter-spacing: .12em; color: var(--brass); border: 1px solid rgba(214,178,103,.45); padding: 3px 8px; }
+  .floor h2 { font-family: "Marcellus", Georgia, serif; font-weight: 400; font-size: 1.85rem; margin-bottom: 12px; padding-right: 60px; }
+  .floor p { font-size: 1.14rem; line-height: 1.7; margin-bottom: 12px; }
+  .floor p:last-child { margin-bottom: 0; }
+  .elevator { position: sticky; top: 24px; background: var(--panel); border: 2px solid var(--brass); padding: 18px 14px; box-shadow: inset 0 0 0 2px rgba(214,178,103,.15), 0 18px 34px rgba(0,0,0,.45); text-align: center; }
+  .dial { width: 100%; max-width: 190px; margin: 0 auto 10px; }
+  .dir { font-family: "Josefin Sans", sans-serif; font-size: 12px; letter-spacing: .14em; color: var(--brass); margin-bottom: 12px; height: 18px; }
+  .buttons { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .f-btn { font-family: "Josefin Sans", sans-serif; font-size: 13px; font-weight: 600; letter-spacing: .06em; padding: 9px 6px; border: 1px solid rgba(214,178,103,.45); border-radius: 99px; color: var(--ink); background: #0d211c; transition: background .2s, color .2s; }
+  .f-btn.on { background: var(--brass); color: #071612; border-color: var(--brass); box-shadow: 0 0 12px rgba(214,178,103,.5); }
+  .f-btn:last-child { grid-column: span 2; }
+  @media (max-width: 760px) {
+    .shell { grid-template-columns: 1fr; padding-top: 14px; gap: 18px; }
+    .elevator { order: -1; position: sticky; top: 8px; z-index: 40; padding: 10px; }
+    .dial, .dir { display: none; }
+    .buttons { display: flex; justify-content: space-between; gap: 4px; }
+    .f-btn { flex: 1; padding: 7px 2px; font-size: 11px; }
+    .f-btn:last-child { grid-column: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <main>
+    <p class="kicker">Objeto · Indicador de plantas</p>
+    <h1>Cada apartado es una planta del edificio</h1>
+    <p class="lead">Un ascensor clásico de latón recorre la altura del documento. Pulsa cualquier botón de planta para desplazarte suavemente mientras la aguja acompaña tu sentido de marcha.</p>
+
+    <section class="floor" id="p0" data-floor="PB">
+      <h2>Planta Baja · Recepción</h2>
+      <p>En el vestíbulo de un edificio antiguo nadie necesita preguntar dónde está: el mármol, la puerta de forja y el semicírculo de latón sobre el dintel cuentan toda la historia antes de dar un paso.</p>
+    </section>
+
+    <section class="floor" id="p1" data-floor="1.ª">
+      <h2>Planta 1 · Archivo</h2>
+      <p>Al subir el primer piso aparecen los índices, las notas al pie y los primeros ejemplos. La aguja ha girado suavemente hacia la derecha y el botón iluminado te confirma la parada actual.</p>
+    </section>
+
+    <section class="floor" id="p2" data-floor="2.ª">
+      <h2>Planta 2 · Despachos</h2>
+      <p>Es el corazón operativo de la página. Aquí se concentran las explicaciones principales, separadas con aire suficiente para que puedas detenerte en cada idea sin sentir prisa.</p>
+    </section>
+
+    <section class="floor" id="p3" data-floor="3.ª">
+      <h2>Planta 3 · Biblioteca</h2>
+      <p>A media altura el panorama cambia. Los botones numerados funcionan como marcadores directos: si un lector busca solo un dato concreto, baja o sube sin perderse por los pasillos.</p>
+    </section>
+
+    <section class="floor" id="p4" data-floor="4.ª">
+      <h2>Planta 4 · Estudio</h2>
+      <p>El silencio es mayor y los párrafos respiran. Las transiciones de dirección muestran brevemente ▲ al bajar por el contenido o ▼ al regresar hacia el vestíbulo.</p>
+    </section>
+
+    <section class="floor" id="p5" data-floor="5.ª">
+      <h2>Planta 5 · Mirador</h2>
+      <p>Desde aquí casi todo el texto ya queda atrás. La simetría del dial semicircular deja ver de un vistazo lo poco que falta para coronar el edificio.</p>
+    </section>
+
+    <section class="floor" id="p6" data-floor="AT">
+      <h2>Ático · Azotea</h2>
+      <p>Última parada. Has recorrido el edificio completo desde la planta baja hasta la cubierta. Pulsa PB en el panel para descender de nuevo al portal.</p>
+    </section>
+  </main>
+
+  <aside class="elevator" aria-label="Panel del ascensor">
+    <svg class="dial" viewBox="0 0 200 118" role="img" aria-label="Dial semicircular de plantas">
+      <path d="M16 104 A84 84 0 0 1 184 104" fill="#0d211c" stroke="#d6b267" stroke-width="3"/>
+      <g font-family="Josefin Sans, sans-serif" font-size="11" fill="#f5efe2" text-anchor="middle">
+        <text x="28" y="96">PB</text>
+        <text x="40" y="64">1</text>
+        <text x="68" y="39">2</text>
+        <text x="100" y="29">3</text>
+        <text x="132" y="39">4</text>
+        <text x="160" y="64">5</text>
+        <text x="172" y="96">AT</text>
+      </g>
+      <g id="needle" transform="rotate(-82 100 104)">
+        <line x1="100" y1="104" x2="100" y2="38" stroke="#d6b267" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="100" cy="40" r="3" fill="#f5efe2"/>
+      </g>
+      <circle cx="100" cy="104" r="7" fill="#d6b267"/>
+    </svg>
+    <div class="dir" id="dirOut" aria-live="polite">PLANTA PB</div>
+    <nav class="buttons" aria-label="Ir a planta">
+      <button class="f-btn on" type="button" data-to="p0">PB</button>
+      <button class="f-btn" type="button" data-to="p1">1</button>
+      <button class="f-btn" type="button" data-to="p2">2</button>
+      <button class="f-btn" type="button" data-to="p3">3</button>
+      <button class="f-btn" type="button" data-to="p4">4</button>
+      <button class="f-btn" type="button" data-to="p5">5</button>
+      <button class="f-btn" type="button" data-to="p6">Ático</button>
+    </nav>
+  </aside>
+</div>
+
+<script>
+(() => {
+  const needle = document.getElementById('needle');
+  const dirOut = document.getElementById('dirOut');
+  const btns = [...document.querySelectorAll('.f-btn')];
+  const floors = btns.map((b) => document.getElementById(b.dataset.to));
+  const labels = ['PB', '1.ª', '2.ª', '3.ª', '4.ª', '5.ª', 'AT'];
+  let lastY = window.scrollY;
+
+  const render = () => {
+    const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const p = Math.min(1, Math.max(0, window.scrollY / max));
+    const deg = -82 + p * 164;
+    needle.setAttribute('transform', `rotate(${deg.toFixed(1)} 100 104)`);
+
+    let active = 0;
+    floors.forEach((f, i) => {
+      if (f.getBoundingClientRect().top <= window.innerHeight * 0.42) active = i;
+    });
+    if (p > 0.96) active = floors.length - 1;
+    btns.forEach((b, i) => b.classList.toggle('on', i === active));
+
+    const dy = window.scrollY - lastY;
+    lastY = window.scrollY;
+    const arrow = dy > 2 ? ' ▲' : dy < -2 ? ' ▼' : '';
+    dirOut.textContent = `PLANTA ${labels[active]}${arrow}`;
+  };
+
+  btns.forEach((b, i) => {
+    b.addEventListener('click', () => {
+      floors[i].scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+
+  window.addEventListener('scroll', () => requestAnimationFrame(render), { passive: true });
+  window.addEventListener('resize', render);
+  render();
+})();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

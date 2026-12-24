@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fecha rueda del año — Selector de estaciones</title>
+<meta name="description" content="Rueda circular de doce meses con equinoccios, solsticios, días restantes del año y cambio dinámico de paleta según la estación.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root { --bg: #e9f2ec; --card: #fbfdf9; --acento: #2d6a4f; --suave: #4a6357; --tinta: #182620; --borde: #c4d7ca; }
+  body { min-height: 100svh; font: 400 16px/1.5 "Jost", system-ui, sans-serif; color: var(--tinta); overflow-x: hidden;
+    background: var(--bg); transition: background-color .4s ease, color .4s ease; }
+  main { max-width: 1080px; margin: 0 auto; padding: clamp(26px, 5vw, 56px) clamp(18px, 4vw, 44px) 92px;
+    display: grid; grid-template-columns: minmax(290px, 410px) minmax(260px, 1fr); gap: clamp(28px, 6vw, 76px); align-items: center; }
+  .rueda-wrap { display: grid; place-items: center; }
+  svg.rueda { width: min(100%, 380px); height: auto; cursor: grab; touch-action: none; user-select: none; filter: drop-shadow(0 20px 30px rgba(0,0,0,.1)); }
+  svg.rueda:active { cursor: grabbing; }
+  svg.rueda:focus-visible { outline: 3px solid var(--acento); outline-offset: 6px; border-radius: 50%; }
+  .kicker { font: 500 12px/1 "IBM Plex Mono", monospace; letter-spacing: .16em; text-transform: uppercase; color: var(--acento); margin-bottom: 10px; }
+  h1 { font: 400 clamp(34px, 5vw, 56px)/1.02 "Young Serif", Georgia, serif; margin: 0 0 12px; }
+  .lead { color: var(--suave); max-width: 34ch; margin: 0 0 22px; }
+  .panel { background: var(--card); border: 1.5px solid var(--borde); border-radius: 14px; padding: 20px; display: grid; gap: 16px; transition: border-color .4s ease; }
+  .fecha-box { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid var(--borde); padding-bottom: 12px; }
+  .fecha-box strong { font: 400 28px/1 "Young Serif", Georgia, serif; color: var(--acento); }
+  .fecha-box span { font: 600 12px/1 "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: .1em; color: var(--suave); }
+  .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .stat { padding: 12px; border-radius: 8px; background: rgba(0,0,0,.035); }
+  .stat span { display: block; font: 500 11px/1 "IBM Plex Mono", monospace; color: var(--suave); text-transform: uppercase; margin-bottom: 5px; }
+  .stat strong { font: 600 20px/1 "IBM Plex Mono", monospace; color: var(--tinta); }
+  input[type="range"] { width: 100%; accent-color: var(--acento); height: 28px; cursor: pointer; }
+  .hitos { display: flex; flex-wrap: wrap; gap: 7px; }
+  button { font: 500 13px/1 "Jost", system-ui, sans-serif; min-height: 38px; padding: 0 12px; border-radius: 7px; cursor: pointer;
+    border: 1.5px solid var(--borde); background: #fff; color: var(--tinta); }
+  button:hover { border-color: var(--acento); color: var(--acento); }
+  button:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
+  @media (max-width: 820px) { main { grid-template-columns: 1fr; } .rueda-wrap { max-width: 330px; margin: 0 auto; width: 100%; } }
+</style>
+</head>
+<body>
+<main>
+  <section class="rueda-wrap" aria-label="Rueda de estaciones">
+    <svg id="rueda" class="rueda" viewBox="0 0 320 320" tabindex="0" role="slider" aria-label="Día del año" aria-valuemin="1" aria-valuemax="365">
+      <circle cx="160" cy="160" r="148" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+      <g id="arcos"></g>
+      <g id="meses"></g>
+      <circle cx="160" cy="160" r="68" fill="#fdfbf7" stroke="#d4cfc4" stroke-width="1.5"/>
+      <text x="160" y="152" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="#64748b" id="svg-est">PRIMAVERA</text>
+      <text x="160" y="178" text-anchor="middle" font-family="Young Serif, Georgia, serif" font-size="20" fill="#182620" id="svg-dia">20 mar</text>
+      <g id="aguja" transform="rotate(0 160 160)">
+        <line x1="160" y1="90" x2="160" y2="20" stroke="#182620" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="160" cy="20" r="7" fill="#182620" stroke="#fff" stroke-width="2"/>
+      </g>
+    </svg>
+  </section>
+
+  <section>
+    <p class="kicker">Rueda solar · Hemisferio norte</p>
+    <h1>Fecha rueda del año</h1>
+    <p class="lead">Gira la aguja por los doce meses para ver la estación, los equinoccios y solsticios y cuántos días quedan para cerrar el año.</p>
+    <div class="panel" aria-live="polite">
+      <div class="fecha-box">
+        <strong id="fecha-txt">20 de marzo</strong>
+        <span id="est-txt">Primavera</span>
+      </div>
+      <div class="stats">
+        <div class="stat"><span>Día del año</span><strong id="dia-num">79 / 365</strong></div>
+        <div class="stat"><span>Días restantes</span><strong id="quedan">286</strong></div>
+      </div>
+      <label style="font:500 12px/1 'IBM Plex Mono',monospace;display:flex;justify-content:space-between;color:var(--suave);" for="slider">
+        <span>Recorrer el año</span><span id="hito-lbl">Equinoccio de primavera</span>
+      </label>
+      <input id="slider" type="range" min="1" max="365" value="79">
+      <div class="hitos" role="group" aria-label="Saltar a equinoccios y solsticios">
+        <button type="button" data-d="79">Equin. primavera</button>
+        <button type="button" data-d="172">Solst. verano</button>
+        <button type="button" data-d="265">Equin. otoño</button>
+        <button type="button" data-d="355">Solst. invierno</button>
+        <button type="button" id="btn-hoy">Hoy</button>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s), svg = $('#rueda'), arcos = $('#arcos'), mesesG = $('#meses'), slider = $('#slider');
+  const MES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  const MES_L = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  const TEMAS = {
+    Primavera: { bg: '#e8f3ec', ac: '#2d6a4f', sv: '#496356', ti: '#16261e', bd: '#bfd7c7' },
+    Verano: { bg: '#fdf4e1', ac: '#b45309', sv: '#6e5638', ti: '#2b1f10', bd: '#e7d0a3' },
+    Otoño: { bg: '#f8ebe3', ac: '#9a3412', sv: '#6c4f42', ti: '#2b1912', bd: '#e2c2b2' },
+    Invierno: { bg: '#e6eff6', ac: '#1e4e79', sv: '#465e73', ti: '#12212e', bd: '#bdcfe0' }
+  };
+  const arcPath = (r, a1, a2) => {
+    const rad = (a) => (a - 90) * Math.PI / 180;
+    const x1 = 160 + r * Math.cos(rad(a1)), y1 = 160 + r * Math.sin(rad(a1));
+    const x2 = 160 + r * Math.cos(rad(a2)), y2 = 160 + r * Math.sin(rad(a2));
+    return `M ${x1} ${y1} A ${r} ${r} 0 0 1 ${x2} ${y2}`;
+  };
+  const d2a = (d) => ((d - 1) / 365) * 360;
+  [
+    [d2a(79), d2a(172), '#4ea377'],
+    [d2a(172), d2a(265), '#e09a38'],
+    [d2a(265), d2a(355), '#c95c34'],
+    [d2a(355), d2a(79) + 360, '#467ba8']
+  ].forEach(([a1, a2, col]) => {
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', arcPath(122, a1, a2)); p.setAttribute('fill', 'none');
+    p.setAttribute('stroke', col); p.setAttribute('stroke-width', '28'); p.setAttribute('opacity', '.88');
+    arcos.append(p);
+  });
+  for (let i = 0; i < 12; i++) {
+    const ang = (i * 30 + 15 - 90) * Math.PI / 180;
+    const tx = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    tx.setAttribute('x', 160 + Math.cos(ang) * 90); tx.setAttribute('y', 160 + Math.sin(ang) * 90 + 4);
+    tx.setAttribute('text-anchor', 'middle'); tx.setAttribute('font-family', 'IBM Plex Mono, monospace');
+    tx.setAttribute('font-size', '10'); tx.setAttribute('font-weight', '600'); tx.setAttribute('fill', '#334155');
+    tx.textContent = MES[i].toUpperCase(); mesesG.append(tx);
+  }
+  const estacion = (d) => d >= 79 && d < 172 ? 'Primavera' : d >= 172 && d < 265 ? 'Verano' : d >= 265 && d < 355 ? 'Otoño' : 'Invierno';
+  const hito = (d) => d === 79 ? 'Equinoccio de primavera' : d === 172 ? 'Solsticio de verano' : d === 265 ? 'Equinoccio de otoño' : d === 355 ? 'Solsticio de invierno' : `${estacion(d)} en curso`;
+
+  const hoy = new Date(), y = hoy.getFullYear();
+  let doy = Math.min(365, Math.max(1, Math.floor((Date.UTC(y, hoy.getMonth(), hoy.getDate()) - Date.UTC(y, 0, 1)) / 864e5) + 1));
+
+  function render() {
+    doy = ((Math.round(doy) - 1 + 365) % 365) + 1;
+    const f = new Date(Date.UTC(2025, 0, doy));
+    const est = estacion(doy), tm = TEMAS[est];
+    const r = document.documentElement.style;
+    r.setProperty('--bg', tm.bg); r.setProperty('--acento', tm.ac); r.setProperty('--suave', tm.sv); r.setProperty('--tinta', tm.ti); r.setProperty('--borde', tm.bd);
+    $('#aguja').setAttribute('transform', `rotate(${d2a(doy)} 160 160)`);
+    $('#svg-est').textContent = est.toUpperCase();
+    $('#svg-dia').textContent = `${f.getUTCDate()} ${MES[f.getUTCMonth()]}`;
+    $('#fecha-txt').textContent = `${f.getUTCDate()} de ${MES_L[f.getUTCMonth()]}`;
+    $('#est-txt').textContent = est;
+    $('#dia-num').textContent = `${doy} / 365`;
+    $('#quedan').textContent = String(365 - doy);
+    $('#hito-lbl').textContent = hito(doy);
+    slider.value = doy;
+    svg.setAttribute('aria-valuenow', doy);
+    svg.setAttribute('aria-valuetext', `${f.getUTCDate()} de ${MES_L[f.getUTCMonth()]}, ${est}`);
+  }
+
+  let drag = false;
+  const angToDoy = (e) => {
+    const r = svg.getBoundingClientRect();
+    const a = ((Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI) + 450) % 360;
+    return Math.round((a / 360) * 365) + 1;
+  };
+  svg.addEventListener('pointerdown', (e) => { drag = true; svg.setPointerCapture(e.pointerId); doy = angToDoy(e); render(); });
+  svg.addEventListener('pointermove', (e) => { if (drag) { doy = angToDoy(e); render(); } });
+  svg.addEventListener('pointerup', () => { drag = false; });
+  svg.addEventListener('pointercancel', () => { drag = false; });
+  svg.addEventListener('keydown', (e) => {
+    const step = e.shiftKey ? 15 : 1;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); doy += step; render(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); doy -= step; render(); }
+  });
+  slider.addEventListener('input', () => { doy = Number(slider.value); render(); });
+  document.querySelectorAll('[data-d]').forEach((b) => b.addEventListener('click', () => { doy = Number(b.dataset.d); render(); }));
+  $('#btn-hoy').addEventListener('click', () => { const n = new Date(); doy = Math.min(365, Math.floor((Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) - Date.UTC(n.getFullYear(), 0, 1)) / 864e5) + 1); render(); });
+  render();
+})();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

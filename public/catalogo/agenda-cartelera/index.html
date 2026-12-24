@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cartelera — Agenda cultural en tablón de corcho</title>
+<meta name="description" content="Filtra conciertos, exposiciones, charlas y sesiones de cine por día o categoría y guarda tu propio fin de semana.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root {
+    --corcho: #c9a57e;
+    --corcho-osc: #a67f56;
+    --crema: #faf6ed;
+    --tinta: #1d1a16;
+    --azul: #1c3d8a;
+    --rojo: #bf3124;
+    --verde: #1e5c40;
+    --mostaza: #d99518;
+    --foco: #1d1a16;
+  }
+  body {
+    background-color: var(--corcho);
+    background-image: radial-gradient(rgba(90,56,28,.22) 1px, transparent 1px), radial-gradient(rgba(255,235,210,.25) 1px, transparent 1px);
+    background-size: 18px 18px;
+    background-position: 0 0, 9px 9px;
+    color: var(--tinta);
+    font-family: "Onest", sans-serif;
+    min-height: 100svh;
+    padding-bottom: 100px;
+  }
+  .wrap { max-width: 1140px; margin: 0 auto; padding: 0 24px; }
+  header {
+    display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
+    padding: 20px 0; border-bottom: 3px solid var(--tinta);
+  }
+  .marca { font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 2rem; text-transform: uppercase; letter-spacing: .04em; text-decoration: none; }
+  .mi-plan {
+    background: var(--tinta); color: var(--crema); padding: 10px 16px;
+    font-family: "Barlow Condensed", sans-serif; font-size: 1.1rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+  }
+  .hero { padding: 30px 0 22px; display: flex; justify-content: space-between; align-items: end; gap: 20px; flex-wrap: wrap; }
+  h1 { font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: clamp(2.6rem, 5.4vw, 4.4rem); line-height: .95; text-transform: uppercase; }
+  .hero p { font-family: "Permanent Marker", cursive; font-size: 1.15rem; color: #522d12; max-width: 28ch; transform: rotate(-1.5deg); }
+  .barra-filtros {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    background: var(--crema); border: 2px solid var(--tinta); padding: 12px 14px; margin-bottom: 28px;
+    box-shadow: 5px 5px 0 rgba(29,26,22,.85);
+  }
+  .grp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .grp-lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; margin-right: 4px; color: #5e5548; }
+  .chip {
+    padding: 6px 12px; border: 1.5px solid var(--tinta); background: #fff; font-size: 13px; font-weight: 600;
+  }
+  .chip[aria-pressed="true"] { background: var(--tinta); color: var(--crema); }
+  .tablon { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px; }
+  .cartel {
+    position: relative; background: var(--crema); border: 2px solid var(--tinta); padding: 24px 20px 18px;
+    box-shadow: 0 12px 24px -14px rgba(0,0,0,.55);
+    display: flex; flex-direction: column; justify-content: space-between; min-height: 230px;
+  }
+  .cartel:nth-child(3n+1) { transform: rotate(-1.2deg); }
+  .cartel:nth-child(3n+2) { transform: rotate(1deg); }
+  .cartel:nth-child(3n+3) { transform: rotate(-.5deg); }
+  .chincheta {
+    position: absolute; top: -9px; left: 50%; margin-left: -9px;
+    width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--tinta);
+    background: var(--rojo); box-shadow: 0 3px 0 rgba(0,0,0,.35);
+  }
+  .c-azul .chincheta { background: var(--azul); }
+  .c-verde .chincheta { background: var(--verde); }
+  .c-mostaza .chincheta { background: var(--mostaza); }
+  .c-meta { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 10px; }
+  .c-azul .c-cat { color: var(--azul); }
+  .c-rojo .c-cat { color: var(--rojo); }
+  .c-verde .c-cat { color: var(--verde); }
+  .c-mostaza .c-cat { color: #8c5c00; }
+  .cartel h2 { font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 1.75rem; line-height: 1.02; text-transform: uppercase; margin-bottom: 8px; }
+  .cartel p { font-size: .92rem; color: #3d372e; margin-bottom: 16px; }
+  .c-pie { display: flex; justify-content: space-between; align-items: center; gap: 8px; border-top: 1.5px dashed rgba(29,26,22,.28); padding-top: 12px; }
+  .lugar { font-size: 12px; font-weight: 600; }
+  .save {
+    padding: 7px 12px; border: 1.5px solid var(--tinta); background: #fff; font-size: 12px; font-weight: 700; text-transform: uppercase;
+  }
+  .save[aria-pressed="true"] { background: var(--rojo); color: #fff; border-color: var(--rojo); }
+  .lista-guardada {
+    margin-top: 28px; background: var(--crema); border: 2px solid var(--tinta); padding: 18px 20px;
+    box-shadow: 5px 5px 0 rgba(29,26,22,.85);
+  }
+  .lista-guardada h3 { font-family: "Barlow Condensed", sans-serif; font-size: 1.4rem; text-transform: uppercase; margin-bottom: 8px; }
+  @media (max-width: 860px) { .tablon { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 560px) {
+    .tablon { grid-template-columns: 1fr; }
+    .cartel { transform: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a href="#" class="marca">Cartelera · Barrio</a>
+    <button type="button" class="mi-plan" id="btn-resumen" aria-expanded="false" aria-controls="resumen-box">Mi finde (<span id="count">0</span>)</button>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>Lo que pasa este fin de semana.</h1>
+      <p>Pincha los planes que no te quieres perder</p>
+    </section>
+
+    <div class="barra-filtros" role="region" aria-label="Filtros de agenda">
+      <div class="grp" role="group" aria-label="Filtrar por día">
+        <span class="grp-lbl">Día:</span>
+        <button type="button" class="chip f-dia" data-v="todo" aria-pressed="true">Todo</button>
+        <button type="button" class="chip f-dia" data-v="Vie" aria-pressed="false">Viernes</button>
+        <button type="button" class="chip f-dia" data-v="Sáb" aria-pressed="false">Sábado</button>
+        <button type="button" class="chip f-dia" data-v="Dom" aria-pressed="false">Domingo</button>
+      </div>
+      <div class="grp" role="group" aria-label="Filtrar por categoría">
+        <span class="grp-lbl">Plan:</span>
+        <button type="button" class="chip f-cat" data-v="todo" aria-pressed="true">Todo</button>
+        <button type="button" class="chip f-cat" data-v="Música" aria-pressed="false">Música</button>
+        <button type="button" class="chip f-cat" data-v="Cine" aria-pressed="false">Cine</button>
+        <button type="button" class="chip f-cat" data-v="Expo" aria-pressed="false">Expo</button>
+        <button type="button" class="chip f-cat" data-v="Charla" aria-pressed="false">Charla</button>
+      </div>
+    </div>
+
+    <section class="tablon" id="tablon" aria-live="polite"></section>
+
+    <aside class="lista-guardada" id="resumen-box" hidden>
+      <h3>Tu ruta de fin de semana</h3>
+      <div id="resumen-txt"></div>
+    </aside>
+  </main>
+</div>
+
+<script src="../shared/pieza.js"></script>
+<script>
+(() => {
+  const PLANES = [
+    { id: 1, dia: 'Vie', hora: '21:00', cat: 'Música', col: 'c-azul', tit: 'Trío de jazz en el sótano', desc: 'Estándares en formato acústico, sin amplificación.', lugar: 'Club Álamo' },
+    { id: 2, dia: 'Vie', hora: '19:30', cat: 'Expo', col: 'c-mostaza', tit: 'Rótulos de neón salvados', desc: 'Doce piezas restauradas de antiguas cafeterías.', lugar: 'Sala Norte' },
+    { id: 3, dia: 'Sáb', hora: '12:00', cat: 'Charla', col: 'c-verde', tit: 'Imprenta rápida en casa', desc: 'Demostración de sellos tallados y tinta al agua.', lugar: 'Taller Grapa' },
+    { id: 4, dia: 'Sáb', hora: '20:30', cat: 'Cine', col: 'c-rojo', tit: 'Doble sesión de misterio', desc: 'Copia en 35 mm con presentación breve.', lugar: 'Butaca Siete' },
+    { id: 5, dia: 'Dom', hora: '13:00', cat: 'Música', col: 'c-azul', tit: 'Vermú y vinilos de 7"', desc: 'Selección soul y boogaloo en terraza cubierta.', lugar: 'Plaza del Reloj' },
+    { id: 6, dia: 'Dom', hora: '18:00', cat: 'Expo', col: 'c-mostaza', tit: 'Fotografía en blanco y negro', desc: 'Paseo visual por los mercados de abastos.', lugar: 'Ateneo Sur' }
+  ];
+
+  let fDia = 'todo', fCat = 'todo';
+  const guardados = new Set();
+  const tablon = document.getElementById('tablon');
+  const box = document.getElementById('resumen-box');
+  const btnRes = document.getElementById('btn-resumen');
+
+  function pinta() {
+    const items = PLANES.filter((p) => (fDia === 'todo' || p.dia === fDia) && (fCat === 'todo' || p.cat === fCat));
+    tablon.innerHTML = items.length ? items.map((p) => `
+      <article class="cartel ${p.col}">
+        <span class="chincheta" aria-hidden="true"></span>
+        <div>
+          <div class="c-meta"><span class="c-cat">${p.cat}</span><span>${p.dia} · ${p.hora}</span></div>
+          <h2>${p.tit}</h2>
+          <p>${p.desc}</p>
+        </div>
+        <div class="c-pie">
+          <span class="lugar">${p.lugar}</span>
+          <button type="button" class="save" data-id="${p.id}" aria-pressed="${guardados.has(p.id)}">${guardados.has(p.id) ? 'Guardado ✓' : 'Guardar'}</button>
+        </div>
+      </article>
+    `).join('') : '<p style="background:#faf6ed;padding:20px;border:2px solid #1d1a16;grid-column:1/-1;font-weight:600;">No hay planes con esa combinación. Prueba a quitar un filtro.</p>';
+
+    document.getElementById('count').textContent = guardados.size;
+    const sel = PLANES.filter((p) => guardados.has(p.id));
+    document.getElementById('resumen-txt').innerHTML = sel.length
+      ? `<ul style="display:grid;gap:6px;">${sel.map((p) => `<li><strong>${p.dia} ${p.hora}</strong> — ${p.tit} (${p.lugar})</li>`).join('')}</ul>`
+      : '<p>Aún no has pinchado ningún cartel. Pulsa «Guardar» en el que te interese.</p>';
+  }
+
+  tablon.addEventListener('click', (e) => {
+    const b = e.target.closest('.save');
+    if (!b) return;
+    const id = Number(b.dataset.id);
+    guardados.has(id) ? guardados.delete(id) : guardados.add(id);
+    pinta();
+  });
+
+  document.querySelectorAll('.f-dia').forEach((b) => b.addEventListener('click', () => {
+    fDia = b.dataset.v;
+    document.querySelectorAll('.f-dia').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    pinta();
+  }));
+  document.querySelectorAll('.f-cat').forEach((b) => b.addEventListener('click', () => {
+    fCat = b.dataset.v;
+    document.querySelectorAll('.f-cat').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    pinta();
+  }));
+  btnRes.addEventListener('click', () => {
+    const open = box.hidden;
+    box.hidden = !open;
+    btnRes.setAttribute('aria-expanded', String(open));
+  });
+
+  pinta();
+})();
+</script>
+</body>
+</html>

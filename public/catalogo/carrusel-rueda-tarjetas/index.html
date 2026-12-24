@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Carrusel rolodex — Tarjetero giratorio</title>
+  <meta name="description" content="Tarjetero giratorio de escritorio con giro en perspectiva sobre su eje, pestañas alfabéticas y fichas de proyectos.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="../shared/web.css">
+  <style>
+    :root { --bg: #dce2d7; --desk: #c8d0c1; --base: #2a2019; --card: #fbf7ec; --rule: #d9cfb7; --teal: #16444b; --red: #b23a2c; --brass: #b78b3f; --ink: #231e18; --foco: #16444b; }
+    body { min-height: 100svh; background: linear-gradient(180deg, var(--bg) 0%, var(--desk) 100%); color: var(--ink); font-family: "Overpass", sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 26px 16px 84px; }
+    header { text-align: center; max-width: 600px; }
+    .kicker { font-family: "IBM Plex Mono", monospace; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--teal); }
+    h1 { font-family: "Zilla Slab", serif; font-weight: 700; font-size: clamp(2rem, 5vw, 3.2rem); color: var(--base); line-height: 1.05; margin-top: 4px; }
+    .sub { font-size: 14px; color: #474137; margin-top: 6px; }
+    .rolodex { position: relative; width: min(560px, 100%); display: flex; flex-direction: column; align-items: center; gap: 16px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+    .tab { font-family: "IBM Plex Mono", monospace; font-size: 12px; font-weight: 600; min-width: 42px; height: 34px; padding: 0 10px; background: #e9e0cb; color: var(--ink); border: 1.5px solid #bfb399; border-bottom: 0; border-radius: 6px 6px 0 0; transition: transform .15s, background .15s; }
+    .tab:hover { background: #f5efe0; }
+    .tab[aria-selected="true"] { background: var(--red); color: #fff; border-color: var(--red); transform: translateY(-3px); }
+    .rig { position: relative; width: 100%; display: flex; align-items: center; gap: 10px; touch-action: pan-y; }
+    .knob { flex: 0 0 44px; height: 112px; border-radius: 10px; background: linear-gradient(180deg, #3c2f25 0%, var(--base) 50%, #1c1510 100%); border: 2px solid var(--brass); color: #f6e7c1; font-size: 20px; display: grid; place-items: center; box-shadow: 0 10px 24px rgba(0,0,0,.28); transition: transform .12s; }
+    .knob:hover { background: #3b2e24; }
+    .knob:active { transform: scale(.95); }
+    .deck { flex: 1; perspective: 980px; height: 248px; position: relative; }
+    .axle { position: absolute; left: -12px; right: -12px; top: 50%; height: 8px; margin-top: -4px; background: linear-gradient(180deg, #e0bd72, var(--brass), #73531f); border-radius: 4px; z-index: 0; }
+    .card { position: absolute; inset: 0; background: var(--card); border: 1.5px solid var(--rule); border-radius: 10px; padding: 22px 24px; box-shadow: 0 16px 34px rgba(34,26,18,.18); display: flex; flex-direction: column; justify-content: space-between; transform-origin: center center; transition: transform .42s cubic-bezier(.22,.8,.28,1), opacity .3s; backface-visibility: hidden; }
+    .card.top-ghost { transform: rotateX(48deg) translateY(-22px) scale(.94); opacity: .55; z-index: 1; pointer-events: none; }
+    .card.active { transform: rotateX(0deg) translateY(0) scale(1); opacity: 1; z-index: 3; }
+    .card.flip-out { transform: rotateX(-78deg) scale(.96); opacity: 0; }
+    .card.flip-in { transform: rotateX(78deg) scale(.96); opacity: 0; }
+    .card-top { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid var(--red); padding-bottom: 8px; }
+    .card-top h2 { font-family: "Zilla Slab", serif; font-size: clamp(1.35rem, 3.6vw, 1.75rem); color: var(--teal); }
+    .card-idx { font-family: "IBM Plex Mono", monospace; font-size: 12px; color: var(--red); font-weight: 600; }
+    .lines { display: grid; gap: 6px; margin-top: 10px; font-size: 14px; }
+    .lines div { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px dashed var(--rule); padding-bottom: 4px; }
+    .lines b { font-family: "IBM Plex Mono", monospace; font-size: 11px; text-transform: uppercase; color: #6e6351; }
+    .notches { display: flex; justify-content: center; gap: 38px; margin-top: 8px; }
+    .notches span { width: 20px; height: 12px; border-radius: 50%; background: var(--desk); border: 1.5px solid var(--rule); display: block; }
+    .stand { width: 84%; height: 18px; background: var(--base); border-radius: 0 0 12px 12px; box-shadow: 0 10px 22px rgba(0,0,0,.22); margin-top: -10px; }
+    @media (max-width: 460px) {
+      .knob { flex-basis: 38px; height: 84px; }
+      .card { padding: 18px 16px; }
+      .deck { height: 264px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <p class="kicker">Carrusel · Tarjetero giratorio</p>
+    <h1>Carrusel rolodex</h1>
+    <p class="sub">Gira las fichas sobre su eje con las ruedas, pestañas o flechas.</p>
+  </header>
+
+  <main class="rolodex" aria-roledescription="carrusel" aria-label="Fichero de contactos de taller">
+    <div class="tabs" id="tabs" role="tablist" aria-label="Índice alfabético"></div>
+
+    <div class="rig" id="rig">
+      <button class="knob" id="prev" type="button" aria-label="Girar atrás">‹</button>
+      <div class="deck" aria-live="polite">
+        <div class="axle" aria-hidden="true"></div>
+        <article class="card top-ghost" aria-hidden="true"></article>
+        <article class="card active" id="activeCard" role="tabpanel"></article>
+      </div>
+      <button class="knob" id="next" type="button" aria-label="Girar adelante">›</button>
+    </div>
+
+    <div class="stand" aria-hidden="true"></div>
+  </main>
+
+  <script>
+    const cards = [
+      { k: "A", name: "Alfarería Barro Vivo", city: "Manises", tel: "961 440 218", note: "Torno, engobes y esmaltes mate." },
+      { k: "B", name: "Bookbindería Nido", city: "Bilbao", tel: "944 128 905", note: "Encuadernación cosida a mano." },
+      { k: "C", name: "Carpintería Pino Alto", city: "Segovia", tel: "921 552 430", note: "Muebles de macizo y uniones a caja." },
+      { k: "D", name: "Doblado y Troquel", city: "Zaragoza", tel: "976 309 114", note: "Packaging en cartón gris prensado." },
+      { k: "E", name: "Estampería Salitre", city: "Cádiz", tel: "956 218 672", note: "Serigrafía textil con tintas al agua." },
+      { k: "F", name: "Fundición El Yunque", city: "Toledo", tel: "925 491 088", note: "Herrajes en latón envejecido." }
+    ];
+
+    const tabs = document.getElementById('tabs');
+    const activeCard = document.getElementById('activeCard');
+    const rig = document.getElementById('rig');
+    let idx = 0, flipping = false, startY = 0, startX = 0;
+
+    cards.forEach((c, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tab';
+      b.role = 'tab';
+      b.textContent = c.k;
+      b.setAttribute('aria-label', `Ficha ${c.k}: ${c.name}`);
+      b.addEventListener('click', () => flipTo(i, i > idx ? 1 : -1));
+      tabs.appendChild(b);
+    });
+
+    function paint() {
+      const c = cards[idx];
+      activeCard.innerHTML = `
+        <div>
+          <div class="card-top"><h2>${c.name}</h2><span class="card-idx">${c.k} · 0${idx + 1}/0${cards.length}</span></div>
+          <div class="lines">
+            <div><b>Taller</b><span>${c.city}</span></div>
+            <div><b>Teléfono</b><span>${c.tel}</span></div>
+            <div><b>Oficio</b><span>${c.note}</span></div>
+          </div>
+        </div>
+        <div class="notches" aria-hidden="true"><span></span><span></span></div>`;
+      [...tabs.children].forEach((t, i) => t.setAttribute('aria-selected', String(i === idx)));
+    }
+
+    function flipTo(next, dir = 1) {
+      const target = (next + cards.length) % cards.length;
+      if (flipping || target === idx) return;
+      flipping = true;
+      activeCard.classList.add(dir > 0 ? 'flip-out' : 'flip-in');
+      setTimeout(() => {
+        idx = target;
+        paint();
+        activeCard.classList.remove('flip-out', 'flip-in');
+        activeCard.classList.add(dir > 0 ? 'flip-in' : 'flip-out');
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          activeCard.classList.remove('flip-out', 'flip-in');
+          flipping = false;
+        }));
+      }, 210);
+    }
+
+    document.getElementById('prev').addEventListener('click', () => flipTo(idx - 1, -1));
+    document.getElementById('next').addEventListener('click', () => flipTo(idx + 1, 1));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') flipTo(idx - 1, -1);
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') flipTo(idx + 1, 1);
+    });
+    rig.addEventListener('pointerdown', (e) => { startX = e.clientX; startY = e.clientY; });
+    rig.addEventListener('pointerup', (e) => {
+      const dx = e.clientX - startX, dy = e.clientY - startY;
+      if (Math.abs(dx) > 40) flipTo(dx < 0 ? idx + 1 : idx - 1, dx < 0 ? 1 : -1);
+      else if (Math.abs(dy) > 40) flipTo(dy < 0 ? idx + 1 : idx - 1, dy < 0 ? 1 : -1);
+    });
+    paint();
+  </script>
+  <script src="../shared/pieza.js"></script>
+</body>
+</html>

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grapa — Fanzine impreso a dos tintas</title>
+<meta name="description" content="Colectivo de autoedición y risografía. Cambia la pareja de tintas y pasa las páginas del número 04 como un panfleto.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root {
+    --papel: #f6f3ea;
+    --ink1: #e60067;
+    --ink2: #0047ff;
+    --tinta: #171614;
+    --foco: var(--ink2);
+  }
+  body {
+    background: var(--papel);
+    color: var(--tinta);
+    font-family: "Bricolage Grotesque", sans-serif;
+    min-height: 100svh;
+    padding-bottom: 92px;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  header {
+    display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    padding: 18px 0; border-bottom: 3px solid var(--ink2);
+    font-family: "IBM Plex Mono", monospace; font-size: 12px; text-transform: uppercase;
+  }
+  .marca { font-family: "Dela Gothic One", sans-serif; font-size: 1.5rem; color: var(--ink1); text-decoration: none; letter-spacing: .02em; }
+  .top { display: flex; justify-content: space-between; align-items: end; gap: 24px; flex-wrap: wrap; padding: 28px 0 20px; }
+  h1 { font-family: "Dela Gothic One", sans-serif; font-size: clamp(2.1rem, 4.6vw, 3.6rem); line-height: 1.02; color: var(--ink2); }
+  .tintas { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tinta-btn {
+    padding: 8px 12px; border: 2px solid var(--tinta); background: #fff;
+    font-family: "IBM Plex Mono", monospace; font-size: 11px; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .tinta-btn[aria-pressed="true"] { background: var(--tinta); color: #fff; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .pliego {
+    position: relative; display: grid; grid-template-columns: 1fr 1fr;
+    border: 3px solid var(--tinta); background: #fffdf7;
+    box-shadow: 10px 10px 0 var(--ink1);
+    min-height: 410px;
+  }
+  .grapas {
+    position: absolute; left: 50%; top: 0; bottom: 0; width: 4px; margin-left: -2px;
+    background: repeating-linear-gradient(180deg, transparent 0 90px, #171614 90px 118px, transparent 118px 250px);
+    z-index: 2; pointer-events: none;
+  }
+  .pag { padding: 30px 32px; display: flex; flex-direction: column; justify-content: space-between; }
+  .pag-izq { border-right: 1px dashed rgba(23,22,20,.25); }
+  .num-pag { font-family: "IBM Plex Mono", monospace; font-size: 11px; text-transform: uppercase; color: var(--ink2); }
+  .pag h2 { font-family: "Dela Gothic One", sans-serif; font-size: clamp(1.6rem, 3vw, 2.5rem); line-height: 1.05; color: var(--ink1); margin: 12px 0; }
+  .pag p { font-size: 1.02rem; line-height: 1.55; color: var(--tinta); }
+  .bloque-riso {
+    background: var(--ink2); color: var(--papel); padding: 18px;
+    font-family: "IBM Plex Mono", monospace; font-size: 12px; line-height: 1.6;
+    mix-blend-mode: multiply;
+  }
+  .nav-pliego { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 22px; flex-wrap: wrap; }
+  .btn-p {
+    padding: 12px 18px; background: var(--ink2); color: #fff; border: 2px solid var(--tinta);
+    font-family: "IBM Plex Mono", monospace; font-size: 12px; font-weight: 600; text-transform: uppercase;
+  }
+  .btn-p:disabled { opacity: .35; cursor: not-allowed; }
+  .estado { font-family: "IBM Plex Mono", monospace; font-size: 12px; }
+  .colofon { margin-top: 30px; padding-top: 16px; border-top: 2px dashed var(--tinta); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-family: "IBM Plex Mono", monospace; font-size: 11px; }
+  @media (max-width: 760px) {
+    .pliego { grid-template-columns: 1fr; box-shadow: 6px 6px 0 var(--ink1); }
+    .grapas { display: none; }
+    .pag-izq { border-right: 0; border-bottom: 2px dashed var(--tinta); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a href="#" class="marca">GRAPA!</a>
+    <span>N.º 04 · Tirada: 250 ejemplares</span>
+  </header>
+
+  <main>
+    <section class="top">
+      <div>
+        <h1>Pasa las páginas como un panfleto.</h1>
+      </div>
+      <div class="tintas" role="group" aria-label="Cambiar pareja de tintas risográficas">
+        <button type="button" class="tinta-btn" data-a="#e60067" data-b="#0047ff" aria-pressed="true"><span class="dot" style="background:#e60067"></span><span class="dot" style="background:#0047ff"></span>Rosa + Azul</button>
+        <button type="button" class="tinta-btn" data-a="#d94f00" data-b="#007a4b" aria-pressed="false"><span class="dot" style="background:#d94f00"></span><span class="dot" style="background:#007a4b"></span>Naranja + Verde</button>
+        <button type="button" class="tinta-btn" data-a="#171614" data-b="#c78d00" aria-pressed="false"><span class="dot" style="background:#171614"></span><span class="dot" style="background:#c78d00"></span>Negro + Ocre</button>
+      </div>
+    </section>
+
+    <article class="pliego" aria-live="polite">
+      <div class="grapas" aria-hidden="true"></div>
+      <div class="pag pag-izq">
+        <div>
+          <span class="num-pag" id="p-izq-num">Pág. 01</span>
+          <h2 id="p-izq-tit"></h2>
+          <p id="p-izq-txt"></p>
+        </div>
+        <div class="num-pag" id="p-izq-pie"></div>
+      </div>
+      <div class="pag">
+        <div>
+          <span class="num-pag" id="p-der-num">Pág. 02</span>
+          <h2 id="p-der-tit" style="color:var(--ink2)"></h2>
+          <p id="p-der-txt"></p>
+        </div>
+        <div class="bloque-riso" id="p-der-nota"></div>
+      </div>
+    </article>
+
+    <div class="nav-pliego">
+      <button type="button" class="btn-p" id="prev">← Anterior</button>
+      <span class="estado" id="estado">Pliego 1 de 4 · Usa ← y → del teclado</span>
+      <button type="button" class="btn-p" id="next">Siguiente →</button>
+    </div>
+
+    <footer class="colofon">
+      <span>Impreso en papel reciclado Munken 120 g.</span>
+      <span>Grapado a mano en el sótano de calle Palma.</span>
+    </footer>
+  </main>
+</div>
+
+<script src="../shared/pieza.js"></script>
+<script>
+(() => {
+  const PLIEGOS = [
+    {
+      in: 'Pág. 01 · Portada', it: 'RUIDO DE IMPRENTA N.º 04', ip: 'Especial talleres de barrio, pegatinas de farola y tinta manchada.', ipie: 'Primavera 2025 · PVP 4 €',
+      dn: 'Pág. 02 · Editorial', dt: 'Dos tambores bastan', dp: 'Cuando solo tienes dos colores y una semana de plazo, las decisiones malas desaparecen. Cada pliego de este número se ha pasado dos veces por el mismo rodillo.',
+      nota: 'NOTA DE MÁQUINA: Si ves un ligero desfase de 1 mm entre capas, no es un error: es la firma de la casa.'
+    },
+    {
+      in: 'Pág. 03 · Crónica', it: 'Kioscos que sobreviven', ip: 'Entrevista a tres quiosqueros que reservan espacio al lado de los crucigramas para publicaciones independientes sin código de barras.', ipie: 'Texto: Lucía F. · Fotos: Tomás R.',
+      dn: 'Pág. 04 · Guía rápida', dt: 'Cómo grapar 50 copias', dp: 'Dobla los pliegos de cuatro en cuatro, alinea con una regla metálica y utiliza una grapadora de brazo largo sobre una tabla de corcho.',
+      nota: 'TRUCO: Una plegadera de hueso evita que el lomo se agriete en papeles de más de 110 gramos.'
+    },
+    {
+      in: 'Pág. 05 · Póster tipográfico', it: 'CORTA, PEGA, REPARTE', ip: 'Antes del envío automático existían los carteles sujetos con cinta de carrocero en el cristal de la panadería.', ipie: 'Tipografía: Dela Gothic One',
+      dn: 'Pág. 06 · Reseñas', dt: 'Tres zines de bolsillo', dp: '1. Hormigón y musgo (Bilbao). 2. Recetas de piso compartido (Sevilla). 3. Mapas de bancos al sol (Zaragoza).',
+      nota: 'INTERCAMBIO: Escríbenos si quieres canjear tu publicación por una copia del N.º 04.'
+    },
+    {
+      in: 'Pág. 07 · Archivo', it: 'Manchas de prueba', ip: 'En la pared del taller se guarda la primera hoja descartada de cada tirada desde 2021: un mapa accidental de colores.', ipie: 'Serie abierta · 2021–2025',
+      dn: 'Pág. 08 · Contraportada', dt: 'Próximo número: 05', dp: 'Cerramos recepción de ilustraciones el día 28. Mandad archivos en escala de grises a 300 ppp con dos capas separadas.',
+      nota: 'COLOFÓN: Editado por el Colectivo Grapa. Copia, comparte y cita la fuente.'
+    }
+  ];
+
+  let idx = 0;
+  const prev = document.getElementById('prev');
+  const next = document.getElementById('next');
+
+  function pinta() {
+    const p = PLIEGOS[idx];
+    document.getElementById('p-izq-num').textContent = p.in;
+    document.getElementById('p-izq-tit').textContent = p.it;
+    document.getElementById('p-izq-txt').textContent = p.ip;
+    document.getElementById('p-izq-pie').textContent = p.ipie;
+    document.getElementById('p-der-num').textContent = p.dn;
+    document.getElementById('p-der-tit').textContent = p.dt;
+    document.getElementById('p-der-txt').textContent = p.dp;
+    document.getElementById('p-der-nota').textContent = p.nota;
+    document.getElementById('estado').textContent = `Pliego ${idx + 1} de ${PLIEGOS.length} · Usa ← y → del teclado`;
+    prev.disabled = idx === 0;
+    next.disabled = idx === PLIEGOS.length - 1;
+  }
+
+  prev.addEventListener('click', () => { if (idx > 0) { idx--; pinta(); } });
+  next.addEventListener('click', () => { if (idx < PLIEGOS.length - 1) { idx++; pinta(); } });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft' && idx > 0) { idx--; pinta(); }
+    if (e.key === 'ArrowRight' && idx < PLIEGOS.length - 1) { idx++; pinta(); }
+  });
+
+  document.querySelectorAll('.tinta-btn').forEach((b) => b.addEventListener('click', () => {
+    document.documentElement.style.setProperty('--ink1', b.dataset.a);
+    document.documentElement.style.setProperty('--ink2', b.dataset.b);
+    document.querySelectorAll('.tinta-btn').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  }));
+
+  pinta();
+})();
+</script>
+</body>
+</html>

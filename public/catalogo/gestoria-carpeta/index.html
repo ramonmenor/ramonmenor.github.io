@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Carpeta Clara — Gestoría fiscal para autónomos y pymes</title>
+  <meta name="description" content="Dime qué haces y te marco las fechas: calendario fiscal interactivo por trimestres y cuota mensual transparente para autónomos y pymes.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="../shared/web.css">
+  <style>
+    :root { --papel: #f4eee1; --tinta: #1b2121; --teal: #134040; --teal2: #1f5c5c; --sello: #c8432b; --borde: #d7cbb2; --foco: #c8432b; --fallo: #b3261e; }
+    body { background: var(--papel); color: var(--tinta); font-family: "Atkinson Hyperlegible Next", sans-serif; padding-bottom: 92px; }
+    .wrap { width: min(1120px, 100% - 32px); margin: 0 auto; }
+    header { border-bottom: 2px solid var(--teal); background: #efe6d3; }
+    .cab { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 68px; }
+    .marca { font-family: "Archivo", sans-serif; font-weight: 800; font-size: 1.2rem; letter-spacing: -.02em; text-decoration: none; display: inline-flex; align-items: center; gap: 10px; color: var(--teal); }
+    .marca span { background: var(--teal); color: var(--papel); padding: 4px 8px; font-family: "IBM Plex Mono", monospace; font-size: .78rem; }
+    .nav { display: flex; gap: 20px; font-weight: 600; font-size: .95rem; }
+    .nav a { text-decoration: none; } .nav a:hover { color: var(--sello); }
+    .hero { padding: 42px 0 28px; display: grid; grid-template-columns: 1.2fr .8fr; gap: 28px; align-items: end; border-bottom: 1px solid var(--borde); }
+    .ceja { font-family: "IBM Plex Mono", monospace; font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--sello); font-weight: 600; }
+    h1 { font-family: "Archivo", sans-serif; font-size: clamp(2.1rem, 4.8vw, 3.6rem); line-height: 1.04; letter-spacing: -.03em; margin-top: 8px; color: var(--teal); }
+    .lead { font-size: 1.05rem; max-width: 52ch; color: #364040; margin-top: 12px; }
+    .nota-sello { border: 2px solid var(--sello); color: var(--sello); padding: 14px 16px; font-family: "IBM Plex Mono", monospace; font-size: .85rem; line-height: 1.45; transform: rotate(-1.5deg); background: rgba(255,255,255,.45); }
+    .mesa { display: grid; grid-template-columns: 320px 1fr; gap: 24px; padding: 28px 0 40px; align-items: start; }
+    .carpeta { background: #fbf8f1; border: 1.5px solid var(--teal); box-shadow: 6px 6px 0 var(--teal); padding: 20px; position: relative; }
+    .carpeta::before { content: "PERFIL FISCAL"; position: absolute; top: -24px; left: -1.5px; background: var(--teal); color: var(--papel); font-family: "IBM Plex Mono", monospace; font-size: .72rem; letter-spacing: .08em; padding: 4px 12px; }
+    .opciones { display: grid; gap: 10px; margin-top: 6px; }
+    .opt { display: grid; grid-template-columns: 20px 1fr auto; gap: 10px; align-items: start; padding: 10px; border: 1px solid var(--borde); cursor: pointer; background: #fffdf8; transition: border-color .15s, background .15s; }
+    .opt:has(input:checked) { border-color: var(--teal); background: #e8f1f0; }
+    .opt input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--teal); }
+    .opt strong { display: block; font-size: .95rem; line-height: 1.25; }
+    .opt small { display: block; font-size: .82rem; color: #4e5959; margin-top: 2px; }
+    .opt b { font-family: "IBM Plex Mono", monospace; font-size: .82rem; color: var(--teal); white-space: nowrap; }
+    .resumen { margin-top: 18px; padding-top: 14px; border-top: 1.5px dashed var(--borde); display: flex; justify-content: space-between; align-items: baseline; }
+    .cuota { font-family: "Archivo", sans-serif; font-size: 2rem; font-weight: 800; color: var(--teal); }
+    .cuota-sub { font-family: "IBM Plex Mono", monospace; font-size: .78rem; color: #4e5959; }
+    .cal-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+    .cal-head h2 { font-family: "Archivo", sans-serif; font-size: 1.4rem; color: var(--teal); }
+    .cal-meta { font-family: "IBM Plex Mono", monospace; font-size: .85rem; color: var(--sello); font-weight: 600; }
+    .trimestres { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .trim { background: #fbf8f1; border: 1px solid var(--borde); padding: 14px; min-height: 168px; display: flex; flex-direction: column; gap: 10px; }
+    .trim header { border: 0; background: none; display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--borde); padding-bottom: 8px; }
+    .trim h3 { font-family: "Archivo", sans-serif; font-size: 1.1rem; color: var(--teal); }
+    .trim time { font-family: "IBM Plex Mono", monospace; font-size: .78rem; color: var(--sello); font-weight: 600; }
+    .modelos { display: grid; gap: 7px; }
+    .mod { display: flex; gap: 8px; align-items: baseline; font-size: .88rem; padding: 6px 8px; background: #fff; border-left: 3px solid var(--teal); }
+    .mod.anual { border-left-color: var(--sello); background: #fff6f4; }
+    .mod code { font-family: "IBM Plex Mono", monospace; font-weight: 600; color: var(--teal); min-width: 34px; }
+    .mod.anual code { color: var(--sello); }
+    .vacio { font-size: .88rem; color: #5b6666; font-style: italic; }
+    .contacto { background: var(--teal); color: var(--papel); padding: 28px; display: grid; grid-template-columns: 1fr 1.1fr; gap: 24px; align-items: start; margin-top: 8px; }
+    .contacto h2 { font-family: "Archivo", sans-serif; font-size: 1.5rem; margin-bottom: 8px; }
+    .contacto p { color: #d5e2e2; font-size: .96rem; }
+    .form-grid { display: grid; gap: 12px; }
+    .form-grid label { display: grid; gap: 4px; font-size: .9rem; font-weight: 600; }
+    .form-grid input, .form-grid textarea { background: #fbf8f1; color: var(--tinta); padding: 10px 12px; border: 1.5px solid transparent; }
+    .btn { background: var(--sello); color: #fff; font-weight: 700; padding: 12px 18px; justify-self: start; }
+    .btn:hover { background: #a8331e; }
+    .hecho { background: #e8f1f0; color: var(--teal); padding: 16px; border-left: 4px solid var(--sello); }
+    @media (max-width: 860px) { .hero, .mesa, .contacto { grid-template-columns: 1fr; } .carpeta { margin-top: 18px; } }
+    @media (max-width: 560px) { .trimestres { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap cab">
+      <a class="marca" href="#inicio"><span>CC</span>Carpeta Clara</a>
+      <nav class="nav" aria-label="Principal">
+        <a href="#calendario">Calendario fiscal</a>
+        <a href="#tarifa">Qué incluye</a>
+        <a href="#pedir">Pedir cita</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="inicio" class="wrap">
+    <section class="hero">
+      <div>
+        <p class="ceja">Gestoría fiscal · Autónomos y pymes</p>
+        <h1>Dime qué haces y te marco las fechas.</h1>
+        <p class="lead">Marca tu actividad real y mira al instante qué modelos de Hacienda presentas cada trimestre, cuándo vencen y cuál es tu cuota mensual cerrada.</p>
+      </div>
+      <div class="nota-sello">Sin sustos de última hora: te avisamos 10 días antes de cada cierre trimestral y revisamos el borrador contigo antes de enviarlo.</div>
+    </section>
+
+    <section id="calendario" class="mesa" aria-label="Configurador de calendario fiscal">
+      <form class="carpeta" id="perfil">
+        <fieldset>
+          <legend class="oculto">Selecciona tu perfil fiscal</legend>
+          <div class="opciones">
+            <label class="opt"><input type="checkbox" name="autonomo" checked><span><strong>Autónomo/a</strong><small>Actividad profesional o comercio</small></span><b>55 €</b></label>
+            <label class="opt"><input type="checkbox" name="sl"><span><strong>Sociedad limitada</strong><small>Contabilidad mercantil y cuentas</small></span><b>+110 €</b></label>
+            <label class="opt"><input type="checkbox" name="empleados"><span><strong>Con empleados</strong><small>Nóminas y retenciones IRPF</small></span><b>+25 €</b></label>
+            <label class="opt"><input type="checkbox" name="local"><span><strong>Alquiler de local</strong><small>Retenciones de arrendamiento</small></span><b>+15 €</b></label>
+            <label class="opt"><input type="checkbox" name="ue"><span><strong>Operaciones UE</strong><small>Facturas intracomunitarias</small></span><b>+18 €</b></label>
+            <label class="opt"><input type="checkbox" name="iva"><span><strong>Trimestre con IVA</strong><small>Presentación modelo 303 y 390</small></span><b>incl.</b></label>
+          </div>
+        </fieldset>
+        <div class="resumen" id="tarifa">
+          <div>
+            <div class="cuota" id="precio" aria-live="polite">55 €</div>
+            <div class="cuota-sub">al mes + IVA · sin permanencia</div>
+          </div>
+          <div class="cuota-sub" id="total-mod">0 modelos/año</div>
+        </div>
+      </form>
+
+      <div>
+        <div class="cal-head">
+          <h2>Tu calendario fiscal anual</h2>
+          <span class="cal-meta" id="resumen-perfil" aria-live="polite"></span>
+        </div>
+        <div class="trimestres" id="grid-trimestres"></div>
+      </div>
+    </section>
+
+    <section id="pedir" class="contacto">
+      <div>
+        <h2>Te preparamos el trimestre</h2>
+        <p>Déjanos tu correo y revisamos tu último cierre sin compromiso. Respondemos en menos de un día laborable con tu carpeta de fechas en PDF.</p>
+      </div>
+      <form class="form-grid" data-ok="Recibido, {nombre}. Te escribimos a {correo} con tu calendario fiscal personalizado.">
+        <label>Nombre <input type="text" name="nombre" required autocomplete="name" placeholder="Lucía Serrano"></label>
+        <label>Correo <input type="email" name="correo" required autocomplete="email" placeholder="lucia@taller.es"></label>
+        <label>Resumen opcional <input type="text" name="resumen" id="campo-resumen" readonly></label>
+        <button class="btn" type="submit">Solicitar revisión</button>
+      </form>
+    </section>
+  </main>
+
+  <script src="../shared/web.js"></script>
+  <script src="../shared/pieza.js"></script>
+  <script>
+    (() => {
+      const f = W.$('#perfil'), grid = W.$('#grid-trimestres'), precio = W.$('#precio'), totalMod = W.$('#total-mod'), res = W.$('#resumen-perfil'), campo = W.$('#campo-resumen');
+      const Q = [
+        { k: '1T', t: 'Primer trimestre', fecha: '1–20 abril', base: [] },
+        { k: '2T', t: 'Segundo trimestre', fecha: '1–20 julio', base: [] },
+        { k: '3T', t: 'Tercer trimestre', fecha: '1–20 octubre', base: [] },
+        { k: '4T', t: 'Cuarto trimestre y cierre', fecha: '1–30 enero', base: [] }
+      ];
+      W.calc(f, (v) => {
+        const auto = !!v.autonomo, sl = !!v.sl, emp = !!v.empleados, loc = !!v.local, ue = !!v.ue, iva = !!v.iva;
+        let cuota = 0;
+        if (auto) cuota += 55;
+        if (sl) cuota += 110;
+        if (emp) cuota += 25;
+        if (loc) cuota += 15;
+        if (ue) cuota += 18;
+        if (!auto && !sl) cuota = emp || loc || ue || iva ? 35 + cuota : 0;
+
+        const modTrim = [], modAnual = [];
+        if (iva) { modTrim.push(['303', 'IVA trimestral']); modAnual.push(['390', 'Resumen anual de IVA']); }
+        if (auto) modTrim.push(['130', 'Pago fraccionado IRPF']);
+        if (sl) modAnual.push(['200', 'Impuesto de Sociedades (julio)']);
+        if (emp) { modTrim.push(['111', 'Retenciones nóminas/prof.']); modAnual.push(['190', 'Resumen anual retenciones']); }
+        if (loc) { modTrim.push(['115', 'Retenciones de alquiler']); modAnual.push(['180', 'Resumen anual alquiler']); }
+        if (ue) modTrim.push(['349', 'Operaciones intracomunitarias']);
+        if (auto || sl) modAnual.push(['347', 'Operaciones > 3.005 € (febrero)']);
+
+        const anuales = modTrim.length * 4 + modAnual.length;
+        precio.textContent = W.eur(cuota);
+        totalMod.textContent = `${anuales} presentaciones/año`;
+        res.textContent = cuota ? `${modTrim.length} modelos/trimestre · ${modAnual.length} anuales` : 'Marca al menos una casilla';
+        campo.value = cuota ? `${W.eur(cuota)}/mes — ${anuales} modelos al año` : 'Sin perfil seleccionado';
+
+        grid.innerHTML = Q.map((q, i) => {
+          const items = modTrim.map(([c, n]) => `<div class="mod"><code>${c}</code><span>${n}</span></div>`);
+          if (i === 1 && sl) items.push(`<div class="mod anual"><code>200</code><span>Impuesto de Sociedades</span></div>`);
+          if (i === 3) modAnual.filter(([c]) => c !== '200').forEach(([c, n]) => items.push(`<div class="mod anual"><code>${c}</code><span>${n}</span></div>`));
+          return `<article class="trim"><header><h3>${q.k} · ${q.t}</h3><time>${q.fecha}</time></header><div class="modelos">${items.length ? items.join('') : '<p class="vacio">Sin modelos marcados para este periodo.</p>'}</div></article>`;
+        }).join('');
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fecha temporizador — Reloj de tomate</title>
+<meta name="description" content="Temporizador de cocina con forma de tomate: gira el dial hasta los minutos deseados y activa la cuenta atrás con aviso sonoro.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root { --azulejo: #f7f1e4; --linea: #e6dcc8; --tomate: #d63426; --tomate-o: #a82016; --tallo: #2e6b3a; --tinta: #231f20; --suave: #5d5350; }
+  body { min-height: 100svh; font: 400 16px/1.5 "Urbanist", system-ui, sans-serif; color: var(--tinta); overflow-x: hidden;
+    background-color: var(--azulejo); background-image: linear-gradient(var(--linea) 1px, transparent 1px), linear-gradient(90deg, var(--linea) 1px, transparent 1px); background-size: 44px 44px; }
+  main { max-width: 1020px; margin: 0 auto; padding: clamp(28px, 5vw, 56px) clamp(18px, 4vw, 44px) 92px;
+    display: grid; grid-template-columns: minmax(280px, 390px) minmax(260px, 1fr); gap: clamp(28px, 6vw, 72px); align-items: center; }
+  .zona-tomate { display: grid; place-items: center; }
+  svg.tomate { width: min(100%, 360px); height: auto; cursor: grab; touch-action: none; user-select: none; filter: drop-shadow(0 22px 30px rgba(80,20,10,.25)); }
+  svg.tomate:active { cursor: grabbing; }
+  svg.tomate:focus-visible { outline: 3px solid var(--tallo); outline-offset: 6px; border-radius: 50%; }
+  .sonando { animation: vibrar .16s linear infinite alternate; }
+  @keyframes vibrar { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+  .kicker { font: 600 12px/1 "IBM Plex Mono", monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--tallo); margin-bottom: 10px; }
+  h1 { font: 400 clamp(38px, 5.5vw, 58px)/1 "Paytone One", sans-serif; margin: 0 0 12px; color: var(--tomate-o); }
+  .lead { color: var(--suave); max-width: 34ch; margin: 0 0 22px; }
+  .panel { background: rgba(255,253,248,.94); border: 2px solid #dfd2ba; border-radius: 14px; padding: 20px; display: grid; gap: 16px; }
+  .visor { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 14px 18px; background: #231f20; color: #fff4df; border-radius: 10px; }
+  .visor strong { font: 700 clamp(36px, 6vw, 50px)/1 "IBM Plex Mono", monospace; letter-spacing: .04em; }
+  .visor span { font: 500 13px/1 "IBM Plex Mono", monospace; color: #f6b2a6; text-transform: uppercase; }
+  input[type="range"] { width: 100%; accent-color: var(--tomate); height: 28px; cursor: pointer; }
+  .chips, .acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+  button { font: 600 14px/1 "Urbanist", system-ui, sans-serif; min-height: 42px; padding: 0 15px; border-radius: 8px; cursor: pointer;
+    border: 2px solid #cbbca3; background: #fff; color: var(--tinta); }
+  button:hover { border-color: var(--tomate); }
+  button.prim { background: var(--tomate); color: #fff; border-color: var(--tomate-o); }
+  button.prim:hover { background: var(--tomate-o); }
+  button[aria-pressed="true"] { background: var(--tallo); color: #fff; border-color: var(--tallo); }
+  button:focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px; }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; } .zona-tomate { max-width: 310px; margin: 0 auto; width: 100%; } }
+</style>
+</head>
+<body>
+<main>
+  <section class="zona-tomate" aria-label="Dial del temporizador">
+    <svg id="tomate" class="tomate" viewBox="0 0 320 320" tabindex="0" role="slider" aria-label="Minutos del temporizador" aria-valuemin="0" aria-valuemax="60" aria-valuenow="15">
+      <defs>
+        <radialGradient id="piel" cx="38%" cy="32%" r="68%">
+          <stop offset="0%" stop-color="#f25749"/><stop offset="65%" stop-color="#d63426"/><stop offset="100%" stop-color="#9e1c11"/>
+        </radialGradient>
+      </defs>
+      <path d="M160 66 C140 24, 110 26, 128 58 C100 38, 86 58, 118 74 C92 78, 92 96, 134 86 C148 92, 172 92, 186 86 C228 96, 228 78, 202 74 C234 58, 220 38, 192 58 C210 26, 180 24, 160 66 Z" fill="#2e6b3a"/>
+      <ellipse cx="160" cy="182" rx="134" ry="118" fill="url(#piel)"/>
+      <ellipse cx="122" cy="128" rx="34" ry="16" transform="rotate(-24 122 128)" fill="#fff" opacity=".2"/>
+      <g id="anillo-giratorio" transform="rotate(0 160 182)">
+        <circle cx="160" cy="182" r="100" fill="none" stroke="#fff4e6" stroke-width="2" stroke-dasharray="2 6" opacity=".5"/>
+        <g id="marcas"></g>
+      </g>
+      <circle cx="160" cy="182" r="56" fill="#fffaf0" stroke="#9e1c11" stroke-width="3"/>
+      <text x="160" y="191" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-weight="700" font-size="26" fill="#231f20" id="svg-time">15:00</text>
+      <polygon points="160,72 150,90 170,90" fill="#fffaf0" stroke="#231f20" stroke-width="2"/>
+    </svg>
+  </section>
+
+  <section>
+    <p class="kicker">Temporizador mecánico</p>
+    <h1>Fecha temporizador</h1>
+    <p class="lead">Gira el tomate hasta los minutos que necesites o elige un tiempo rápido. Puedes activar la campanilla sonora al terminar.</p>
+    <div class="panel">
+      <div class="visor" aria-live="polite">
+        <strong id="visor">15:00</strong>
+        <span id="estado">Listo</span>
+      </div>
+      <label style="font:600 13px/1 'IBM Plex Mono',monospace;display:flex;justify-content:space-between;" for="slider">
+        <span>Duración (0–60 min)</span><span id="lbl-min">15 min</span>
+      </label>
+      <input id="slider" type="range" min="0" max="60" value="15">
+      <div class="chips" role="group" aria-label="Tiempos rápidos">
+        <button type="button" data-min="1">1 min</button>
+        <button type="button" data-min="3">3 min</button>
+        <button type="button" data-min="5">5 min</button>
+        <button type="button" data-min="10">10 min</button>
+        <button type="button" data-min="15">15 min</button>
+        <button type="button" data-min="25">25 min</button>
+      </div>
+      <div class="acciones">
+        <button type="button" class="prim" id="btn-play">Iniciar</button>
+        <button type="button" id="btn-reset">Reiniciar</button>
+        <button type="button" id="btn-sonido" aria-pressed="true">Sonido: sí</button>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s), svg = $('#tomate'), anillo = $('#anillo-giratorio'), marcas = $('#marcas'), slider = $('#slider');
+  for (let m = 0; m < 60; m++) {
+    const a = (m * 6 - 90) * Math.PI / 180, mayor = m % 5 === 0;
+    const ln = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    ln.setAttribute('x1', 160 + Math.cos(a) * (mayor ? 84 : 92)); ln.setAttribute('y1', 182 + Math.sin(a) * (mayor ? 84 : 92));
+    ln.setAttribute('x2', 160 + Math.cos(a) * 98); ln.setAttribute('y2', 182 + Math.sin(a) * 98);
+    ln.setAttribute('stroke', '#fffaf0'); ln.setAttribute('stroke-width', mayor ? 2.6 : 1.2);
+    marcas.append(ln);
+    if (mayor) {
+      const tx = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      tx.setAttribute('x', 160 + Math.cos(a) * 70); tx.setAttribute('y', 182 + Math.sin(a) * 70 + 5);
+      tx.setAttribute('text-anchor', 'middle'); tx.setAttribute('font-family', 'IBM Plex Mono, monospace');
+      tx.setAttribute('font-size', '12'); tx.setAttribute('font-weight', '700'); tx.setAttribute('fill', '#fffaf0');
+      tx.textContent = m === 0 ? '60' : String(m); marcas.append(tx);
+    }
+  }
+
+  let baseMin = 15, seg = 900, corriendo = false, timer = null, sonido = true;
+  const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  function campana() {
+    if (!sonido) return;
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      [0, 0.25, 0.5].forEach((t) => {
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = 'sine'; osc.frequency.setValueAtTime(1480, ctx.currentTime + t);
+        gain.gain.setValueAtTime(0.18, ctx.currentTime + t);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + 0.45);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + t); osc.stop(ctx.currentTime + t + 0.46);
+      });
+    } catch {}
+  }
+
+  function render() {
+    const t = fmt(seg), min = seg / 60;
+    $('#visor').textContent = t; $('#svg-time').textContent = t;
+    anillo.setAttribute('transform', `rotate(${-(min / 60) * 360} 160 182)`);
+    slider.value = Math.round(min); $('#lbl-min').textContent = `${Math.round(min)} min`;
+    svg.setAttribute('aria-valuenow', Math.round(min));
+    svg.setAttribute('aria-valuetext', t);
+    $('#btn-play').textContent = corriendo ? 'Pausar' : 'Iniciar';
+  }
+  function parar() { corriendo = false; clearInterval(timer); timer = null; render(); }
+  function iniciar() {
+    if (seg <= 0) return;
+    svg.classList.remove('sonando'); corriendo = true; $('#estado').textContent = 'En marcha';
+    timer = setInterval(() => {
+      seg = Math.max(0, seg - 1); render();
+      if (seg === 0) { parar(); $('#estado').textContent = '¡Listo!'; svg.classList.add('sonando'); campana(); }
+    }, 1000);
+    render();
+  }
+  const fijar = (m) => { parar(); svg.classList.remove('sonando'); baseMin = Math.max(0, Math.min(60, m)); seg = baseMin * 60; $('#estado').textContent = 'Listo'; render(); };
+
+  let drag = false;
+  const angMin = (e) => {
+    const r = svg.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height * (182 / 320);
+    const a = ((Math.atan2(e.clientY - cy, e.clientX - cx) * 180 / Math.PI) + 450) % 360;
+    return Math.round(a / 6) % 60 || 60;
+  };
+  svg.addEventListener('pointerdown', (e) => { drag = true; svg.setPointerCapture(e.pointerId); fijar(angMin(e)); });
+  svg.addEventListener('pointermove', (e) => { if (drag) fijar(angMin(e)); });
+  svg.addEventListener('pointerup', () => { drag = false; });
+  svg.addEventListener('pointercancel', () => { drag = false; });
+  svg.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); fijar(Math.round(seg / 60) + (e.shiftKey ? 5 : 1)); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); fijar(Math.round(seg / 60) - (e.shiftKey ? 5 : 1)); }
+    else if (e.key === ' ') { e.preventDefault(); corriendo ? parar() : iniciar(); }
+  });
+
+  slider.addEventListener('input', () => fijar(Number(slider.value)));
+  document.querySelectorAll('[data-min]').forEach((b) => b.addEventListener('click', () => fijar(Number(b.dataset.min))));
+  $('#btn-play').addEventListener('click', () => corriendo ? (parar(), $('#estado').textContent = 'En pausa') : iniciar());
+  $('#btn-reset').addEventListener('click', () => fijar(baseMin));
+  $('#btn-sonido').addEventListener('click', (e) => {
+    sonido = !sonido; e.currentTarget.setAttribute('aria-pressed', String(sonido));
+    e.currentTarget.textContent = `Sonido: ${sonido ? 'sí' : 'no'}`;
+  });
+  render();
+})();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

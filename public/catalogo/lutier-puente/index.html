@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taller Puente — Lutería, diapasón y maderas</title>
+<meta name="description" content="Pulsa las cuerdas del diapasón, escucha la resonancia y elige la madera de tu próximo instrumento en Taller Puente.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root { --bg:#2a1d14; --panel:#35251a; --ink:#f4eadb; --muted:#c8b49b; --amber:#d6893a; --line:#513929; --foco:#d6893a; }
+  body { background:var(--bg); color:var(--ink); font-family:"Figtree",system-ui,sans-serif; padding-bottom:76px; }
+  .wrap { max-width:1080px; margin:0 auto; padding:0 24px; }
+  header { display:flex; justify-content:space-between; align-items:center; padding:22px 0; border-bottom:1px solid var(--line); }
+  .logo { font-family:"Cormorant",serif; font-size:28px; font-weight:700; letter-spacing:.03em; text-decoration:none; }
+  .eyebrow { font-family:"IBM Plex Mono",monospace; font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--amber); }
+  .hero { padding:38px 0 28px; display:grid; grid-template-columns:1.1fr .9fr; gap:30px; align-items:end; border-bottom:1px solid var(--line); }
+  h1 { font-family:"Cormorant",serif; font-size:clamp(44px,6vw,74px); line-height:.94; font-weight:600; }
+  .lead { color:var(--muted); font-size:16px; max-width:42ch; }
+  .bench { display:grid; grid-template-columns:1.25fr .75fr; gap:28px; padding:32px 0; }
+  .strings-box { background:var(--panel); border:1px solid var(--line); padding:24px; }
+  .inst-tabs { display:flex; gap:8px; margin-bottom:18px; }
+  .inst-tabs button { padding:8px 14px; border:1px solid var(--line); font-size:13px; font-weight:600; }
+  .inst-tabs button[aria-pressed="true"] { background:var(--amber); color:#18120e; border-color:var(--amber); }
+  .string-row { display:grid; grid-template-columns:56px 1fr 78px; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid var(--line); }
+  .string-row:last-child { border-bottom:0; }
+  .note-btn { width:48px; height:40px; border:1px solid var(--amber); color:var(--amber); font-family:"IBM Plex Mono",monospace; font-weight:600; text-align:center; }
+  .note-btn:hover,.note-btn.on { background:var(--amber); color:#18120e; }
+  .hz { font-family:"IBM Plex Mono",monospace; font-size:12px; color:var(--muted); text-align:right; }
+  .wood-box { background:var(--panel); border:1px solid var(--line); padding:24px; display:flex; flex-direction:column; gap:16px; }
+  .wood { width:100%; padding:12px; border:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; text-align:left; }
+  .wood[aria-pressed="true"] { border-color:var(--amber); background:rgba(214,137,58,.12); }
+  .wood b { display:block; font-size:15px; } .wood small { color:var(--muted); font-size:12px; }
+  .wood span { font-family:"IBM Plex Mono",monospace; font-size:13px; color:var(--amber); }
+  .desc { border-top:1px solid var(--line); padding-top:14px; color:var(--muted); font-size:14px; }
+  .price { font-family:"Cormorant",serif; font-size:40px; color:var(--amber); line-height:1; }
+  @media (max-width:820px){ .hero,.bench { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="logo" href="#top">Taller Puente</a>
+    <span class="eyebrow">Lutería · Granada</span>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div>
+        <p class="eyebrow">Diapasón interactivo · Web Audio</p>
+        <h1>Afina la madera antes de encargarla.</h1>
+      </div>
+      <p class="lead">Pulsa cada cuerda (o las teclas 1–6) para escuchar cómo cambia la brillantez y la caída según la combinación de tapa y aros.</p>
+    </section>
+
+    <section class="bench" aria-label="Afinador y selector de madera">
+      <div class="strings-box">
+        <div class="inst-tabs" role="group" aria-label="Instrumento">
+          <button type="button" data-i="guitarra" aria-pressed="true">Guitarra (EADGBE)</button>
+          <button type="button" data-i="violin" aria-pressed="false">Violín (GDAE)</button>
+          <button type="button" id="forkBtn">La 440 Hz</button>
+        </div>
+        <div id="strList"></div>
+      </div>
+
+      <aside class="wood-box">
+        <span class="eyebrow">Combinación de maderas</span>
+        <div role="group" aria-label="Maderas de caja">
+          <button type="button" class="wood" data-w="picea" aria-pressed="true"><div><b>Pícea y palosanto</b><small>Proyección limpia y grave redondo</small></div><span>2.600 €</span></button>
+          <button type="button" class="wood" data-w="cedro" aria-pressed="false"><div><b>Cedro y nogal</b><small>Ataque cálido desde el primer día</small></div><span>2.350 €</span></button>
+          <button type="button" class="wood" data-w="abeto" aria-pressed="false"><div><b>Abeto italiano y arce</b><small>Definición brillante de concierto</small></div><span>3.100 €</span></button>
+          <button type="button" class="wood" data-w="cipres" aria-pressed="false"><div><b>Ciprés español</b><small>Respuesta seca y percusiva</small></div><span>2.150 €</span></button>
+        </div>
+        <p class="desc" id="woodDesc">Pícea alemana curada 12 años: armónicos equilibrados y sostenido largo.</p>
+        <div>
+          <span class="eyebrow">Encargo estimado</span>
+          <div class="price" id="woodPrice">2.600 €</div>
+        </div>
+      </aside>
+    </section>
+  </main>
+</div>
+
+<script>
+const INST = {
+  guitarra: [['E2',82.41],['A2',110],['D3',146.83],['G3',196],['B3',246.94],['E4',329.63]],
+  violin: [['G3',196],['D4',293.66],['A4',440],['E5',659.25]]
+};
+const WOOD = {
+  picea: { p:'2.600 €', filter:1900, decay:1.9, desc:'Pícea alemana curada 12 años: armónicos equilibrados y sostenido largo.' },
+  cedro: { p:'2.350 €', filter:1350, decay:2.1, desc:'Cedro rojo canadiense: medio aterciopelado y respuesta inmediata.' },
+  abeto: { p:'3.100 €', filter:2600, decay:1.7, desc:'Abeto Val di Fiemme con arce rizado: máxima claridad y brillo.' },
+  cipres: { p:'2.150 €', filter:2200, decay:1.15, desc:'Ciprés seco: ataque nervioso, ideal para rasgueo y música de cámara.' }
+};
+let curInst = 'guitarra', curWood = 'picea', ctx = null;
+
+function pluck(hz, idx) {
+  ctx ||= new (window.AudioContext || window.webkitAudioContext)();
+  if (ctx.state === 'suspended') ctx.resume();
+  const w = WOOD[curWood], now = ctx.currentTime;
+  const osc = ctx.createOscillator(), flt = ctx.createBiquadFilter(), gain = ctx.createGain();
+  osc.type = 'triangle'; osc.frequency.setValueAtTime(hz, now);
+  flt.type = 'lowpass'; flt.frequency.setValueAtTime(w.filter, now); flt.frequency.exponentialRampToValueAtTime(320, now + w.decay);
+  gain.gain.setValueAtTime(0.001, now); gain.gain.linearRampToValueAtTime(0.28, now + 0.012); gain.gain.exponentialRampToValueAtTime(0.001, now + w.decay);
+  osc.connect(flt).connect(gain).connect(ctx.destination);
+  osc.start(now); osc.stop(now + w.decay + 0.05);
+  const path = document.getElementById(`sv-${idx}`), btn = document.getElementById(`sb-${idx}`);
+  if (path) {
+    let t = 0; const anim = setInterval(() => {
+      t += 1; const amp = Math.max(0, (1 - t/14) * 10) * Math.sin(t * 2.1);
+      path.setAttribute('d', `M0 16 Q150 ${16 + amp} 300 16`);
+      if (t >= 14) { clearInterval(anim); path.setAttribute('d', 'M0 16 Q150 16 300 16'); }
+    }, 30);
+  }
+  if (btn) { btn.classList.add('on'); setTimeout(()=>btn.classList.remove('on'), 260); }
+}
+
+function drawStrings() {
+  const list = document.getElementById('strList');
+  list.innerHTML = INST[curInst].map(([n, hz], i) => `
+    <div class="string-row">
+      <button type="button" class="note-btn" id="sb-${i}" data-hz="${hz}" data-i="${i}">${n}</button>
+      <svg viewBox="0 0 300 32" aria-hidden="true" style="width:100%;height:32px;cursor:pointer" data-hz="${hz}" data-i="${i}">
+        <path id="sv-${i}" d="M0 16 Q150 16 300 16" fill="none" stroke="#d6893a" stroke-width="${(3.2 - i*0.35).toFixed(2)}"/>
+      </svg>
+      <span class="hz">${hz.toFixed(1).replace('.',',')} Hz</span>
+    </div>`).join('');
+  list.querySelectorAll('[data-hz]').forEach(el => el.onclick = () => pluck(+el.dataset.hz, +el.dataset.i));
+}
+
+document.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{curInst=b.dataset.i;document.querySelectorAll('[data-i]').forEach(x=>x.setAttribute('aria-pressed',x===b));drawStrings();});
+document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{curWood=b.dataset.w;document.querySelectorAll('[data-w]').forEach(x=>x.setAttribute('aria-pressed',x===b));document.getElementById('woodDesc').textContent=WOOD[curWood].desc;document.getElementById('woodPrice').textContent=WOOD[curWood].p;});
+document.getElementById('forkBtn').onclick = () => pluck(440, -1);
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input,textarea')) return;
+  const k = +e.key - 1;
+  if (k >= 0 && k < INST[curInst].length) pluck(INST[curInst][k][1], k);
+});
+drawStrings();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

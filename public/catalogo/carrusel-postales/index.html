@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Carrusel de postales — Expositor de quiosco</title>
+  <meta name="description" content="Mazo rotatorio de postales ilustradas con giro 3D para leer el reverso manuscrito, el sello y el matasellos.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="../shared/web.css">
+  <style>
+    :root { --bg: #f4ecdc; --paper: #fffdf7; --terra: #c25236; --sea: #1d4f8a; --ochre: #d89b2d; --ink: #2a2621; --foco: #1d4f8a; }
+    body { min-height: 100svh; background: radial-gradient(circle at 20% 20%, #fff8eb, var(--bg) 70%); color: var(--ink); font-family: "Figtree", sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 26px 16px 86px; overflow-x: clip; }
+    header { text-align: center; max-width: 620px; }
+    .tag { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .16em; color: var(--terra); }
+    h1 { font-family: "Young Serif", serif; font-weight: 400; font-size: clamp(2rem, 5vw, 3.2rem); color: var(--sea); line-height: 1.05; margin-top: 4px; }
+    .sub { font-size: 14px; color: #5c5346; margin-top: 6px; }
+    .stack-wrap { position: relative; width: min(500px, calc(100% - 28px)); aspect-ratio: 3/2; perspective: 1200px; touch-action: pan-y; }
+    .slot-card { position: absolute; inset: 0; transition: transform .42s cubic-bezier(.22,.82,.26,1), opacity .3s; }
+    .slot-card[data-pos="2"] { transform: translate(16px, 8px) rotate(4deg) scale(.92); opacity: .55; z-index: 1; pointer-events: none; }
+    .slot-card[data-pos="1"] { transform: translate(8px, 4px) rotate(2deg) scale(.96); opacity: .8; z-index: 2; pointer-events: none; }
+    .slot-card[data-pos="0"] { transform: translate(0, 0) rotate(-1deg) scale(1); opacity: 1; z-index: 3; }
+    .slot-card[data-pos="-1"] { transform: translate(-28px, 10px) rotate(-6deg) scale(.9); opacity: 0; z-index: 0; pointer-events: none; }
+    .flipper { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform .55s cubic-bezier(.22,.82,.26,1); }
+    .flipper.is-back { transform: rotateY(180deg); }
+    .face { position: absolute; inset: 0; backface-visibility: hidden; background: var(--paper); border: 10px solid #fff; border-radius: 6px; box-shadow: 0 18px 40px rgba(42,38,33,.18); overflow: hidden; }
+    .front svg { width: 100%; height: 100%; object-fit: cover; }
+    .front .label { position: absolute; bottom: 12px; left: 12px; background: rgba(255,253,247,.94); color: var(--ink); padding: 6px 12px; border-radius: 4px; font-family: "Young Serif", serif; font-size: 16px; }
+    .back { transform: rotateY(180deg); display: grid; grid-template-columns: 1.25fr 1fr; padding: 16px; gap: 14px; background: #fbf6ea; }
+    .msg { font-family: "Caveat", cursive; font-size: clamp(19px, 4.2vw, 24px); line-height: 1.15; color: #1f3354; border-right: 1.5px solid #d5cab3; padding-right: 12px; display: flex; flex-direction: column; justify-content: space-between; }
+    .addr { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; }
+    .stamp { width: 58px; height: 68px; border: 3px dashed var(--terra); background: #f2ded4; color: var(--terra); display: grid; place-items: center; text-align: center; font-family: "Young Serif", serif; font-size: 11px; line-height: 1.1; padding: 4px; }
+    .postmark { width: 62px; height: 62px; border: 2px solid #595047; border-radius: 50%; display: grid; place-items: center; font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #595047; transform: rotate(-14deg); margin-top: -22px; margin-right: 28px; background: rgba(251,246,234,.75); }
+    .lines { width: 100%; display: grid; gap: 12px; margin-top: auto; }
+    .lines span { display: block; border-bottom: 1.5px solid #b8ab93; font-size: 12px; padding-bottom: 2px; color: #4c443a; }
+    .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
+    .btn { padding: 10px 18px; border-radius: 999px; font-weight: 600; font-size: 13px; border: 1.5px solid var(--sea); color: var(--sea); background: transparent; transition: background .15s, color .15s; }
+    .btn:hover { background: var(--sea); color: #fff; }
+    .btn.primary { background: var(--terra); border-color: var(--terra); color: #fff; }
+    .btn.primary:hover { background: #a7432a; border-color: #a7432a; }
+    .count { font-size: 13px; font-weight: 700; color: #5c5346; min-width: 58px; text-align: center; }
+  </style>
+</head>
+<body>
+  <header>
+    <p class="tag">Carrusel · Expositor de quiosco</p>
+    <h1>Carrusel de postales</h1>
+    <p class="sub">Gira la torre, saca una postal y dale la vuelta para leer el reverso.</p>
+  </header>
+
+  <main style="width:100%;display:flex;flex-direction:column;align-items:center;gap:22px;">
+    <section class="stack-wrap" id="stack" aria-roledescription="carrusel" aria-label="Postales de viaje"></section>
+    <div class="bar">
+      <button class="btn" id="prev" type="button" aria-label="Postal anterior">‹ Anterior</button>
+      <span class="count" id="count">1 / 5</span>
+      <button class="btn" id="next" type="button" aria-label="Siguiente postal">Siguiente ›</button>
+      <button class="btn primary" id="flip" type="button" aria-pressed="false">Dar la vuelta</button>
+    </div>
+  </main>
+
+  <script>
+    const cards = [
+      { city: "Menorca", date: "14 JUL", text: "El agua sigue helada a las ocho pero merece la pena bajar a la cala.", to: "Calle del Pez 18, Madrid", stamp: "25 PTA", svg: `<rect width="480" height="320" fill="#7ec4cf"/><circle cx="380" cy="84" r="38" fill="#f7d377"/><path d="M0 190 L130 140 L260 190 L480 150 V320 H0Z" fill="#e6d3b1"/><path d="M0 215 Q160 190 320 220 T480 210 V320 H0Z" fill="#1d4f8a"/>` },
+      { city: "Ronda", date: "03 SEP", text: "Desde el puente el viento sube con olor a romero y piedra caliente.", to: "Av. de la Paz 9, Valencia", stamp: "25 PTA", svg: `<rect width="480" height="320" fill="#f2d2a9"/><rect x="0" y="140" width="160" height="180" fill="#8b5a3c"/><rect x="320" y="140" width="160" height="180" fill="#8b5a3c"/><path d="M160 140 H320 V320 H275 V230 A35 35 0 0 0 205 230 V320 H160Z" fill="#c25236"/><rect y="280" width="480" height="40" fill="#5e3c28"/>` },
+      { city: "San Sebastián", date: "22 AGO", text: "Llovió diez minutos y luego salió un sol limpio sobre toda la bahía.", to: "Rúa Nova 4, Santiago", stamp: "30 PTA", svg: `<rect width="480" height="320" fill="#b7d3e8"/><path d="M0 210 Q180 175 480 200 V320 H0Z" fill="#2a5d8a"/><circle cx="240" cy="185" r="46" fill="#4f7354"/><rect x="0" y="250" width="480" height="70" fill="#ebd5a7"/>` },
+      { city: "Cuenca", date: "19 OCT", text: "Las casas colgadas parecen pintadas en la pared de la hoz.", to: "Gran Vía 52, Bilbao", stamp: "25 PTA", svg: `<rect width="480" height="320" fill="#d9a577"/><polygon points="0,320 0,90 190,120 260,320" fill="#7c5640"/><polygon points="480,320 480,100 310,140 270,320" fill="#634231"/><rect x="110" y="74" width="90" height="80" fill="#f5efe2"/><rect x="128" y="96" width="18" height="26" fill="#2a2621"/><rect x="160" y="96" width="18" height="26" fill="#2a2621"/>` },
+      { city: "Lanzarote", date: "08 NOV", text: "Tierra negra, casas muy blancas y ni una sola nube en todo el día.", to: "C/ Mayor 31, Sevilla", stamp: "35 PTA", svg: `<rect width="480" height="320" fill="#2d6fa8"/><polygon points="0,240 160,115 330,240" fill="#2f2a2a"/><polygon points="220,240 390,140 480,240" fill="#463b38"/><rect y="240" width="480" height="80" fill="#1e1c1c"/><rect x="86" y="218" width="76" height="44" fill="#fff"/><rect x="112" y="232" width="18" height="20" fill="#2d6fa8"/>` }
+    ];
+
+    const stack = document.getElementById('stack');
+    const count = document.getElementById('count');
+    const flipBtn = document.getElementById('flip');
+    let idx = 0, flipped = false, startX = 0;
+
+    cards.forEach((c) => {
+      const wrap = document.createElement('article');
+      wrap.className = 'slot-card';
+      wrap.innerHTML = `
+        <div class="flipper">
+          <div class="face front"><svg viewBox="0 0 480 320" role="img" aria-label="Postal de ${c.city}">${c.svg}</svg><span class="label">${c.city}</span></div>
+          <div class="face back">
+            <div class="msg"><p>${c.text}</p><p>Un abrazo grande.</p></div>
+            <div class="addr">
+              <div class="stamp">ESPAÑA<br>${c.stamp}</div>
+              <div class="postmark">${c.date}</div>
+              <div class="lines"><span>Para: Postal abierta</span><span>${c.to}</span><span></span></div>
+            </div>
+          </div>
+        </div>`;
+      stack.appendChild(wrap);
+    });
+
+    function update() {
+      [...stack.children].forEach((el, i) => {
+        const diff = (i - idx + cards.length) % cards.length;
+        const pos = diff === 0 ? 0 : diff === 1 ? 1 : diff === 2 ? 2 : -1;
+        el.dataset.pos = String(pos);
+        el.querySelector('.flipper').classList.toggle('is-back', pos === 0 && flipped);
+      });
+      count.textContent = `${idx + 1} / ${cards.length}`;
+      flipBtn.setAttribute('aria-pressed', String(flipped));
+      flipBtn.textContent = flipped ? 'Ver postal' : 'Dar la vuelta';
+    }
+    function go(next) { flipped = false; idx = (next + cards.length) % cards.length; update(); }
+
+    document.getElementById('prev').addEventListener('click', () => go(idx - 1));
+    document.getElementById('next').addEventListener('click', () => go(idx + 1));
+    flipBtn.addEventListener('click', () => { flipped = !flipped; update(); });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') go(idx - 1);
+      if (e.key === 'ArrowRight') go(idx + 1);
+      if (e.key === ' ' && e.target === document.body) { e.preventDefault(); flipped = !flipped; update(); }
+    });
+    stack.addEventListener('pointerdown', (e) => { startX = e.clientX; });
+    stack.addEventListener('pointerup', (e) => {
+      const dx = e.clientX - startX;
+      if (Math.abs(dx) > 40) go(dx < 0 ? idx + 1 : idx - 1);
+    });
+    update();
+  </script>
+  <script src="../shared/pieza.js"></script>
+</body>
+</html>

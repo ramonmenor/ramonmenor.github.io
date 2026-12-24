@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cubeta — Archivo de vinilos y reseñas de escucha</title>
+<meta name="description" content="Pasa las fundas de vinilo como en la tienda del barrio. Consulta BPM, año de edición, sello y notas de contraportada.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root {
+    --madera: #1e1612;
+    --panel: #2b201a;
+    --crema: #f0eadc;
+    --mostaza: #e5a922;
+    --turquesa: #207d87;
+    --gris: #c5baaa;
+    --foco: var(--mostaza);
+  }
+  body {
+    background: var(--madera);
+    color: var(--crema);
+    font-family: "Figtree", sans-serif;
+    min-height: 100svh;
+    padding-bottom: 92px;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  header {
+    display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    padding: 20px 0; border-bottom: 1px solid rgba(240,234,220,.14);
+    font-family: "IBM Plex Mono", monospace; font-size: 12px; text-transform: uppercase; letter-spacing: .06em;
+  }
+  .marca { font-family: "Unbounded", sans-serif; font-weight: 700; font-size: 1.05rem; color: var(--mostaza); text-decoration: none; }
+  .hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 48px; align-items: center; padding: 48px 0 32px; }
+  .cubeta-stage { position: relative; min-height: 360px; display: grid; place-items: center; padding: 20px 0; overflow-x: clip; }
+  .funda-stack { position: relative; width: min(320px, 74vw); aspect-ratio: 1 / 1; }
+  .disco {
+    position: absolute; inset: 12px; border-radius: 50%;
+    background: repeating-radial-gradient(circle, #141414 0 4px, #1d1d1d 4px 6px);
+    transform: translateX(30%) rotate(18deg);
+    transition: transform .45s cubic-bezier(.22,.8,.28,1);
+    display: grid; place-items: center;
+    box-shadow: 0 18px 40px rgba(0,0,0,.6);
+  }
+  .disco-centro { width: 34%; height: 34%; border-radius: 50%; background: var(--mostaza); border: 4px solid #141414; display: grid; place-items: center; color: #141414; font-family: "IBM Plex Mono", monospace; font-size: 10px; font-weight: 600; text-align: center; }
+  .funda {
+    position: relative; z-index: 2; width: 100%; height: 100%; padding: 24px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    color: #151210; box-shadow: 0 24px 50px -20px rgba(0,0,0,.85);
+    transition: background-color .35s ease, transform .35s ease;
+    cursor: pointer;
+  }
+  .funda-top { display: flex; justify-content: space-between; font-family: "IBM Plex Mono", monospace; font-size: 11px; font-weight: 600; text-transform: uppercase; }
+  .funda-tit { font-family: "Unbounded", sans-serif; font-weight: 800; font-size: clamp(1.35rem, 2.8vw, 1.85rem); line-height: 1.05; }
+  .funda-art { font-size: 1rem; font-weight: 600; margin-top: 6px; }
+  .controles { display: flex; gap: 10px; align-items: center; justify-content: center; margin-top: 18px; flex-wrap: wrap; }
+  .btn {
+    padding: 10px 16px; border: 1.5px solid var(--crema); color: var(--crema);
+    font-family: "IBM Plex Mono", monospace; font-size: 12px; text-transform: uppercase; letter-spacing: .05em;
+  }
+  .btn:hover:not(:disabled) { background: var(--mostaza); border-color: var(--mostaza); color: #1e1612; }
+  .btn:disabled { opacity: .35; cursor: not-allowed; }
+  .pos { font-family: "IBM Plex Mono", monospace; font-size: 12px; color: var(--gris); min-width: 72px; text-align: center; }
+  .info h1 { font-family: "Unbounded", sans-serif; font-weight: 700; font-size: clamp(2rem, 4vw, 3.1rem); line-height: 1.08; margin-bottom: 14px; }
+  .notas { font-size: 1.06rem; line-height: 1.6; color: var(--gris); margin-bottom: 22px; max-width: 46ch; }
+  .datos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; background: var(--panel); border: 1px solid rgba(240,234,220,.14); padding: 18px; }
+  .datos b { display: block; font-family: "IBM Plex Mono", monospace; font-size: 1.15rem; color: var(--mostaza); }
+  .datos span { font-size: 12px; color: var(--gris); }
+  .pista-kb { margin-top: 14px; font-family: "IBM Plex Mono", monospace; font-size: 11px; color: var(--gris); }
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: 1fr; gap: 28px; padding-top: 32px; }
+    .disco { transform: translateX(18%) rotate(12deg); }
+  }
+  @media (max-width: 480px) {
+    .datos { grid-template-columns: 1fr 1fr; }
+    .disco { transform: translateX(10%) rotate(8deg); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a href="#" class="marca">CUBETA</a>
+    <span>Selección mensual · 5 referencias</span>
+  </header>
+
+  <main>
+    <section class="hero" aria-label="Archivo de vinilos interactivo">
+      <div>
+        <div class="cubeta-stage">
+          <div class="funda-stack">
+            <div class="disco" id="disco" aria-hidden="true">
+              <div class="disco-centro" id="label-rpm">33 RPM</div>
+            </div>
+            <button type="button" class="funda" id="funda" aria-label="Pasar al siguiente disco">
+              <div class="funda-top"><span id="f-cat">CBT-014</span><span id="f-anio">1978</span></div>
+              <div>
+                <div class="funda-tit" id="f-tit"></div>
+                <div class="funda-art" id="f-art"></div>
+              </div>
+              <div class="funda-top"><span id="f-sello"></span><span id="f-bpm"></span></div>
+            </button>
+          </div>
+        </div>
+        <div class="controles">
+          <button type="button" class="btn" id="prev">← Anterior</button>
+          <span class="pos" id="pos">1 / 5</span>
+          <button type="button" class="btn" id="next">Siguiente →</button>
+        </div>
+      </div>
+
+      <article class="info" aria-live="polite">
+        <h1 id="i-tit">Pasa los discos como en la tienda.</h1>
+        <p class="notas" id="i-nota"></p>
+        <div class="datos">
+          <div><b id="d-bpm">96</b><span>BPM medios</span></div>
+          <div><b id="d-anio">1978</b><span>Edición original</span></div>
+          <div><b id="d-dur">38:40</b><span>Duración LP</span></div>
+        </div>
+        <p class="pista-kb">Consejo: pulsa la portada o usa las flechas ← y → del teclado.</p>
+      </article>
+    </section>
+  </main>
+</div>
+
+<script src="../shared/pieza.js"></script>
+<script>
+(() => {
+  const DISCOS = [
+    { cat: 'CBT-014', anio: '1978', tit: 'Llueve en el muelle', art: 'Cuarteto del Oeste', sello: 'Discos Bahía', bpm: '96', dur: '38:40', bg: '#e8c468', disco: '#207d87',
+      nota: 'Grabado en una sola tarde con dos micrófonos de cinta. El contrabajo domina la mezcla y el corte B2 sigue siendo un favorito de madrugada.' },
+    { cat: 'CBT-021', anio: '1983', tit: 'Cinta nocturna', art: 'Marta & Sintetizadores', sello: 'Norte Magneto', bpm: '112', dur: '41:15', bg: '#84b8be', disco: '#e5a922',
+      nota: 'Pop electrónico de habitación con caja de ritmos analógica y guitarras secas. Prensaje original en vinilo de 180 gramos.' },
+    { cat: 'CBT-029', anio: '1974', tit: 'Arena caliente', art: 'Los Siete de Triana', sello: 'Faro Sur', bpm: '104', dur: '35:22', bg: '#df8358', disco: '#f0eadc',
+      nota: 'Fusión de percusión latina, órgano Hammond y metal cálido. Imprescindible para abrir una tarde de domingo sin prisas.' },
+    { cat: 'CBT-036', anio: '1991', tit: 'Estación Central', art: 'Trío Horizonte', sello: 'Línea Gris', bpm: '88', dur: '44:05', bg: '#d7d1c4', disco: '#c94c24',
+      nota: 'Ambient y jazz minimalista inspirado en los vestíbulos vacíos a primera hora. Excelente separación estéreo en la cara A.' },
+    { cat: 'CBT-042', anio: '2024', tit: 'Frecuencia abierta', art: 'Colectivo Azotea', sello: 'Cubeta Ed.', bpm: '118', dur: '39:50', bg: '#b4c97e', disco: '#1e1612',
+      nota: 'Edición numerada de 300 copias. Grabación directa a cinta con arreglos de flauta y sintetizador modular.' }
+  ];
+
+  let idx = 0;
+  const funda = document.getElementById('funda');
+  const disco = document.getElementById('disco');
+  const label = document.getElementById('label-rpm');
+
+  function pinta() {
+    const d = DISCOS[idx];
+    funda.style.backgroundColor = d.bg;
+    label.style.backgroundColor = d.disco;
+    label.style.color = d.disco === '#1e1612' ? '#f0eadc' : '#151210';
+    document.getElementById('f-cat').textContent = d.cat;
+    document.getElementById('f-anio').textContent = d.anio;
+    document.getElementById('f-tit').textContent = d.tit;
+    document.getElementById('f-art').textContent = d.art;
+    document.getElementById('f-sello').textContent = d.sello;
+    document.getElementById('f-bpm').textContent = `${d.bpm} BPM`;
+    document.getElementById('i-tit').textContent = `${d.tit} — ${d.art}`;
+    document.getElementById('i-nota').textContent = d.nota;
+    document.getElementById('d-bpm').textContent = d.bpm;
+    document.getElementById('d-anio').textContent = d.anio;
+    document.getElementById('d-dur').textContent = d.dur;
+    document.getElementById('pos').textContent = `${idx + 1} / ${DISCOS.length}`;
+    disco.style.transform = `translateX(${26 + (idx % 2) * 8}%) rotate(${14 + idx * 9}deg)`;
+  }
+
+  const go = (step) => { idx = (idx + step + DISCOS.length) % DISCOS.length; pinta(); };
+  document.getElementById('prev').addEventListener('click', () => go(-1));
+  document.getElementById('next').addEventListener('click', () => go(1));
+  funda.addEventListener('click', () => go(1));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') go(-1);
+    if (e.key === 'ArrowRight') go(1);
+  });
+
+  pinta();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Candado — Trasteros urbanos con acceso 24 h</title>
+  <meta name="description" content="Mete tus cajas y mira qué cubo te sobra: calculadora visual de espacio en m² para saber el tamaño exacto de trastero que necesitas.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="../shared/web.css">
+  <style>
+    :root { --amarillo: #f4c430; --acero: #2b3440; --cemento: #eef0f2; --tinta: #181e26; --naranja: #e05a2b; --foco: #e05a2b; }
+    body { background: var(--cemento); color: var(--tinta); font-family: "Manrope", sans-serif; padding-bottom: 92px; }
+    .wrap { width: min(1100px, 100% - 32px); margin: 0 auto; }
+    header { background: var(--acero); color: #fff; }
+    .cab { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 66px; }
+    .marca { font-family: "Barlow Condensed", sans-serif; font-size: 1.65rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; text-decoration: none; display: inline-flex; align-items: center; gap: 10px; }
+    .marca b { background: var(--amarillo); color: var(--tinta); padding: 2px 8px; }
+    .nav { display: flex; gap: 20px; font-weight: 600; font-size: .92rem; }
+    .nav a { text-decoration: none; } .nav a:hover { color: var(--amarillo); }
+    .franja { height: 10px; background: repeating-linear-gradient(-45deg, var(--amarillo) 0 14px, var(--tinta) 14px 28px); }
+    .hero { padding: 34px 0 22px; }
+    .ceja { font-family: "IBM Plex Mono", monospace; font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--naranja); font-weight: 600; }
+    h1 { font-family: "Barlow Condensed", sans-serif; font-size: clamp(2.4rem, 5.6vw, 4rem); line-height: .98; text-transform: uppercase; margin-top: 6px; color: var(--tinta); }
+    .lead { max-width: 54ch; color: #3c4654; margin-top: 10px; }
+    .layout { display: grid; grid-template-columns: 1.05fr .95fr; gap: 24px; padding: 12px 0 36px; align-items: start; }
+    .items { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .item { background: #fff; border: 1.5px solid #cfd6df; padding: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .item.activo { border-color: var(--acero); background: #fffbeb; }
+    .item strong { display: block; font-size: .94rem; }
+    .item small { font-family: "IBM Plex Mono", monospace; font-size: .74rem; color: #546070; }
+    .ctrl { display: inline-flex; align-items: center; gap: 6px; }
+    .ctrl button { width: 30px; height: 30px; background: var(--acero); color: #fff; font-weight: 700; text-align: center; line-height: 30px; }
+    .ctrl button:hover { background: var(--naranja); }
+    .ctrl output { font-family: "IBM Plex Mono", monospace; font-weight: 600; min-width: 22px; text-align: center; }
+    .visor { background: #fff; border: 2px solid var(--acero); padding: 20px; box-shadow: 6px 6px 0 var(--amarillo); }
+    .visor-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; border-bottom: 1.5px solid #d5dbe2; padding-bottom: 12px; }
+    .cubo-nom { font-family: "Barlow Condensed", sans-serif; font-size: 2rem; font-weight: 700; line-height: 1; text-transform: uppercase; }
+    .tarifa { font-family: "IBM Plex Mono", monospace; font-size: 1.25rem; font-weight: 600; color: var(--naranja); }
+    .svg-box { margin: 16px 0; background: #f6f7f9; border: 1px solid #d5dbe2; padding: 10px; }
+    .barra-uso { height: 12px; background: #dde2e8; margin: 10px 0 6px; overflow: hidden; }
+    .barra-uso i { display: block; height: 100%; background: var(--acero); width: 0%; transition: width .25s ease, background .2s; }
+    .uso-txt { display: flex; justify-content: space-between; font-family: "IBM Plex Mono", monospace; font-size: .8rem; color: #3c4654; }
+    .acciones { display: flex; gap: 10px; margin-top: 14px; }
+    .btn { background: var(--naranja); color: #fff; font-weight: 700; padding: 11px 16px; text-align: center; flex: 1; }
+    .btn.sec { background: #eef0f2; color: var(--tinta); border: 1px solid #bac2cc; flex: 0 0 auto; }
+    .reserva { background: var(--acero); color: #fff; padding: 24px; display: grid; grid-template-columns: 1fr 1.2fr; gap: 22px; align-items: start; margin-top: 10px; }
+    .reserva h2 { font-family: "Barlow Condensed", sans-serif; font-size: 1.8rem; text-transform: uppercase; color: var(--amarillo); }
+    .reserva form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .reserva label { display: grid; gap: 4px; font-size: .86rem; }
+    .reserva input { background: #fff; color: var(--tinta); padding: 9px 11px; }
+    .reserva .full { grid-column: 1 / -1; }
+    .hecho { background: var(--amarillo); color: var(--tinta); padding: 14px; }
+    @media (max-width: 840px) { .layout, .reserva { grid-template-columns: 1fr; } }
+    @media (max-width: 560px) { .items, .reserva form { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap cab">
+      <a class="marca" href="#inicio"><b>24H</b>Candado</a>
+      <nav class="nav" aria-label="Principal">
+        <a href="#calc">Calculadora</a>
+        <a href="#reservar">Reservar</a>
+      </nav>
+    </div>
+  </header>
+  <div class="franja" aria-hidden="true"></div>
+
+  <main id="inicio" class="wrap">
+    <section class="hero">
+      <p class="ceja">Trasteros urbanos · Videovigilancia y llave móvil</p>
+      <h1>Mete tus cajas y mira qué cubo te sobra.</h1>
+      <p class="lead">Pulsa los bultos que vas a guardar. Los colocamos sobre la planta del trastero y te recomendamos el tamaño más pequeño donde entra todo holgado.</p>
+    </section>
+
+    <section id="calc" class="layout" aria-label="Calculadora visual de trastero">
+      <div class="items" id="lista-items"></div>
+
+      <aside class="visor" aria-live="polite">
+        <div class="visor-head">
+          <div>
+            <span class="ceja">Tamaño recomendado</span>
+            <div class="cubo-nom" id="u-nom">Box 1,5 m²</div>
+          </div>
+          <div class="tarifa" id="u-precio">39 €/mes</div>
+        </div>
+        <div class="svg-box">
+          <svg id="svg-cubo" viewBox="0 0 360 220" role="img" aria-label="Planta del trastero con bultos colocados"></svg>
+        </div>
+        <div class="barra-uso"><i id="uso-bar"></i></div>
+        <div class="uso-txt">
+          <span id="uso-vol">0,0 m² usados</span>
+          <span id="uso-libre">100 % libre</span>
+        </div>
+        <div class="acciones">
+          <button type="button" class="btn sec" id="btn-limpiar">Vaciar</button>
+          <a class="btn" href="#reservar">Reservar este cubo</a>
+        </div>
+      </aside>
+    </section>
+
+    <section id="reservar" class="reserva">
+      <div>
+        <h2>Te guardamos el precio 7 días</h2>
+        <p style="color:#d4dbe3;margin-top:6px;">Sin permanencia ni fianza de entrada. Te damos acceso con tu teléfono el mismo día.</p>
+      </div>
+      <form data-ok="Reserva anotada, {nombre}. Guardamos tu {unidad} durante 7 días.">
+        <label>Nombre <input type="text" name="nombre" required placeholder="Carlos Vidal"></label>
+        <label>Teléfono <input type="tel" name="tel" required pattern="[0-9\s]{9,12}" placeholder="612345678"></label>
+        <label class="full">Trastero elegido <input type="text" name="unidad" id="campo-unidad" readonly></label>
+        <button class="btn full" type="submit">Bloquear tarifa</button>
+      </form>
+    </section>
+  </main>
+
+  <script src="../shared/web.js"></script>
+  <script src="../shared/pieza.js"></script>
+  <script>
+    (() => {
+      const ITEMS = [
+        { id: 'cajap', n: 'Caja pequeña', a: .22, c: '#d89b3c' },
+        { id: 'cajag', n: 'Caja mudanza', a: .42, c: '#b8762c' },
+        { id: 'maleta', n: 'Maleta grande', a: .36, c: '#3f6a8a' },
+        { id: 'bici', n: 'Bicicleta', a: .68, c: '#2f7a5c' },
+        { id: 'silla', n: 'Silla', a: .34, c: '#6e5b8c' },
+        { id: 'sofa', n: 'Sofá 2 plazas', a: 1.6, c: '#c84b31' },
+        { id: 'mesa', n: 'Mesa comedor', a: 1.2, c: '#8d6448' },
+        { id: 'colchon', n: 'Colchón 135', a: 1.4, c: '#4c5b6e' }
+      ];
+      const UNIDADES = [
+        { m2: 1.5, nom: 'Box 1,5 m²', p: 39 },
+        { m2: 3, nom: 'Box 3 m²', p: 69 },
+        { m2: 5, nom: 'Box 5 m²', p: 99 },
+        { m2: 8, nom: 'Box 8 m²', p: 145 },
+        { m2: 12, nom: 'Box 12 m²', p: 199 }
+      ];
+      const qty = { cajap: 2, cajag: 1, maleta: 1 };
+      const lista = W.$('#lista-items'), svg = W.$('#svg-cubo'), uNom = W.$('#u-nom'), uPrecio = W.$('#u-precio'), usoBar = W.$('#uso-bar'), usoVol = W.$('#uso-vol'), usoLibre = W.$('#uso-libre'), cU = W.$('#campo-unidad');
+
+      function renderLista() {
+        lista.innerHTML = ITEMS.map(it => {
+          const n = qty[it.id] || 0;
+          return `<div class="item ${n ? 'activo' : ''}"><div><strong>${it.n}</strong><small>${W.num(it.a, 2)} m² c/u</small></div><div class="ctrl"><button type="button" data-d="-1" data-id="${it.id}" aria-label="Quitar ${it.n}">−</button><output>${n}</output><button type="button" data-d="1" data-id="${it.id}" aria-label="Añadir ${it.n}">+</button></div></div>`;
+        }).join('');
+        lista.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+          const id = b.dataset.id, d = +b.dataset.d;
+          qty[id] = Math.max(0, Math.min(12, (qty[id] || 0) + d));
+          renderLista(); renderCubo();
+        }));
+      }
+
+      function renderCubo() {
+        const blocks = [];
+        let total = 0;
+        ITEMS.forEach(it => {
+          const n = qty[it.id] || 0;
+          for (let i = 0; i < n; i++) { blocks.push(it); total += it.a; }
+        });
+        const u = UNIDADES.find(x => x.m2 >= total * 1.15) || UNIDADES[UNIDADES.length - 1];
+        const pct = Math.min(100, Math.round((total / u.m2) * 100));
+        uNom.textContent = u.nom;
+        uPrecio.textContent = `${W.eur(u.p)}/mes`;
+        usoBar.style.width = `${pct}%`;
+        usoBar.style.background = pct > 88 ? '#e05a2b' : '#2b3440';
+        usoVol.textContent = `${W.num(total, 2)} m² usados de ${W.num(u.m2, 1)} m²`;
+        usoLibre.textContent = total > u.m2 ? 'Excede capacidad' : `${100 - pct} % libre`;
+        cU.value = `${u.nom} — ${W.eur(u.p)}/mes`;
+
+        const cols = 6, rows = 4, pw = 320, ph = 176, ox = 20, oy = 22, cw = pw / cols, ch = ph / rows;
+        let rects = '';
+        for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) rects += `<rect x="${ox + c * cw}" y="${oy + r * ch}" width="${cw}" height="${ch}" fill="none" stroke="#dce1e8" stroke-width="1"/>`;
+        let bx = ox + 4, by = oy + 4, rowH = 0;
+        blocks.slice(0, 28).forEach(b => {
+          const w = Math.max(26, Math.min(110, Math.round(Math.sqrt(b.a / u.m2) * pw * 0.92)));
+          const h = Math.max(22, Math.min(60, Math.round((b.a / u.m2) * (pw * ph) / w * 0.8)));
+          if (bx + w > ox + pw - 4) { bx = ox + 4; by += rowH + 4; rowH = 0; }
+          if (by + h > oy + ph - 2) return;
+          rects += `<rect x="${bx}" y="${by}" width="${w}" height="${h}" fill="${b.c}" stroke="#fff" stroke-width="1.5" rx="2"/><text x="${bx + w / 2}" y="${by + h / 2 + 3}" text-anchor="middle" font-family="IBM Plex Mono" font-size="8.5" fill="#fff">${b.n.slice(0, 6)}</text>`;
+          bx += w + 4; rowH = Math.max(rowH, h);
+        });
+        svg.innerHTML = `<rect x="${ox}" y="${oy}" width="${pw}" height="${ph}" fill="#fff" stroke="#2b3440" stroke-width="2.5"/>${rects}<text x="180" y="213" text-anchor="middle" font-family="IBM Plex Mono" font-size="10.5" fill="#4f5a68">Planta orientativa · ${u.nom}</text>`;
+      }
+
+      W.$('#btn-limpiar').addEventListener('click', () => { Object.keys(qty).forEach(k => delete qty[k]); renderLista(); renderCubo(); });
+      renderLista(); renderCubo();
+    })();
+  </script>
+</body>
+</html>

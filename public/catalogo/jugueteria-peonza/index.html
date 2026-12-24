@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Peonza — Juguetería de madera · Filtra por edad y juega en directo</title>
+<meta name="description" content="Juguetería tradicional de madera con peonza interactiva que gira de verdad y filtro de juguetes por franja de edad.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root {
+    --bg: #fff8eb; --card: #ffffff; --ink: #221d1a; --muted: #5c534c;
+    --red: #d9483b; --blue: #2b6cb0; --yellow: #e5a910; --line: #e4d8c5;
+    --foco: #d9483b; --nav: #fff8eb;
+  }
+  body { background: var(--bg); color: var(--ink); font-family: "Nunito", system-ui, sans-serif; font-size: 16px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 clamp(18px, 4vw, 40px); }
+  header { padding: 16px 0; border-bottom: 2px solid var(--ink); }
+  .bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  .logo { font-family: "Fredoka", sans-serif; font-size: clamp(26px, 3.5vw, 34px); font-weight: 700; text-decoration: none; color: var(--red); }
+  .nav { display: flex; gap: 22px; font-weight: 700; font-size: 15px; }
+  .nav a { text-decoration: none; }
+  .nav a:hover { color: var(--blue); }
+
+  .hero { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 4vw, 44px); padding: clamp(28px, 5vw, 48px) 0; align-items: center; }
+  h1 { font-family: "Fredoka", sans-serif; font-size: clamp(40px, 5.8vw, 66px); line-height: 1.02; font-weight: 700; }
+  h1 span { color: var(--blue); }
+  .lead { color: var(--muted); font-size: 18px; margin: 12px 0 20px; max-width: 38ch; }
+  .btn-girar { background: var(--red); color: #fff; padding: 13px 22px; font-family: "Fredoka", sans-serif; font-size: 19px; font-weight: 600; border: 2px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); transition: transform .1s; }
+  .btn-girar:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--ink); }
+  .colores { display: flex; gap: 10px; margin-top: 14px; align-items: center; font-size: 14px; font-weight: 700; }
+  .dot { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--ink); }
+  .dot[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+  .pista { background: var(--card); border: 2px solid var(--ink); box-shadow: 6px 6px 0 var(--yellow); padding: 14px; text-align: center; }
+  .pista canvas { width: 100%; max-width: 380px; height: auto; margin: 0 auto; cursor: pointer; display: block; }
+  .telemetria { display: flex; justify-content: space-between; font-weight: 800; font-size: 14px; border-top: 2px dashed var(--line); padding-top: 8px; margin-top: 6px; }
+
+  .filtro { display: flex; flex-wrap: wrap; gap: 10px; margin: 24px 0 18px; align-items: center; }
+  .filtro h2 { font-family: "Fredoka", sans-serif; font-size: 28px; margin-right: auto; }
+  .edad { padding: 8px 14px; border: 2px solid var(--ink); background: #fff; font-weight: 800; font-size: 14px; }
+  .edad[aria-pressed="true"] { background: var(--blue); color: #fff; }
+
+  .juguetes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; padding-bottom: 56px; }
+  .card { background: var(--card); border: 2px solid var(--ink); padding: 18px; display: flex; flex-direction: column; gap: 8px; }
+  .tag { align-self: flex-start; font-size: 12px; font-weight: 800; padding: 3px 9px; background: var(--yellow); border: 1.5px solid var(--ink); }
+  .card h3 { font-family: "Fredoka", sans-serif; font-size: 22px; }
+  .card p { font-size: 14px; color: var(--muted); }
+  .card strong { font-size: 20px; color: var(--red); margin-top: auto; }
+  .card button { border: 2px solid var(--ink); padding: 8px 12px; font-weight: 800; text-align: center; background: var(--bg); }
+  .card button:hover { background: var(--yellow); }
+  .aviso { min-height: 22px; font-weight: 800; color: var(--blue); margin-bottom: 14px; }
+
+  footer { border-top: 2px solid var(--ink); padding: 20px 0 80px; font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
+  @media (max-width: 820px) { .hero { grid-template-columns: 1fr; } .juguetes { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <a class="logo" href="#inicio">Peonza</a>
+    <nav class="nav" aria-label="Principal">
+      <a href="#jugar">Peonza</a>
+      <a href="#estante">Por edad</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap" id="inicio">
+  <section class="hero" id="jugar">
+    <div>
+      <h1>Sin pilas.<br>Solo madera y <span>vueltas</span>.</h1>
+      <p class="lead">Toca la peonza o pulsa Espacio para lanzarla. Elige el color de las franjas y explora juguetes hechos para durar años.</p>
+      <button type="button" class="btn-girar" id="btnGirar">¡Lanzar peonza!</button>
+      <div class="colores" role="group" aria-label="Color de la peonza">
+        <span>Pintura:</span>
+        <button type="button" class="dot" data-pal="0" aria-pressed="true" style="background:#d9483b" aria-label="Rojo y crema"></button>
+        <button type="button" class="dot" data-pal="1" aria-pressed="false" style="background:#2b6cb0" aria-label="Azul y ocre"></button>
+        <button type="button" class="dot" data-pal="2" aria-pressed="false" style="background:#2f855a" aria-label="Verde y sol"></button>
+      </div>
+    </div>
+    <div class="pista">
+      <canvas id="topCanvas" width="380" height="290" aria-label="Peonza de madera interactiva"></canvas>
+      <div class="telemetria">
+        <span id="rpmOut">0 rpm</span>
+        <span id="estadoOut">Pulsa para girar</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="estante">
+    <div class="filtro">
+      <h2>Juguetes de taller</h2>
+      <button type="button" class="edad" data-edad="todas" aria-pressed="true">Todas</button>
+      <button type="button" class="edad" data-edad="0-2" aria-pressed="false">0–2 años</button>
+      <button type="button" class="edad" data-edad="3-5" aria-pressed="false">3–5 años</button>
+      <button type="button" class="edad" data-edad="6+" aria-pressed="false">6+ años</button>
+    </div>
+    <p class="aviso" id="aviso" role="status"></p>
+    <div class="juguetes" id="lista"></div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <span>© Peonza · Plaza de las Flores, 7 · Bilbao</span>
+  <span>Madera de haya certificada FSC y tintes al agua</span>
+</footer>
+
+<script src="../shared/web.js"></script>
+<script>
+const PALS = [['#d9483b','#e5a910','#f5dfbb'], ['#2b6cb0','#eab308','#e7eff7'], ['#2f855a','#ed8936','#f0ead6']];
+let pal = PALS[0], vel = 0, ang = 0;
+const c = W.$('#topCanvas'), ctx = c.getContext('2d');
+
+function lanza() { vel = Math.min(28, Math.max(vel + 16, 20)); }
+function dibuja() {
+  ctx.clearRect(0, 0, c.width, c.height);
+  const cx = 190, cy = 195;
+  const wobble = vel > 0.2 ? Math.sin(ang * 0.14) * (1 - Math.min(1, vel / 22)) * 0.34 : 0.28;
+  ctx.fillStyle = 'rgba(34,29,26,0.14)';
+  ctx.beginPath(); ctx.ellipse(cx + wobble * 24, cy + 54, 48, 12, 0, 0, Math.PI * 2); ctx.fill();
+
+  ctx.save();
+  ctx.translate(cx, cy + 44);
+  ctx.rotate(wobble);
+  // Punta metálica
+  ctx.fillStyle = '#6c757d';
+  ctx.beginPath(); ctx.moveTo(-6, -12); ctx.lineTo(0, 8); ctx.lineTo(6, -12); ctx.closePath(); ctx.fill();
+  // Cuerpo con franjas rotativas
+  const body = (y1, y2, w1, w2, col) => {
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.moveTo(-w1, y1); ctx.lineTo(w1, y1); ctx.lineTo(w2, y2); ctx.lineTo(-w2, y2); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#221d1a'; ctx.lineWidth = 2; ctx.stroke();
+  };
+  body(-34, -12, 34, 6, pal[0]);
+  body(-62, -34, 58, 34, pal[2]);
+  body(-86, -62, 66, 58, pal[1]);
+  body(-106, -86, 48, 66, pal[0]);
+  // Franja de giro
+  const sx = Math.sin(ang) * 32;
+  ctx.fillStyle = 'rgba(255,255,255,0.45)';
+  ctx.fillRect(sx - 6, -86, 12, 24);
+  // Mango superior
+  ctx.fillStyle = '#d4a373';
+  ctx.strokeStyle = '#221d1a'; ctx.lineWidth = 2;
+  ctx.fillRect(-10, -142, 20, 38); ctx.strokeRect(-10, -142, 20, 38);
+  ctx.restore();
+
+  if (vel > 0.05) { ang += vel * 0.25; vel *= 0.992; } else vel = 0;
+  W.$('#rpmOut').textContent = `${Math.round(vel * 32)} rpm`;
+  W.$('#estadoOut').textContent = vel > 14 ? '¡A toda velocidad!' : vel > 4 ? 'Girando firme' : vel > 0.1 ? 'Se balancea...' : 'Pulsa para girar';
+  requestAnimationFrame(dibuja);
+}
+c.addEventListener('click', lanza);
+W.$('#btnGirar').addEventListener('click', lanza);
+document.addEventListener('keydown', (e) => { if (e.code === 'Space' && e.target.tagName !== 'BUTTON') { e.preventDefault(); lanza(); } });
+W.$$('[data-pal]').forEach(b => b.addEventListener('click', () => {
+  pal = PALS[+b.dataset.pal]; W.$$('[data-pal]').forEach(x => x.setAttribute('aria-pressed', x === b));
+}));
+
+const TOYS = [
+  { n: 'Torre Arcoíris', edad: '0-2', mad: 'Tilo macizo', desc: '7 arcos encajables para motricidad y equilibrio libre.', p: 28 },
+  { n: 'Arrastre Erizo', edad: '0-2', mad: 'Haya aceitada', desc: 'Ruedas silenciosas y cordón de algodón trenzado.', p: 24 },
+  { n: 'Trío de Peonzas', edad: '3-5', mad: 'Haya torneada', desc: 'Tres tamaños para competir en la mesa del salón.', p: 18 },
+  { n: 'Cocina de Bolsillo', edad: '3-5', mad: 'Abedul', desc: 'Caja maletín con cazuela, cuchara y verduras de tela.', p: 36 },
+  { n: 'Laberinto de Canicas', edad: '6+', mad: 'Pino y latón', desc: 'Inclina los mandos para llevar la bola de acero a la meta.', p: 34 },
+  { n: 'Tangram Magnético', edad: '6+', mad: 'Nogal y arce', desc: '7 piezas con 40 tarjetas de retos geométricos.', p: 22 }
+];
+let edadSel = 'todas';
+function pintaToys() {
+  const list = TOYS.filter(t => edadSel === 'todas' || t.edad === edadSel);
+  W.$('#lista').innerHTML = list.map(t => `<article class="card"><span class="tag">${t.edad} años · ${t.mad}</span><h3>${t.n}</h3><p>${t.desc}</p><strong>${W.eur(t.p)}</strong><button type="button" data-toy="${t.n}">Apartar en tienda</button></article>`).join('');
+}
+W.$$('[data-edad]').forEach(b => b.addEventListener('click', () => {
+  edadSel = b.dataset.edad; W.$$('[data-edad]').forEach(x => x.setAttribute('aria-pressed', x === b)); pintaToys();
+}));
+W.$('#lista').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-toy]'); if (b) W.$('#aviso').textContent = `✓ «${b.dataset.toy}» apartado en mostrador (muestra).`;
+});
+pintaToys();
+dibuja();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scroll vía de tren — Componente</title>
+<meta name="description" content="Vía férrea superior con una pequeña locomotora que avanza entre cinco estaciones clicables a medida que lees el artículo.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root {
+    --bg: #f7f3ea; --paper: #fffdf8; --ink: #182b49; --muted: #526073;
+    --red: #c73526; --steel: #525d6b; --mustard: #d9a426; --foco: #c73526;
+  }
+  body { background: var(--bg); color: var(--ink); font-family: "Literata", Georgia, serif; padding-bottom: 96px; }
+  .rail-head { position: sticky; top: 0; z-index: 40; background: #182b49; color: #f7f3ea; padding: 10px 18px 12px; border-bottom: 4px solid var(--red); box-shadow: 0 6px 18px rgba(24,43,73,.22); }
+  .rail-wrap { position: relative; max-width: 920px; margin: 0 auto; }
+  .track-line { position: relative; height: 28px; margin: 0 18px 6px; border-bottom: 3px solid #9aa8ba; background-image: repeating-linear-gradient(90deg, #7c6248 0 4px, transparent 4px 18px); background-size: 18px 6px; background-position: 0 100%; background-repeat: repeat-x; }
+  .train { position: absolute; bottom: 2px; left: 0; width: 64px; height: 22px; transform: translateX(-50%); pointer-events: none; transition: left .06s linear; }
+  .stops { display: flex; justify-content: space-between; gap: 4px; }
+  .stop-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; font-family: "Barlow Condensed", sans-serif; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: #c3cede; padding: 2px 6px; }
+  .stop-btn::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: #465b78; border: 2px solid #f7f3ea; }
+  .stop-btn.on { color: #ffd966; font-weight: 700; }
+  .stop-btn.on::before { background: var(--red); transform: scale(1.2); }
+  main { max-width: 740px; margin: 0 auto; padding: 44px 20px 40px; }
+  .kicker { font-family: "Barlow Condensed", sans-serif; font-size: 13px; letter-spacing: .16em; text-transform: uppercase; color: var(--red); font-weight: 700; margin-bottom: 8px; }
+  h1 { font-family: "Archivo", sans-serif; font-weight: 800; font-size: clamp(2.2rem, 5.8vw, 3.8rem); line-height: 1.04; letter-spacing: -.02em; margin-bottom: 16px; }
+  .lead { font-size: 1.12rem; color: var(--muted); max-width: 56ch; margin-bottom: 36px; }
+  .station { background: var(--paper); border: 2px solid #d7cfbe; padding: 28px; margin-bottom: 34px; box-shadow: 4px 4px 0 rgba(24,43,73,.08); }
+  .station header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; border-bottom: 1px solid #e3dac7; padding-bottom: 10px; margin-bottom: 14px; }
+  .station h2 { font-family: "Archivo", sans-serif; font-size: 1.55rem; font-weight: 700; }
+  .km { font-family: "Barlow Condensed", sans-serif; font-size: 14px; font-weight: 700; letter-spacing: .08em; color: var(--red); }
+  .station p { font-size: 1.04rem; line-height: 1.7; margin-bottom: 12px; }
+  .station p:last-child { margin-bottom: 0; }
+  @media (max-width: 560px) {
+    .rail-head { padding: 8px 10px 10px; }
+    .track-line { margin: 0 10px 4px; }
+    .stop-btn { font-size: 11px; padding: 2px 3px; }
+  }
+</style>
+</head>
+<body>
+<header class="rail-head" aria-label="Recorrido ferroviario de lectura">
+  <div class="rail-wrap">
+    <div class="track-line" id="trackLine" aria-hidden="true">
+      <svg class="train" id="train" viewBox="0 0 64 22">
+        <rect x="2" y="8" width="16" height="10" rx="1" fill="#d9a426"/>
+        <rect x="21" y="8" width="16" height="10" rx="1" fill="#d9a426"/>
+        <rect x="40" y="6" width="19" height="12" rx="1" fill="#c73526"/>
+        <rect x="52" y="2" width="4" height="6" fill="#f7f3ea"/>
+        <rect x="42" y="3" width="8" height="4" fill="#2c3e58"/>
+        <circle cx="7" cy="19" r="2.5" fill="#101824"/>
+        <circle cx="13" cy="19" r="2.5" fill="#101824"/>
+        <circle cx="26" cy="19" r="2.5" fill="#101824"/>
+        <circle cx="32" cy="19" r="2.5" fill="#101824"/>
+        <circle cx="45" cy="19" r="2.5" fill="#101824"/>
+        <circle cx="54" cy="19" r="2.5" fill="#101824"/>
+      </svg>
+    </div>
+    <nav class="stops" aria-label="Estaciones del artículo">
+      <button class="stop-btn on" type="button" data-to="e1">Origen</button>
+      <button class="stop-btn" type="button" data-to="e2">Puente</button>
+      <button class="stop-btn" type="button" data-to="e3">Túnel</button>
+      <button class="stop-btn" type="button" data-to="e4">Mirador</button>
+      <button class="stop-btn" type="button" data-to="e5">Terminal</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <p class="kicker">Objeto · Vía férrea</p>
+  <h1>El tren avanza de capítulo en capítulo</h1>
+  <p class="lead">Cada parada representa un bloque del viaje. Desliza para conducir la locomotora por las traviesas o pulsa directamente en cualquier estación del horizonte.</p>
+
+  <article class="station" id="e1">
+    <header><h2>Origen</h2><span class="km">KM 0</span></header>
+    <p>Todo viaje largo agradece un plano sencillo en el andén. Ver de entrada las cinco paradas en una sola línea evita incertidumbre y prepara al viajero para disfrutar del trayecto sin mirar el reloj cada dos minutos.</p>
+    <p>En la cabecera superior, el pequeño convoy amarillo y bermellón se desplaza exactamente entre el primer y el último marcador conforme desciendes.</p>
+  </article>
+
+  <article class="station" id="e2">
+    <header><h2>Puente</h2><span class="km">KM 25</span></header>
+    <p>Al cruzar el puente la lectura conecta la introducción con el cuerpo principal. Un buen enlace entre párrafos funciona como un viaducto: sostiene el peso del argumento sin que el lector note el cambio de orilla.</p>
+    <p>Puedes mover el foco por los botones de estación con la tecla Tab y usar las flechas izquierda y derecha para recorrer la línea como un revisor.</p>
+  </article>
+
+  <article class="station" id="e3">
+    <header><h2>Túnel</h2><span class="km">KM 50</span></header>
+    <p>El ecuador del ensayo suele ser el tramo más denso. Cuando se atraviesa un concepto difícil conviene iluminarlo con un ejemplo concreto antes de salir a campo abierto.</p>
+    <p>Mientras tanto, la estación activa se enciende en rojo bermellón para mantener intacta la orientación incluso cuando los títulos anteriores quedan fuera de pantalla.</p>
+  </article>
+
+  <article class="station" id="e4">
+    <header><h2>Mirador</h2><span class="km">KM 75</span></header>
+    <p>Superado el túnel se abre la vista. Desde aquí es fácil revisar lo recorrido y enlazar las ideas previas con la conclusión que está a la vuelta de la curva.</p>
+  </article>
+
+  <article class="station" id="e5">
+    <header><h2>Terminal</h2><span class="km">KM 100</span></header>
+    <p>Fin de trayecto. La locomotora detiene la marcha sobre la última traviesa. Pulsa en <em>Origen</em> si quieres emprender de nuevo el recorrido hasta el km 0.</p>
+  </article>
+</main>
+
+<script>
+(() => {
+  const train = document.getElementById('train');
+  const btns = [...document.querySelectorAll('.stop-btn')];
+  const secs = btns.map((b) => document.getElementById(b.dataset.to));
+
+  const render = () => {
+    const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const p = Math.min(1, Math.max(0, window.scrollY / max));
+    const safePct = 5 + p * 90;
+    train.style.left = `${safePct.toFixed(2)}%`;
+
+    let active = 0;
+    secs.forEach((s, i) => {
+      if (s.getBoundingClientRect().top <= window.innerHeight * 0.42) active = i;
+    });
+    if (p > 0.96) active = secs.length - 1;
+    btns.forEach((b, i) => b.classList.toggle('on', i === active));
+  };
+
+  btns.forEach((b, i) => {
+    b.addEventListener('click', () => {
+      secs[i].scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    b.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') { e.preventDefault(); btns[(i + 1) % btns.length].focus(); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); btns[(i - 1 + btns.length) % btns.length].focus(); }
+    });
+  });
+
+  window.addEventListener('scroll', () => requestAnimationFrame(render), { passive: true });
+  window.addEventListener('resize', render);
+  render();
+})();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

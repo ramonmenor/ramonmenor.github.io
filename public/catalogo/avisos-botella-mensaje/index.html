@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avisos en botella — Catálogo</title>
+<meta name="description" content="Notificaciones que llegan cerradas con corcho: al hacer clic se descorchan y se desenrolla la nota de papel.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root { --espuma: #e1eff0; --hondo: #163f48; --corcho: #b98956; --papel: #fbf4e4; --arena: #d9cbb2; --foco: #163f48; }
+  body { min-height: 100svh; background: linear-gradient(180deg, #d7eaec 0%, var(--espuma) 52%, #e8e0cf 100%); color: #12292f; font-family: "Atkinson Hyperlegible Next", system-ui, sans-serif; padding: clamp(20px, 4vw, 44px) clamp(16px, 4vw, 44px) 92px; }
+  .wrap { max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; border-bottom: 1.5px solid rgba(22,63,72,.22); padding-bottom: 14px; }
+  h1 { font: 400 clamp(38px, 5.5vw, 58px)/.98 "Instrument Serif", serif; color: var(--hondo); }
+  header p { font-size: 15px; color: #2b5058; max-width: 42ch; }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btns button { min-height: 40px; padding: 0 15px; background: var(--hondo); color: #f4fafa; font-weight: 600; font-size: 14px; }
+  .btns button:hover { background: #215b67; }
+  .orilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; align-items: start; }
+  .botella-card { background: rgba(255,255,255,.55); border: 1.5px solid rgba(22,63,72,.2); padding: 18px; display: flex; flex-direction: column; gap: 12px; transition: transform .25s ease, box-shadow .25s ease; }
+  .botella-card:hover { transform: translateY(-3px); box-shadow: 0 12px 24px rgba(22,63,72,.12); }
+  .cuello { display: flex; align-items: center; gap: 14px; cursor: pointer; width: 100%; text-align: left; }
+  .icono-bot { width: 54px; height: 68px; flex: 0 0 54px; overflow: visible; }
+  .corcho { transition: transform .35s cubic-bezier(.2,1.5,.4,1); transform-origin: center; }
+  .botella-card.abierta .corcho { transform: translate(12px, -18px) rotate(38deg); }
+  .cuello strong { font: 400 24px/1.05 "Instrument Serif", serif; display: block; color: var(--hondo); }
+  .cuello small { font-size: 12.5px; color: #3d636b; }
+  .nota { background: var(--papel); border: 1px solid #d7c7a7; padding: 14px; font-size: 14.5px; line-height: 1.45; box-shadow: inset 0 2px 6px rgba(130,100,55,.12); transform-origin: top; animation: desenrolla .28s ease-out; }
+  .nota[hidden] { display: none; }
+  @keyframes desenrolla { from { opacity: 0; transform: scaleY(.35); } }
+  .acciones { display: flex; justify-content: space-between; margin-top: 10px; font-size: 12.5px; }
+  .acciones button { font-weight: 600; color: var(--hondo); text-decoration: underline; }
+  .acciones .tirar { color: #8c2d23; }
+  .vacio { grid-column: 1 / -1; text-align: center; padding: 54px 20px; font: 400 28px/1.2 "Instrument Serif", serif; color: #3d636b; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Avisos en botella</h1>
+      <p>Llegan sellados con corcho desde la marea. Pulsa una botella para descorcharla y leer la nota enrollada.</p>
+    </div>
+    <div class="btns">
+      <button type="button" id="nueva">Traer botella</button>
+    </div>
+  </header>
+  <main class="orilla" id="orilla" role="region" aria-label="Botellas en la orilla"></main>
+</div>
+<div class="oculto" id="voz" aria-live="polite"></div>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const MENSAJES = [
+    { tint: '#bfe6e2', de: 'Faro norte', t: 'Aviso de marea', x: 'Pleamar prevista a las 19:40. Conviene asegurar el acceso al muelle.' },
+    { tint: '#cfe0c3', de: 'Archivo', t: 'Mensaje encontrado', x: 'Se ha recuperado la versión anterior del documento sin pérdida de cambios.' },
+    { tint: '#f2d6ae', de: 'Puerto', t: 'Llegada confirmada', x: 'El envío de piezas de cerámica entra hoy por la tarde en almacén.' },
+    { tint: '#c5d9ef', de: 'Guardia', t: 'Lectura pendiente', x: 'Tienes un comentario sin responder en el plano de la cocina.' },
+  ];
+  let idx = 0;
+
+  function actualizarVacio() {
+    const existe = $('.botella-card');
+    let v = $('.vacio');
+    if (!existe && !v) {
+      v = document.createElement('p');
+      v.className = 'vacio';
+      v.textContent = 'La orilla está tranquila. Trae otra botella cuando quieras.';
+      $('#orilla').append(v);
+    } else if (existe && v) v.remove();
+  }
+
+  function crear() {
+    const d = MENSAJES[idx++ % MENSAJES.length];
+    const hora = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    const card = document.createElement('article');
+    card.className = 'botella-card';
+    card.innerHTML = `
+      <button type="button" class="cuello" aria-expanded="false">
+        <svg class="icono-bot" viewBox="0 0 54 68" aria-hidden="true">
+          <g class="corcho"><rect x="21" y="4" width="12" height="10" rx="2" fill="#b98956" stroke="#6f4e2a" stroke-width="1.5"/></g>
+          <path d="M20 14 h14 v11 c0 5 11 9 11 21 v14 a4 4 0 0 1 -4 4 H13 a4 4 0 0 1 -4 -4 V46 c0 -12 11 -16 11 -21 Z" fill="${d.tint}" stroke="#163f48" stroke-width="2"/>
+          <rect x="20" y="34" width="14" height="20" rx="2" fill="#fbf4e4" stroke="#c3ae86" transform="rotate(-12 27 44)"/>
+        </svg>
+        <div><strong></strong><small>${d.de} · ${hora} · Pulsa para descorchar</small></div>
+      </button>
+      <div class="nota" hidden>
+        <p></p>
+        <div class="acciones">
+          <button type="button" class="tapar">Volver a corchar</button>
+          <button type="button" class="tirar">Devolver al mar</button>
+        </div>
+      </div>`;
+    card.querySelector('strong').textContent = d.t;
+    card.querySelector('.nota p').textContent = d.x;
+    const btn = card.querySelector('.cuello'), nota = card.querySelector('.nota'), small = card.querySelector('small');
+    const toggle = (abrir) => {
+      card.classList.toggle('abierta', abrir);
+      nota.hidden = !abrir;
+      btn.setAttribute('aria-expanded', abrir);
+      small.textContent = abrir ? `${d.de} · ${hora} · Descorchada` : `${d.de} · ${hora} · Pulsa para descorchar`;
+      if (abrir) $('#voz').textContent = `${d.t}: ${d.x}`;
+    };
+    btn.addEventListener('click', () => toggle(!card.classList.contains('abierta')));
+    card.querySelector('.tapar').addEventListener('click', () => toggle(false));
+    card.querySelector('.tirar').addEventListener('click', () => { card.remove(); actualizarVacio(); });
+    $('#orilla').prepend(card);
+    actualizarVacio();
+  }
+
+  $('#nueva').addEventListener('click', crear);
+  crear();
+  crear();
+})();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

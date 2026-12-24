@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Carrusel discos — Jukebox de vinilos</title>
+  <meta name="description" content="Estantería coverflow de discos de vinilo con fundas ilustradas en CSS, giro en perspectiva y extracción del disco.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="../shared/web.css">
+  <style>
+    :root { --bg: #120f15; --glow: #2b1d30; --chrome: #d8d2de; --coral: #ff5e5b; --mustard: #e5a93c; --mint: #4cc9b0; --foco: #ff5e5b; }
+    body { min-height: 100svh; background: radial-gradient(circle at 50% 25%, var(--glow) 0%, var(--bg) 68%); color: var(--chrome); font-family: "Syne", sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 26px 16px 86px; overflow-x: clip; }
+    header { text-align: center; max-width: 640px; }
+    .kicker { font-family: "IBM Plex Mono", monospace; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--mint); }
+    h1 { font-family: "Unbounded", sans-serif; font-weight: 800; font-size: clamp(1.85rem, 4.8vw, 3rem); letter-spacing: -.03em; color: #fff; margin-top: 6px; }
+    .sub { font-size: 14px; color: #b7b0c0; margin-top: 6px; }
+    .shelf { position: relative; width: min(860px, 100%); height: 290px; perspective: 1100px; display: grid; place-items: center; touch-action: pan-y; }
+    .record { position: absolute; width: 224px; height: 224px; transition: transform .48s cubic-bezier(.22,.8,.26,1), opacity .35s, z-index 0s; cursor: pointer; }
+    .disc { position: absolute; top: 8px; right: 8px; width: 208px; height: 208px; border-radius: 50%; background: repeating-radial-gradient(circle, #141416 0px, #141416 3px, #252529 4px, #141416 5px); box-shadow: 0 10px 26px rgba(0,0,0,.6); transition: transform .42s cubic-bezier(.22,.82,.26,1); display: grid; place-items: center; }
+    .disc::after { content: ""; width: 68px; height: 68px; border-radius: 50%; background: var(--lbl, var(--coral)); box-shadow: inset 0 0 0 12px rgba(0,0,0,.18), 0 0 0 2px #000; }
+    .record.is-center .disc { transform: translateX(48px); }
+    .record.is-center.pulled .disc { transform: translateX(92px) rotate(48deg); }
+    .sleeve { position: relative; z-index: 2; width: 100%; height: 100%; border-radius: 6px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; box-shadow: 0 22px 44px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.16); }
+    .sleeve strong { font-family: "Unbounded", sans-serif; font-size: 16px; line-height: 1.1; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.35); }
+    .sleeve span { font-family: "IBM Plex Mono", monospace; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.88); }
+    .meta { text-align: center; display: grid; gap: 4px; }
+    .meta h2 { font-family: "Unbounded", sans-serif; font-size: clamp(1.15rem, 3vw, 1.5rem); color: #fff; }
+    .meta p { font-family: "IBM Plex Mono", monospace; font-size: 12px; color: var(--mustard); }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
+    .btn { font-family: "IBM Plex Mono", monospace; font-size: 12px; padding: 10px 16px; border-radius: 999px; border: 1.5px solid rgba(216,210,222,.35); color: #fff; background: rgba(255,255,255,.04); text-transform: uppercase; letter-spacing: .08em; }
+    .btn:hover { border-color: var(--coral); background: rgba(255,94,91,.16); }
+    .btn[aria-pressed="true"] { background: var(--coral); border-color: var(--coral); color: #120f15; font-weight: 700; }
+    @media (max-width: 520px) {
+      .shelf { height: 248px; }
+      .record { width: 186px; height: 186px; }
+      .disc { width: 170px; height: 170px; }
+      .record.is-center .disc { transform: translateX(30px); }
+      .record.is-center.pulled .disc { transform: translateX(58px) rotate(42deg); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <p class="kicker">Carrusel · Jukebox de vinilo</p>
+    <h1>Carrusel discos</h1>
+    <p class="sub">Elige el lomo y sácalo al frente para ver el vinilo.</p>
+  </header>
+
+  <main style="width:100%;display:flex;flex-direction:column;align-items:center;gap:18px;">
+    <section class="shelf" id="shelf" aria-roledescription="carrusel" aria-label="Estantería de discos de vinilo"></section>
+    <div class="meta" aria-live="polite">
+      <h2 id="title"></h2>
+      <p id="sub"></p>
+    </div>
+    <div class="controls">
+      <button class="btn" id="prev" type="button" aria-label="Disco anterior">‹ Anterior</button>
+      <button class="btn" id="pull" type="button" aria-pressed="false">Sacar vinilo</button>
+      <button class="btn" id="next" type="button" aria-label="Siguiente disco">Siguiente ›</button>
+    </div>
+  </main>
+
+  <script>
+    const albums = [
+      { id: "LP-01", t: "Noche de Neón", a: "Los Ecos del Sur", y: "1979", lbl: "#ff5e5b", bg: "linear-gradient(135deg,#ff5e5b 0%,#5f1d40 65%,#191021 100%)" },
+      { id: "LP-02", t: "Brisa y Cromo", a: "Trío Bahía", y: "1982", lbl: "#4cc9b0", bg: "linear-gradient(155deg,#4cc9b0 0%,#1f5a69 58%,#13202e 100%)" },
+      { id: "LP-03", t: "Fiebre de Domingo", a: "Marta Soler", y: "1976", lbl: "#e5a93c", bg: "linear-gradient(140deg,#e5a93c 0%,#a84d1a 58%,#2b1710 100%)" },
+      { id: "LP-04", t: "Órbita Lenta", a: "Sintética 80", y: "1984", lbl: "#8b7bff", bg: "linear-gradient(135deg,#8b7bff 0%,#33246b 60%,#120e24 100%)" },
+      { id: "LP-05", t: "Sal y Madera", a: "Cuarteto Faro", y: "1974", lbl: "#d88d9a", bg: "linear-gradient(150deg,#d88d9a 0%,#6e3346 60%,#21131a 100%)" }
+    ];
+
+    const shelf = document.getElementById('shelf');
+    const title = document.getElementById('title');
+    const sub = document.getElementById('sub');
+    const pullBtn = document.getElementById('pull');
+    let idx = 2, pulled = false, startX = 0;
+
+    albums.forEach((al, i) => {
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'record';
+      el.style.setProperty('--lbl', al.lbl);
+      el.setAttribute('aria-label', `${al.t} de ${al.a}`);
+      el.innerHTML = `<span class="disc" aria-hidden="true"></span>
+        <span class="sleeve" style="background:${al.bg}"><span>${al.id} · ${al.y}</span><strong>${al.t}</strong><span>${al.a}</span></span>`;
+      el.addEventListener('click', () => { if (i === idx) { pulled = !pulled; update(); } else { pulled = false; idx = i; update(); } });
+      shelf.appendChild(el);
+    });
+
+    function update() {
+      const spread = window.innerWidth <= 520 ? 110 : 175;
+      [...shelf.children].forEach((el, i) => {
+        let d = i - idx;
+        if (d > albums.length / 2) d -= albums.length;
+        if (d < -albums.length / 2) d += albums.length;
+        const abs = Math.abs(d);
+        const tx = d * spread;
+        const tz = -abs * 120;
+        const ry = d === 0 ? 0 : d < 0 ? 32 : -32;
+        el.style.transform = `translateX(${tx}px) translateZ(${tz}px) rotateY(${ry}deg) scale(${d === 0 ? 1.04 : Math.max(.72, 1 - abs * .14)})`;
+        el.style.opacity = abs > 2 ? '0' : String(1 - abs * .22);
+        el.style.zIndex = String(10 - abs);
+        el.classList.toggle('is-center', d === 0);
+        el.classList.toggle('pulled', d === 0 && pulled);
+      });
+      const al = albums[idx];
+      title.textContent = al.t;
+      sub.textContent = `${al.a} · ${al.y} · ${al.id}`;
+      pullBtn.setAttribute('aria-pressed', String(pulled));
+      pullBtn.textContent = pulled ? 'Guardar vinilo' : 'Sacar vinilo';
+    }
+    function go(next) { pulled = false; idx = (next + albums.length) % albums.length; update(); }
+
+    document.getElementById('prev').addEventListener('click', () => go(idx - 1));
+    document.getElementById('next').addEventListener('click', () => go(idx + 1));
+    pullBtn.addEventListener('click', () => { pulled = !pulled; update(); });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') go(idx - 1);
+      if (e.key === 'ArrowRight') go(idx + 1);
+    });
+    shelf.addEventListener('pointerdown', (e) => { startX = e.clientX; });
+    shelf.addEventListener('pointerup', (e) => {
+      const dx = e.clientX - startX;
+      if (Math.abs(dx) > 40) go(dx < 0 ? idx + 1 : idx - 1);
+    });
+    window.addEventListener('resize', update);
+    update();
+  </script>
+  <script src="../shared/pieza.js"></script>
+</body>
+</html>

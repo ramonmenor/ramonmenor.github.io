@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fecha agenda — Agenda de anillas</title>
+<meta name="description" content="Agenda de bolsillo abierta a doble página con anillas, pestañas de mes y apuntes rápidos por día.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root { --mesa: #e5ddd0; --papel: #fdfbf6; --lomo: #6d2232; --tinta: #1b3150; --suave: #5a6675; --linea: #ded8cb; --laton: #b99754; }
+  body { min-height: 100svh; font: 400 15px/1.5 "Atkinson Hyperlegible Next", system-ui, sans-serif; color: var(--tinta); overflow-x: hidden;
+    background: linear-gradient(180deg, #ede6d9 0%, var(--mesa) 100%); }
+  main { max-width: 1080px; margin: 0 auto; padding: clamp(22px, 4vw, 44px) clamp(14px, 3vw, 32px) 92px; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 14px; margin-bottom: 18px; }
+  .kicker { font: 600 11px/1 "IBM Plex Mono", monospace; letter-spacing: .16em; text-transform: uppercase; color: var(--lomo); margin-bottom: 6px; }
+  h1 { font: 600 clamp(32px, 5vw, 48px)/1 "Newsreader", Georgia, serif; margin: 0; color: #2d1b1e; }
+  .nav { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .nav button, .meses button { font: 600 13px/1 "Atkinson Hyperlegible Next", system-ui, sans-serif; min-height: 38px; padding: 0 12px; border-radius: 6px;
+    cursor: pointer; border: 1.5px solid #c9bea8; background: var(--papel); color: var(--tinta); }
+  .nav button:hover, .meses button:hover { border-color: var(--lomo); }
+  .meses button[aria-pressed="true"] { background: var(--lomo); color: #fff; border-color: var(--lomo); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--lomo); outline-offset: 2px; }
+  .meses { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 10px; }
+  .meses button { flex: 0 0 auto; min-height: 34px; padding: 0 10px; }
+  .cuaderno { display: grid; grid-template-columns: 1fr 26px 1fr; background: var(--lomo); padding: 12px; border-radius: 14px;
+    box-shadow: 0 24px 40px -14px rgba(45,27,30,.45); }
+  .pagina { background: var(--papel); border-radius: 6px; padding: 18px 20px; display: grid; gap: 10px; align-content: start;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,.06); }
+  .pag-cab { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid var(--lomo); padding-bottom: 8px; margin-bottom: 4px; }
+  .pag-cab strong { font: 600 20px/1 "Newsreader", Georgia, serif; color: var(--lomo); }
+  .pag-cab span { font: 500 11px/1 "IBM Plex Mono", monospace; color: var(--suave); }
+  .anillas { display: grid; align-content: space-around; justify-items: center; padding: 20px 0; }
+  .anillas i { width: 22px; height: 8px; border-radius: 99px; background: linear-gradient(180deg, #e7d09b, var(--laton), #6e5624); box-shadow: 0 2px 3px rgba(0,0,0,.45); display: block; }
+  .fila-dia { display: grid; grid-template-columns: 74px 1fr; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--linea); }
+  .fila-dia .d-tag { font: 600 13px/1.15 "Newsreader", Georgia, serif; color: var(--tinta); }
+  .fila-dia .d-tag small { display: block; font: 500 10px/1.1 "IBM Plex Mono", monospace; color: var(--suave); text-transform: uppercase; }
+  .fila-dia.hoy .d-tag { color: var(--lomo); }
+  .fila-dia input { width: 100%; border: 0; border-bottom: 1px dashed #c8c0af; background: transparent; color: var(--tinta);
+    font: 400 19px/1.2 "Kalam", cursive; padding: 4px 2px; min-height: 36px; }
+  .fila-dia input::placeholder { color: #a7a093; font-size: 16px; }
+  .nota-resumen { font: 400 16px/1.35 "Kalam", cursive; color: var(--lomo); padding: 10px 12px; background: #f8f2e7; border-left: 3px solid var(--laton); border-radius: 4px; margin-top: 8px; }
+  .pie-info { margin-top: 14px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font: 500 12px/1 "IBM Plex Mono", monospace; color: var(--suave); }
+  @media (max-width: 780px) {
+    .cuaderno { grid-template-columns: 1fr; gap: 10px; }
+    .anillas { grid-auto-flow: column; padding: 2px 12px; }
+    .anillas i { width: 8px; height: 18px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <p class="kicker">Agenda de bolsillo · 2 páginas</p>
+      <h1>Fecha agenda</h1>
+    </div>
+    <nav class="nav" aria-label="Cambiar de semana">
+      <button type="button" id="prev">‹ Semana anterior</button>
+      <button type="button" id="hoy">Hoy</button>
+      <button type="button" id="next">Siguiente ›</button>
+    </nav>
+  </header>
+
+  <nav class="meses" id="meses" aria-label="Pestañas de mes"></nav>
+
+  <section class="cuaderno" aria-label="Vista semanal a doble página">
+    <div class="pagina">
+      <div class="pag-cab"><strong id="tit-izq">Lunes — Jueves</strong><span id="sem-num"></span></div>
+      <div id="pag-izq"></div>
+    </div>
+    <div class="anillas" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="pagina">
+      <div class="pag-cab"><strong id="tit-der">Viernes — Domingo</strong><span id="anio-lbl"></span></div>
+      <div id="pag-der"></div>
+      <div class="nota-resumen" id="resumen-notas"></div>
+    </div>
+  </section>
+  <p class="pie-info"><span>Usa flechas ‹ › fuera del texto para pasar semanas</span><span id="total-notas">0 apuntes guardados en sesión</span></p>
+</main>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s), UN = 864e5;
+  const MES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+  const MES_L = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  const DIA = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+  const lunesDe = (d) => { const c = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); c.setUTCDate(c.getUTCDate() - ((c.getUTCDay() + 6) % 7)); return c; };
+  const iso = (d) => d.toISOString().slice(0, 10);
+  const numSem = (l) => { const j = new Date(+l + 3 * UN), y0 = Date.UTC(j.getUTCFullYear(), 0, 1); return Math.ceil(((j - y0) / UN + 1) / 7); };
+
+  const hoy = new Date(), hoyISO = iso(new Date(Date.UTC(hoy.getFullYear(), hoy.getMonth(), hoy.getDate())));
+  let lun = lunesDe(hoy);
+  const notas = new Map();
+  notas.set(hoyISO, 'Revisar correo y tomar café');
+
+  const mesesNav = $('#meses');
+  MES.forEach((nom, idx) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = nom; b.dataset.mes = idx;
+    b.addEventListener('click', () => { lun = lunesDe(new Date(lun.getUTCFullYear(), idx, 1)); render(); });
+    mesesNav.append(b);
+  });
+
+  function actualizarContadores() {
+    let total = 0, sem = 0;
+    notas.forEach((v) => { if (v.trim()) total++; });
+    for (let i = 0; i < 7; i++) { const k = iso(new Date(+lun + i * UN)); if ((notas.get(k) || '').trim()) sem++; }
+    $('#resumen-notas').textContent = sem ? `${sem} ${sem === 1 ? 'apunte' : 'apuntes'} esta semana.` : 'Sin apuntes esta semana todavía.';
+    $('#total-notas').textContent = `${total} ${total === 1 ? 'apunte guardado' : 'apuntes guardados'} en sesión`;
+  }
+
+  function filaDia(f, i) {
+    const key = iso(f), row = document.createElement('div');
+    row.className = `fila-dia${key === hoyISO ? ' hoy' : ''}`;
+    const tag = document.createElement('div'); tag.className = 'd-tag';
+    tag.innerHTML = `<small>${DIA[i].slice(0, 3)}</small>${f.getUTCDate()} ${MES[f.getUTCMonth()].toLowerCase()}`;
+    const inp = document.createElement('input'); inp.type = 'text';
+    inp.placeholder = 'Escribe un apunte…';
+    inp.value = notas.get(key) || '';
+    inp.setAttribute('aria-label', `Nota para ${DIA[i]} ${f.getUTCDate()} de ${MES_L[f.getUTCMonth()]}`);
+    inp.addEventListener('input', () => { if (inp.value.trim()) notas.set(key, inp.value); else notas.delete(key); actualizarContadores(); });
+    row.append(tag, inp); return row;
+  }
+
+  function render() {
+    $('#sem-num').textContent = `Semana ${numSem(lun)}`;
+    $('#anio-lbl').textContent = `${MES_L[lun.getUTCMonth()]} ${lun.getUTCFullYear()}`;
+    mesesNav.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.mes) === lun.getUTCMonth())));
+    const izq = $('#pag-izq'), der = $('#pag-der'); izq.innerHTML = ''; der.innerHTML = '';
+    for (let i = 0; i < 4; i++) izq.append(filaDia(new Date(+lun + i * UN), i));
+    for (let i = 4; i < 7; i++) der.append(filaDia(new Date(+lun + i * UN), i));
+    actualizarContadores();
+  }
+
+  $('#prev').addEventListener('click', () => { lun = new Date(+lun - 7 * UN); render(); });
+  $('#next').addEventListener('click', () => { lun = new Date(+lun + 7 * UN); render(); });
+  $('#hoy').addEventListener('click', () => { lun = lunesDe(new Date()); render(); });
+  window.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.key === 'ArrowLeft') { lun = new Date(+lun - 7 * UN); render(); }
+    else if (e.key === 'ArrowRight') { lun = new Date(+lun + 7 * UN); render(); }
+  });
+  render();
+})();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

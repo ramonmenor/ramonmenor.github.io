@@ -12,7 +12,7 @@ test.describe('Catálogo', () => {
 
     if (isMobile) await page.getByRole('button', { name: 'Abrir menú' }).click();
     await page.locator('.filtro', { hasText: 'Oficios' }).click();
-    await expect(visibles).toHaveCount(2);
+    await expect(visibles).toHaveCount(10);
     await expect(page).toHaveURL(/cat=Oficios/);
 
     await page.goto('/catalogo/?q=calendario');

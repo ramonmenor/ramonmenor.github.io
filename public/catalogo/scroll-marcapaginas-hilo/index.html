@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scroll cinta de libro — Componente</title>
+<meta name="description" content="Canto de libro abierto con cinta de raso burdeos que traspasa las hojas del bloque derecho al izquierdo mientras avanzas en la lectura.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root {
+    --bg: #f2ede4; --page: #fffdf8; --ink: #221f1c; --muted: #625b52;
+    --ribbon: #8c1d2c; --gold: #b9934c; --foco: #8c1d2c;
+  }
+  body { background: var(--bg); color: var(--ink); font-family: "Literata", Georgia, serif; padding-bottom: 96px; }
+  .book-bar { position: sticky; top: 0; z-index: 40; background: #ede6d9; border-bottom: 2px solid #cfc4b2; padding: 12px 20px 14px; box-shadow: 0 4px 14px rgba(34,31,28,.08); }
+  .book-inner { max-width: 720px; margin: 0 auto; display: flex; align-items: center; gap: 18px; }
+  .book-edges { position: relative; flex: 1; display: flex; align-items: stretch; height: 26px; background: #d9d0c0; border: 2px solid #593f32; border-radius: 3px; cursor: pointer; touch-action: none; }
+  .book-edges:focus-visible { outline: 3px solid var(--ribbon); outline-offset: 2px; }
+  .stack-left { width: 0%; background: repeating-linear-gradient(90deg, #fffdf8 0 2px, #e0d6c5 2px 4px); border-right: 1px solid #b5a894; }
+  .stack-right { flex: 1; background: repeating-linear-gradient(90deg, #f3ebdc 0 2px, #cfc2ae 2px 4px); }
+  .ribbon-mark { position: absolute; top: -3px; bottom: -10px; width: 10px; left: 0%; transform: translateX(-50%); background: var(--ribbon); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%); box-shadow: 0 2px 4px rgba(0,0,0,.25); pointer-events: none; }
+  .folio-meta { font-family: "IBM Plex Mono", monospace; font-size: 12px; font-weight: 600; color: var(--ink); white-space: nowrap; min-width: 112px; text-align: right; }
+  main { max-width: 680px; margin: 36px auto 0; padding: 44px 36px; background: var(--page); border: 1px solid #dfd6c6; box-shadow: 0 10px 28px rgba(34,31,28,.07); }
+  .kicker { font-family: "IBM Plex Mono", monospace; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--ribbon); margin-bottom: 12px; }
+  h1 { font-family: "Gloock", Georgia, serif; font-weight: 400; font-size: clamp(2.1rem, 5.4vw, 3.3rem); line-height: 1.08; margin-bottom: 18px; }
+  .lead { font-size: 1.12rem; color: var(--muted); margin-bottom: 34px; }
+  section.leaf { margin-bottom: 38px; padding-bottom: 28px; border-bottom: 1px solid #ece4d6; }
+  section.leaf:last-of-type { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; }
+  .leaf h2 { font-family: "Gloock", Georgia, serif; font-weight: 400; font-size: 1.65rem; color: var(--ink); margin-bottom: 12px; }
+  .leaf p { font-size: 1.05rem; line-height: 1.76; margin-bottom: 14px; }
+  .leaf p:last-child { margin-bottom: 0; }
+  .dropcap::first-letter { float: left; font-family: "Gloock", Georgia, serif; font-size: 3.1rem; line-height: .88; padding: 4px 8px 0 0; color: var(--ribbon); }
+  @media (max-width: 600px) {
+    .book-bar { padding: 10px 14px 12px; }
+    .book-inner { gap: 10px; }
+    .folio-meta { min-width: 82px; font-size: 11px; }
+    main { margin: 18px 10px 0; padding: 26px 20px; }
+  }
+</style>
+</head>
+<body>
+<header class="book-bar" aria-label="Canto del libro">
+  <div class="book-inner">
+    <div class="book-edges" id="bookEdges" role="slider" tabindex="0" aria-label="Pasar páginas del libro" aria-valuemin="1" aria-valuemax="240" aria-valuenow="1" aria-valuetext="Página 1 de 240">
+      <div class="stack-left" id="stackLeft" aria-hidden="true"></div>
+      <div class="stack-right" aria-hidden="true"></div>
+      <div class="ribbon-mark" id="ribbon" aria-hidden="true"></div>
+    </div>
+    <span class="folio-meta" id="pageOut" aria-live="polite">Pág. 1 / 240</span>
+  </div>
+</header>
+
+<main>
+  <p class="kicker">Objeto · Cinta de raso</p>
+  <h1>El canto del libro se llena de hojas leídas</h1>
+  <p class="lead">Toca o arrastra sobre el lomo superior para pasar páginas. Cada hoja que queda atrás engrosa el fajo izquierdo y adelgaza el derecho.</p>
+
+  <section class="leaf">
+    <h2>I. El grosor real de la lectura</h2>
+    <p class="dropcap">Quien lee en papel sabe exactamente cómo avanza sin mirar el número de página. Basta notar con los pulgares cuánto peso se ha mudado de la mano derecha a la izquierda.</p>
+    <p>Esa sensación física suele perderse en el navegador porque el texto fluye en un lienzo infinito. Recuperar el canto rayado devuelve la proporción de un volumen real en muy pocos píxeles.</p>
+  </section>
+
+  <section class="leaf">
+    <h2>II. La cinta burdeos</h2>
+    <p>El marcapáginas de raso no compite con el cuerpo del texto: apenas asoma unos milímetros por debajo del borde superior y se desliza con naturalidad entre las dos mitades del bloque de papel.</p>
+    <p>Al pulsar con el ratón, con el dedo o usando las flechas del teclado sobre la barra, puedes abrir el ejemplar en cualquier página del 1 al 240.</p>
+  </section>
+
+  <section class="leaf">
+    <h2>III. Hojas que ya son tuyas</h2>
+    <p>El fajo izquierdo tiene un tono marfil más limpio que el derecho. La diferencia es sutil, pero suficiente para celebrar visualmente las páginas que ya has recorrido.</p>
+    <p>Las tipografías editoriales con serifa acompañan el ritmo reposado de la barra y convierten el desplazamiento en un gesto casi silencioso.</p>
+  </section>
+
+  <section class="leaf">
+    <h2>IV. Cerrar la contraportada</h2>
+    <p>Cuando el indicador alcanza la página 240 la cinta reposa en el margen derecho. Todo el volumen ha pasado al otro lado y solo queda reposar el libro en la mesa o volver al principio con la tecla Inicio.</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  const TOTAL = 240;
+  const bookEdges = document.getElementById('bookEdges');
+  const stackLeft = document.getElementById('stackLeft');
+  const ribbon = document.getElementById('ribbon');
+  const pageOut = document.getElementById('pageOut');
+
+  const progress = () => {
+    const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    return Math.min(1, Math.max(0, window.scrollY / max));
+  };
+  const jumpTo = (p) => {
+    const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    window.scrollTo({ top: Math.min(1, Math.max(0, p)) * max, behavior: 'auto' });
+  };
+
+  const render = () => {
+    const p = progress();
+    const pg = Math.max(1, Math.min(TOTAL, Math.round(1 + p * (TOTAL - 1))));
+    stackLeft.style.width = `${(p * 100).toFixed(2)}%`;
+    ribbon.style.left = `${(p * 100).toFixed(2)}%`;
+    pageOut.textContent = `Pág. ${pg} / ${TOTAL}`;
+    bookEdges.setAttribute('aria-valuenow', String(pg));
+    bookEdges.setAttribute('aria-valuetext', `Página ${pg} de ${TOTAL}`);
+  };
+
+  let drag = false;
+  const fromE = (e) => {
+    const r = bookEdges.getBoundingClientRect();
+    jumpTo((e.clientX - r.left) / Math.max(1, r.width));
+  };
+  bookEdges.addEventListener('pointerdown', (e) => { drag = true; bookEdges.setPointerCapture(e.pointerId); fromE(e); });
+  bookEdges.addEventListener('pointermove', (e) => { if (drag) fromE(e); });
+  bookEdges.addEventListener('pointerup', () => { drag = false; });
+  bookEdges.addEventListener('pointercancel', () => { drag = false; });
+  bookEdges.addEventListener('keydown', (e) => {
+    const p = progress();
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); jumpTo(p + 0.05); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); jumpTo(p - 0.05); }
+    else if (e.key === 'Home') { e.preventDefault(); jumpTo(0); }
+    else if (e.key === 'End') { e.preventDefault(); jumpTo(1); }
+  });
+
+  window.addEventListener('scroll', () => requestAnimationFrame(render), { passive: true });
+  window.addEventListener('resize', render);
+  render();
+})();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menú baraja — Catálogo</title>
+<meta name="description" content="Mazo de cartas que se reparte en abanico sobre la mesa y trae la sección elegida al frente.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root {
+    --felt: #123c2d;
+    --felt-dark: #0a251b;
+    --card: #fbf6ec;
+    --red: #c8372d;
+    --ink: #171a18;
+    --gold: #d6b15e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100svh;
+    font: 400 16px/1.5 "Hanken Grotesk", system-ui, sans-serif;
+    color: var(--card);
+    background: radial-gradient(circle at 50% 35%, #1c5843 0%, var(--felt) 52%, var(--felt-dark) 100%);
+    overflow-x: hidden;
+  }
+  main {
+    max-width: 1020px;
+    margin: 0 auto;
+    padding: clamp(28px, 5vw, 56px) clamp(16px, 4vw, 32px) 92px;
+    text-align: center;
+  }
+  .eyebrow { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--gold); margin: 0 0 8px; }
+  h1 { font: 400 clamp(38px, 6vw, 62px)/1 "Gloock", Georgia, serif; margin: 0; }
+  .sub { margin: 10px auto 24px; color: #cde2d9; max-width: 48ch; }
+  .actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+  .btn {
+    border: 1px solid var(--gold);
+    background: rgba(10,37,27,.6);
+    color: var(--card);
+    padding: 10px 18px;
+    border-radius: 999px;
+    font: 600 14px/1 "Hanken Grotesk", system-ui, sans-serif;
+    cursor: pointer;
+    transition: background .2s, color .2s;
+  }
+  .btn.primary { background: var(--gold); color: var(--ink); }
+  .btn:hover { background: var(--card); color: var(--ink); }
+  .btn:focus-visible { outline: 3px solid var(--card); outline-offset: 3px; }
+
+  .mesa {
+    position: relative;
+    height: 310px;
+    max-width: 760px;
+    margin: 16px auto 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: manipulation;
+    overflow: hidden;
+  }
+  .carta {
+    position: absolute;
+    width: 170px;
+    height: 238px;
+    background: var(--card);
+    color: var(--ink);
+    border-radius: 14px;
+    border: 2px solid #dfd3bd;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    text-align: left;
+    box-shadow: 0 18px 34px rgba(0,0,0,.38);
+    cursor: pointer;
+    transform-origin: 50% 105%;
+    transition: transform .42s cubic-bezier(.22,1,.36,1), box-shadow .3s ease, border-color .2s;
+  }
+  .carta.roja { color: var(--red); }
+  .carta .palo { font-size: 20px; line-height: 1; font-weight: 700; display: flex; justify-content: space-between; }
+  .carta .centro { font: 400 24px/1.1 "Gloock", Georgia, serif; color: var(--ink); }
+  .carta .pie { font-size: 12px; color: #5b554b; border-top: 1px solid #e2d6c0; padding-top: 6px; }
+  .carta.activa {
+    border-color: var(--gold);
+    box-shadow: 0 26px 48px rgba(0,0,0,.55), 0 0 0 3px var(--gold);
+    z-index: 10 !important;
+  }
+  .carta:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; }
+
+  .lectura {
+    max-width: 680px;
+    margin: 0 auto;
+    background: rgba(10,37,27,.65);
+    border: 1px solid rgba(214,177,94,.4);
+    border-radius: 14px;
+    padding: 20px 24px;
+    text-align: left;
+  }
+  .lectura .k { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
+  .lectura h2 { font: 400 28px/1.1 "Gloock", Georgia, serif; margin: 6px 0 8px; color: var(--card); }
+  .lectura p { margin: 0; color: #d8e7e0; }
+  @media (max-width: 560px) {
+    .mesa { height: 270px; }
+    .carta { width: 132px; height: 192px; padding: 10px; }
+    .carta .centro { font-size: 19px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">Menús · Mazo de cartas</p>
+  <h1>Menú baraja</h1>
+  <p class="sub">Reparte las secciones en la mesa con un toque o la barra espaciadora. Elige cualquier carta para traerla al frente.</p>
+
+  <div class="actions">
+    <button type="button" class="btn primary" id="repartir">Repartir abanico</button>
+    <button type="button" class="btn" id="prev">← Anterior</button>
+    <button type="button" class="btn" id="next">Siguiente →</button>
+  </div>
+
+  <div class="mesa" id="mesa" role="tablist" aria-label="Cartas de navegación"></div>
+
+  <section class="lectura" id="lectura" aria-live="polite">
+    <div class="k" id="lk"></div>
+    <h2 id="lh"></h2>
+    <p id="lp"></p>
+  </section>
+</main>
+<script>
+(() => {
+  const cartas = [
+    { palo: '♠', val: 'A', titulo: 'Inicio', pie: 'Entrada al salón', desc: 'La vista principal con las novedades de la temporada, el tablero abierto y los accesos directos más frecuentes.', roja: false },
+    { palo: '♥', val: 'K', titulo: 'Carta', pie: 'Platos de mesa', desc: 'Selección breve de raciones, conservas y copas elegidas para compartir sin mirar el reloj.', roja: true },
+    { palo: '♣', val: 'Q', titulo: 'Agenda', pie: 'Noches y torneos', desc: 'Calendario de veladas semanales, encuentros acústicos y partidas amistosas con reserva de mesa.', roja: false },
+    { palo: '♦', val: 'J', titulo: 'Galería', pie: 'Archivo visual', desc: 'Recopilación de carteles, fotografías de sala y objetos rescatados que dan forma a nuestra identidad.', roja: true },
+    { palo: '♠', val: '10', titulo: 'Reservas', pie: 'Mesa y contacto', desc: 'Confirmación rápida de comensales, horarios disponibles y teléfono directo de sala.', roja: false }
+  ];
+  const mesa = document.getElementById('mesa');
+  const btnFan = document.getElementById('repartir');
+  let fan = true;
+  let active = 2;
+
+  const els = cartas.map((c, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'carta' + (c.roja ? ' roja' : '');
+    b.setAttribute('role', 'tab');
+    b.innerHTML = `<div class="palo"><span>${c.val}</span><span>${c.palo}</span></div><div class="centro">${c.titulo}</div><div class="pie">${c.pie}</div>`;
+    b.addEventListener('click', () => {
+      if (!fan) { fan = true; }
+      setActive(i);
+    });
+    mesa.appendChild(b);
+    return b;
+  });
+
+  function layout() {
+    const spread = window.innerWidth < 560 ? 52 : 108;
+    const mid = (cartas.length - 1) / 2;
+    els.forEach((el, i) => {
+      const off = i - mid;
+      const isAct = i === active;
+      el.classList.toggle('activa', isAct);
+      el.setAttribute('aria-selected', String(isAct));
+      el.tabIndex = isAct ? 0 : -1;
+      if (fan) {
+        const x = off * spread;
+        const y = Math.abs(off) * 14 - (isAct ? 26 : 0);
+        const rot = off * 9;
+        el.style.transform = `translate(${x}px, ${y}px) rotate(${rot}deg) scale(${isAct ? 1.08 : 1})`;
+        el.style.zIndex = String(isAct ? 10 : cartas.length - Math.abs(Math.round(off)));
+      } else {
+        const x = off * 4;
+        const y = -i * 2 - (isAct ? 12 : 0);
+        const rot = off * 1.4;
+        el.style.transform = `translate(${x}px, ${y}px) rotate(${rot}deg)`;
+        el.style.zIndex = String(isAct ? 10 : i + 1);
+      }
+    });
+    btnFan.textContent = fan ? 'Recoger mazo' : 'Repartir abanico';
+    const c = cartas[active];
+    document.getElementById('lk').textContent = `${c.val} ${c.palo} · ${c.pie}`;
+    document.getElementById('lh').textContent = c.titulo;
+    document.getElementById('lp').textContent = c.desc;
+  }
+
+  function setActive(idx, focus = false) {
+    active = (idx + cartas.length) % cartas.length;
+    layout();
+    if (focus) els[active].focus();
+  }
+
+  btnFan.addEventListener('click', () => { fan = !fan; layout(); });
+  document.getElementById('prev').addEventListener('click', () => setActive(active - 1));
+  document.getElementById('next').addEventListener('click', () => setActive(active + 1));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') { e.preventDefault(); setActive(active + 1, true); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); setActive(active - 1, true); }
+    if (e.key === ' ' && document.activeElement === document.body) { e.preventDefault(); fan = !fan; layout(); }
+  });
+  window.addEventListener('resize', layout);
+  layout();
+})();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

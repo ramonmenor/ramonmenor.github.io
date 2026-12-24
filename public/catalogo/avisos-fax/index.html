@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avisos en fax — Catálogo</title>
+<meta name="description" content="Notificaciones impresas en una tira continua de papel térmico que sale de una ranura y se arranca cuando terminas.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root { --plastico: #dbd5c7; --borde: #8e8674; --lcd: #1b2f25; --lcd-txt: #bce88d; --papel: #f9faf6; --tinta: #1b1f25; --verde: #1b6b6f; --foco: #1b6b6f; }
+  body { min-height: 100svh; background: linear-gradient(180deg, #cbc4b5, #e6e1d6); color: var(--tinta); font-family: "Chivo", system-ui, sans-serif; padding: 24px 16px 90px; display: flex; flex-direction: column; align-items: center; }
+  .fax { width: min(640px, 100%); background: var(--plastico); border: 2px solid var(--borde); border-radius: 16px 16px 6px 6px; padding: 22px 22px 14px; box-shadow: 0 18px 34px rgba(0,0,0,.22), inset 0 2px 0 rgba(255,255,255,.7); position: relative; z-index: 2; }
+  .fax-cab { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+  h1 { font: 800 28px/1 "Chivo", sans-serif; letter-spacing: -.02em; }
+  .lcd { background: var(--lcd); color: var(--lcd-txt); font: 500 12.5px/1.3 "Martian Mono", monospace; padding: 10px 14px; border: 3px solid #6b6455; min-width: 210px; box-shadow: inset 0 2px 8px rgba(0,0,0,.6); }
+  .botones { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .botones button { min-height: 40px; padding: 0 14px; font-weight: 700; font-size: 13.5px; border: 2px solid #595246; background: #f2ede2; color: var(--tinta); box-shadow: 0 3px 0 #595246; }
+  .botones button:hover { background: #fff; }
+  .botones button:active { transform: translateY(2px); box-shadow: 0 1px 0 #595246; }
+  .botones .arrancar { background: var(--verde); color: #fff; border-color: #0e4144; box-shadow: 0 3px 0 #0e4144; margin-left: auto; }
+  .ranura { height: 12px; background: #1e1d1a; border-radius: 3px; box-shadow: inset 0 3px 6px #000; }
+  .tira-wrap { width: min(560px, 92%); overflow: hidden; margin-top: -4px; }
+  .tira { background: var(--papel); color: var(--tinta); font: 400 12.5px/1.55 "Martian Mono", monospace; padding: 14px 20px 26px; box-shadow: 0 14px 26px rgba(0,0,0,.16); border-left: 1px solid #d5d7cf; border-right: 1px solid #d5d7cf; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), 96% 100%, 92% calc(100% - 10px), 88% 100%, 84% calc(100% - 10px), 80% 100%, 76% calc(100% - 10px), 72% 100%, 68% calc(100% - 10px), 64% 100%, 60% calc(100% - 10px), 56% 100%, 52% calc(100% - 10px), 48% 100%, 44% calc(100% - 10px), 40% 100%, 36% calc(100% - 10px), 32% 100%, 28% calc(100% - 10px), 24% 100%, 20% calc(100% - 10px), 16% 100%, 12% calc(100% - 10px), 8% 100%, 4% calc(100% - 10px), 0 100%); transition: transform .32s ease, opacity .25s ease; }
+  .tira.corte { transform: translateY(42px) rotate(-1.5deg); opacity: 0; }
+  .bloque { padding: 10px 0; border-bottom: 1.5px dashed #aab0a8; animation: imprime .3s ease-out; }
+  @keyframes imprime { from { opacity: 0; transform: translateY(-10px); } }
+  .bloque:last-child { border-bottom: 0; }
+  .bloque-cab { display: flex; justify-content: space-between; font-size: 11px; color: #545b58; margin-bottom: 4px; }
+  .bloque b { display: block; font-size: 13px; }
+  .vacio { text-align: center; color: #676d68; padding: 12px 0; font-size: 12px; }
+  @media (max-width: 520px) { .botones .arrancar { margin-left: 0; width: 100%; } .lcd { width: 100%; } }
+</style>
+</head>
+<body>
+<section class="fax" aria-label="Impresora de avisos en fax">
+  <div class="fax-cab">
+    <div>
+      <h1>Avisos en fax</h1>
+      <p style="font-size:13.5px;color:#4f493e">Cada aviso sale impreso en la tira térmica continua.</p>
+    </div>
+    <div class="lcd" id="lcd" aria-live="polite">ESTADO: EN LÍNEA<br>AVISOS EN TIRA: 0</div>
+  </div>
+  <div class="botones">
+    <button type="button" data-f="PEDIDO">Imprimir pedido</button>
+    <button type="button" data-f="SISTEMA">Imprimir sistema</button>
+    <button type="button" data-f="URGENTE">Imprimir urgente</button>
+    <button type="button" class="arrancar" id="arrancar">Arrancar tira</button>
+  </div>
+  <div class="ranura" aria-hidden="true"></div>
+</section>
+<div class="tira-wrap">
+  <div class="tira" id="tira" role="log" aria-label="Tira de papel térmico">
+    <p class="vacio" id="vacio">--- SIN TRANSMISIONES ---</p>
+  </div>
+</div>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const DATA = {
+    PEDIDO:  [['Albarán #4821', '14 cajas de cerámica recibidas en muelle B.'], ['Envío #4822', 'Salida confirmada hacia Valencia.']],
+    SISTEMA: [['Respaldo nocturno', 'Base de datos copiada correctamente (1,4 GB).'], ['Certificado SSL', 'Renovación automática completada.']],
+    URGENTE: [['Aviso de corte', 'Revisión eléctrica prevista a las 22:00.'], ['Error de cola', 'Reintento pendiente en servidor de correo.']],
+  };
+  const i = { PEDIDO: 0, SISTEMA: 0, URGENTE: 0 };
+  let total = 0;
+
+  function lcd(estado) {
+    $('#lcd').innerHTML = `ESTADO: ${estado}<br>AVISOS EN TIRA: ${total}`;
+  }
+
+  function imprimir(tipo) {
+    const [t, x] = DATA[tipo][i[tipo]++ % DATA[tipo].length];
+    const h = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    $('#vacio').hidden = true;
+    const div = document.createElement('article');
+    div.className = 'bloque';
+    div.innerHTML = `<div class="bloque-cab"><span>[${tipo}]</span><time>${h}</time></div><b></b><span class="txt"></span>`;
+    div.querySelector('b').textContent = t;
+    div.querySelector('.txt').textContent = x;
+    $('#tira').append(div);
+    total++;
+    lcd(`IMPRIMIENDO ${tipo}`);
+    setTimeout(() => lcd('EN LÍNEA'), 900);
+  }
+
+  document.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => imprimir(b.dataset.f)));
+  $('#arrancar').addEventListener('click', () => {
+    if (!total) return;
+    const tira = $('#tira');
+    tira.classList.add('corte');
+    setTimeout(() => {
+      tira.querySelectorAll('.bloque').forEach((n) => n.remove());
+      $('#vacio').hidden = false;
+      total = 0;
+      tira.classList.remove('corte');
+      lcd('TIRA ARRANCADA');
+    }, 300);
+  });
+
+  imprimir('SISTEMA');
+})();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

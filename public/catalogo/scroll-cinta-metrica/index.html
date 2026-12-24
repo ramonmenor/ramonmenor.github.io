@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scroll cinta métrica — Componente</title>
+<meta name="description" content="Barra de progreso de lectura con forma de cinta métrica enrollable de carpintero que mide el avance del texto en centímetros y metros.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root {
+    --bg: #f3efe6; --paper: #faf8f2; --ink: #1a1916; --muted: #5e5a50;
+    --tape: #f5c400; --tape-dark: #d9a900; --red: #c8281c; --foco: #c8281c;
+  }
+  body { background: var(--bg); color: var(--ink); font-family: "Schibsted Grotesk", system-ui, sans-serif; padding-bottom: 96px; }
+  .tape-bar { position: sticky; top: 0; z-index: 40; display: flex; align-items: stretch; height: 58px; background: #1a1916; border-bottom: 3px solid #0e0d0b; box-shadow: 0 4px 16px rgba(0,0,0,.18); }
+  .reel { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; padding: 0 14px; background: linear-gradient(180deg, #2d2a24, #141310); color: #f5f2ea; border-right: 2px solid #0a0908; }
+  .reel-lock { width: 12px; height: 26px; background: var(--red); border-radius: 2px; box-shadow: inset 0 -2px 0 rgba(0,0,0,.35); }
+  .readout { font-family: "IBM Plex Mono", monospace; font-size: 13px; font-weight: 600; letter-spacing: .04em; min-width: 78px; text-align: right; color: var(--tape); }
+  .track { position: relative; flex: 1; background: #26241f; overflow: hidden; cursor: ew-resize; touch-action: none; }
+  .track:focus-visible { outline: 3px solid var(--tape); outline-offset: -3px; }
+  .strip { position: absolute; inset: 7px auto 7px 0; width: 0%; background: linear-gradient(180deg, #ffd426 0%, var(--tape) 55%, var(--tape-dark) 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 3px 0 8px rgba(0,0,0,.45); overflow: hidden; }
+  .ticks { position: absolute; inset: 0; width: 100vw; max-width: 100%; background-image:
+    repeating-linear-gradient(90deg, #1a1916 0 1px, transparent 1px 12px),
+    repeating-linear-gradient(90deg, #1a1916 0 2px, transparent 2px 60px),
+    repeating-linear-gradient(90deg, var(--red) 0 2px, transparent 2px 120px);
+    background-size: 12px 10px, 60px 18px, 120px 26px; background-repeat: repeat-x; background-position: 0 0; }
+  .hook { position: absolute; top: 4px; bottom: 4px; width: 5px; background: #c9cfd4; border-left: 1px solid #fff; border-right: 1px solid #3c4043; left: 0; pointer-events: none; }
+  .tip-cm { position: absolute; bottom: 4px; right: 8px; font-family: "IBM Plex Mono", monospace; font-size: 11px; color: #b8b3a6; pointer-events: none; }
+  main { max-width: 720px; margin: 0 auto; padding: 48px 20px 40px; }
+  .kicker { font-family: "IBM Plex Mono", monospace; font-size: 12px; text-transform: uppercase; letter-spacing: .12em; color: var(--red); margin-bottom: 10px; }
+  h1 { font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: clamp(2.6rem, 7vw, 4.4rem); line-height: .98; letter-spacing: -.01em; margin-bottom: 18px; }
+  .lead { font-size: 1.15rem; color: var(--muted); max-width: 58ch; margin-bottom: 40px; }
+  .measure-block { position: relative; background: var(--paper); border: 1px solid #dcd5c6; border-left: 5px solid var(--tape); padding: 26px 26px 26px 28px; margin-bottom: 34px; box-shadow: 0 2px 0 rgba(26,25,22,.05); }
+  .measure-block .tag { font-family: "IBM Plex Mono", monospace; font-size: 11px; font-weight: 600; color: var(--muted); display: flex; justify-content: space-between; margin-bottom: 8px; }
+  .measure-block h2 { font-family: "Barlow Condensed", sans-serif; font-size: 1.7rem; line-height: 1.1; margin-bottom: 12px; }
+  .measure-block p { margin-bottom: 14px; font-size: 1.02rem; }
+  .measure-block p:last-child { margin-bottom: 0; }
+  .measure-block.past { border-left-color: var(--red); }
+  .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 40px; padding-top: 24px; border-top: 2px dashed #c8c0af; }
+  .stat { background: var(--ink); color: var(--bg); padding: 16px; }
+  .stat b { display: block; font-family: "IBM Plex Mono", monospace; font-size: 1.3rem; color: var(--tape); }
+  .stat span { font-size: .82rem; color: #cbc5b7; }
+  @media (max-width: 560px) { .reel { padding: 0 10px; gap: 6px; } .readout { font-size: 12px; min-width: 64px; } .summary { grid-template-columns: 1fr; } .tip-cm { display: none; } }
+</style>
+</head>
+<body>
+<header class="tape-bar" aria-label="Medidor de lectura">
+  <div class="reel"><span class="reel-lock" aria-hidden="true"></span><span class="readout" id="cmOut" aria-live="polite">0 cm</span></div>
+  <div class="track" id="track" role="slider" tabindex="0" aria-label="Avance de lectura en centímetros" aria-valuemin="0" aria-valuemax="300" aria-valuenow="0" aria-valuetext="0 centímetros">
+    <div class="strip" id="strip"><div class="ticks" aria-hidden="true"></div></div>
+    <div class="hook" id="hook" aria-hidden="true"></div>
+    <span class="tip-cm" aria-hidden="true">3,00 m · arrastra o usa ← →</span>
+  </div>
+</header>
+
+<main>
+  <p class="kicker">Objeto · Metro enrollable</p>
+  <h1>Cada párrafo se mide en centímetros</h1>
+  <p class="lead">Baja por el ensayo para desenrollar la cinta amarilla. También puedes arrastrar sobre el carril o usar las flechas del teclado para saltar a una marca exacta.</p>
+
+  <article class="measure-block" data-cm="0">
+    <div class="tag"><span>TRAMO 01</span><span>0 – 60 cm</span></div>
+    <h2>Medir dos veces, cortar una</h2>
+    <p>En cualquier taller de madera el respeto empieza antes de encender la sierra. La cinta métrica no sirve solo para saber cuánto mide un tablón: obliga a detenerse, apoyar el gancho metálico en el canto y confirmar la intención antes de dejar una marca irreversible.</p>
+    <p>Un buen lector lee con el mismo ritmo. No salta del primer titular al último párrafo sin haber comprobado la veta del argumento. La precisión no frena el avance; evita repetir el camino dos veces por haber corrido demasiado.</p>
+  </article>
+
+  <article class="measure-block" data-cm="60">
+    <div class="tag"><span>TRAMO 02</span><span>60 – 120 cm</span></div>
+    <h2>La holgura del gancho</h2>
+    <p>Quien estrena un metro suele pensar que el remache flojo del extremo es un defecto de fábrica. En realidad ese milímetro de juego compensa el grosor del propio gancho según midas desde fuera de una tabla o apoyado contra una pared interior.</p>
+    <p>Las interfaces honestas guardan tolerancias parecidas. Un indicador de progreso nunca debería fingir una exactitud matemática fría cuando la gente solo necesita orientarse: saber cuánto lleva hecho y cuánto aire le queda por delante.</p>
+  </article>
+
+  <article class="measure-block" data-cm="120">
+    <div class="tag"><span>TRAMO 03</span><span>120 – 180 cm</span></div>
+    <h2>Marcas rojas para el ojo cansado</h2>
+    <p>En la cinta física los múltiplos de diez destacan en rojo o negrita porque el carpintero lee desde un metro de distancia, con serrín en los anteojos y poca luz. No hace falta leer cada raya de milímetro para saber en qué zona estás.</p>
+    <p>Al recorrer un texto largo pasa exactamente lo mismo. Los subtítulos breves, las pausas de aire y un indicador claro en la parte superior funcionan como las marcas de decímetro: devuelven la ubicación en un golpe de vista.</p>
+  </article>
+
+  <article class="measure-block" data-cm="180">
+    <div class="tag"><span>TRAMO 04</span><span>180 – 240 cm</span></div>
+    <h2>La tensión del muelle</h2>
+    <p>El placer de soltar el botón rojo y escuchar cómo la cinta regresa al carrete tiene mucho que ver con la física real. Hay una resistencia suave cuando tiras y un chasquido firme cuando decides volver al principio.</p>
+    <p>En digital conviene imitar esa respuesta limpia: transiciones cortas que acompañan el dedo sin ir retrasadas, y una vuelta inmediata al inicio cuando el usuario pulsa Home o toca el principio del carril.</p>
+  </article>
+
+  <article class="measure-block" data-cm="240">
+    <div class="tag"><span>TRAMO 05</span><span>240 – 300 cm</span></div>
+    <h2>Cierre de escuadra</h2>
+    <p>Cuando la cinta marca tres metros exactos el ensayo termina. El último párrafo no debería alargar la pieza por compromiso; igual que una moldura bien cortada, el final encaja con el borde sin necesitar masilla ni adornos extra.</p>
+    <p>Has recorrido todo el banco de trabajo. Si te apetece revisar un tramo concreto, pulsa en cualquier punto de la cinta amarilla superior o utiliza Inicio y Fin para volver a cero.</p>
+  </article>
+
+  <section class="summary" aria-label="Resumen de lectura">
+    <div class="stat"><b id="statM">0,00 m</b><span>Distancia recorrida</span></div>
+    <div class="stat"><b id="statPct">0%</b><span>Cinta desplegada</span></div>
+    <div class="stat"><b id="statTramo">1 / 5</b><span>Tramo actual</span></div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const MAX_CM = 300;
+  const track = document.getElementById('track');
+  const strip = document.getElementById('strip');
+  const hook = document.getElementById('hook');
+  const cmOut = document.getElementById('cmOut');
+  const statM = document.getElementById('statM');
+  const statPct = document.getElementById('statPct');
+  const statTramo = document.getElementById('statTramo');
+  const blocks = [...document.querySelectorAll('.measure-block')];
+
+  const progress = () => {
+    const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    return Math.min(1, Math.max(0, window.scrollY / max));
+  };
+  const jumpTo = (p) => {
+    const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    window.scrollTo({ top: Math.min(1, Math.max(0, p)) * max, behavior: 'auto' });
+  };
+
+  const render = () => {
+    const p = progress();
+    const cm = Math.round(p * MAX_CM);
+    const pct = Math.round(p * 100);
+    strip.style.width = `${p * 100}%`;
+    hook.style.left = `calc(${p * 100}% - ${p * 5}px)`;
+    cmOut.textContent = cm >= 100 ? `${(cm / 100).toFixed(2).replace('.', ',')} m` : `${cm} cm`;
+    statM.textContent = `${(cm / 100).toFixed(2).replace('.', ',')} m`;
+    statPct.textContent = `${pct}%`;
+    const active = Math.min(blocks.length, Math.max(1, Math.floor(p * blocks.length) + 1));
+    statTramo.textContent = `${active} / ${blocks.length}`;
+    blocks.forEach((b, i) => b.classList.toggle('past', i < active));
+    track.setAttribute('aria-valuenow', String(cm));
+    track.setAttribute('aria-valuetext', `${cm} centímetros`);
+  };
+
+  let dragging = false;
+  const fromEvent = (e) => {
+    const r = track.getBoundingClientRect();
+    jumpTo((e.clientX - r.left) / Math.max(1, r.width));
+  };
+  track.addEventListener('pointerdown', (e) => { dragging = true; track.setPointerCapture(e.pointerId); fromEvent(e); });
+  track.addEventListener('pointermove', (e) => { if (dragging) fromEvent(e); });
+  track.addEventListener('pointerup', () => { dragging = false; });
+  track.addEventListener('pointercancel', () => { dragging = false; });
+  track.addEventListener('keydown', (e) => {
+    const p = progress();
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); jumpTo(p + 0.05); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); jumpTo(p - 0.05); }
+    else if (e.key === 'Home') { e.preventDefault(); jumpTo(0); }
+    else if (e.key === 'End') { e.preventDefault(); jumpTo(1); }
+  });
+  window.addEventListener('scroll', () => requestAnimationFrame(render), { passive: true });
+  window.addEventListener('resize', render);
+  render();
+})();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

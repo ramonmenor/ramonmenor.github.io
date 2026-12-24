@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cabina — Comprueba si entra antes de facturar</title>
+<meta name="description" content="Medidor interactivo de maleta de cabina por aerolínea con jaula SVG, control de medidas y calculadora de peso de equipaje.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root{--bg:#f2f5f9;--card:#fff;--ink:#121b28;--blue:#0f52ba;--ok:#147a4d;--bad:#d63638;--mut:#566579;--line:#d2dae5}
+  body{background:var(--bg);color:var(--ink);font-family:"Onest",sans-serif;margin:0;padding-bottom:5rem}
+  h1,h2{font-family:"Unbounded",sans-serif;font-weight:600;line-height:1.12;margin:0}
+  .mono{font-family:"IBM Plex Mono",monospace}
+  .wrap{max-width:1080px;margin:0 auto;padding:1.5rem 1.25rem}
+  .top{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1.5px solid var(--ink);padding-bottom:.75rem;margin-bottom:1.5rem;flex-wrap:wrap;gap:.5rem}
+  .airlines{display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0 1.4rem}
+  .abtn{border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:.48rem .9rem;border-radius:8px;cursor:pointer;font-size:.88rem;font-weight:500}
+  .abtn[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:1.4rem;align-items:start}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1.25rem}
+  .badge{display:inline-block;padding:.35rem .75rem;border-radius:999px;font-family:"IBM Plex Mono",monospace;font-size:.78rem;font-weight:600;margin-bottom:.75rem}
+  .badge.ok{background:#e3f4ec;color:var(--ok)}
+  .badge.bad{background:#fde9e9;color:var(--bad)}
+  label.sl{display:block;font-size:.84rem;margin:.7rem 0;color:var(--mut)}
+  label.sl input{width:100%;accent-color:var(--blue)}
+  .pack{list-style:none;padding:0;margin:.75rem 0 0;display:grid;gap:.4rem}
+  .pack label{display:flex;justify-content:space-between;align-items:center;padding:.45rem .65rem;border:1px solid var(--line);border-radius:6px;cursor:pointer;font-size:.88rem}
+  .gauge{height:12px;background:#e3e9f2;border-radius:99px;overflow:hidden;margin:.6rem 0 .25rem}
+  .gauge span{display:block;height:100%;background:var(--ok);transition:width .2s,background .2s}
+  @media(max-width:800px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <span style="font-family:'Unbounded',sans-serif;font-weight:700;font-size:1.15rem;letter-spacing:-.02em">CABINA</span>
+    <span class="mono" style="font-size:.74rem;color:var(--mut)">CONTROL DE PUERTA · MEDIDOR SVG</span>
+  </header>
+
+  <h1 style="font-size:clamp(1.85rem,4.5vw,3rem);margin-bottom:.5rem">Comprueba si entra antes de facturar.</h1>
+  <p style="color:var(--mut);max-width:56ch;margin:0">Elige compañía, ajusta tu maleta y marca lo que llevas dentro para evitar sorpresas en el arco de embarque.</p>
+
+  <div class="airlines" id="airlines" role="group" aria-label="Aerolínea"></div>
+
+  <div class="grid">
+    <section class="panel" aria-live="polite">
+      <span class="badge ok" id="fitBadge">✓ ENTRA EN CABINA</span>
+      <svg id="sizer" viewBox="0 0 360 220" style="width:100%;height:auto;background:#f7f9fc;border-radius:10px;border:1px solid var(--line)" role="img" aria-label="Comparador visual de maleta frente a la jaula de la aerolínea"></svg>
+      <label class="sl">Alto: <strong class="mono" id="hOut">52 cm</strong> <span class="mono" id="hLim">(máx 55)</span>
+        <input type="range" id="hIn" min="35" max="62" value="52">
+      </label>
+      <label class="sl">Ancho: <strong class="mono" id="wOut">38 cm</strong> <span class="mono" id="wLim">(máx 40)</span>
+        <input type="range" id="wIn" min="25" max="48" value="38">
+      </label>
+      <label class="sl">Fondo: <strong class="mono" id="dOut">20 cm</strong> <span class="mono" id="dLim">(máx 20)</span>
+        <input type="range" id="dIn" min="14" max="28" value="20">
+      </label>
+    </section>
+
+    <aside class="panel">
+      <h2 style="font-size:1.15rem">Peso del equipaje</h2>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:.6rem">
+        <span class="mono" style="font-size:1.6rem;font-weight:700" id="kgOut">6,2 kg</span>
+        <span class="mono" style="font-size:.82rem;color:var(--mut)" id="kgLim">Límite: 10 kg</span>
+      </div>
+      <div class="gauge"><span id="kgBar" style="width:62%"></span></div>
+      <small class="mono" id="kgMsg" style="font-size:.74rem;color:var(--ok)">Te sobran 3,8 kg</small>
+      <ul class="pack" id="packList"></ul>
+    </aside>
+  </div>
+</main>
+<script>
+const lines = [
+  { id:'iberia', name:'Iberia', h:56, w:40, d:25, kg:10 },
+  { id:'vueling', name:'Vueling', h:55, w:40, d:20, kg:10 },
+  { id:'ryanair', name:'Ryanair (Prioridad)', h:55, w:40, d:20, kg:10 },
+  { id:'easyjet', name:'easyJet (Estándar)', h:45, w:36, d:20, kg:8 }
+];
+const items = [
+  { n:'Maleta rígida vacía', kg:2.4, on:true },
+  { n:'Ropa para 3 días', kg:1.8, on:true },
+  { n:'Zapatillas extra', kg:0.8, on:false },
+  { n:'Portátil y cargador', kg:1.4, on:true },
+  { n:'Neceser líquidos (100 ml)', kg:0.6, on:true },
+  { n:'Chubasquero ligero', kg:0.4, on:false },
+  { n:'Libro de bolsillo', kg:0.3, on:false }
+];
+let cur = lines[0];
+const al = document.getElementById('airlines'), pl = document.getElementById('packList');
+const hIn = document.getElementById('hIn'), wIn = document.getElementById('wIn'), dIn = document.getElementById('dIn');
+pl.innerHTML = items.map((it,i)=>`<li><label><span><input type="checkbox" data-i="${i}" ${it.on?'checked':''}> ${it.n}</span><span class="mono">${it.kg.toFixed(1).replace('.',',')} kg</span></label></li>`).join('');
+function render(){
+  al.innerHTML = lines.map(l=>`<button type="button" class="abtn" data-id="${l.id}" aria-pressed="${l.id===cur.id}">${l.name} (${l.h}×${l.w}×${l.d})</button>`).join('');
+  const h=+hIn.value, w=+wIn.value, d=+dIn.value;
+  document.getElementById('hOut').textContent = `${h} cm`; document.getElementById('hLim').textContent = `(máx ${cur.h})`;
+  document.getElementById('wOut').textContent = `${w} cm`; document.getElementById('wLim').textContent = `(máx ${cur.w})`;
+  document.getElementById('dOut').textContent = `${d} cm`; document.getElementById('dLim').textContent = `(máx ${cur.d})`;
+  const fit = h<=cur.h && w<=cur.w && d<=cur.d;
+  const badge = document.getElementById('fitBadge');
+  badge.className = `badge ${fit?'ok':'bad'}`;
+  badge.textContent = fit ? '✓ ENTRA EN CABINA' : '✕ EXCEDE LA JAULA — FACTURAR';
+
+  const scale = 2.9, cx = 180, base = 198;
+  const cw = cur.w*scale, ch = cur.h*scale, bw = w*scale, bh = h*scale;
+  document.getElementById('sizer').innerHTML = `
+    <rect x="${cx-bw/2}" y="${base-bh}" width="${bw}" height="${bh}" rx="10" fill="${fit?'#0f52ba':'#d63638'}" opacity=".22" stroke="${fit?'#0f52ba':'#d63638'}" stroke-width="2.5"/>
+    <rect x="${cx-cw/2}" y="${base-ch}" width="${cw}" height="${ch}" rx="4" fill="none" stroke="#121b28" stroke-width="2" stroke-dasharray="6 4"/>
+    <text x="${cx}" y="18" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#566579">LÍMITE ${cur.name.toUpperCase()}: ${cur.h}×${cur.w}×${cur.d} CM</text>
+    <text x="${cx}" y="${base-bh/2+4}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="700" fill="${fit?'#0f52ba':'#d63638'}">${h}×${w}×${d}</text>`;
+
+  const kg = [...pl.querySelectorAll('input:checked')].reduce((s,el)=>s+items[+el.dataset.i].kg,0);
+  const okKg = kg <= cur.kg;
+  document.getElementById('kgOut').textContent = `${kg.toFixed(1).replace('.',',')} kg`;
+  document.getElementById('kgLim').textContent = `Límite: ${cur.kg} kg`;
+  const bar = document.getElementById('kgBar');
+  bar.style.width = `${Math.min(100, (kg/cur.kg)*100)}%`;
+  bar.style.background = okKg ? '#147a4d' : '#d63638';
+  const msg = document.getElementById('kgMsg');
+  msg.style.color = okKg ? '#147a4d' : '#d63638';
+  msg.textContent = okKg ? `Te sobran ${(cur.kg-kg).toFixed(1).replace('.',',')} kg` : `Exceso de ${(kg-cur.kg).toFixed(1).replace('.',',')} kg`;
+}
+al.addEventListener('click', e=>{ const b=e.target.closest('.abtn'); if(!b)return; cur=lines.find(l=>l.id===b.dataset.id); render(); });
+[hIn,wIn,dIn].forEach(el=>el.addEventListener('input', render));
+pl.addEventListener('change', render);
+render();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

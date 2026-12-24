@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Carrusel biombo — Biombo plegable</title>
+  <meta name="description" content="Galería en acordeón inspirada en un biombo plegable de cedro donde el panel activo se despliega y los demás se repliegan en lomos.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="../shared/web.css">
+  <style>
+    :root { --bg: #efeae1; --cedar: #2a201b; --gold: #b8933d; --ink: #211a16; --foco: #993c2d; }
+    body { min-height: 100svh; background: var(--bg); color: var(--ink); font-family: "Host Grotesk", sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 26px 16px 86px; }
+    header { text-align: center; max-width: 640px; }
+    .kicker { font-size: 11px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: #7a5c28; }
+    h1 { font-family: "Instrument Serif", serif; font-weight: 400; font-size: clamp(2.2rem, 5.4vw, 3.6rem); line-height: 1; margin-top: 4px; color: var(--cedar); }
+    .sub { font-size: 14px; color: #5c4f45; margin-top: 6px; }
+    .screen { width: min(980px, 100%); height: 420px; display: flex; gap: 8px; padding: 10px; background: var(--cedar); border-radius: 10px; box-shadow: 0 24px 50px rgba(42,32,27,.24); touch-action: pan-y; }
+    .leaf { position: relative; flex: 0.72; border-radius: 4px; overflow: hidden; color: #faf6ee; display: flex; flex-direction: column; justify-content: flex-end; padding: 20px 14px; border: 1.5px solid rgba(184,147,61,.45); transition: flex .5s cubic-bezier(.22,.82,.26,1), filter .35s; cursor: pointer; text-align: left; }
+    .leaf::before { content: ""; position: absolute; top: 8px; left: 8px; right: 8px; bottom: 8px; border: 1px solid rgba(255,248,232,.22); pointer-events: none; }
+    .leaf[aria-expanded="true"] { flex: 5.2; padding: 28px; cursor: default; }
+    .leaf[aria-expanded="false"] { filter: brightness(.86); }
+    .leaf[aria-expanded="false"]:hover { filter: brightness(1); }
+    .spine { writing-mode: vertical-rl; transform: rotate(180deg); font-family: "Instrument Serif", serif; font-size: 20px; letter-spacing: .04em; white-space: nowrap; align-self: center; margin-bottom: 6px; }
+    .leaf[aria-expanded="true"] .spine { display: none; }
+    .body { display: none; max-width: 36ch; z-index: 2; }
+    .leaf[aria-expanded="true"] .body { display: block; }
+    .body .idx { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: #f5dfb0; }
+    .body h2 { font-family: "Instrument Serif", serif; font-weight: 400; font-size: clamp(2rem, 4.4vw, 3.1rem); line-height: 1; margin: 6px 0 10px; }
+    .body p { font-size: 15px; line-height: 1.48; color: rgba(250,246,238,.92); }
+    .orn { position: absolute; top: 18px; right: 20px; opacity: .28; width: 120px; height: 120px; display: none; }
+    .leaf[aria-expanded="true"] .orn { display: block; }
+    .controls { display: flex; align-items: center; gap: 12px; }
+    .btn { padding: 10px 18px; border-radius: 999px; border: 1.5px solid var(--cedar); font-size: 13px; font-weight: 600; color: var(--cedar); background: transparent; }
+    .btn:hover { background: var(--cedar); color: #faf6ee; }
+    .count { font-size: 13px; font-weight: 600; color: #5c4f45; min-width: 56px; text-align: center; }
+    @media (max-width: 680px) {
+      .screen { flex-direction: column; height: auto; }
+      .leaf { flex: none; min-height: 54px; padding: 12px 18px; justify-content: center; }
+      .leaf[aria-expanded="true"] { min-height: 220px; padding: 24px 20px; }
+      .spine { writing-mode: horizontal-tb; transform: none; align-self: flex-start; margin: 0; font-size: 18px; }
+      .orn { width: 82px; height: 82px; top: 14px; right: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <p class="kicker">Carrusel · Biombo plegable</p>
+    <h1>Carrusel biombo</h1>
+    <p class="sub">Cada panel se despliega hacia delante mientras los demás se pliegan en lomos.</p>
+  </header>
+
+  <main style="width:100%;display:flex;flex-direction:column;align-items:center;gap:18px;">
+    <section class="screen" id="screen" aria-roledescription="carrusel" aria-label="Paneles del biombo"></section>
+    <div class="controls">
+      <button class="btn" id="prev" type="button" aria-label="Panel anterior">‹ Anterior</button>
+      <span class="count" id="count">01 / 06</span>
+      <button class="btn" id="next" type="button" aria-label="Siguiente panel">Siguiente ›</button>
+    </div>
+  </main>
+
+  <script>
+    const panels = [
+      { n: "I", t: "Alba", bg: "#264166", d: "Azul añil y niebla quieta antes de que el sol toque los aleros.", svg: `<circle cx="60" cy="60" r="46" fill="none" stroke="#f5dfb0" stroke-width="2"/><circle cx="60" cy="60" r="18" fill="#f5dfb0"/>` },
+      { n: "II", t: "Jardín", bg: "#4e6e62", d: "Verde celadón con musgo húmedo sobre piedra lisa de río.", svg: `<path d="M60 12 C95 40 95 85 60 108 C25 85 25 40 60 12Z" fill="#f5dfb0"/>` },
+      { n: "III", t: "Laca", bg: "#8f3829", d: "Bermellón profundo bruñido en siete manos de barniz natural.", svg: `<rect x="22" y="22" width="76" height="76" fill="none" stroke="#f5dfb0" stroke-width="2"/><rect x="38" y="38" width="44" height="44" fill="#f5dfb0"/>` },
+      { n: "IV", t: "Oro", bg: "#8c6d2c", d: "Pan de oro mate que refleja la luz de la tarde sin deslumbrar.", svg: `<polygon points="60,12 104,60 60,108 16,60" fill="#f5dfb0"/>` },
+      { n: "V", t: "Ceniza", bg: "#4a4642", d: "Gris cálido de papel hecho a mano y tinta diluida en agua.", svg: `<line x1="16" y1="36" x2="104" y2="36" stroke="#f5dfb0" stroke-width="3"/><line x1="16" y1="60" x2="104" y2="60" stroke="#f5dfb0" stroke-width="3"/><line x1="16" y1="84" x2="104" y2="84" stroke="#f5dfb0" stroke-width="3"/>` },
+      { n: "VI", t: "Noche", bg: "#1f2433", d: "Índigo oscuro atravesado por una fina luna creciente.", svg: `<circle cx="60" cy="60" r="42" fill="#f5dfb0"/><circle cx="76" cy="52" r="36" fill="#1f2433"/>` }
+    ];
+
+    const screen = document.getElementById('screen');
+    const count = document.getElementById('count');
+    let idx = 0, startX = 0;
+
+    panels.forEach((p, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'leaf';
+      b.style.background = p.bg;
+      b.setAttribute('aria-label', `Panel ${p.n}: ${p.t}`);
+      b.innerHTML = `<svg class="orn" viewBox="0 0 120 120" aria-hidden="true">${p.svg}</svg>
+        <span class="spine">${p.n} · ${p.t}</span>
+        <div class="body"><span class="idx">Hoja ${p.n} / VI</span><h2>${p.t}</h2><p>${p.d}</p></div>`;
+      b.addEventListener('click', () => go(i));
+      screen.appendChild(b);
+    });
+
+    function update() {
+      [...screen.children].forEach((el, i) => el.setAttribute('aria-expanded', String(i === idx)));
+      count.textContent = `0${idx + 1} / 0${panels.length}`;
+    }
+    function go(next) { idx = (next + panels.length) % panels.length; update(); }
+
+    document.getElementById('prev').addEventListener('click', () => go(idx - 1));
+    document.getElementById('next').addEventListener('click', () => go(idx + 1));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') go(idx - 1);
+      if (e.key === 'ArrowRight') go(idx + 1);
+    });
+    screen.addEventListener('pointerdown', (e) => { startX = e.clientX; });
+    screen.addEventListener('pointerup', (e) => {
+      const dx = e.clientX - startX;
+      if (Math.abs(dx) > 40) go(dx < 0 ? idx + 1 : idx - 1);
+    });
+    update();
+  </script>
+  <script src="../shared/pieza.js"></script>
+</body>
+</html>

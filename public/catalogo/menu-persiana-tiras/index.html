@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menú lamas — Catálogo</title>
+<meta name="description" content="Persiana de lamas inclinables con cinta de estor que descubre la descripción de cada destino al abrirse.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root {
+    --wall: #e8e4da;
+    --indigo: #1e2f4f;
+    --teak: #b57f4f;
+    --teak-dark: #8c5d36;
+    --sand: #f3e7d0;
+    --ink: #1b2434;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100svh;
+    font: 400 16px/1.5 "Radio Canada", system-ui, sans-serif;
+    background: var(--wall);
+    color: var(--ink);
+    overflow-x: hidden;
+  }
+  main {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: clamp(28px, 5vw, 56px) clamp(16px, 4vw, 32px) 92px;
+  }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 24px; }
+  .eyebrow { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--indigo); font-weight: 700; margin: 0 0 8px; }
+  h1 { font: 700 clamp(38px, 6vw, 62px)/.98 "Syne", system-ui, sans-serif; margin: 0; color: var(--indigo); }
+  .sub { margin: 8px 0 0; color: #435066; max-width: 46ch; }
+  .toggle-all {
+    border: 2px solid var(--indigo);
+    background: var(--indigo);
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font: 600 14px/1 "Radio Canada", system-ui, sans-serif;
+    cursor: pointer;
+  }
+  .toggle-all:hover { background: transparent; color: var(--indigo); }
+
+  .window-frame {
+    background: linear-gradient(180deg, #b8d3e8 0%, #f5e6cb 100%);
+    border: 10px solid var(--indigo);
+    border-radius: 14px;
+    padding: 16px;
+    box-shadow: 0 24px 48px rgba(30,47,79,.2);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .lama {
+    background: linear-gradient(180deg, #c99461 0%, var(--teak) 55%, var(--teak-dark) 100%);
+    border-radius: 6px;
+    color: #fff;
+    overflow: hidden;
+    box-shadow: 0 6px 12px rgba(27,36,52,.24);
+    transition: background .3s ease, transform .3s ease;
+  }
+  .lama.open {
+    background: var(--sand);
+    color: var(--ink);
+    transform: translateX(4px);
+    box-shadow: 0 10px 22px rgba(27,36,52,.18);
+  }
+  .lama-btn {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    padding: 16px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    text-align: left;
+  }
+  .lama-btn:focus-visible { outline: 3px solid var(--indigo); outline-offset: -3px; }
+  .lama-title { font: 700 clamp(20px, 3vw, 26px)/1 "Syne", system-ui, sans-serif; }
+  .lama-state { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; opacity: .85; }
+  .lama-panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows .32s cubic-bezier(.22,1,.36,1);
+  }
+  .lama.open .lama-panel { grid-template-rows: 1fr; }
+  .lama-inner { overflow: hidden; padding: 0 20px; }
+  .lama.open .lama-inner { padding-bottom: 16px; }
+  .lama-inner p { margin: 0; max-width: 60ch; color: #334155; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <p class="eyebrow">Menús · Cinta de estor</p>
+      <h1>Menú lamas</h1>
+      <p class="sub">Cada lama es un destino. Pulsa cualquiera para inclinarla y dejar pasar la luz con su contenido.</p>
+    </div>
+    <button type="button" class="toggle-all" id="toggle-all">Abrir todas</button>
+  </header>
+
+  <section class="window-frame" id="blinds" aria-label="Menú de lamas inclinables"></section>
+</main>
+<script>
+(() => {
+  const items = [
+    { title: 'Mirador', desc: 'Resumen visual de los proyectos recientes con vistas amplias, métricas clave y estado actual de publicación.' },
+    { title: 'Estudio', desc: 'Nuestra forma de diseñar en calma: prototipos en papel, pruebas reales y tipografía legible en cualquier pantalla.' },
+    { title: 'Servicios', desc: 'Auditorías de interfaz, componentes reutilizables y sitios rápidos listos para mantenerse sin dependencias pesadas.' },
+    { title: 'Diario', desc: 'Apuntes breves sobre luz, ritmo tipográfico, accesibilidad y decisiones técnicas tomadas durante cada entrega.' },
+    { title: 'Contacto', desc: 'Envíanos tu idea o un enlace a tu web actual para valorar el alcance en una sola respuesta.' }
+  ];
+  const blinds = document.getElementById('blinds');
+  const toggleBtn = document.getElementById('toggle-all');
+  const openSet = new Set([0]);
+
+  const els = items.map((it, i) => {
+    const row = document.createElement('div');
+    row.className = 'lama';
+    row.innerHTML = `
+      <button type="button" class="lama-btn" aria-expanded="false">
+        <span class="lama-title">${it.title}</span>
+        <span class="lama-state">Cerrada</span>
+      </button>
+      <div class="lama-panel"><div class="lama-inner"><p>${it.desc}</p></div></div>`;
+    const btn = row.querySelector('.lama-btn');
+    btn.addEventListener('click', () => {
+      if (openSet.has(i)) openSet.delete(i); else openSet.add(i);
+      sync();
+    });
+    btn.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); els[(i + 1) % els.length].querySelector('button').focus(); }
+      if (e.key === 'ArrowUp') { e.preventDefault(); els[(i - 1 + els.length) % els.length].querySelector('button').focus(); }
+    });
+    blinds.appendChild(row);
+    return row;
+  });
+
+  function sync() {
+    els.forEach((row, i) => {
+      const open = openSet.has(i);
+      row.classList.toggle('open', open);
+      row.querySelector('.lama-btn').setAttribute('aria-expanded', String(open));
+      row.querySelector('.lama-state').textContent = open ? 'Abierta' : 'Cerrada';
+    });
+    toggleBtn.textContent = openSet.size === items.length ? 'Cerrar todas' : 'Abrir todas';
+  }
+
+  toggleBtn.addEventListener('click', () => {
+    if (openSet.size === items.length) openSet.clear();
+    else items.forEach((_, i) => openSet.add(i));
+    sync();
+  });
+  sync();
+})();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

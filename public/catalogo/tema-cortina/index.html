@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tema cortina — Visillo y luz natural</title>
+<meta name="description" content="Descorrer el visillo revela el día sobre la habitación en penumbra y regula la claridad ambiental de la página.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root {
+    --apertura: 52%;
+    --bg: #3d4859;
+    --ink: #f4f6f9;
+    --accent: #3f7fbf;
+    --foco: #3f7fbf;
+  }
+  body {
+    min-height: 100svh;
+    background: var(--bg);
+    color: var(--ink);
+    font: 400 17px/1.5 "Hanken Grotesk", system-ui, sans-serif;
+  }
+  main {
+    min-height: 100svh;
+    max-width: 980px;
+    margin: 0 auto;
+    padding: clamp(24px, 5vw, 48px) clamp(18px, 5vw, 44px) 92px;
+    display: grid;
+    gap: 24px;
+    align-content: center;
+  }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 12px; }
+  h1 { font: 400 clamp(40px, 6vw, 66px)/.95 "Instrument Serif", Georgia, serif; }
+  header p { max-width: 42ch; opacity: .88; }
+  .ventana {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    min-height: 240px;
+    border-radius: 18px;
+    overflow: hidden;
+    border: 8px solid color-mix(in srgb, currentColor 22%, #2b241d);
+    box-shadow: 0 22px 50px rgba(0,0,0,.3);
+    background: linear-gradient(180deg, #6ba5df 0%, #c8e2f8 58%, #f6efe2 100%);
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .exterior {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    text-align: center;
+    color: #162a3d;
+  }
+  .sol-dia {
+    position: absolute;
+    top: 16%;
+    right: 22%;
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: #fff6c9;
+    box-shadow: 0 0 54px 18px rgba(255, 240, 175, .75);
+  }
+  .exterior h2 { font: 400 clamp(30px, 4.4vw, 50px)/1 "Instrument Serif", serif; position: relative; z-index: 1; }
+  .cortina {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: calc(50% - var(--apertura) / 2);
+    background: repeating-linear-gradient(90deg, #273244 0 18px, #354359 18px 34px, #1e2736 34px 42px);
+    box-shadow: inset 0 0 24px rgba(0,0,0,.35);
+    z-index: 2;
+  }
+  .cortina.izq { left: 0; }
+  .cortina.der { right: 0; }
+  .barra {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 12px;
+    background: #1d1a16;
+    z-index: 3;
+  }
+  .controles {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 16px;
+    align-items: center;
+  }
+  .slider-wrap { display: grid; gap: 6px; }
+  .slider-wrap label { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 32px; cursor: pointer; }
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; }
+  .presets button {
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, currentColor 32%, transparent);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .presets button[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: transparent; }
+  @media (max-width: 680px) {
+    .controles { grid-template-columns: 1fr; }
+    .ventana { aspect-ratio: 4 / 3; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Tema cortina</h1>
+    <p>Corre el visillo para abrir el día: arrastra la ventana o usa el control deslizante.</p>
+  </header>
+
+  <section class="ventana" id="ventana" aria-label="Ventana interactiva con cortinas">
+    <div class="exterior">
+      <div class="sol-dia" aria-hidden="true"></div>
+      <h2 id="frase">Luz de mañana</h2>
+    </div>
+    <div class="cortina izq" aria-hidden="true"></div>
+    <div class="cortina der" aria-hidden="true"></div>
+    <div class="barra" aria-hidden="true"></div>
+  </section>
+
+  <div class="controles">
+    <div class="slider-wrap">
+      <label for="rango">Apertura de cortina: <span id="pct">52%</span></label>
+      <input id="rango" type="range" min="0" max="100" value="52">
+    </div>
+    <div class="presets" role="group" aria-label="Posiciones rápidas">
+      <button type="button" data-v="0">Cerrada</button>
+      <button type="button" data-v="52" aria-pressed="true">Entreabierta</button>
+      <button type="button" data-v="100">Abierta</button>
+    </div>
+  </div>
+</main>
+<script>
+(() => {
+  const root = document.documentElement;
+  const ventana = document.getElementById('ventana');
+  const rango = document.getElementById('rango');
+  const pct = document.getElementById('pct');
+  const frase = document.getElementById('frase');
+  const btns = [...document.querySelectorAll('.presets button')];
+  const mix = (a,b,t) => Math.round(a + (b - a) * t);
+  function aplicar(v) {
+    v = Math.max(0, Math.min(100, Math.round(v)));
+    const t = v / 100;
+    root.style.setProperty('--apertura', `${v}%`);
+    root.style.setProperty('--bg', `rgb(${mix(22,243,t)},${mix(30,238,t)},${mix(46,228,t)})`);
+    root.style.setProperty('--ink', t > 0.5 ? '#1b2736' : '#f1f5fa');
+    pct.textContent = `${v}%`;
+    rango.value = v;
+    frase.textContent = v < 15 ? 'Todo en penumbra' : v < 70 ? 'Luz de mañana' : 'Día abierto';
+    btns.forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.v) === v)));
+  }
+  let drag = false;
+  function desde(e) {
+    const r = ventana.getBoundingClientRect();
+    const dist = Math.abs(e.clientX - (r.left + r.width / 2)) / (r.width / 2);
+    aplicar(dist * 100);
+  }
+  ventana.addEventListener('pointerdown', (e) => { drag = true; ventana.setPointerCapture(e.pointerId); desde(e); });
+  ventana.addEventListener('pointermove', (e) => { if (drag) desde(e); });
+  ventana.addEventListener('pointerup', () => { drag = false; });
+  rango.addEventListener('input', () => aplicar(Number(rango.value)));
+  btns.forEach(b => b.addEventListener('click', () => aplicar(Number(b.dataset.v))));
+  aplicar(52);
+})();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

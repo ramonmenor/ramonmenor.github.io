@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La Veleta — Diario meteorológico de barrio</title>
+<meta name="description" content="Observación local del tiempo. Gira la veleta y mueve la hora para ver cómo cambian la luz, la temperatura y el viento.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root {
+    --cielo-a: #3b7ea1;
+    --cielo-b: #a8d0e6;
+    --tarjeta: rgba(255,255,255,.88);
+    --tinta: #14222c;
+    --acento: #c94c24;
+    --foco: var(--acento);
+  }
+  body {
+    background: linear-gradient(165deg, var(--cielo-a), var(--cielo-b));
+    color: var(--tinta);
+    font-family: "Albert Sans", sans-serif;
+    min-height: 100svh;
+    padding-bottom: 92px;
+    transition: background .4s ease;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+  header {
+    display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    padding: 20px 0; border-bottom: 1px solid rgba(255,255,255,.45);
+    color: #fff; font-family: "IBM Plex Mono", monospace; font-size: 12px; text-transform: uppercase; letter-spacing: .06em;
+  }
+  .marca { font-family: "Young Serif", serif; font-size: 1.35rem; color: #fff; text-decoration: none; text-transform: none; letter-spacing: 0; }
+  .grid { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); gap: 36px; align-items: center; padding: 40px 0 24px; }
+  .hero-txt { color: #fff; text-shadow: 0 2px 12px rgba(10,20,30,.28); }
+  h1 { font-family: "Young Serif", serif; font-size: clamp(2.4rem, 5vw, 4rem); font-weight: 400; line-height: 1.05; }
+  .hero-txt p { margin-top: 14px; font-size: 1.08rem; max-width: 42ch; }
+  .card {
+    background: var(--tarjeta); border-radius: 18px; padding: 26px;
+    box-shadow: 0 20px 50px -24px rgba(10,24,36,.45);
+  }
+  .brujula-wrap { display: grid; place-items: center; margin-bottom: 16px; }
+  .brujula { width: 220px; height: 220px; }
+  .aguja { transform-origin: 110px 110px; transition: transform .45s cubic-bezier(.22,.8,.28,1); }
+  .rumbos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 20px; }
+  .rumbo {
+    padding: 8px 6px; border: 1.5px solid rgba(20,34,44,.2); background: #fff;
+    font-family: "IBM Plex Mono", monospace; font-size: 12px; font-weight: 600; text-align: center;
+  }
+  .rumbo[aria-pressed="true"] { background: var(--tinta); color: #fff; border-color: var(--tinta); }
+  .hora-box label { display: flex; justify-content: space-between; font-family: "IBM Plex Mono", monospace; font-size: 12px; font-weight: 600; margin-bottom: 6px; }
+  .hora-box input[type="range"] { width: 100%; accent-color: var(--acento); }
+  .lectura { margin-top: 22px; padding-top: 18px; border-top: 1px solid rgba(20,34,44,.14); display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; }
+  .temp { font-family: "Young Serif", serif; font-size: 3.1rem; line-height: 1; color: var(--acento); }
+  .meta-line { font-family: "IBM Plex Mono", monospace; font-size: 12px; color: #364957; margin-bottom: 6px; }
+  .consejo { font-size: .98rem; line-height: 1.45; }
+  .detalles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 24px; }
+  .d { background: var(--tarjeta); border-radius: 12px; padding: 14px 16px; }
+  .d b { display: block; font-family: "IBM Plex Mono", monospace; font-size: 1.1rem; }
+  .d span { font-size: 12px; color: #405462; }
+  @media (max-width: 820px) {
+    .grid { grid-template-columns: 1fr; gap: 24px; padding-top: 28px; }
+    .detalles { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 480px) {
+    .lectura { grid-template-columns: 1fr; }
+    .detalles { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a href="#" class="marca">La Veleta</a>
+    <span>Azotea sur · 40°25′ N</span>
+  </header>
+
+  <main>
+    <section class="grid" aria-label="Control de dirección del viento y hora">
+      <div class="hero-txt">
+        <h1>Gira el viento y mira cómo cambia el día.</h1>
+        <p>Diario meteorológico hiperlocal. Cada componente trae un aire, una luz y un consejo distinto para salir de casa.</p>
+      </div>
+
+      <div class="card" aria-live="polite">
+        <div class="brujula-wrap">
+          <svg class="brujula" viewBox="0 0 220 220" role="img" aria-label="Veleta interactiva">
+            <circle cx="110" cy="110" r="96" fill="none" stroke="rgba(20,34,44,.18)" stroke-width="2" />
+            <circle cx="110" cy="110" r="76" fill="none" stroke="rgba(20,34,44,.1)" stroke-dasharray="4 6" />
+            <text x="110" y="26" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#14222c">N</text>
+            <text x="196" y="114" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#14222c">E</text>
+            <text x="110" y="204" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#14222c">S</text>
+            <text x="24" y="114" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#14222c">O</text>
+            <g class="aguja" id="aguja">
+              <polygon points="110,36 121,116 110,104 99,116" fill="#c94c24" />
+              <polygon points="110,180 117,114 110,122 103,114" fill="#14222c" />
+              <circle cx="110" cy="110" r="7" fill="#fff" stroke="#14222c" stroke-width="2.5" />
+            </g>
+          </svg>
+        </div>
+
+        <div class="rumbos" id="rumbos" role="group" aria-label="Dirección del viento"></div>
+
+        <div class="hora-box">
+          <label for="hora"><span>Hora del día</span><span id="hora-lbl">12:00</span></label>
+          <input id="hora" type="range" min="6" max="23" value="12">
+        </div>
+
+        <div class="lectura">
+          <div class="temp" id="temp">17°</div>
+          <div>
+            <div class="meta-line" id="estado">Norte · Tramontana seca</div>
+            <p class="consejo" id="consejo"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="detalles" aria-label="Indicadores locales">
+      <div class="d"><b id="d-vel">24 km/h</b><span>Racha media en azotea</span></div>
+      <div class="d"><b id="d-hum">38 %</b><span>Humedad relativa</span></div>
+      <div class="d"><b id="d-pres">1021 hPa</b><span>Presión atmosférica</span></div>
+    </section>
+  </main>
+</div>
+
+<script src="../shared/pieza.js"></script>
+<script>
+(() => {
+  const VIENTOS = [
+    { k: 'N',  deg: 0,   nom: 'Norte · Aire limpio',   dt: -4, vel: 24, hum: 36, pres: 1024, c: 'Cielo despejado y contraste fuerte. Conviene bufanda ligera a la sombra.' },
+    { k: 'NE', deg: 45,  nom: 'Nordeste · Cierzo frío', dt: -3, vel: 29, hum: 42, pres: 1022, c: 'Racha fresca en esquinas abiertas. Buen día para airear la casa diez minutos.' },
+    { k: 'E',  deg: 90,  nom: 'Este · Levante suave',   dt: 1,  vel: 14, hum: 64, pres: 1016, c: 'Nubes altas y luz difusa. Ideal para pasear largo sin gafas de sol.' },
+    { k: 'SE', deg: 135, nom: 'Sureste · Bochorno',     dt: 4,  vel: 11, hum: 58, pres: 1012, c: 'Tarde templada y lenta. Mejor abrir persianas cuando baje la luz.' },
+    { k: 'S',  deg: 180, nom: 'Sur · Ábrego húmedo',    dt: 3,  vel: 19, hum: 74, pres: 1007, c: 'Huele a lluvia cercana. Lleva paraguas plegable si vuelves pasadas las seis.' },
+    { k: 'SO', deg: 225, nom: 'Suroeste · Temporal',    dt: 0,  vel: 31, hum: 82, pres: 1002, c: 'Frente activo en camino. Recoge macetas pequeñas de la barandilla.' },
+    { k: 'O',  deg: 270, nom: 'Oeste · Poniente',       dt: 2,  vel: 22, hum: 48, pres: 1014, c: 'Atardecer muy nítido hacia el río. Temperatura agradable sin abrigo pesado.' },
+    { k: 'NO', deg: 315, nom: 'Noroeste · Mistral',     dt: -2, vel: 26, hum: 40, pres: 1020, c: 'Se despeja rápido tras el chubasco. Calzado con buena suela para aceras húmedas.' }
+  ];
+
+  let vi = 0;
+  const rumbos = document.getElementById('rumbos');
+  const hora = document.getElementById('hora');
+
+  rumbos.innerHTML = VIENTOS.map((v, i) => `<button type="button" class="rumbo" data-i="${i}" aria-pressed="${i===0}">${v.k}</button>`).join('');
+
+  function cielo(h, pres) {
+    if (pres < 1008) return ['#374754', '#6d7f8d'];
+    if (h <= 8)  return ['#3e5c76', '#e29d7a'];
+    if (h <= 15) return ['#2b6e94', '#9ecae1'];
+    if (h <= 19) return ['#5e4b75', '#d99379'];
+    return ['#162038', '#334866'];
+  }
+
+  function pinta() {
+    const v = VIENTOS[vi];
+    const h = Number(hora.value);
+    const curva = Math.round(6 * Math.sin(((h - 7) / 14) * Math.PI));
+    const t = 14 + curva + v.dt;
+    const [ca, cb] = cielo(h, v.pres);
+
+    document.documentElement.style.setProperty('--cielo-a', ca);
+    document.documentElement.style.setProperty('--cielo-b', cb);
+    document.getElementById('aguja').style.transform = `rotate(${v.deg}deg)`;
+    document.getElementById('hora-lbl').textContent = `${String(h).padStart(2,'0')}:00`;
+    document.getElementById('temp').textContent = `${t}°`;
+    document.getElementById('estado').textContent = v.nom;
+    document.getElementById('consejo').textContent = v.c;
+    document.getElementById('d-vel').textContent = `${v.vel} km/h`;
+    document.getElementById('d-hum').textContent = `${v.hum} %`;
+    document.getElementById('d-pres').textContent = `${v.pres} hPa`;
+    rumbos.querySelectorAll('.rumbo').forEach((b, i) => b.setAttribute('aria-pressed', String(i === vi)));
+  }
+
+  rumbos.addEventListener('click', (e) => {
+    const b = e.target.closest('.rumbo');
+    if (!b) return;
+    vi = Number(b.dataset.i);
+    pinta();
+  });
+  hora.addEventListener('input', pinta);
+  pinta();
+})();
+</script>
+</body>
+</html>

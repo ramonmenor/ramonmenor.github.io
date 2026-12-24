@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fecha lunar — Almanaque con fase real</title>
+<meta name="description" content="Calendario mensual que calcula y dibuja la fase real de la luna para cada día del mes.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root { --noche: #0b1220; --panel: #131d33; --borde: #263759; --luna: #f4e5b2; --texto: #edf1f8; --suave: #9fb0cf; --acento: #e9c96c; }
+  body { min-height: 100svh; font: 400 15px/1.5 "Figtree", system-ui, sans-serif; color: var(--texto); overflow-x: hidden;
+    background: radial-gradient(circle at 80% 10%, #1d2b4d 0%, var(--noche) 55%, #060a14 100%); }
+  main { max-width: 1080px; margin: 0 auto; padding: clamp(24px, 5vw, 52px) clamp(16px, 4vw, 40px) 92px; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 18px; margin-bottom: 24px; }
+  .etiqueta { font: 500 11px/1 "IBM Plex Mono", monospace; letter-spacing: .16em; text-transform: uppercase; color: var(--acento); margin-bottom: 8px; }
+  h1 { font: 400 clamp(38px, 6vw, 62px)/.98 "Instrument Serif", Georgia, serif; margin: 0; letter-spacing: -.01em; }
+  .nav-mes { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .nav-mes strong { font: 500 17px/1 "IBM Plex Mono", monospace; min-width: 158px; text-align: center; text-transform: capitalize; }
+  button { font: 500 14px/1 "Figtree", system-ui, sans-serif; min-height: 40px; padding: 0 13px; border-radius: 6px; cursor: pointer;
+    background: var(--panel); color: var(--texto); border: 1px solid var(--borde); transition: border-color .15s, background .15s; }
+  button:hover { border-color: var(--acento); background: #1a2744; }
+  button:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+  .layout { display: grid; grid-template-columns: 1fr minmax(250px, 310px); gap: 22px; align-items: start; }
+  .almanaque { background: rgba(19,29,51,.86); border: 1px solid var(--borde); border-radius: 12px; padding: 14px; }
+  .cab-dias, .grid-dias { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+  .cab-dias span { text-align: center; font: 500 11px/1 "IBM Plex Mono", monospace; color: var(--suave); text-transform: uppercase; padding: 8px 0; }
+  .celda { min-height: 76px; padding: 7px 6px; border-radius: 8px; background: rgba(11,18,32,.55); border: 1px solid rgba(38,55,89,.7);
+    display: grid; grid-template-rows: auto 1fr; place-items: center; gap: 4px; color: var(--texto); }
+  .celda .d { justify-self: start; font: 500 12px/1 "IBM Plex Mono", monospace; color: var(--suave); }
+  .celda svg { width: 32px; height: 32px; display: block; }
+  .celda.hoy { border-color: #6b8cc7; }
+  .celda[aria-pressed="true"] { background: #1d2d52; border-color: var(--acento); box-shadow: 0 0 0 1px var(--acento) inset; }
+  .celda.hito .d { color: var(--acento); font-weight: 700; }
+  .vacia { background: transparent; border-color: transparent; pointer-events: none; }
+  .ficha { background: rgba(19,29,51,.92); border: 1px solid var(--borde); border-radius: 12px; padding: 22px; display: grid; gap: 14px; justify-items: center; text-align: center; }
+  .ficha svg { width: 132px; height: 132px; filter: drop-shadow(0 0 22px rgba(244,229,178,.22)); }
+  .ficha h2 { font: 400 30px/1.05 "Instrument Serif", Georgia, serif; margin: 0; color: var(--luna); }
+  .ficha .fecha-txt { font: 500 13px/1.3 "IBM Plex Mono", monospace; color: var(--suave); text-transform: capitalize; margin: 0; }
+  .datos { width: 100%; display: grid; gap: 8px; border-top: 1px solid var(--borde); padding-top: 14px; text-align: left; }
+  .dato { display: flex; justify-content: space-between; font-size: 14px; }
+  .dato span:first-child { color: var(--suave); }
+  .dato strong { font-family: "IBM Plex Mono", monospace; font-weight: 500; color: var(--texto); }
+  @media (max-width: 820px) { .layout { grid-template-columns: 1fr; } .celda { min-height: 62px; padding: 5px 2px; } .celda svg { width: 26px; height: 26px; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <p class="etiqueta">Almanaque astronómico</p>
+      <h1>Fecha lunar</h1>
+    </div>
+    <nav class="nav-mes" aria-label="Navegar por meses">
+      <button type="button" id="prev" aria-label="Mes anterior">‹</button>
+      <strong id="titulo-mes"></strong>
+      <button type="button" id="next" aria-label="Mes siguiente">›</button>
+      <button type="button" id="hoy">Hoy</button>
+    </nav>
+  </header>
+
+  <div class="layout">
+    <section class="almanaque" aria-label="Calendario mensual lunar">
+      <div class="cab-dias" aria-hidden="true"><span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span></div>
+      <div class="grid-dias" id="grid"></div>
+    </section>
+
+    <aside class="ficha" aria-live="polite">
+      <div id="gran-luna"></div>
+      <h2 id="nombre-fase"></h2>
+      <p class="fecha-txt" id="fecha-sel"></p>
+      <div class="datos">
+        <div class="dato"><span>Iluminación</span><strong id="ilum"></strong></div>
+        <div class="dato"><span>Edad lunar</span><strong id="edad"></strong></div>
+        <div class="dato"><span>Próxima llena</span><strong id="prox-llena"></strong></div>
+        <div class="dato"><span>Próxima nueva</span><strong id="prox-nueva"></strong></div>
+      </div>
+    </aside>
+  </div>
+</main>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s), UN = 864e5;
+  const MES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  const DIA = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+  const elong = (ms) => {
+    const d = (ms - Date.UTC(2000, 0, 1, 12)) / UN, s = (g) => Math.sin(g * Math.PI / 180);
+    const D = 297.8502 + 12.19074912 * d, M = 357.5291 + 0.98560028 * d, L = 134.9634 + 13.06499295 * d, F = 93.2721 + 13.22935024 * d;
+    return ((D + 6.289 * s(L) + 1.274 * s(2 * D - L) + 0.658 * s(2 * D) + 0.214 * s(2 * L) - 0.186 * s(M) - 0.114 * s(2 * F) - 1.915 * s(M) - 0.02 * s(2 * M)) % 360 + 360) % 360;
+  };
+  const lunaSVG = (e, size = 32) => {
+    const r = 14, k = Math.cos(e * Math.PI / 180) * r, crece = e < 180;
+    const d = `M16 2A14 14 0 0 ${crece ? 1 : 0} 16 30A${Math.abs(k).toFixed(2)} 14 0 0 ${(k > 0) === crece ? 0 : 1} 16 2Z`;
+    return `<svg viewBox="0 0 32 32" width="${size}" height="${size}" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#0d1424" stroke="#31456e" stroke-width="1"/><path d="${d}" fill="#f4e5b2"/></svg>`;
+  };
+  const infoLuna = (utcMs) => {
+    const a = elong(utcMs - 36e5), z = elong(utcMs + UN - 36e5), e = elong(utcMs + UN / 2 - 36e5);
+    const pasa = (g) => (((g - a) % 360 + 360) % 360) < (((z - a) % 360 + 360) % 360);
+    const hito = pasa(0) || pasa(90) || pasa(180) || pasa(270);
+    const nombre = pasa(0) ? 'Luna nueva' : pasa(90) ? 'Cuarto creciente' : pasa(180) ? 'Luna llena' : pasa(270) ? 'Cuarto menguante' : e < 180 ? (e < 90 ? 'Creciente cóncava' : 'Creciente gibosa') : (e < 270 ? 'Menguante gibosa' : 'Menguante cóncava');
+    const ilum = Math.round(((1 - Math.cos(e * Math.PI / 180)) / 2) * 100);
+    const edad = (e / 360 * 29.53).toFixed(1);
+    return { e, nombre, ilum, edad, hito };
+  };
+  const buscar = (utcMs, objetivo) => {
+    for (let i = 1; i <= 32; i++) {
+      const t = utcMs + i * UN, a = elong(t - 36e5), z = elong(t + UN - 36e5);
+      if ((((objetivo - a) % 360 + 360) % 360) < (((z - a) % 360 + 360) % 360)) {
+        const f = new Date(t); return `${f.getUTCDate()} ${MES[f.getUTCMonth()].slice(0, 3)}`;
+      }
+    }
+    return '—';
+  };
+
+  const now = new Date();
+  const hoyISO = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+  let y = now.getFullYear(), m = now.getMonth(), selDia = now.getDate();
+
+  function renderFicha() {
+    const f = new Date(Date.UTC(y, m, selDia)), info = infoLuna(+f);
+    $('#gran-luna').innerHTML = lunaSVG(info.e, 132);
+    $('#nombre-fase').textContent = info.nombre;
+    $('#fecha-sel').textContent = `${DIA[f.getUTCDay()]}, ${selDia} de ${MES[m]} de ${y}`;
+    $('#ilum').textContent = `${info.ilum} %`;
+    $('#edad').textContent = `${info.edad} d`;
+    $('#prox-llena').textContent = buscar(+f, 180);
+    $('#prox-nueva').textContent = buscar(+f, 0);
+  }
+
+  function renderMes() {
+    $('#titulo-mes').textContent = `${MES[m]} ${y}`;
+    const grid = $('#grid'); grid.innerHTML = '';
+    const diasMes = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    if (selDia > diasMes) selDia = diasMes;
+    const primero = (new Date(Date.UTC(y, m, 1)).getUTCDay() + 6) % 7;
+    for (let i = 0; i < primero; i++) { const v = document.createElement('div'); v.className = 'celda vacia'; grid.append(v); }
+    for (let d = 1; d <= diasMes; d++) {
+      const f = new Date(Date.UTC(y, m, d)), info = infoLuna(+f);
+      const b = document.createElement('button'); b.type = 'button';
+      b.className = `celda${info.hito ? ' hito' : ''}${`${y}-${m}-${d}` === hoyISO ? ' hoy' : ''}`;
+      b.setAttribute('aria-pressed', String(d === selDia));
+      b.setAttribute('aria-label', `${d} de ${MES[m]}, ${info.nombre}, ${info.ilum}% iluminada`);
+      b.innerHTML = `<span class="d">${d}</span>${lunaSVG(info.e, 32)}`;
+      b.addEventListener('click', () => {
+        selDia = d;
+        grid.querySelectorAll('button').forEach((el) => el.setAttribute('aria-pressed', 'false'));
+        b.setAttribute('aria-pressed', 'true');
+        renderFicha();
+      });
+      grid.append(b);
+    }
+    renderFicha();
+  }
+
+  $('#prev').addEventListener('click', () => { m--; if (m < 0) { m = 11; y--; } renderMes(); });
+  $('#next').addEventListener('click', () => { m++; if (m > 11) { m = 0; y++; } renderMes(); });
+  $('#hoy').addEventListener('click', () => { const n = new Date(); y = n.getFullYear(); m = n.getMonth(); selDia = n.getDate(); renderMes(); });
+  renderMes();
+})();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

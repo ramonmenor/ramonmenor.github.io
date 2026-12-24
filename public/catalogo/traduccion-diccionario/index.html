@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A Pie de Letra — Estudio de traducción profesional</title>
+  <meta name="description" content="Pega un texto y te decimos precio y plazo: calculadora en vivo por palabras, par de idiomas y urgencia con fecha exacta de entrega.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="../shared/web.css">
+  <style>
+    :root { --marfil: #fbfaf5; --burdeos: #6e1f2d; --tinta: #1f1c18; --sepia: #6b6158; --regla: #e2dacb; --foco: #6e1f2d; }
+    body { background: var(--marfil); color: var(--tinta); font-family: "Hanken Grotesk", sans-serif; padding-bottom: 92px; }
+    .wrap { width: min(1080px, 100% - 32px); margin: 0 auto; }
+    header { border-bottom: 1px solid var(--regla); }
+    .cab { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 70px; }
+    .marca { font-family: "Newsreader", serif; font-size: 1.5rem; font-weight: 700; text-decoration: none; color: var(--burdeos); }
+    .marca em { font-weight: 400; color: var(--sepia); font-size: .95rem; margin-left: 8px; }
+    .nav { display: flex; gap: 20px; font-size: .95rem; }
+    .nav a { text-decoration: none; } .nav a:hover { color: var(--burdeos); }
+    .hero { padding: 36px 0 22px; border-bottom: 2px solid var(--tinta); }
+    .pron { font-family: "IBM Plex Mono", monospace; font-size: .82rem; color: var(--burdeos); }
+    h1 { font-family: "Newsreader", serif; font-size: clamp(2.3rem, 5vw, 3.8rem); line-height: 1.05; margin-top: 6px; font-weight: 600; }
+    .lead { max-width: 58ch; color: #463f38; margin-top: 10px; font-size: 1.05rem; }
+    .escritorio { display: grid; grid-template-columns: 1.25fr .75fr; gap: 28px; padding: 26px 0 36px; align-items: start; }
+    .muestras { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
+    .muestras span { font-size: .84rem; color: var(--sepia); }
+    .muestras button { padding: 5px 10px; border: 1px solid var(--regla); background: #fff; font-size: .84rem; }
+    .muestras button:hover { border-color: var(--burdeos); color: var(--burdeos); }
+    textarea { width: 100%; min-height: 250px; background: #fff; border: 1.5px solid var(--regla); padding: 18px; font-family: "Newsreader", serif; font-size: 1.08rem; line-height: 1.65; resize: vertical; color: var(--tinta); }
+    textarea:focus { border-color: var(--burdeos); outline: none; }
+    .metricas { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 10px; font-family: "IBM Plex Mono", monospace; font-size: .8rem; color: var(--sepia); }
+    .ficha { background: #fff; border: 1.5px solid var(--tinta); padding: 22px; box-shadow: 0 8px 24px rgba(31,28,24,.06); display: grid; gap: 16px; }
+    .ficha label { display: grid; gap: 5px; font-size: .86rem; font-weight: 600; color: var(--sepia); }
+    .ficha select { padding: 9px 10px; border: 1px solid var(--regla); background: var(--marfil); color: var(--tinta); }
+    .urg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .urg .chip { text-align: center; padding: 8px 4px; border: 1px solid var(--regla); cursor: pointer; font-size: .84rem; }
+    .urg .chip:has(input:checked) { background: var(--burdeos); color: #fff; border-color: var(--burdeos); }
+    .presupuesto { border-top: 1.5px solid var(--regla); padding-top: 14px; display: grid; gap: 8px; }
+    .precio { font-family: "Newsreader", serif; font-size: 2.5rem; font-weight: 700; color: var(--burdeos); line-height: 1; }
+    .fila { display: flex; justify-content: space-between; font-size: .9rem; }
+    .fila strong { font-family: "IBM Plex Mono", monospace; font-size: .85rem; }
+    .encargo { border-top: 1px solid var(--regla); padding-top: 24px; display: grid; grid-template-columns: 1fr 1.2fr; gap: 22px; align-items: start; }
+    .encargo h2 { font-family: "Newsreader", serif; font-size: 1.7rem; }
+    .encargo form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .encargo label { display: grid; gap: 4px; font-size: .88rem; font-weight: 600; }
+    .encargo input { background: #fff; border: 1px solid var(--regla); padding: 9px 11px; }
+    .encargo .full { grid-column: 1 / -1; }
+    .btn { background: var(--burdeos); color: #fff; padding: 12px 16px; font-weight: 600; width: 100%; text-align: center; }
+    .btn:hover { background: #521420; }
+    .hecho { background: #f6eaec; color: var(--burdeos); padding: 14px; border-left: 4px solid var(--burdeos); }
+    @media (max-width: 840px) { .escritorio, .encargo { grid-template-columns: 1fr; } }
+    @media (max-width: 560px) { .encargo form { grid-template-columns: 1fr; } .marca em { display: none; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap cab">
+      <a class="marca" href="#inicio">A Pie de Letra <em>/traducción editorial/</em></a>
+      <nav class="nav" aria-label="Principal">
+        <a href="#cotizador">Cotizador</a>
+        <a href="#enviar">Encargo</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="inicio" class="wrap">
+    <section class="hero">
+      <p class="pron">loc. adv. · /a 'pje de 'le.tɾa/ · Con exactitud y sentido natural</p>
+      <h1>Pega un texto y te decimos precio y plazo.</h1>
+      <p class="lead">Traductores nativos para webs, contratos y catálogos. Sin tarifas ocultas por mínimo: ves el recuento de palabras y la fecha de entrega mientras escribes.</p>
+    </section>
+
+    <section id="cotizador" class="escritorio">
+      <div>
+        <div class="muestras">
+          <span>Probar con:</span>
+          <button type="button" data-sample="web">Texto web</button>
+          <button type="button" data-sample="contrato">Cláusula legal</button>
+          <button type="button" data-sample="manual">Ficha técnica</button>
+          <button type="button" data-sample="limpiar">Limpiar</button>
+        </div>
+        <label for="texto" class="oculto">Texto a traducir</label>
+        <textarea id="texto" placeholder="Pega aquí tu texto o escribe una muestra..."></textarea>
+        <div class="metricas" aria-live="polite">
+          <span id="m-pal">0 palabras</span>
+          <span id="m-car">0 caracteres</span>
+          <span id="m-pag">0,0 páginas</span>
+          <span id="m-lec">~0 min lectura</span>
+        </div>
+      </div>
+
+      <form class="ficha" id="form-tr">
+        <label>Par de idiomas
+          <select name="par">
+            <option value="0.09" data-nom="ES → EN">Español → Inglés (0,09 €/pal.)</option>
+            <option value="0.10" data-nom="EN → ES">Inglés → Español (0,10 €/pal.)</option>
+            <option value="0.11" data-nom="ES → FR">Español → Francés (0,11 €/pal.)</option>
+            <option value="0.12" data-nom="ES → DE">Español → Alemán (0,12 €/pal.)</option>
+            <option value="0.08" data-nom="ES → PT">Español → Portugués (0,08 €/pal.)</option>
+          </select>
+        </label>
+        <label>Especialidad
+          <select name="esp">
+            <option value="1">General o web (×1,0)</option>
+            <option value="1.2">Técnica / manuales (×1,2)</option>
+            <option value="1.3">Jurídica o contratos (×1,3)</option>
+          </select>
+        </label>
+        <fieldset>
+          <legend style="font-size:.86rem;font-weight:600;color:var(--sepia);margin-bottom:6px;">Plazo</legend>
+          <div class="urg">
+            <label class="chip radio"><input type="radio" name="urg" value="1" checked><span>Normal</span></label>
+            <label class="chip radio"><input type="radio" name="urg" value="1.25"><span>Rápido</span></label>
+            <label class="chip radio"><input type="radio" name="urg" value="1.5"><span>24 h</span></label>
+          </div>
+        </fieldset>
+        <div class="presupuesto" aria-live="polite">
+          <div class="precio" id="precio">0,00 €</div>
+          <div class="fila"><span>Base + IVA incl.</span><strong id="t-iva">sin mínimo</strong></div>
+          <div class="fila"><span>Entrega estimada</span><strong id="t-fecha">—</strong></div>
+        </div>
+      </form>
+    </section>
+
+    <section id="enviar" class="encargo">
+      <div>
+        <h2>Confirma el encargo con tu glosario</h2>
+        <p style="color:#463f38;margin-top:6px;">Si tienes términos de marca o nombres propios que no se tocan, adjúntalos cuando te respondamos.</p>
+      </div>
+      <form data-ok="Encargo recibido, {nombre}. Te escribimos a {correo} con confirmación de plazo.">
+        <label>Nombre <input type="text" name="nombre" required placeholder="Elena Ríos"></label>
+        <label>Correo <input type="email" name="correo" required placeholder="elena@editorial.es"></label>
+        <label class="full">Presupuesto orientativo <input type="text" name="resumen" id="campo-res" readonly></label>
+        <button class="btn full" type="submit">Solicitar traducción</button>
+      </form>
+    </section>
+  </main>
+
+  <script src="../shared/web.js"></script>
+  <script src="../shared/pieza.js"></script>
+  <script>
+    (() => {
+      const SAMPLES = {
+        web: 'Trabajamos con pequeños talleres y marcas independientes que quieren llegar a nuevos clientes fuera de España. Traducimos cada página respetando el tono cercano de tu negocio, cuidando títulos, botones y descripciones de producto para que suenen escritos desde el primer día en el idioma de destino.',
+        contrato: 'Primera. Objeto del contrato. El Prestador se compromete a ejecutar los servicios descritos en el Anexo I conforme a los plazos acordados y a los estándares profesionales aplicables. Cualquier modificación sustancial deberá comunicarse por escrito con una antelación mínima de diez días hábiles.',
+        manual: 'Antes de encender el equipo, compruebe que la tensión de red coincide con la indicada en la placa trasera. Mantenga despejadas las rejillas de ventilación al menos 15 cm y evite la exposición directa a la humedad o a fuentes de calor.'
+      };
+      const ta = W.$('#texto'), f = W.$('#form-tr'), mPal = W.$('#m-pal'), mCar = W.$('#m-car'), mPag = W.$('#m-pag'), mLec = W.$('#m-lec'), precio = W.$('#precio'), tFecha = W.$('#t-fecha'), cRes = W.$('#campo-res');
+      ta.value = SAMPLES.web;
+
+      function fechaEntrega(pal, urg) {
+        if (!pal) return '—';
+        const diasBase = Math.max(2, Math.ceil(pal / 1600));
+        const dias = urg === 1.5 ? 1 : urg === 1.25 ? Math.max(1, diasBase - 1) : diasBase;
+        let d = new Date(); d.setHours(12, 0, 0, 0);
+        let c = 0; while (c < dias) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0 && d.getDay() !== 6) c++; }
+        return W.fecha(d, { weekday: 'long', day: 'numeric', month: 'short' });
+      }
+
+      const actualiza = () => {
+        const txt = ta.value.trim();
+        const pal = txt ? txt.split(/\s+/).length : 0;
+        const v = Object.fromEntries(new FormData(f));
+        const tarifa = +v.par, esp = +v.esp, urg = +v.urg;
+        const total = pal * tarifa * esp * urg * 1.21;
+        mPal.textContent = `${W.num(pal)} palabras`;
+        mCar.textContent = `${W.num(txt.length)} caracteres`;
+        mPag.textContent = `${W.num(pal / 300, 1)} páginas`;
+        mLec.textContent = `~${Math.max(1, Math.round(pal / 200))} min lectura`;
+        precio.textContent = W.eur(total, 2);
+        const fTxt = fechaEntrega(pal, urg);
+        tFecha.textContent = fTxt;
+        const parSel = f.par.selectedOptions[0].dataset.nom;
+        cRes.value = `${pal} pal. · ${parSel} — ${W.eur(total, 2)} (entrega: ${fTxt})`;
+      };
+      ta.addEventListener('input', actualiza);
+      f.addEventListener('input', actualiza);
+      W.$$('[data-sample]').forEach(b => b.addEventListener('click', () => {
+        const k = b.dataset.sample;
+        ta.value = k === 'limpiar' ? '' : SAMPLES[k];
+        actualiza();
+      }));
+      actualiza();
+    })();
+  </script>
+</body>
+</html>

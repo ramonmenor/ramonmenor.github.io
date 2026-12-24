@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa Sonoro — Grabaciones de campo del barrio</title>
+<meta name="description" content="Toca cualquier punto del mapa del barrio para escuchar su textura sonora y leer las notas de la grabadora.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root {
+    --papel: #eff3f0;
+    --tinta: #14221c;
+    --rio: #2a7882;
+    --parque: #467855;
+    --senal: #d1462f;
+    --linea: rgba(20,34,28,.16);
+    --foco: var(--senal);
+  }
+  body {
+    background: var(--papel);
+    color: var(--tinta);
+    font-family: "Radio Canada", sans-serif;
+    min-height: 100svh;
+    padding-bottom: 92px;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  header {
+    display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    padding: 20px 0; border-bottom: 1px solid var(--linea);
+    font-family: "IBM Plex Mono", monospace; font-size: 12px; text-transform: uppercase; letter-spacing: .06em;
+  }
+  .marca { font-family: "Instrument Serif", serif; font-size: 1.5rem; color: var(--tinta); text-decoration: none; text-transform: none; letter-spacing: 0; }
+  .hero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 36px; align-items: start; padding: 36px 0 24px; }
+  h1 { font-family: "Instrument Serif", serif; font-size: clamp(2.4rem, 5vw, 4rem); font-weight: 400; line-height: 1.02; margin-bottom: 12px; }
+  .lead { color: #3d4f47; max-width: 48ch; margin-bottom: 22px; }
+  .mapa-box { background: #e2e9e4; border: 1.5px solid var(--tinta); padding: 14px; }
+  .mapa-svg { width: 100%; height: auto; }
+  .punto { cursor: pointer; }
+  .punto circle.ring { transition: r .3s ease, opacity .3s ease; }
+  .punto[aria-pressed="true"] circle.dot { fill: var(--senal); }
+  .punto[aria-pressed="true"] circle.ring { stroke: var(--senal); opacity: .75; }
+  .grabadora {
+    background: var(--tinta); color: var(--papel); padding: 24px;
+    border-radius: 8px;
+  }
+  .grab-top { display: flex; justify-content: space-between; align-items: center; font-family: "IBM Plex Mono", monospace; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: #9ab3a7; margin-bottom: 14px; }
+  .rec-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #5a6b63; margin-right: 6px; vertical-align: -1px; }
+  .grabadora.on .rec-dot { background: var(--senal); box-shadow: 0 0 8px var(--senal); }
+  .grabadora h2 { font-family: "Instrument Serif", serif; font-size: 2rem; font-weight: 400; line-height: 1.08; margin-bottom: 8px; }
+  .notas { color: #c7d6ce; font-size: .96rem; line-height: 1.55; margin-bottom: 18px; }
+  .vumetro { display: flex; gap: 4px; align-items: end; height: 36px; margin-bottom: 18px; }
+  .barra { flex: 1; background: #365246; height: 18%; transition: height .18s ease, background .18s ease; }
+  .grabadora.on .barra { background: #5ec28f; }
+  .meta-grab { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-family: "IBM Plex Mono", monospace; font-size: 11px; border-top: 1px solid rgba(255,255,255,.15); padding-top: 14px; margin-bottom: 18px; color: #b7c9c0; }
+  .btn-stop {
+    width: 100%; padding: 12px; background: var(--senal); color: #fff;
+    font-family: "IBM Plex Mono", monospace; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em;
+  }
+  .btn-stop:disabled { background: #2c4037; color: #8ea398; cursor: not-allowed; }
+  .lista-pts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .pt-chip { padding: 7px 12px; border: 1.5px solid var(--tinta); background: #fff; font-family: "IBM Plex Mono", monospace; font-size: 11px; }
+  .pt-chip[aria-pressed="true"] { background: var(--tinta); color: var(--papel); }
+  @media (max-width: 860px) { .hero { grid-template-columns: 1fr; gap: 24px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a href="#" class="marca">Mapa Sonoro</a>
+    <span>Grabadora portátil · 48 kHz</span>
+  </header>
+
+  <main>
+    <section class="hero" aria-label="Mapa sonoro del barrio">
+      <div>
+        <h1>Toca el barrio y escucha qué suena.</h1>
+        <p class="lead">Cinco paisajes sonoros sintetizados al vuelo para evocar un paseo real: la lluvia sobre el parque, la campana de la plaza, el bullicio del mercado, la corriente del río y el tren cercano.</p>
+        <div class="mapa-box">
+          <svg class="mapa-svg" viewBox="0 0 600 360" role="img" aria-label="Plano esquemático del barrio con cinco puntos de escucha">
+            <rect x="0" y="0" width="600" height="360" fill="#e8eee9" />
+            <path d="M0,255 Q180,220 320,270 T600,245 L600,315 Q320,335 180,280 T0,305 Z" fill="#9bc7cc" opacity=".75" />
+            <rect x="52" y="42" width="165" height="125" rx="14" fill="#9fc4a4" opacity=".68" />
+            <path d="M0,185 H600 M260,0 V360 M430,0 V360" stroke="#c7d1ca" stroke-width="10" fill="none" />
+            <path d="M0,90 H600" stroke="#8b9690" stroke-width="3" stroke-dasharray="10 8" fill="none" />
+            <text x="134" y="72" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="#2c4e36">PARQUE</text>
+            <text x="345" y="168" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="#46574f">PLAZA</text>
+            <text x="510" y="292" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="#1f5860">RÍO</text>
+            <text x="505" y="78" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="#46574f">VÍA DEL TREN</text>
+            <g id="marcadores"></g>
+          </svg>
+        </div>
+        <div class="lista-pts" id="lista-pts" role="group" aria-label="Puntos sonoros"></div>
+      </div>
+
+      <aside class="grabadora" id="grabadora" aria-live="polite">
+        <div class="grab-top"><span><i class="rec-dot"></i><span id="g-estado">En espera</span></span><span id="g-hora">18:40</span></div>
+        <h2 id="g-tit">Elige un punto del mapa</h2>
+        <p class="notas" id="g-nota">Pulsa cualquiera de las cinco chinchetas del plano o los botones bajo el mapa para activar la textura sonora.</p>
+        <div class="vumetro" id="vumetro" aria-hidden="true"></div>
+        <div class="meta-grab">
+          <div>Coord.: <strong id="g-coord">—</strong></div>
+          <div>Nivel: <strong id="g-db">— dB</strong></div>
+        </div>
+        <button type="button" class="btn-stop" id="btn-stop" disabled>■ Detener escucha</button>
+      </aside>
+    </section>
+  </main>
+</div>
+
+<script src="../shared/pieza.js"></script>
+<script>
+(() => {
+  const PUNTOS = [
+    { id: 'lluvia', x: 130, y: 112, num: '1', nom: 'Lluvia en el parque', hora: '07:20', coord: '40.421, -3.702', db: '52 dB',
+      nota: 'Gotas finas sobre hojas de plátano y bancos de madera húmeda. Ningún coche en cien metros.' },
+    { id: 'campana', x: 322, y: 142, num: '2', nom: 'Campana de la plaza', hora: '12:00', coord: '40.420, -3.699', db: '68 dB',
+      nota: 'Tres toques pausados con reverberación larga entre los balcones encalados.' },
+    { id: 'mercado', x: 256, y: 210, num: '3', nom: 'Mercado de abastos', hora: '10:15', coord: '40.418, -3.701', db: '64 dB',
+      nota: 'Murmullo continuo de cajas de fruta, persianas y conversaciones rápidas en pasillo central.' },
+    { id: 'rio', x: 432, y: 274, num: '4', nom: 'Corriente del río', hora: '19:30', coord: '40.415, -3.695', db: '48 dB',
+      nota: 'Paso constante del agua sobre piedras bajas al caer la tarde.' },
+    { id: 'tren', x: 492, y: 90, num: '5', nom: 'Tren de cercanías', hora: '21:05', coord: '40.424, -3.693', db: '71 dB',
+      nota: 'Cadencia metálica regular a lo lejos antes de entrar en la curva del puente.' }
+  ];
+
+  let active = null, ctx = null, nodes = [], meterTimer = null;
+  const marcadores = document.getElementById('marcadores');
+  const lista = document.getElementById('lista-pts');
+  const vu = document.getElementById('vumetro');
+  const grab = document.getElementById('grabadora');
+  const stopBtn = document.getElementById('btn-stop');
+
+  vu.innerHTML = Array.from({length: 14}, () => '<div class="barra"></div>').join('');
+  marcadores.innerHTML = PUNTOS.map((p) => `
+    <g class="punto" data-id="${p.id}" role="button" tabindex="0" aria-label="Escuchar ${p.nom}" aria-pressed="false">
+      <circle class="ring" cx="${p.x}" cy="${p.y}" r="22" fill="none" stroke="#14221c" stroke-width="2" opacity=".32" />
+      <circle class="dot" cx="${p.x}" cy="${p.y}" r="14" fill="#14221c" />
+      <text x="${p.x}" y="${p.y + 4}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600" fill="#fff">${p.num}</text>
+    </g>
+  `).join('');
+  lista.innerHTML = PUNTOS.map((p) => `<button type="button" class="pt-chip" data-id="${p.id}" aria-pressed="false">${p.num}. ${p.nom}</button>`).join('');
+
+  function stopAudio() {
+    nodes.forEach((n) => { try { n.stop ? n.stop() : n.disconnect(); } catch (_) {} });
+    nodes = [];
+    clearInterval(meterTimer);
+    vu.querySelectorAll('.barra').forEach((b) => b.style.height = '18%');
+  }
+
+  function playTexture(id) {
+    stopAudio();
+    try {
+      if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+      if (ctx.state === 'suspended') ctx.resume();
+      const master = ctx.createGain();
+      master.gain.value = 0.08;
+      master.connect(ctx.destination);
+      nodes.push(master);
+
+      if (id === 'lluvia' || id === 'rio' || id === 'mercado') {
+        const len = ctx.sampleRate * 2;
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        const src = ctx.createBufferSource();
+        src.buffer = buf; src.loop = true;
+        const f = ctx.createBiquadFilter();
+        f.type = id === 'lluvia' ? 'highpass' : id === 'rio' ? 'bandpass' : 'lowpass';
+        f.frequency.value = id === 'lluvia' ? 1400 : id === 'rio' ? 420 : 620;
+        src.connect(f); f.connect(master); src.start();
+        nodes.push(src);
+      } else if (id === 'campana') {
+        [330, 660, 990].forEach((freq, i) => {
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type = 'sine'; o.frequency.value = freq;
+          g.gain.setValueAtTime(0.4 / (i + 1), ctx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.002, ctx.currentTime + 2.8);
+          o.connect(g); g.connect(master); o.start(); o.stop(ctx.currentTime + 3);
+          nodes.push(o);
+        });
+      } else if (id === 'tren') {
+        const o = ctx.createOscillator();
+        const lfo = ctx.createOscillator();
+        const lg = ctx.createGain();
+        o.type = 'triangle'; o.frequency.value = 78;
+        lfo.frequency.value = 3.2; lg.gain.value = 12;
+        lfo.connect(lg); lg.connect(o.frequency);
+        o.connect(master); o.start(); lfo.start();
+        nodes.push(o, lfo);
+      }
+    } catch (_) {}
+
+    meterTimer = setInterval(() => {
+      vu.querySelectorAll('.barra').forEach((b) => {
+        b.style.height = `${22 + Math.round(Math.random() * 72)}%`;
+      });
+    }, 180);
+  }
+
+  function select(id) {
+    active = PUNTOS.find((p) => p.id === id);
+    if (!active) return;
+    grab.classList.add('on');
+    stopBtn.disabled = false;
+    document.getElementById('g-estado').textContent = 'Escuchando';
+    document.getElementById('g-hora').textContent = active.hora;
+    document.getElementById('g-tit').textContent = active.nom;
+    document.getElementById('g-nota').textContent = active.nota;
+    document.getElementById('g-coord').textContent = active.coord;
+    document.getElementById('g-db').textContent = active.db;
+    document.querySelectorAll('[data-id]').forEach((el) => el.setAttribute('aria-pressed', String(el.dataset.id === id)));
+    playTexture(id);
+  }
+
+  stopBtn.addEventListener('click', () => {
+    stopAudio();
+    active = null;
+    grab.classList.remove('on');
+    stopBtn.disabled = true;
+    document.getElementById('g-estado').textContent = 'En espera';
+    document.querySelectorAll('[data-id]').forEach((el) => el.setAttribute('aria-pressed', 'false'));
+  });
+
+  marcadores.addEventListener('click', (e) => { const g = e.target.closest('.punto'); if (g) select(g.dataset.id); });
+  marcadores.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { const g = e.target.closest('.punto'); if (g) { e.preventDefault(); select(g.dataset.id); } } });
+  lista.addEventListener('click', (e) => { const b = e.target.closest('.pt-chip'); if (b) select(b.dataset.id); });
+})();
+</script>
+</body>
+</html>

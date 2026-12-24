@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pino Alto — Elige parcela junto al río</title>
+<meta name="description" content="Camping de montaña con plano interactivo de parcelas: filtra por sombra, toma de luz, tienda o camper y calcula el total por noche.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root{--bg:#f4f1e6;--card:#fcfaf2;--ink:#1b3124;--mut:#4f6356;--amber:#c97a16;--river:#3b7080;--line:#cfd3c3}
+  body{background:var(--bg);color:var(--ink);font-family:"Figtree",sans-serif;margin:0;padding-bottom:5rem}
+  h1,h2{font-family:"Young Serif",serif;font-weight:400;line-height:1.12;margin:0}
+  .mono{font-family:"IBM Plex Mono",monospace}
+  .wrap{max-width:1080px;margin:0 auto;padding:1.5rem 1.25rem}
+  .bar-top{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1.5px solid var(--line);padding-bottom:.8rem;margin-bottom:1.5rem;flex-wrap:wrap;gap:.5rem}
+  .filters{display:flex;flex-wrap:wrap;gap:.55rem;margin:1rem 0 1.25rem}
+  .chip{display:inline-flex;align-items:center;gap:.4rem;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:.45rem .8rem;border-radius:999px;cursor:pointer;font-size:.86rem}
+  .chip[aria-pressed="true"]{background:var(--ink);color:#f4f1e6;border-color:var(--ink)}
+  .layout{display:grid;grid-template-columns:1.3fr .7fr;gap:1.4rem;align-items:start}
+  .map-card,.calc-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1.15rem}
+  .map-card svg{width:100%;height:auto;display:block}
+  .plot{cursor:pointer}
+  .plot.off{opacity:.24;cursor:not-allowed}
+  .plot:focus-visible{outline:2px solid var(--amber)}
+  .calc-card label{display:block;font-size:.82rem;margin-top:.75rem;color:var(--mut)}
+  .calc-card input[type="range"]{width:100%;accent-color:var(--ink)}
+  .total{font-size:2rem;font-family:"IBM Plex Mono",monospace;color:var(--ink);margin:.5rem 0 0}
+  .meta-row{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:.55rem 0;font-size:.88rem}
+  @media(max-width:800px){.layout{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="bar-top">
+    <span style="font-family:'Young Serif',serif;font-size:1.35rem">Pino Alto</span>
+    <span class="mono" style="font-size:.76rem;color:var(--mut)">Valle del Cinca · 1.040 m · 12 parcelas</span>
+  </header>
+
+  <h1 style="font-size:clamp(2.2rem,5vw,3.5rem);margin-bottom:.5rem">Elige sombra, toma de luz y distancia al río.</h1>
+  <p style="color:var(--mut);max-width:56ch;margin:0">Filtra el bosque según tu montaje y toca cualquier parcela disponible para ver el precio total por estancia.</p>
+
+  <div class="filters" role="group" aria-label="Filtros de parcela">
+    <button type="button" class="chip" data-f="shade" aria-pressed="false">Sombra alta (70%+)</button>
+    <button type="button" class="chip" data-f="power" aria-pressed="false">Con toma de luz</button>
+    <button type="button" class="chip" data-f="type" data-val="all" aria-pressed="true">Todo</button>
+    <button type="button" class="chip" data-f="type" data-val="tienda" aria-pressed="false">Solo tienda</button>
+    <button type="button" class="chip" data-f="type" data-val="camper" aria-pressed="false">Camper / Furgo</button>
+  </div>
+
+  <div class="layout">
+    <section class="map-card">
+      <svg viewBox="0 0 540 300" role="img" aria-label="Plano de parcelas del camping Pino Alto">
+        <rect width="540" height="300" rx="10" fill="#e8eddf"/>
+        <path d="M0 245 Q130 220 270 250 T540 238 L540 300 L0 300Z" fill="#3b7080" opacity=".82"/>
+        <text x="270" y="276" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="#f4f1e6">RÍO CINCA — ACCESO DIRECTO</text>
+        <g id="plots"></g>
+      </svg>
+    </section>
+
+    <aside class="calc-card" aria-live="polite">
+      <span class="mono" style="font-size:.74rem;color:var(--amber);text-transform:uppercase" id="pCode">Parcela P1</span>
+      <h2 id="pTitle" style="font-size:1.55rem;margin:.2rem 0 .85rem">Bajo el pino negro</h2>
+      <div class="meta-row"><span>Sombra</span><strong class="mono" id="pShade">85 %</strong></div>
+      <div class="meta-row"><span>Toma de luz</span><strong class="mono" id="pPower">10 A</strong></div>
+      <div class="meta-row"><span>Al río</span><strong class="mono" id="pRiver">18 m</strong></div>
+      <div class="meta-row"><span>Admite</span><strong class="mono" id="pType">Tienda</strong></div>
+
+      <label>Noches: <strong id="nVal" class="mono">2</strong>
+        <input type="range" id="nights" min="1" max="10" value="2">
+      </label>
+      <label>Personas: <strong id="gVal" class="mono">2</strong>
+        <input type="range" id="guests" min="1" max="6" value="2">
+      </label>
+      <div style="margin-top:1rem;border-top:1.5px solid var(--ink);padding-top:.7rem">
+        <small class="mono" style="color:var(--mut);text-transform:uppercase;font-size:.72rem">Total estancia</small>
+        <div class="total" id="pTotal">64&nbsp;€</div>
+      </div>
+    </aside>
+  </div>
+</main>
+<script>
+const data = [
+  {id:'P1',title:'Bajo el pino negro',type:'tienda',shade:85,power:true,river:18,rate:22},
+  {id:'P2',title:'Claro de la fuente',type:'tienda',shade:45,power:false,river:24,rate:18},
+  {id:'P3',title:'Curva del chopo',type:'camper',shade:72,power:true,river:22,rate:28},
+  {id:'P4',title:'Orilla de cantos',type:'camper',shade:35,power:true,river:12,rate:30},
+  {id:'P5',title:'Roble alto',type:'tienda',shade:90,power:false,river:46,rate:19},
+  {id:'P6',title:'Pradera norte',type:'camper',shade:40,power:true,river:55,rate:26},
+  {id:'P7',title:'Sombra del barranco',type:'tienda',shade:80,power:true,river:40,rate:24},
+  {id:'P8',title:'Mirador de piedra',type:'camper',shade:75,power:false,river:62,rate:25}
+];
+const state = { shade:false, power:false, type:'all', sel:'P1' };
+const plotsG = document.getElementById('plots'), nights = document.getElementById('nights'), guests = document.getElementById('guests');
+function matches(p){
+  if(state.shade && p.shade < 70) return false;
+  if(state.power && !p.power) return false;
+  if(state.type !== 'all' && p.type !== state.type) return false;
+  return true;
+}
+function render(){
+  let cur = data.find(p=>p.id===state.sel);
+  if(!cur || !matches(cur)){ const first = data.find(matches); if(first){ cur=first; state.sel=first.id; } }
+  plotsG.innerHTML = data.map((p,i)=>{
+    const col = i%4, row = Math.floor(i/4);
+    const x = 22 + col*126, y = 24 + row*96;
+    const ok = matches(p), on = cur && p.id===cur.id && ok;
+    return `<g class="plot ${ok?'':'off'}" tabindex="${ok?0:-1}" role="button" aria-label="Parcela ${p.id}" data-id="${p.id}">
+      <rect x="${x}" y="${y}" width="112" height="78" rx="10" fill="${on?'#1b3124':p.shade>=70?'#cdd9c1':'#f0e8ce'}" stroke="${on?'#c97a16':'#7f917a'}" stroke-width="${on?3:1.5}"/>
+      <text x="${x+12}" y="${y+25}" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="${on?'#f4f1e6':'#1b3124'}">${p.id}</text>
+      <text x="${x+12}" y="${y+45}" font-family="Figtree, sans-serif" font-size="11" fill="${on?'#d7e3d4':'#4f6356'}">${p.type==='camper'?'Camper':'Tienda'} · ${p.shade}%</text>
+      <text x="${x+12}" y="${y+64}" font-family="IBM Plex Mono, monospace" font-size="10" fill="${on?'#f6be6e':'#3b7080'}">${p.power?'⚡ Luz':'Sin luz'} · ${p.river} m</text>
+    </g>`;
+  }).join('');
+  if(cur && matches(cur)){
+    const n=+nights.value, g=+guests.value;
+    document.getElementById('pCode').textContent = `Parcela ${cur.id}`;
+    document.getElementById('pTitle').textContent = cur.title;
+    document.getElementById('pShade').textContent = `${cur.shade} %`;
+    document.getElementById('pPower').textContent = cur.power ? '10 A incluida' : 'No';
+    document.getElementById('pRiver').textContent = `${cur.river} m`;
+    document.getElementById('pType').textContent = cur.type==='camper'?'Camper / Furgo':'Tienda';
+    document.getElementById('nVal').textContent = n;
+    document.getElementById('gVal').textContent = g;
+    const total = (cur.rate + Math.max(0,g-1)*5) * n;
+    document.getElementById('pTotal').textContent = `${total}\u00a0€`;
+  } else {
+    document.getElementById('pTitle').textContent = 'Sin parcelas con este filtro';
+    document.getElementById('pTotal').textContent = '—';
+  }
+}
+document.querySelector('.filters').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if(!b) return;
+  const f = b.dataset.f;
+  if(f==='shade'||f==='power'){ state[f]=!state[f]; b.setAttribute('aria-pressed', String(state[f])); }
+  else if(f==='type'){ state.type=b.dataset.val; document.querySelectorAll('[data-f="type"]').forEach(x=>x.setAttribute('aria-pressed', String(x===b))); }
+  render();
+});
+plotsG.addEventListener('click', e => { const g=e.target.closest('.plot'); if(!g||g.classList.contains('off')) return; state.sel=g.dataset.id; render(); });
+plotsG.addEventListener('keydown', e => { if((e.key==='Enter'||e.key===' ')&&e.target.dataset.id&&!e.target.classList.contains('off')){ e.preventDefault(); state.sel=e.target.dataset.id; render(); } });
+nights.addEventListener('input', render);
+guests.addEventListener('input', render);
+render();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

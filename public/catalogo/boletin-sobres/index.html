@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El Sobre del Viernes — Boletín semanal en papel digital</title>
+<meta name="description" content="Una carta semanal sobre oficio, lectura lenta y objetos cotidianos. Abre un número pasado antes de apuntarte.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root {
+    --papel: #f6f1e6;
+    --tinta: #1f1916;
+    --burdeos: #7a1e2c;
+    --kraft: #d8c3a5;
+    --kraft-osc: #c2aa86;
+    --sello: #214568;
+    --linea: rgba(31,25,22,.16);
+    --foco: var(--burdeos);
+    --fallo: #9f1c2e;
+  }
+  body {
+    background: var(--papel);
+    color: var(--tinta);
+    font-family: "Libre Caslon Text", Georgia, serif;
+    min-height: 100svh;
+    padding: 0 0 88px;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  header {
+    display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    padding: 20px 0; border-bottom: 1px solid var(--linea);
+    font-family: "IBM Plex Mono", monospace; font-size: 12px; letter-spacing: .06em; text-transform: uppercase;
+  }
+  .marca { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; color: var(--burdeos); text-decoration: none; }
+  .sello-mini { width: 22px; height: 22px; border: 1.5px dashed var(--sello); color: var(--sello); display: grid; place-items: center; font-size: 10px; }
+  .hero { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); gap: 48px; align-items: start; padding: 48px 0 36px; }
+  .etiqueta { font-family: "IBM Plex Mono", monospace; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--sello); margin-bottom: 14px; }
+  h1 { font-family: "Libre Caslon Display", Georgia, serif; font-size: clamp(2.6rem, 5vw, 4.4rem); line-height: 1.02; font-weight: 400; letter-spacing: -.015em; }
+  .bajada { margin-top: 18px; font-size: 1.1rem; max-width: 44ch; color: rgba(31,25,22,.82); }
+  .alta { margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--linea); max-width: 430px; }
+  .alta label { display: block; font-family: "IBM Plex Mono", monospace; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px; }
+  .fila-form { display: flex; gap: 0; border: 1.5px solid var(--tinta); background: #fffdf8; }
+  .fila-form input { flex: 1; min-width: 0; padding: 12px 14px; border: 0; background: transparent; font-family: "Libre Caslon Text", serif; font-size: 16px; }
+  .fila-form button { padding: 12px 18px; background: var(--burdeos); color: #fffdf8; font-family: "IBM Plex Mono", monospace; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+  .fila-form button:hover { background: #5e1520; }
+  .nota { margin-top: 10px; font-family: "IBM Plex Mono", monospace; font-size: 11px; color: rgba(31,25,22,.65); }
+  .hecho { margin-top: 12px; padding: 14px 16px; border: 1.5px solid var(--sello); background: #eef3f8; color: #16304a; }
+  .selector { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+  .tab {
+    padding: 8px 12px; border: 1px solid var(--linea); background: #fbf8f1;
+    font-family: "IBM Plex Mono", monospace; font-size: 12px; color: var(--tinta);
+  }
+  .tab[aria-pressed="true"] { background: var(--tinta); color: var(--papel); border-color: var(--tinta); }
+  .escena { perspective: 1200px; }
+  .sobre {
+    position: relative; background: var(--kraft); border: 1px solid rgba(31,25,22,.22);
+    min-height: 360px; padding: 28px 24px 24px; display: flex; flex-direction: column; justify-content: flex-end;
+    box-shadow: 0 18px 40px -24px rgba(31,25,22,.45);
+    overflow: hidden;
+  }
+  .solapa {
+    position: absolute; inset: 0 0 auto; height: 150px; background: var(--kraft-osc);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    transform-origin: top center; transition: transform .55s cubic-bezier(.22,.8,.28,1);
+    z-index: 3; border-bottom: 1px solid rgba(31,25,22,.16);
+    pointer-events: none;
+  }
+  .sobre.abierto .solapa { transform: rotateX(175deg); opacity: .28; }
+  .sello-postal {
+    position: absolute; top: 18px; right: 18px; z-index: 4;
+    width: 68px; height: 80px; background: #fffdf8; border: 2px dashed var(--sello);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-family: "IBM Plex Mono", monospace; color: var(--sello); text-align: center;
+    transform: rotate(3deg); transition: opacity .35s ease;
+  }
+  .sobre.abierto .sello-postal { opacity: 0; pointer-events: none; }
+  .sello-postal b { font-size: 16px; line-height: 1; }
+  .sello-postal span { font-size: 9px; letter-spacing: .06em; margin-top: 4px; text-transform: uppercase; }
+  .carta {
+    position: relative; z-index: 2; background: #fffdf8; border: 1px solid rgba(31,25,22,.18);
+    padding: 24px 26px; transform: translateY(34px); opacity: .88;
+    transition: transform .55s cubic-bezier(.22,.8,.28,1), opacity .4s ease;
+  }
+  .sobre.abierto .carta { transform: translateY(0); opacity: 1; }
+  .carta-meta { display: flex; justify-content: space-between; gap: 12px; font-family: "IBM Plex Mono", monospace; font-size: 11px; color: var(--burdeos); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 10px; }
+  .carta h2 { font-family: "Libre Caslon Display", serif; font-size: 1.7rem; font-weight: 400; line-height: 1.15; margin-bottom: 10px; }
+  .carta p { font-size: .98rem; line-height: 1.58; color: rgba(31,25,22,.86); }
+  .carta-pie { margin-top: 16px; padding-top: 12px; border-top: 1px dashed var(--linea); display: flex; justify-content: space-between; align-items: center; font-family: "IBM Plex Mono", monospace; font-size: 11px; color: rgba(31,25,22,.65); }
+  .acciones-sobre { margin-top: 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .btn-abrir {
+    padding: 10px 16px; background: var(--sello); color: #fff;
+    font-family: "IBM Plex Mono", monospace; font-size: 12px; letter-spacing: .06em; text-transform: uppercase;
+  }
+  .btn-abrir:hover { background: #183450; }
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px; margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--linea); }
+  .stats div b { display: block; font-family: "Libre Caslon Display", serif; font-size: 2rem; font-weight: 400; color: var(--burdeos); }
+  .stats div span { font-family: "IBM Plex Mono", monospace; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: rgba(31,25,22,.72); }
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: 1fr; gap: 36px; padding-top: 32px; }
+    .sobre { min-height: 330px; padding: 20px 16px 16px; }
+    .stats { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 480px) {
+    .fila-form { flex-direction: column; }
+    .fila-form button { padding: 13px; }
+    .stats { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a href="#" class="marca"><span class="sello-mini" aria-hidden="true">V</span> El Sobre del Viernes</a>
+    <span>Edición #143 · Cada viernes a las 8:00</span>
+  </header>
+
+  <main>
+    <section class="hero" aria-label="Presentación y archivo de números">
+      <div>
+        <p class="etiqueta">Correo semanal · Sin algoritmos</p>
+        <h1>Una carta que vale la pena abrir antes del café.</h1>
+        <p class="bajada">Cinco minutos sobre tipografía de calle, libros descatalogados, tiendas de barrio y notas de viaje. Abre cualquiera de los últimos tres sobres para comprobar el tono antes de dejar tu dirección.</p>
+
+        <form class="alta" data-ok="Listo, el próximo viernes te llega el sobre #143 a {correo}.">
+          <label for="correo">Tu correo para el próximo viernes</label>
+          <div class="fila-form">
+            <input id="correo" name="correo" type="email" required placeholder="tu@correo.es" autocomplete="email">
+            <button type="submit">Apuntarme</button>
+          </div>
+          <p class="nota">Sin rastreadores · Baja en un clic · 14.800 lectores.</p>
+        </form>
+      </div>
+
+      <div>
+        <div class="selector" role="group" aria-label="Números anteriores">
+          <button type="button" class="tab" data-i="0" aria-pressed="true">#142 · Horarios</button>
+          <button type="button" class="tab" data-i="1" aria-pressed="false">#141 · Rótulos</button>
+          <button type="button" class="tab" data-i="2" aria-pressed="false">#140 · Mapas</button>
+        </div>
+
+        <div class="escena">
+          <article class="sobre" id="sobre" aria-live="polite">
+            <div class="solapa" aria-hidden="true"></div>
+            <div class="sello-postal" aria-hidden="true"><b id="sello-num">#142</b><span>Correo</span></div>
+            <div class="carta">
+              <div class="carta-meta"><span id="c-fecha">14 mar · 2025</span><span id="c-tiempo">4 min de lectura</span></div>
+              <h2 id="c-titulo">Los relojes de fachada que nadie ajusta en primavera</h2>
+              <p id="c-texto">En la calle Mayor quedan tres relojes mecánicos que siguen yendo diez minutos atrasados desde 1998. Hablamos con el último técnico que guarda la llave de cuerda y fotografiamos las pesas de latón.</p>
+              <div class="carta-pie"><span id="c-remite">Escrito desde Chamberí</span><span id="c-estado">Sobre cerrado</span></div>
+            </div>
+          </article>
+        </div>
+
+        <div class="acciones-sobre">
+          <button type="button" class="btn-abrir" id="btn-abrir" aria-expanded="false">Abrir sobre</button>
+          <span class="nota" id="pista">Pulsa para levantar la solapa y leer el número completo.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="stats" aria-label="Datos del boletín">
+      <div><b>52</b><span>Cartas al año, sin faltar un viernes</span></div>
+      <div><b>61 %</b><span>Tasa media de apertura real</span></div>
+      <div><b>0</b><span>Patrocinios ni píxeles de seguimiento</span></div>
+    </section>
+  </main>
+</div>
+
+<script src="../shared/web.js"></script>
+<script src="../shared/pieza.js"></script>
+<script>
+(() => {
+  const NUMEROS = [
+    {
+      num: '#142', fecha: '14 mar · 2025', tiempo: '4 min de lectura', remite: 'Escrito desde Chamberí',
+      titulo: 'Los relojes de fachada que nadie ajusta en primavera',
+      texto: 'En la calle Mayor quedan tres relojes mecánicos que siguen yendo diez minutos atrasados desde 1998. Hablamos con el último técnico que guarda la llave de cuerda y fotografiamos las pesas de latón bajo el tejado.'
+    },
+    {
+      num: '#141', fecha: '7 mar · 2025', tiempo: '6 min de lectura', remite: 'Escrito desde Ruzafa',
+      titulo: 'Pintar letras en cristal antes del vinilo adhesivo',
+      texto: 'Un paseo por seis mercerías y farmacias que conservan esmalte dorado sobre vidrio biselado. Incluimos un pequeño glosario de pinceles de pelo de marta y el truco del tiento de madera para trazar curvas sin temblar.'
+    },
+    {
+      num: '#140', fecha: '28 feb · 2025', tiempo: '5 min de lectura', remite: 'Escrito desde el tren',
+      titulo: 'Guías de bolsillo y mapas que se doblan mal',
+      texto: '¿Por qué un plano callejero nunca vuelve a su tamaño original después de llover? Recopilamos las cinco ediciones plegables mejor resueltas del archivo municipal y una regla mnemotécnica para plegar en acordeón.'
+    }
+  ];
+
+  const sobre = document.getElementById('sobre');
+  const btn = document.getElementById('btn-abrir');
+  const pista = document.getElementById('pista');
+  const tabs = [...document.querySelectorAll('.tab')];
+  let idx = 0, abierto = false;
+
+  const pinta = () => {
+    const n = NUMEROS[idx];
+    document.getElementById('sello-num').textContent = n.num;
+    document.getElementById('c-fecha').textContent = n.fecha;
+    document.getElementById('c-tiempo').textContent = n.tiempo;
+    document.getElementById('c-titulo').textContent = n.titulo;
+    document.getElementById('c-texto').textContent = n.texto;
+    document.getElementById('c-remite').textContent = n.remite;
+    document.getElementById('c-estado').textContent = abierto ? 'Sobre abierto' : 'Sobre cerrado';
+    sobre.classList.toggle('abierto', abierto);
+    btn.textContent = abierto ? 'Cerrar sobre' : 'Abrir sobre';
+    btn.setAttribute('aria-expanded', String(abierto));
+    pista.textContent = abierto ? `Leyendo extracto del número ${n.num}.` : 'Pulsa para levantar la solapa y leer el número.';
+    tabs.forEach((t, i) => t.setAttribute('aria-pressed', String(i === idx)));
+  };
+
+  btn.addEventListener('click', () => { abierto = !abierto; pinta(); });
+  tabs.forEach((t) => t.addEventListener('click', () => {
+    idx = Number(t.dataset.i);
+    abierto = true;
+    pinta();
+  }));
+  pinta();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Formulario etiqueta — Equipaje en directo</title>
+  <meta name="description" content="Formulario de facturación que actualiza al instante una etiqueta kraft de equipaje con código de barras SVG.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="../shared/web.css">
+  <style>
+    :root { --bg: #202328; --panel: #2b3037; --kraft: #e9ca8b; --kraft-osc: #c9a662; --franja: #d9531e; --tinta: #151515; --foco: #e9ca8b; }
+    body { background: repeating-linear-gradient(-45deg, #1d2025 0 18px, #21252b 18px 36px); color: #f2f4f7; font-family: "Archivo", sans-serif; min-height: 100svh; display: grid; place-items: center; padding: 28px 16px 88px; }
+    .escena { width: 100%; max-width: 820px; display: grid; grid-template-columns: 1fr .88fr; gap: 32px; align-items: center; }
+    .panel { background: var(--panel); border: 1.5px solid #404752; border-radius: 12px; padding: 26px; box-shadow: 0 18px 38px rgba(0,0,0,.35); }
+    .eyebrow { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--kraft); font-weight: 700; }
+    h1 { font-family: "Barlow Condensed", sans-serif; font-size: clamp(2rem, 4.5vw, 2.9rem); line-height: .98; margin: 4px 0 8px; text-transform: uppercase; }
+    .sub { font-size: 13px; color: #b8c0cc; margin-bottom: 18px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .campo { margin-bottom: 12px; }
+    label { display: block; font-size: 12px; font-weight: 600; color: #d5dce6; margin-bottom: 4px; }
+    input, select { width: 100%; padding: 10px 12px; background: #191c20; border: 1.5px solid #525a66; border-radius: 6px; color: #fff; font-size: 14px; }
+    .btn { width: 100%; margin-top: 8px; padding: 12px; background: var(--franja); color: #fff; font-weight: 700; border-radius: 6px; letter-spacing: .04em; text-transform: uppercase; font-size: 13px; }
+    .ok { margin-top: 10px; font-size: 13px; color: #7ae09b; min-height: 18px; }
+    .colgador { display: grid; justify-items: center; perspective: 700px; }
+    .asa { width: 92px; height: 18px; border: 4px solid #4a525d; border-bottom: 0; border-radius: 12px 12px 0 0; }
+    .tag-wrap { transform-origin: 50% 0%; transition: transform .35s cubic-bezier(.2,.9,.3,1.2); cursor: pointer; }
+    .tag-wrap.swing { transform: rotate(-4deg); }
+    .tag-wrap:hover { transform: rotate(3.5deg); }
+    .cordel { width: 2px; height: 42px; background: #a8824f; margin: 0 auto -6px; position: relative; z-index: 1; }
+    .tag { width: 252px; background: linear-gradient(170deg, #f0d79e, var(--kraft)); color: var(--tinta); clip-path: polygon(24% 0, 76% 0, 100% 14%, 100% 100%, 0 100%, 0 14%); padding: 26px 18px 18px; box-shadow: 0 22px 40px rgba(0,0,0,.45); position: relative; }
+    .ojete { width: 18px; height: 18px; border-radius: 50%; background: var(--bg); border: 4px solid #8a6936; margin: 0 auto 10px; }
+    .franja { background: var(--franja); color: #fff; font-family: "Barlow Condensed", sans-serif; font-size: 13px; letter-spacing: .16em; text-transform: uppercase; padding: 4px 10px; text-align: center; font-weight: 700; margin-bottom: 12px; }
+    .ruta { display: flex; justify-content: space-between; align-items: center; font-family: "Barlow Condensed", sans-serif; font-size: 2.8rem; line-height: 1; font-weight: 700; border-bottom: 2px dashed rgba(21,21,21,.35); padding-bottom: 10px; margin-bottom: 10px; }
+    .ruta small { font-size: 1.2rem; }
+    .datos { display: grid; grid-template-columns: 1fr auto; gap: 6px; font-size: 12px; margin-bottom: 12px; }
+    .datos b { display: block; font-size: 14px; }
+    .barcode { background: #fffdf7; padding: 8px; border-radius: 4px; text-align: center; }
+    .barcode svg { width: 100%; height: 42px; }
+    .barcode span { display: block; font-size: 10px; letter-spacing: .2em; margin-top: 3px; }
+    @media (max-width: 740px) { .escena { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main class="escena">
+    <section class="panel" aria-labelledby="titulo">
+      <p class="eyebrow">Componente · Formularios</p>
+      <h1 id="titulo">Formulario etiqueta</h1>
+      <p class="sub">Rellena el envío y mira cómo queda atada tu maleta.</p>
+      <form id="f" novalidate>
+        <div class="grid2">
+          <div class="campo"><label for="ori">Origen (IATA)</label><input id="ori" value="MAD" maxlength="3"></div>
+          <div class="campo"><label for="des">Destino (IATA)</label><input id="des" value="BCN" maxlength="3"></div>
+        </div>
+        <div class="campo"><label for="pax">Pasajero</label><input id="pax" value="Lucía Navarro"></div>
+        <div class="grid2">
+          <div class="campo"><label for="peso">Peso (kg)</label><input id="peso" type="number" min="1" max="32" value="18"></div>
+          <div class="campo"><label for="prio">Prioridad</label><select id="prio"><option value="ESTÁNDAR|#2f4858">Estándar</option><option value="PRIORITARIO|#d9531e" selected>Prioritario</option><option value="FRÁGIL|#8f1d1d">Frágil</option></select></div>
+        </div>
+        <button class="btn" type="submit">Imprimir y atar etiqueta</button>
+        <p class="ok" id="ok" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <aside class="colgador" aria-label="Vista previa de etiqueta de equipaje">
+      <div class="asa" aria-hidden="true"></div>
+      <div class="tag-wrap" id="wrap" tabindex="0" role="button" aria-label="Balancear etiqueta">
+        <div class="cordel" aria-hidden="true"></div>
+        <div class="tag">
+          <div class="ojete" aria-hidden="true"></div>
+          <div class="franja" id="t-prio">PRIORITARIO</div>
+          <div class="ruta"><span id="t-ori">MAD</span><small>✈</small><span id="t-des">BCN</span></div>
+          <div class="datos">
+            <div><span style="opacity:.7">TITULAR</span><b id="t-pax">LUCÍA NAVARRO</b></div>
+            <div style="text-align:right"><span style="opacity:.7">PESO</span><b id="t-peso">18 KG</b></div>
+          </div>
+          <div class="barcode">
+            <svg id="bars" viewBox="0 0 180 42" aria-hidden="true"></svg>
+            <span id="t-code">MAD-BCN-180</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const ori = document.getElementById('ori'), des = document.getElementById('des'), pax = document.getElementById('pax'), peso = document.getElementById('peso'), prio = document.getElementById('prio');
+    const wrap = document.getElementById('wrap'), bars = document.getElementById('bars'), ok = document.getElementById('ok');
+    const drawBars = seed => {
+      let x = 2, out = '';
+      for (let i = 0; i < 34; i++) {
+        const ch = seed.charCodeAt(i % seed.length) + i * 7;
+        const w = (ch % 3) + 1.5;
+        if (ch % 2 === 0 || i % 5 === 0) out += `<rect x="${x}" y="0" width="${w}" height="42" fill="#151515"/>`;
+        x += w + ((ch % 2) + 1.5);
+        if (x > 176) break;
+      }
+      bars.innerHTML = out;
+    };
+    const sync = (bal = false) => {
+      const o = (ori.value || '---').toUpperCase().slice(0,3);
+      const d = (des.value || '---').toUpperCase().slice(0,3);
+      const p = (pax.value || 'SIN NOMBRE').toUpperCase();
+      const w = Math.max(1, Math.min(32, +peso.value || 1));
+      const [label, color] = prio.value.split('|');
+      document.getElementById('t-ori').textContent = o;
+      document.getElementById('t-des').textContent = d;
+      document.getElementById('t-pax').textContent = p;
+      document.getElementById('t-peso').textContent = w + ' KG';
+      const fEl = document.getElementById('t-prio'); fEl.textContent = label; fEl.style.background = color;
+      const code = `${o}-${d}-${w}0`;
+      document.getElementById('t-code').textContent = code;
+      drawBars(code + p);
+      if (bal) { wrap.classList.add('swing'); setTimeout(() => wrap.classList.remove('swing'), 380); }
+    };
+    [ori, des, pax, peso, prio].forEach(el => el.addEventListener('input', () => sync(true)));
+    wrap.addEventListener('click', () => sync(true));
+    wrap.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); sync(true); } });
+    document.getElementById('f').addEventListener('submit', e => {
+      e.preventDefault(); sync(true);
+      ok.textContent = `✓ Etiqueta ${ori.value.toUpperCase()}→${des.value.toUpperCase()} lista para facturación.`;
+    });
+    sync(false);
+  </script>
+  <script src="../shared/pieza.js"></script>
+</body>
+</html>

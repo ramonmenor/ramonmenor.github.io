@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Formulario de turnos — Dispensador de papel</title>
+  <meta name="description" content="Formulario por pasos que expide un ticket numerado de papel térmico por cada fase completada.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="../shared/web.css">
+  <style>
+    :root { --bg: #e6e8e3; --caja: #c83226; --caja-osc: #9e2219; --papel: #fffdf7; --tinta: #1b2024; --suave: #596066; --ok: #1d6e42; --foco: #1b2024; }
+    body { background: radial-gradient(circle at 20% 10%, #f4f5f1, var(--bg)); color: var(--tinta); font-family: "IBM Plex Mono", monospace; min-height: 100svh; display: grid; place-items: center; padding: 28px 16px 88px; }
+    .escena { width: 100%; max-width: 780px; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 28px; align-items: start; }
+    .panel { background: var(--papel); border: 2px solid var(--tinta); padding: 26px; box-shadow: 6px 6px 0 var(--tinta); }
+    .eyebrow { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--caja); font-weight: 600; }
+    h1 { font-family: "Big Shoulders", sans-serif; font-size: clamp(2.1rem, 5vw, 3.1rem); line-height: .95; letter-spacing: .01em; margin: 4px 0 10px; text-transform: uppercase; }
+    .sub { font-size: 13px; color: var(--suave); margin-bottom: 18px; }
+    .pasos { display: flex; gap: 6px; margin-bottom: 20px; }
+    .pasos span { flex: 1; font-size: 11px; padding: 6px 8px; border: 1.5px solid var(--tinta); text-align: center; opacity: .45; }
+    .pasos span.on { opacity: 1; background: var(--tinta); color: var(--papel); font-weight: 600; }
+    .pasos span.hecho { opacity: 1; background: #dfeee5; border-color: var(--ok); color: var(--ok); }
+    label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 6px; }
+    input, select { width: 100%; padding: 11px 12px; border: 2px solid var(--tinta); background: #fff; font-size: 14px; }
+    .campo { margin-bottom: 14px; }
+    .err { display: block; min-height: 18px; font-size: 12px; color: var(--caja-osc); margin-top: 4px; font-weight: 600; }
+    .acciones { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+    .btn { padding: 11px 18px; border: 2px solid var(--tinta); font-size: 13px; font-weight: 600; background: var(--papel); transition: transform .12s; }
+    .btn:active { transform: translateY(2px); }
+    .btn-pri { background: var(--caja); color: #fff; border-color: var(--tinta); }
+    .dispensador { position: relative; }
+    .cabezal { background: linear-gradient(180deg, #d93f32 0%, var(--caja) 70%, var(--caja-osc) 100%); color: #fff; border: 2px solid var(--tinta); border-radius: 18px 18px 6px 6px; padding: 18px 18px 14px; text-align: center; box-shadow: 0 8px 0 rgba(0,0,0,.12); position: relative; z-index: 2; }
+    .cabezal strong { font-family: "Big Shoulders", sans-serif; font-size: 2rem; letter-spacing: .04em; display: block; line-height: 1; }
+    .cabezal small { font-size: 11px; opacity: .9; letter-spacing: .12em; text-transform: uppercase; }
+    .ranura { height: 10px; margin: 12px 10px 0; background: #141414; border-radius: 6px; box-shadow: inset 0 3px 4px #000; }
+    .tira { padding: 0 18px; display: flex; flex-direction: column; gap: 0; position: relative; z-index: 1; }
+    .ticket { background: var(--papel); border: 1.5px solid #2b2f33; border-top: 0; padding: 14px 16px; position: relative; animation: salir .38s cubic-bezier(.2,.9,.25,1); box-shadow: 0 6px 14px rgba(0,0,0,.09); }
+    .ticket::after { content: ""; position: absolute; left: -1px; right: -1px; bottom: -7px; height: 7px; background: linear-gradient(135deg, var(--papel) 33%, transparent 33%) 0 0/12px 12px, linear-gradient(225deg, var(--papel) 33%, transparent 33%) 0 0/12px 12px; border-bottom: 0; }
+    .ticket + .ticket { margin-top: 10px; border-top: 1.5px dashed #8c9298; }
+    .t-num { font-family: "Big Shoulders", sans-serif; font-size: 2.3rem; line-height: 1; color: var(--caja); }
+    .t-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .t-meta { font-size: 11px; color: var(--suave); margin-top: 4px; word-break: break-word; }
+    .vacio { border: 2px dashed #aeb5ba; padding: 24px 16px; text-align: center; font-size: 12px; color: var(--suave); margin-top: 10px; }
+    @keyframes salir { from { transform: translateY(-22px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    @media (max-width: 720px) { .escena { grid-template-columns: 1fr; } .tira { padding: 0 8px; } }
+  </style>
+</head>
+<body>
+  <main class="escena">
+    <section class="panel" aria-labelledby="titulo">
+      <p class="eyebrow">Componente · Formularios</p>
+      <h1 id="titulo">Formulario de turnos</h1>
+      <p class="sub">Cada paso válido expide su número en el dispensador.</p>
+      <div class="pasos" aria-label="Progreso">
+        <span data-p="1" class="on">1. Servicio</span>
+        <span data-p="2">2. Datos</span>
+        <span data-p="3">3. Hora</span>
+      </div>
+      <form id="f" novalidate>
+        <div data-step="1">
+          <div class="campo">
+            <label for="srv">Tipo de atención</label>
+            <select id="srv" required>
+              <option value="">Elige una ventanilla…</option>
+              <option value="Ventanilla rápida">Ventanilla rápida</option>
+              <option value="Asesoría técnica">Asesoría técnica</option>
+              <option value="Recogida de pedidos">Recogida de pedidos</option>
+            </select>
+            <span class="err" id="e1" aria-live="polite"></span>
+          </div>
+          <div class="acciones"><button type="button" class="btn btn-pri" data-next="1">Sacar ticket 1 →</button></div>
+        </div>
+        <div data-step="2" hidden>
+          <div class="campo">
+            <label for="nom">Nombre completo</label>
+            <input id="nom" type="text" placeholder="Ej. Clara Morales" autocomplete="name" required>
+            <span class="err" id="e2" aria-live="polite"></span>
+          </div>
+          <div class="acciones">
+            <button type="button" class="btn" data-back="2">← Atrás</button>
+            <button type="button" class="btn btn-pri" data-next="2">Sacar ticket 2 →</button>
+          </div>
+        </div>
+        <div data-step="3" hidden>
+          <div class="campo">
+            <label for="hora">Franja horaria preferida</label>
+            <select id="hora" required>
+              <option value="">Selecciona una hora…</option>
+              <option value="09:30">09:30 h</option>
+              <option value="11:15">11:15 h</option>
+              <option value="16:45">16:45 h</option>
+            </select>
+            <span class="err" id="e3" aria-live="polite"></span>
+          </div>
+          <div class="acciones">
+            <button type="button" class="btn" data-back="3">← Atrás</button>
+            <button type="submit" class="btn btn-pri">Emitir turno final</button>
+          </div>
+        </div>
+      </form>
+      <div id="fin" hidden>
+        <p style="font-size:13px;font-weight:600;color:var(--ok);margin-bottom:12px;">✓ Tira completa. Guarda tu número para la sala.</p>
+        <button type="button" class="btn" id="reset">Arrancar y empezar de nuevo</button>
+      </div>
+    </section>
+
+    <aside class="dispensador" aria-label="Dispensador de tickets">
+      <div class="cabezal">
+        <small>Coja su turno</small>
+        <strong>A-01 / 03</strong>
+        <div class="ranura" aria-hidden="true"></div>
+      </div>
+      <div class="tira" id="tira" aria-live="polite">
+        <p class="vacio" id="vacio">Completa el paso 1 para que salga el primer ticket.</p>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const f = document.getElementById('f'), tira = document.getElementById('tira'), vacio = document.getElementById('vacio'), fin = document.getElementById('fin');
+    const head = document.querySelector('.cabezal strong');
+    const tickets = {};
+    const show = n => {
+      document.querySelectorAll('[data-step]').forEach(el => el.hidden = +el.dataset.step !== n);
+      document.querySelectorAll('.pasos span').forEach(sp => {
+        const i = +sp.dataset.p;
+        sp.classList.toggle('on', i === n);
+        sp.classList.toggle('hecho', Boolean(tickets[i]) && i !== n);
+      });
+    };
+    const render = () => {
+      tira.innerHTML = '';
+      const keys = Object.keys(tickets).sort();
+      if (!keys.length) { tira.appendChild(vacio); head.textContent = 'A-01 / 03'; return; }
+      head.textContent = `A-0${keys.length} / 03`;
+      keys.forEach(k => {
+        const t = tickets[k], el = document.createElement('article');
+        el.className = 'ticket';
+        el.innerHTML = `<div class="t-row"><span class="t-num">A-0${k}</span><span>${t.etiqueta}</span></div><p class="t-meta">${t.valor}</p>`;
+        tira.appendChild(el);
+      });
+    };
+    const validar = n => {
+      if (n === 1) {
+        const v = srv.value.trim(); e1.textContent = v ? '' : 'Elige una ventanilla antes de seguir.';
+        if (v) { tickets[1] = { etiqueta: 'SERVICIO', valor: v }; render(); } return !!v;
+      }
+      if (n === 2) {
+        const v = nom.value.trim(); e2.textContent = v.length >= 3 ? '' : 'Escribe al menos 3 letras.';
+        if (v.length >= 3) { tickets[2] = { etiqueta: 'TITULAR', valor: v }; render(); } return v.length >= 3;
+      }
+      const v = hora.value.trim(); e3.textContent = v ? '' : 'Selecciona una franja horaria.';
+      if (v) { tickets[3] = { etiqueta: 'HORA', valor: `${v} h · Listo para llamada` }; render(); } return !!v;
+    };
+    document.querySelectorAll('[data-next]').forEach(b => b.addEventListener('click', () => {
+      const n = +b.dataset.next; if (validar(n)) show(n + 1);
+    }));
+    document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => show(+b.dataset.back - 1)));
+    f.addEventListener('submit', e => {
+      e.preventDefault(); if (!validar(3)) return;
+      f.hidden = true; fin.hidden = false;
+      document.querySelectorAll('.pasos span').forEach(sp => { sp.classList.remove('on'); sp.classList.add('hecho'); });
+    });
+    document.getElementById('reset').addEventListener('click', () => {
+      f.reset(); f.hidden = false; fin.hidden = true;
+      Object.keys(tickets).forEach(k => delete tickets[k]);
+      ['e1','e2','e3'].forEach(id => document.getElementById(id).textContent = '');
+      render(); show(1);
+    });
+  </script>
+  <script src="../shared/pieza.js"></script>
+</body>
+</html>

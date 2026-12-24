@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avisos de papel — Catálogo</title>
+<meta name="description" content="Notificaciones que llegan volando como un avión de papel y aparcan en la bandeja de la esquina con contador.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root { --cielo: #d8ebff; --horizonte: #f3f8ff; --cobalto: #143668; --sello: #d94336; --foco: #d94336; }
+  body { min-height: 100svh; background: linear-gradient(170deg, #c2e0ff 0%, var(--cielo) 40%, var(--horizonte) 100%); color: var(--cobalto); font-family: "Figtree", system-ui, sans-serif; position: relative; overflow-x: clip; padding: clamp(20px, 5vw, 56px) clamp(18px, 5vw, 56px) 140px; }
+  .hero { max-width: 560px; position: relative; z-index: 2; }
+  h1 { font: 800 clamp(38px, 6vw, 68px)/.98 "Syne", sans-serif; letter-spacing: -.03em; margin-bottom: 14px; }
+  .hero p { font-size: 17px; line-height: 1.5; max-width: 42ch; color: #24487d; margin-bottom: 24px; }
+  .lanzar { display: flex; flex-wrap: wrap; gap: 10px; }
+  .lanzar button { min-height: 44px; padding: 0 18px; background: #fff; color: var(--cobalto); border: 2px solid var(--cobalto); font-weight: 700; font-size: 14.5px; box-shadow: 0 4px 0 var(--cobalto); transition: transform .12s, box-shadow .12s, background .15s; }
+  .lanzar button:hover { background: var(--cobalto); color: #fff; }
+  .lanzar button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--cobalto); }
+  .avion { position: fixed; width: 46px; height: 46px; pointer-events: none; z-index: 30; filter: drop-shadow(0 8px 10px rgba(20,54,104,.22)); }
+  .bandeja-wrap { position: fixed; right: clamp(14px, 3vw, 28px); bottom: 64px; z-index: 20; width: min(360px, calc(100vw - 28px)); display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+  .lista-papel { width: 100%; background: #fff; border: 2px solid var(--cobalto); box-shadow: 0 14px 32px rgba(20,54,104,.18); max-height: 300px; overflow-y: auto; display: none; flex-direction: column; }
+  .lista-papel.abierta { display: flex; }
+  .lista-cab { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: #eef5ff; border-bottom: 1.5px solid var(--cobalto); font-size: 13px; font-weight: 700; }
+  .lista-cab button { color: var(--sello); font-weight: 700; text-decoration: underline; }
+  .item { padding: 12px 14px; border-bottom: 1px solid #d7e4f5; display: flex; justify-content: space-between; gap: 10px; align-items: start; }
+  .item:last-child { border-bottom: 0; }
+  .item b { display: block; font-size: 14.5px; }
+  .item span { display: block; font-size: 13px; color: #365785; margin-top: 2px; }
+  .item button { width: 28px; height: 28px; flex: 0 0 28px; display: grid; place-items: center; border: 1.5px solid #9ab5d8; font-weight: 700; font-size: 15px; }
+  .item button:hover { background: var(--sello); border-color: var(--sello); color: #fff; }
+  .bandeja-btn { display: inline-flex; align-items: center; gap: 10px; background: var(--cobalto); color: #fff; padding: 12px 18px; font-weight: 700; font-size: 15px; box-shadow: 0 8px 20px rgba(20,54,104,.28); border: 2px solid var(--cobalto); }
+  .badge { background: var(--sello); color: #fff; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 999px; display: inline-grid; place-items: center; font-size: 12.5px; font-weight: 800; }
+  .nubes { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+  .nubes svg { position: absolute; right: 6vw; top: 10vh; width: min(320px, 46vw); opacity: .6; }
+  @media (max-width: 600px) { .bandeja-wrap { right: 14px; left: 14px; width: auto; bottom: 68px; align-items: stretch; } .bandeja-btn { justify-content: center; } }
+</style>
+</head>
+<body>
+<div class="nubes" aria-hidden="true">
+  <svg viewBox="0 0 240 120"><path d="M25 90 Q10 60 40 50 Q55 15 100 28 Q135 5 170 35 Q215 30 220 70 Q235 90 205 95 Z" fill="#fff"/></svg>
+</div>
+<main class="hero">
+  <h1>Avisos de papel</h1>
+  <p>Cada notificación sale doblada como un avión de papel, cruza el cielo y aterriza en la bandeja de llegada. Abre la bandeja para leerlas o archivarlas.</p>
+  <div class="lanzar">
+    <button type="button" data-a="Correo">Lanzar correo</button>
+    <button type="button" data-a="Entrega">Lanzar entrega</button>
+    <button type="button" data-a="Aviso">Lanzar aviso</button>
+  </div>
+</main>
+<aside class="bandeja-wrap" aria-label="Bandeja de llegada">
+  <div class="lista-papel" id="panel" role="region" aria-label="Avisos recibidos">
+    <div class="lista-cab"><span>Bandeja de llegada</span><button type="button" id="limpiar">Vaciar todo</button></div>
+    <div id="items"></div>
+  </div>
+  <button type="button" class="bandeja-btn" id="toggle" aria-expanded="false" aria-controls="panel">
+    <span>Bandeja</span>
+    <span class="badge" id="badge">0</span>
+  </button>
+</aside>
+<div class="oculto" id="voz" aria-live="polite"></div>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const MSGS = {
+    Correo:  [['Mensaje de Carmen', 'Te envía el borrador final del catálogo.'], ['Confirmación de sala', 'Reserva confirmada para el martes a las 10:00.']],
+    Entrega: [['Paquete en camino', 'Reparto previsto hoy antes de las 19:00.'], ['Descarga lista', 'Tu archivo ZIP ya se ha generado.']],
+    Aviso:   [['Cambio de horario', 'El taller de tarde empieza quince minutos antes.'], ['Recordatorio', 'Quedan dos días para enviar el informe.']],
+  };
+  const turno = { Correo: 0, Entrega: 0, Aviso: 0 };
+  const cola = [];
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function render() {
+    $('#badge').textContent = cola.length;
+    $('#items').innerHTML = cola.length
+      ? cola.map((it, i) => `<div class="item"><div><b></b><span></span></div><button type="button" data-i="${i}" aria-label="Cerrar">×</button></div>`).join('')
+      : '<p style="padding:18px;text-align:center;font-size:14px;opacity:.65">No hay aviones en la bandeja.</p>';
+    $('#items').querySelectorAll('.item').forEach((row, i) => {
+      row.querySelector('b').textContent = cola[i].t;
+      row.querySelector('span').textContent = cola[i].x;
+      row.querySelector('button').addEventListener('click', () => { cola.splice(i, 1); render(); });
+    });
+  }
+
+  function volar(btn, tipo) {
+    const [t, x] = MSGS[tipo][turno[tipo]++ % MSGS[tipo].length];
+    const start = btn.getBoundingClientRect(), end = $('#toggle').getBoundingClientRect();
+    const llegar = () => {
+      cola.unshift({ t, x });
+      render();
+      $('#voz').textContent = `${tipo} recibido: ${t}. ${x}`;
+    };
+    if (quieto) { llegar(); return; }
+    const av = document.createElement('div');
+    av.className = 'avion';
+    av.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 22 L44 6 L28 42 L22 26 Z" fill="#fff" stroke="#143668" stroke-width="2.2" stroke-linejoin="round"/><path d="M44 6 L22 26" stroke="#143668" stroke-width="2"/><path d="M22 26 L20 38 L28 31" fill="#c5d8ee" stroke="#143668" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
+    document.body.append(av);
+    const dx = end.left + end.width / 2 - start.left - 23;
+    const dy = end.top + end.height / 2 - start.top - 23;
+    av.animate([
+      { transform: `translate(${start.left}px, ${start.top}px) rotate(-18deg) scale(.8)`, opacity: 1 },
+      { transform: `translate(${start.left + dx * .52}px, ${Math.max(20, start.top - 95)}px) rotate(12deg) scale(1.12)`, offset: .52 },
+      { transform: `translate(${end.left + end.width / 2 - 23}px, ${end.top - 6}px) rotate(28deg) scale(.5)`, opacity: 0 }
+    ], { duration: 680, easing: 'cubic-bezier(.25,.7,.35,1)' }).onfinish = () => { av.remove(); llegar(); };
+  }
+
+  document.querySelectorAll('[data-a]').forEach((b) => b.addEventListener('click', () => volar(b, b.dataset.a)));
+  $('#toggle').addEventListener('click', () => {
+    const open = $('#panel').classList.toggle('abierta');
+    $('#toggle').setAttribute('aria-expanded', open);
+  });
+  $('#limpiar').addEventListener('click', () => { cola.length = 0; render(); });
+  render();
+})();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

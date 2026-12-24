@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Regional — El billete se pica al elegir parada</title>
+<meta name="description" content="Horario interactivo de tren regional con billete perforado en vivo: elige origen, destino y clase para ver paradas picadas, duración y tarifa.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root{--bg:#f7f4ec;--card:#fffdf7;--ink:#1c1f24;--red:#9e1f24;--grn:#1f6b47;--mut:#5e5a52;--line:#d4cbb8}
+  body{background:var(--bg);color:var(--ink);font-family:"Archivo",sans-serif;margin:0;padding-bottom:5rem}
+  h1,h2{font-family:"Asap Condensed",sans-serif;font-weight:700;text-transform:uppercase;line-height:1.05;margin:0}
+  .mono{font-family:"Martian Mono",monospace}
+  .wrap{max-width:1040px;margin:0 auto;padding:1.5rem 1.25rem}
+  .top{display:flex;justify-content:space-between;align-items:baseline;border-bottom:3px solid var(--red);padding-bottom:.65rem;margin-bottom:1.6rem;flex-wrap:wrap;gap:.5rem}
+  .grid{display:grid;grid-template-columns:.95fr 1.05fr;gap:1.5rem;align-items:start}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1.25rem}
+  label{display:block;font-size:.82rem;font-family:"Martian Mono",monospace;color:var(--mut);margin-bottom:.85rem}
+  select{width:100%;padding:.6rem;border:1.5px solid var(--ink);border-radius:6px;background:#fff;color:var(--ink);font-family:inherit;font-size:.98rem;margin-top:.3rem}
+  .classes{display:flex;gap:.5rem;margin-top:.35rem}
+  .cls{flex:1;padding:.55rem;border:1.5px solid var(--ink);background:transparent;color:var(--ink);border-radius:6px;cursor:pointer;font-family:"Martian Mono",monospace;font-size:.78rem}
+  .cls[aria-pressed="true"]{background:var(--ink);color:#fff}
+  .ticket{background:#fff8e6;border:2px dashed var(--ink);border-radius:12px;padding:1.35rem;position:relative;box-shadow:0 12px 24px -18px rgba(0,0,0,.35)}
+  .t-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1.5px solid var(--ink);padding-bottom:.65rem;margin-bottom:1rem}
+  .route-big{display:flex;justify-content:space-between;align-items:baseline;font-family:"Asap Condensed",sans-serif;font-size:1.75rem;font-weight:700;margin-bottom:.9rem;gap:.5rem}
+  .punches{display:flex;justify-content:space-between;align-items:center;gap:.25rem;margin:1.1rem 0;position:relative}
+  .punches::before{content:"";position:absolute;left:12px;right:12px;top:50%;height:2px;background:var(--line);z-index:0}
+  .pstop{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:.25rem;flex:1}
+  .hole{width:18px;height:18px;border-radius:50%;border:2px solid var(--ink);background:#fff8e6;transition:background .2s,border-color .2s}
+  .pstop.hit .hole{background:var(--bg);border-color:var(--red);box-shadow:inset 0 0 0 3px var(--red)}
+  .pstop small{font-size:.6rem;font-family:"Martian Mono",monospace;text-align:center;color:var(--mut);max-width:62px;line-height:1.15}
+  .pstop.hit small{color:var(--ink);font-weight:600}
+  .t-foot{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:.8rem;align-items:baseline;flex-wrap:wrap;gap:.5rem}
+  .price{font-family:"Martian Mono",monospace;font-size:1.85rem;color:var(--red);font-weight:700}
+  @media(max-width:780px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <span style="font-family:'Asap Condensed',sans-serif;font-weight:700;font-size:1.6rem;letter-spacing:.03em">LÍNEA R4 · REGIONAL</span>
+    <span class="mono" style="font-size:.74rem;color:var(--grn)">● EN HORA · SALIDAS CADA 90 MIN</span>
+  </header>
+
+  <h1 style="font-size:clamp(2.5rem,5.5vw,4rem);margin-bottom:.45rem">El billete se pica al elegir parada.</h1>
+  <p style="color:var(--mut);max-width:54ch;margin:0 0 1.4rem">Selecciona origen y destino para perforar tu cartón regional y ver cuántas estaciones atraviesas.</p>
+
+  <div class="grid">
+    <section class="panel">
+      <label>Estación de origen
+        <select id="orig"></select>
+      </label>
+      <label>Estación de destino
+        <select id="dest"></select>
+      </label>
+      <label>Clase de vagón
+        <div class="classes" role="group" aria-label="Clase">
+          <button type="button" class="cls" data-c="turista" aria-pressed="true">Turista</button>
+          <button type="button" class="cls" data-c="preferente" aria-pressed="false">Preferente (+45%)</button>
+        </div>
+      </label>
+      <p id="err" class="mono" style="font-size:.76rem;color:var(--red);min-height:1.1rem;margin:0"></p>
+    </section>
+
+    <article class="ticket" aria-live="polite">
+      <div class="t-head">
+        <span class="mono" style="font-size:.72rem;font-weight:700;letter-spacing:.06em">BILLETE REGIONAL · N.º 0482</span>
+        <span class="mono" style="font-size:.72rem;color:var(--red)" id="tCls">TURISTA</span>
+      </div>
+      <div class="route-big">
+        <span id="tOrig">Zaragoza</span>
+        <span style="color:var(--red);font-size:1.2rem">⟶</span>
+        <span id="tDest">Lleida</span>
+      </div>
+      <div class="punches" id="punches"></div>
+      <div class="t-foot">
+        <div>
+          <span class="mono" style="font-size:.72rem;color:var(--mut);display:block">SALIDA · DURACIÓN</span>
+          <strong class="mono" style="font-size:.95rem" id="tTime">08:15 · 1 h 52 min</strong>
+        </div>
+        <div class="price" id="tPrice">14,40&nbsp;€</div>
+      </div>
+    </article>
+  </div>
+</main>
+<script>
+const st = [
+  { name:'Zaragoza', min:0 },
+  { name:'Zuera', min:22 },
+  { name:'Tardienta', min:44 },
+  { name:'Huesca', min:64 },
+  { name:'Monzón', min:90 },
+  { name:'Lleida', min:112 }
+];
+const orig = document.getElementById('orig'), dest = document.getElementById('dest');
+let cls = 'turista';
+st.forEach((s,i)=>{
+  orig.add(new Option(s.name, i));
+  dest.add(new Option(s.name, i));
+});
+orig.value = '0'; dest.value = '5';
+function render(){
+  const a = +orig.value, b = +dest.value;
+  const err = document.getElementById('err');
+  if(a === b){ err.textContent = 'Elige dos estaciones distintas.'; return; }
+  err.textContent = '';
+  const lo = Math.min(a,b), hi = Math.max(a,b), hops = hi - lo;
+  const mins = Math.abs(st[b].min - st[a].min);
+  const price = (2.8 + hops * 2.15) * (cls === 'preferente' ? 1.45 : 1);
+  document.getElementById('tOrig').textContent = st[a].name;
+  document.getElementById('tDest').textContent = st[b].name;
+  document.getElementById('tCls').textContent = cls.toUpperCase();
+  const h = Math.floor(mins/60), m = mins%60;
+  document.getElementById('tTime').textContent = `${a<b?'08:15':'10:40'} · ${h?h+' h ':''}${m} min`;
+  document.getElementById('tPrice').textContent = `${price.toFixed(2).replace('.',',')}\u00a0€`;
+  document.getElementById('punches').innerHTML = st.map((s,i)=>{
+    const hit = i >= lo && i <= hi;
+    return `<div class="pstop ${hit?'hit':''}"><span class="hole" title="${s.name}"></span><small>${s.name.slice(0,5)}</small></div>`;
+  }).join('');
+}
+orig.addEventListener('change', render);
+dest.addEventListener('change', render);
+document.querySelector('.classes').addEventListener('click', e=>{
+  const b = e.target.closest('.cls'); if(!b) return;
+  cls = b.dataset.c;
+  document.querySelectorAll('.cls').forEach(x=>x.setAttribute('aria-pressed', String(x===b)));
+  render();
+});
+render();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

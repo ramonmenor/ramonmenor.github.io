@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Formulario boletín — Casillas a boli</title>
+  <meta name="description" content="Boleto táctil estilo quiniela con cruces trazadas a boli azul, validación de filas y resguardo en directo.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="../shared/web.css">
+  <style>
+    :root { --mesa: #e4dfd3; --papel: #f7e6e1; --rojo: #a62b2b; --boli: #163a8a; --tinta: #241918; --foco: #163a8a; }
+    body { background: radial-gradient(circle at 80% 10%, #efeae0, var(--mesa)); color: var(--tinta); font-family: "Chivo", sans-serif; min-height: 100svh; display: grid; place-items: center; padding: 28px 16px 88px; }
+    .mesa { width: 100%; max-width: 780px; display: grid; grid-template-columns: 1.2fr .8fr; gap: 24px; align-items: start; }
+    .boleto { background: var(--papel); border: 2px solid var(--rojo); padding: 22px; box-shadow: 0 14px 30px rgba(0,0,0,.14); }
+    .cab { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid var(--rojo); padding-bottom: 8px; margin-bottom: 14px; gap: 8px; }
+    h1 { font-size: clamp(1.5rem, 3.5vw, 2.05rem); text-transform: uppercase; color: var(--rojo); line-height: 1; }
+    .cab span { font-family: "IBM Plex Mono", monospace; font-size: 11px; color: var(--rojo); }
+    .fila { display: grid; grid-template-columns: 1fr repeat(3, 44px); gap: 6px; align-items: center; padding: 7px 0; border-bottom: 1px solid rgba(166,43,43,.28); }
+    .partido { font-size: 13px; font-weight: 600; }
+    .cas { position: relative; width: 44px; height: 34px; display: grid; place-items: center; cursor: pointer; border: 1.5px solid var(--rojo); background: #fff8f6; font-family: "IBM Plex Mono", monospace; font-size: 12px; color: var(--rojo); font-weight: 700; }
+    .cas input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+    .cas input:focus-visible + span { outline: 3px solid var(--boli); outline-offset: 2px; }
+    .cas svg { position: absolute; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px); stroke: var(--boli); stroke-width: 3.4; stroke-linecap: round; opacity: 0; transition: opacity .15s; pointer-events: none; }
+    .cas input:checked ~ svg { opacity: 1; }
+    .cas input:checked ~ span { opacity: .22; }
+    .herr { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+    .btn { padding: 9px 14px; border: 1.5px solid var(--rojo); font-size: 12px; font-weight: 700; text-transform: uppercase; background: #fff; color: var(--rojo); }
+    .btn-pri { background: var(--boli); border-color: var(--boli); color: #fff; margin-left: auto; }
+    .resguardo { background: #fffdf8; border: 1.5px dashed #6b6359; padding: 20px; font-family: "IBM Plex Mono", monospace; font-size: 12px; box-shadow: 0 10px 22px rgba(0,0,0,.09); }
+    .resguardo h2 { font-size: 13px; text-transform: uppercase; border-bottom: 1px solid #aaa; padding-bottom: 6px; margin-bottom: 10px; }
+    .res-list li { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dotted #ccc; }
+    .nota { font-family: "Caveat", cursive; font-size: 1.25rem; color: var(--boli); margin-top: 10px; min-height: 28px; }
+    @media (max-width: 720px) { .mesa { grid-template-columns: 1fr; } .btn-pri { margin-left: 0; width: 100%; } }
+  </style>
+</head>
+<body>
+  <main class="mesa">
+    <form class="boleto" id="f" novalidate>
+      <div class="cab">
+        <h1>Formulario boletín</h1>
+        <span>JORNADA 28</span>
+      </div>
+      <div id="filas"></div>
+      <div class="herr">
+        <button type="button" class="btn" id="alea">Aleatorio</button>
+        <button type="button" class="btn" id="borrar">Limpiar</button>
+        <button type="submit" class="btn btn-pri">Validar boleto</button>
+      </div>
+    </form>
+
+    <aside class="resguardo" aria-live="polite" aria-label="Resguardo de la apuesta">
+      <h2>Resguardo · Comprobación</h2>
+      <ul class="res-list" id="res"></ul>
+      <p style="margin-top:12px;">Completados: <strong id="cnt">0/5</strong> · Importe: <strong id="imp">0,75 €</strong></p>
+      <p class="nota" id="nota">Marca un pronóstico en cada fila.</p>
+    </aside>
+  </main>
+
+  <script>
+    const partidos = ['Sevilla — Betis', 'Athletic — Real', 'Valencia — Villarreal', 'Osasuna — Celta', 'Girona — Rayo'];
+    const cont = document.getElementById('filas'), res = document.getElementById('res'), cnt = document.getElementById('cnt'), nota = document.getElementById('nota');
+    const xSvg = `<svg viewBox="0 0 36 28" aria-hidden="true"><path d="M7 5 L29 23 M28 4 L8 24"/></svg>`;
+    partidos.forEach((p, i) => {
+      const row = document.createElement('div'); row.className = 'fila';
+      row.innerHTML = `<span class="partido">${i + 1}. ${p}</span>` + ['1','X','2'].map(v =>
+        `<label class="cas" aria-label="${p}: ${v}"><input type="radio" name="p${i}" value="${v}"><span>${v}</span>${xSvg}</label>`
+      ).join('');
+      cont.appendChild(row);
+    });
+    const sync = () => {
+      let ok = 0; res.innerHTML = '';
+      partidos.forEach((p, i) => {
+        const sel = document.querySelector(`input[name="p${i}"]:checked`);
+        if (sel) ok++;
+        const li = document.createElement('li');
+        li.innerHTML = `<span>${i + 1}. ${p.split(' — ')[0]}</span><strong style="color:var(--boli)">${sel ? sel.value : '—'}</strong>`;
+        res.appendChild(li);
+      });
+      cnt.textContent = `${ok}/5`;
+      if (ok < 5) nota.textContent = `Faltan ${5 - ok} partido${5 - ok === 1 ? '' : 's'} por marcar.`;
+      else nota.textContent = '¡Columna completa! Lista para sellar.';
+    };
+    cont.addEventListener('change', sync);
+    document.getElementById('alea').addEventListener('click', () => {
+      const ops = ['1','X','2'];
+      partidos.forEach((_, i) => {
+        const v = ops[Math.floor(Math.random() * 3)];
+        document.querySelector(`input[name="p${i}"][value="${v}"]`).checked = true;
+      });
+      sync();
+    });
+    document.getElementById('borrar').addEventListener('click', () => { document.getElementById('f').reset(); sync(); });
+    document.getElementById('f').addEventListener('submit', e => {
+      e.preventDefault();
+      const ok = partidos.filter((_, i) => document.querySelector(`input[name="p${i}"]:checked`)).length;
+      nota.textContent = ok === 5 ? '✓ Boleto validado y sellado.' : `⚠ Faltan ${5 - ok} filas sin marcar.`;
+    });
+    sync();
+  </script>
+  <script src="../shared/pieza.js"></script>
+</body>
+</html>

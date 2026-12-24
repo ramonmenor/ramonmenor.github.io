@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Formulario comanda — Notas en lápiz rojo</title>
+  <meta name="description" content="Comanda de cocina que rodea y tacha errores en lápiz rojo y cuelga el pedido válido en el riel metálico.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="../shared/web.css">
+  <style>
+    :root { --acero: #cfd4d8; --riel: #687178; --papel: #fffaf0; --azul: #8ab4cf; --rojo: #c11f1f; --tinta: #1e2328; --foco: #c11f1f; }
+    body { background: linear-gradient(180deg, #dde1e4 0%, var(--acero) 100%); color: var(--tinta); font-family: "Barlow Condensed", sans-serif; min-height: 100svh; display: grid; place-items: center; padding: 28px 16px 88px; }
+    .escena { width: 100%; max-width: 740px; }
+    .riel { background: linear-gradient(180deg, #8e979e, var(--riel)); height: 26px; border-radius: 6px; box-shadow: 0 6px 14px rgba(0,0,0,.22); margin-bottom: 18px; display: flex; align-items: center; gap: 10px; padding: 0 14px; color: #fff; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
+    .colgadas { display: flex; gap: 10px; flex-wrap: wrap; min-height: 24px; margin: -12px 0 18px; padding: 0 12px; }
+    .pin { background: var(--papel); border: 1px solid #b5ab99; border-top: 6px solid #444b52; padding: 8px 12px; font-family: "Kalam", cursive; font-size: 14px; box-shadow: 0 8px 14px rgba(0,0,0,.14); transform: rotate(var(--r, -1deg)); }
+    .comanda { background: repeating-linear-gradient(180deg, var(--papel) 0 31px, rgba(138,180,207,.35) 31px 32px); border: 2px solid #3c4248; padding: 26px; box-shadow: 0 16px 32px rgba(0,0,0,.16); max-width: 480px; margin: 0 auto; }
+    .cab { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid var(--azul); padding-bottom: 8px; margin-bottom: 16px; }
+    h1 { font-size: clamp(1.9rem, 4vw, 2.5rem); text-transform: uppercase; line-height: .95; }
+    .cab span { color: var(--rojo); font-size: 16px; font-weight: 700; }
+    .campo { position: relative; margin-bottom: 14px; padding: 4px 6px; border: 2px solid transparent; border-radius: 10px; transition: border-color .2s; }
+    .campo.mal { border-color: var(--rojo); border-style: dashed; background: rgba(193,31,31,.05); }
+    label { display: block; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; color: #3d5f75; font-weight: 700; }
+    input, select, textarea { width: 100%; background: transparent; border: 0; border-bottom: 1.5px solid #6b7680; padding: 6px 2px; font-family: "Kalam", cursive; font-size: 19px; color: var(--tinta); }
+    .nota-roja { display: block; font-family: "Kalam", cursive; font-size: 15px; color: var(--rojo); min-height: 20px; }
+    .acciones { display: flex; gap: 10px; margin-top: 14px; }
+    .btn { flex: 1; padding: 11px 16px; background: #1e2328; color: #fff; font-size: 16px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; }
+    .btn-sec { background: transparent; color: var(--tinta); border: 2px solid var(--tinta); flex: 0 0 auto; }
+  </style>
+</head>
+<body>
+  <main class="escena">
+    <div class="riel"><span>Riel de pase · Cocina</span></div>
+    <div class="colgadas" id="colgadas" aria-live="polite" aria-label="Comandas colgadas en el riel"></div>
+
+    <form class="comanda" id="f" novalidate>
+      <div class="cab">
+        <h1>Formulario comanda</h1>
+        <span id="num">Nº 041</span>
+      </div>
+      <div class="campo" id="c-mesa">
+        <label for="mesa">Mesa</label>
+        <input id="mesa" type="number" min="1" max="30" placeholder="Ej. 7">
+        <span class="nota-roja" id="e-mesa"></span>
+      </div>
+      <div class="campo" id="c-plato">
+        <label for="plato">Plato principal</label>
+        <input id="plato" type="text" placeholder="Ej. Merluza a la plancha">
+        <span class="nota-roja" id="e-plato"></span>
+      </div>
+      <div class="campo" id="c-nota">
+        <label for="nota">Alergias / punto</label>
+        <select id="nota">
+          <option value="Sin observaciones">Sin observaciones</option>
+          <option value="Al punto">Al punto</option>
+          <option value="Sin gluten">Sin gluten</option>
+          <option value="Muy hecho">Muy hecho</option>
+        </select>
+      </div>
+      <div class="acciones">
+        <button type="button" class="btn btn-sec" id="limpiar">Tachar</button>
+        <button type="submit" class="btn">Colgar en riel</button>
+      </div>
+    </form>
+  </main>
+
+  <script>
+    let seq = 41;
+    const f = document.getElementById('f'), colgadas = document.getElementById('colgadas');
+    const marcar = (id, msg) => {
+      document.getElementById('c-' + id).classList.toggle('mal', !!msg);
+      document.getElementById('e-' + id).textContent = msg ? '✎ ' + msg : '';
+      return !msg;
+    };
+    f.addEventListener('submit', e => {
+      e.preventDefault();
+      const mesa = document.getElementById('mesa').value.trim();
+      const plato = document.getElementById('plato').value.trim();
+      const nota = document.getElementById('nota').value;
+      const ok1 = marcar('mesa', mesa && +mesa >= 1 && +mesa <= 30 ? '' : 'Apunta mesa (1–30)');
+      const ok2 = marcar('plato', plato.length >= 3 ? '' : '¿Qué marcha a fuego?');
+      if (!ok1 || !ok2) return;
+      const pin = document.createElement('div');
+      pin.className = 'pin';
+      pin.style.setProperty('--r', (seq % 2 === 0 ? -1.4 : 1.2) + 'deg');
+      pin.textContent = `Nº ${String(seq).padStart(3,'0')} · Mesa ${mesa}: ${plato} (${nota})`;
+      colgadas.prepend(pin);
+      seq++;
+      document.getElementById('num').textContent = `Nº ${String(seq).padStart(3,'0')}`;
+      f.reset();
+    });
+    document.getElementById('limpiar').addEventListener('click', () => {
+      f.reset(); marcar('mesa',''); marcar('plato','');
+    });
+  </script>
+  <script src="../shared/pieza.js"></script>
+</body>
+</html>

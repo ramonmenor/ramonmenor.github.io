@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scroll termómetro — Componente</title>
+<meta name="description" content="Termómetro vertical de lectura que sube de 0 a 100 grados mientras avanzas por los capítulos con marcas clicables.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root {
+    --bg: #f4f8fb; --card: #ffffff; --ink: #0f2238; --muted: #52687e;
+    --cold: #2b82d9; --warm: #f08a24; --hot: #d92b2b; --foco: #2b82d9;
+  }
+  body { background: var(--bg); color: var(--ink); font-family: "Figtree", system-ui, sans-serif; padding-bottom: 96px; }
+  .shell { max-width: 960px; margin: 0 auto; padding: 48px 20px 40px; display: grid; grid-template-columns: 1fr 140px; gap: 40px; align-items: start; }
+  .kicker { font-family: "IBM Plex Mono", monospace; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--hot); margin-bottom: 10px; }
+  h1 { font-family: "Antonio", sans-serif; font-size: clamp(2.6rem, 6.5vw, 4.6rem); line-height: .96; letter-spacing: -.01em; margin-bottom: 18px; text-transform: uppercase; }
+  .lead { font-size: 1.12rem; color: var(--muted); max-width: 54ch; margin-bottom: 38px; }
+  .chapter { background: var(--card); border: 1px solid #d5e2ee; border-radius: 6px; padding: 28px; margin-bottom: 36px; box-shadow: 0 3px 0 rgba(15,34,56,.04); }
+  .chapter .badge { display: inline-block; font-family: "IBM Plex Mono", monospace; font-size: 12px; font-weight: 600; padding: 4px 8px; border-radius: 3px; color: #fff; margin-bottom: 10px; }
+  .chapter h2 { font-family: "Antonio", sans-serif; font-size: 1.85rem; line-height: 1.1; margin-bottom: 10px; }
+  .chapter p { font-size: 1.03rem; line-height: 1.68; margin-bottom: 12px; }
+  .chapter p:last-child { margin-bottom: 0; }
+  .thermo-rail { position: sticky; top: 28px; background: var(--card); border: 1px solid #c9d9e8; border-radius: 14px; padding: 18px 14px 20px; display: flex; flex-direction: column; align-items: center; gap: 10px; box-shadow: 0 10px 26px rgba(15,34,56,.08); }
+  .deg { font-family: "IBM Plex Mono", monospace; font-size: 1.35rem; font-weight: 600; color: var(--cold); }
+  .zone { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+  .tube-area { position: relative; width: 100%; height: 300px; display: flex; justify-content: center; }
+  .tube { position: relative; width: 22px; height: 270px; background: #e6eef5; border: 2px solid #8ea5ba; border-radius: 99px 99px 0 0; overflow: hidden; }
+  .mercury { position: absolute; left: 2px; right: 2px; bottom: 0; height: 10%; background: var(--cold); border-radius: 99px 99px 0 0; transition: background .25s ease; }
+  .bulb { position: absolute; bottom: 4px; width: 42px; height: 42px; border-radius: 50%; background: var(--cold); border: 2px solid #8ea5ba; box-shadow: inset -6px -6px 10px rgba(0,0,0,.18), inset 5px 5px 8px rgba(255,255,255,.35); transition: background .25s ease; }
+  .marks { position: absolute; inset: 0 0 30px 0; display: flex; flex-direction: column-reverse; justify-content: space-between; pointer-events: none; }
+  .mark-btn { pointer-events: auto; align-self: flex-start; font-family: "IBM Plex Mono", monospace; font-size: 11px; color: var(--muted); padding: 2px 4px; border-radius: 3px; }
+  .mark-btn:hover, .mark-btn.on { color: var(--ink); background: #eaf2f8; font-weight: 600; }
+  @media (max-width: 720px) {
+    .shell { grid-template-columns: 1fr; padding-top: 14px; gap: 18px; }
+    .thermo-rail { order: -1; position: sticky; top: 8px; z-index: 40; flex-direction: row; flex-wrap: wrap; padding: 10px 14px; border-radius: 10px; gap: 10px; }
+    .tube-area { height: 26px; flex: 1; min-width: 140px; align-items: center; }
+    .tube { width: 100%; height: 14px; border-radius: 99px; }
+    .mercury { top: 2px; bottom: 2px; left: 2px; right: auto; height: auto; width: 10%; border-radius: 99px; }
+    .bulb, .marks { display: none; }
+    .deg { font-size: 1.05rem; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <main>
+    <p class="kicker">Objeto · Termómetro</p>
+    <h1>La lectura sube la temperatura</h1>
+    <p class="lead">Cada capítulo calienta la columna de mercurio desde el frío inicial hasta la ebullición final. En escritorio puedes pulsar cualquier marca de grados para saltar directamente.</p>
+
+    <article class="chapter" id="c0">
+      <span class="badge" style="background:#2b82d9">0°C · Frío</span>
+      <h2>Arrancar en frío</h2>
+      <p>Todo texto empieza a temperatura ambiente. En los primeros segundos el lector decide si se queda o cierra la pestaña. No hace falta deslumbrar con artificios: basta claridad, buen contraste y una promesa honesta de qué va a encontrar.</p>
+      <p>Cuando el indicador arranca en cero azulado transmite calma y margen de recorrido. Nadie se abruma cuando el tubo todavía tiene espacio por subir.</p>
+    </article>
+
+    <article class="chapter" id="c25">
+      <span class="badge" style="background:#1c9ca6">25°C · Templado</span>
+      <h2>Entrar en materia</h2>
+      <p>Al pasar la primera curva la lectura entra en zona templada. Ya se conoce el tono, el ritmo de los párrafos y el tema principal. El mercurio abandona el fondo y comienza a escalar con regularidad.</p>
+      <p>Las buenas páginas técnicas se sienten así: te reciben sin ruido y poco a poco suben la exigencia de cada explicación sin que te des cuenta del salto.</p>
+    </article>
+
+    <article class="chapter" id="c50">
+      <span class="badge" style="background:#d99b1c">50°C · Tibio</span>
+      <h2>El punto de mezcla</h2>
+      <p>Justo en el ecuador el color gira hacia ámbar. Es el momento en el que los ejemplos empiezan a conectar entre sí y el argumento central toma cuerpo. Si has llegado hasta aquí, la mayoría de los lectores ya termina la pieza.</p>
+      <p>Cambiar el matiz del termómetro según el porcentaje ayuda a percibir la transición sin necesidad de leer un solo dígito.</p>
+    </article>
+
+    <article class="chapter" id="c75">
+      <span class="badge" style="background:#e66b1e">75°C · Caliente</span>
+      <h2>Recta de intensidad</h2>
+      <p>En el último cuarto el calor es evidente. Las ideas se comprimen, las frases se acortan y el texto apunta al desenlace. Es un lugar excelente para dejar una conclusión accionable o una referencia clara.</p>
+      <p>Un termómetro bien calibrado hace que la recta final se sienta viva, pero sin caer en alarmas molestas ni parpadeos innecesarios.</p>
+    </article>
+
+    <article class="chapter" id="c100">
+      <span class="badge" style="background:#d92b2b">100°C · Ebullición</span>
+      <h2>Punto de ebullición</h2>
+      <p>Cien grados exactos. El líquido toca el borde superior del tubo y la lectura está completa. Si quieres repasar un umbral anterior, pulsa en la escala lateral o usa la rueda del ratón.</p>
+    </article>
+  </main>
+
+  <aside class="thermo-rail" aria-label="Termómetro de progreso">
+    <span class="deg" id="degOut" aria-live="polite">0°C</span>
+    <span class="zone" id="zoneOut">Frío</span>
+    <div class="tube-area">
+      <div class="marks" aria-label="Saltar a capítulo">
+        <button class="mark-btn" type="button" data-to="c0">0°</button>
+        <button class="mark-btn" type="button" data-to="c25">25°</button>
+        <button class="mark-btn" type="button" data-to="c50">50°</button>
+        <button class="mark-btn" type="button" data-to="c75">75°</button>
+        <button class="mark-btn" type="button" data-to="c100">100°</button>
+      </div>
+      <div class="tube" aria-hidden="true"><div class="mercury" id="mercury"></div></div>
+      <div class="bulb" id="bulb" aria-hidden="true"></div>
+    </div>
+  </aside>
+</div>
+
+<script>
+(() => {
+  const mercury = document.getElementById('mercury');
+  const bulb = document.getElementById('bulb');
+  const degOut = document.getElementById('degOut');
+  const zoneOut = document.getElementById('zoneOut');
+  const marks = [...document.querySelectorAll('.mark-btn')];
+  const mobileMQ = window.matchMedia('(max-width: 720px)');
+
+  const colorFor = (t) => {
+    if (t < 25) return ['#2b82d9', 'Frío'];
+    if (t < 50) return ['#1c9ca6', 'Templado'];
+    if (t < 75) return ['#e6951e', 'Tibio'];
+    if (t < 96) return ['#e65a1e', 'Caliente'];
+    return ['#d92b2b', 'Ebullición'];
+  };
+
+  const render = () => {
+    const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const p = Math.min(1, Math.max(0, window.scrollY / max));
+    const deg = Math.round(p * 100);
+    const [col, label] = colorFor(deg);
+    if (mobileMQ.matches) {
+      mercury.style.width = `${Math.max(4, deg)}%`;
+      mercury.style.height = 'auto';
+    } else {
+      mercury.style.height = `${Math.max(6, deg)}%`;
+      mercury.style.width = 'auto';
+    }
+    mercury.style.background = col;
+    bulb.style.background = col;
+    degOut.style.color = col;
+    degOut.textContent = `${deg}°C`;
+    zoneOut.textContent = label;
+    const idx = Math.min(4, Math.floor(deg / 22));
+    marks.forEach((m, i) => m.classList.toggle('on', i === idx));
+  };
+
+  marks.forEach((b) => {
+    b.addEventListener('click', () => {
+      document.getElementById(b.dataset.to)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+  window.addEventListener('scroll', () => requestAnimationFrame(render), { passive: true });
+  window.addEventListener('resize', render);
+  render();
+})();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

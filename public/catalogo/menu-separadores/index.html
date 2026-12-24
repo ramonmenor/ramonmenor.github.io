@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menú marcapáginas — Catálogo</title>
+<meta name="description" content="Cintas de seda que cuelgan del canto superior de un libro y se alargan para señalar el capítulo donde estabas.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root {
+    --forest: #1d332a;
+    --parch: #f6f1e7;
+    --ink: #231f1a;
+    --gold: #c9a24b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100svh;
+    font: 400 17px/1.6 "Literata", Georgia, serif;
+    background: radial-gradient(circle at 50% 0%, #2a493c 0%, var(--forest) 68%, #13231c 100%);
+    color: var(--parch);
+    overflow-x: hidden;
+  }
+  main {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: clamp(28px, 5vw, 56px) clamp(16px, 4vw, 32px) 92px;
+  }
+  .eyebrow { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--gold); margin: 0 0 8px; }
+  h1 { font: 400 clamp(40px, 6vw, 62px)/1 "Libre Caslon Display", Georgia, serif; margin: 0; }
+  .sub { margin: 8px 0 28px; color: #cbd8d2; max-width: 48ch; }
+
+  .book {
+    position: relative;
+    background: var(--parch);
+    color: var(--ink);
+    border-radius: 6px 14px 14px 6px;
+    border-left: 14px solid #3c261c;
+    padding: 0 clamp(22px, 5vw, 48px) clamp(28px, 5vw, 46px);
+    box-shadow: 0 28px 60px rgba(0,0,0,.48);
+    min-height: 360px;
+  }
+  .ribbons {
+    display: flex;
+    gap: clamp(8px, 2vw, 18px);
+    align-items: flex-start;
+    margin-bottom: 24px;
+    min-height: 118px;
+  }
+  .ribbon {
+    border: 0;
+    color: #fff;
+    padding: 12px 10px 26px;
+    min-width: 78px;
+    flex: 1;
+    max-width: 132px;
+    font: 600 13px/1.15 "Literata", Georgia, serif;
+    cursor: pointer;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%);
+    height: 68px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    text-align: center;
+    transition: height .36s cubic-bezier(.22,1,.36,1), filter .25s ease;
+    box-shadow: 0 8px 16px rgba(0,0,0,.25);
+  }
+  .ribbon:hover { height: 84px; filter: brightness(1.08); }
+  .ribbon.active { height: 114px; filter: brightness(1.05); }
+  .ribbon:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+  .chapter-meta { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: #7b6c55; margin-bottom: 8px; }
+  .book h2 { font: 400 clamp(30px, 4.8vw, 46px)/1.06 "Libre Caslon Display", Georgia, serif; margin: 0 0 14px; color: #1b1712; }
+  .book p { margin: 0 0 16px; max-width: 60ch; color: #312c24; }
+  .where {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    font-size: 14px;
+    color: #5b4d3b;
+    border-top: 1px dashed #c8bca6;
+    padding-top: 12px;
+  }
+  @media (max-width: 560px) {
+    .ribbons { flex-wrap: wrap; min-height: auto; }
+    .ribbon { min-width: 90px; height: 58px; }
+    .ribbon.active { height: 80px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">Menús · Marcapáginas</p>
+  <h1>Menú marcapáginas</h1>
+  <p class="sub">El hilo señala dónde estabas. Tira de una cinta de seda para alargarla y abrir su capítulo.</p>
+
+  <article class="book" aria-label="Libro con marcapáginas">
+    <nav class="ribbons" id="ribbons" role="tablist" aria-label="Capítulos"></nav>
+    <div id="chapter" aria-live="polite">
+      <div class="chapter-meta" id="ch-meta"></div>
+      <h2 id="ch-title"></h2>
+      <p id="ch-body"></p>
+      <div class="where" id="ch-where"></div>
+    </div>
+  </article>
+</main>
+<script>
+(() => {
+  const chapters = [
+    { label: 'Prólogo', color: '#9b2c2c', num: 'Capítulo I · pág. 9', title: 'Antes de abrir la caja', desc: 'Una lectura breve para situar el propósito de la obra, el tono elegido y el orden en que conviene recorrer las páginas.' },
+    { label: 'Capítulo II', color: '#23476b', num: 'Capítulo II · pág. 27', title: 'Oficio y paciencia', desc: 'Cómo las pequeñas decisiones de margen, interlineado y silencio visual sostienen una lectura larga sin fatiga.' },
+    { label: 'Capítulo III', color: '#c48a28', num: 'Capítulo III · pág. 61', title: 'Notas al margen', desc: 'Referencias rescatadas de cuadernos antiguos, citas subrayadas a lápiz y dudas que siguen abiertas.' },
+    { label: 'Epílogo', color: '#2e5c45', num: 'Capítulo IV · pág. 94', title: 'Cierre y regreso', desc: 'Qué se queda sobre la mesa cuando terminamos y dónde retomar el hilo en la próxima visita.' }
+  ];
+  const nav = document.getElementById('ribbons');
+  let active = 0;
+
+  const btns = chapters.map((c, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'ribbon';
+    b.style.background = c.color;
+    b.setAttribute('role', 'tab');
+    b.textContent = c.label;
+    b.addEventListener('click', () => setActive(i));
+    nav.appendChild(b);
+    return b;
+  });
+
+  function setActive(idx, focus = false) {
+    active = (idx + chapters.length) % chapters.length;
+    btns.forEach((b, i) => {
+      const isAct = i === active;
+      b.classList.toggle('active', isAct);
+      b.setAttribute('aria-selected', String(isAct));
+      b.tabIndex = isAct ? 0 : -1;
+      if (isAct && focus) b.focus();
+    });
+    const c = chapters[active];
+    document.getElementById('ch-meta').textContent = c.num;
+    document.getElementById('ch-title').textContent = c.title;
+    document.getElementById('ch-body').textContent = c.desc;
+    document.getElementById('ch-where').textContent = `Cinta señalando: ${c.label}`;
+  }
+
+  nav.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') { e.preventDefault(); setActive(active + 1, true); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); setActive(active - 1, true); }
+  });
+  setActive(0);
+})();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>
