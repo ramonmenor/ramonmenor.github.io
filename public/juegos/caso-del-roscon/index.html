@@ -266,7 +266,8 @@ function cuadro(ahora) {
 let escala = 3;
 function mide() {
   const w = innerWidth, h = innerHeight, dpr = devicePixelRatio || 1, lado = w > h && h < 540; document.body.classList.toggle('lado', lado);
-  const s = lado ? Math.min(w * 0.6 / W, h / H) : w < 700 ? Math.max(w / W, h * 0.46 / H) : Math.min(w / W, (h - 250) / H); escala = Math.max(1, (w < 700 ? Math.round : Math.floor)(s * dpr) / dpr); document.documentElement.style.setProperty('--e', escala); refresca(); centra(true);
+  // En pantallas pequeñas se admiten medios píxeles: mejor eso que una escena diminuta
+  const s = lado ? Math.min(w * 0.6 / W, h / H) : w < 700 ? Math.max(w / W, h * 0.46 / H) : Math.min(w / W, (h - 235) / H), fino = s < 3 ? dpr * 2 : dpr; escala = Math.max(1, (w < 700 ? Math.round : Math.floor)(s * fino) / fino); document.documentElement.style.setProperty('--e', escala); refresca(); centra(true);
 }
 function centra(ya) { const x = nina.x * escala - escena.clientWidth / 2; if (escena.scrollWidth > escena.clientWidth + 2) escena.scrollLeft = ya ? x : escena.scrollLeft + (lim(x, 0, escena.scrollWidth - escena.clientWidth) - escena.scrollLeft) * 0.12; }
 

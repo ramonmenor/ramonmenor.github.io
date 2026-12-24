@@ -1,0 +1,205 @@
+---
+import BaseHead from "../components/BaseHead.astro";
+import juegos from "../data/juegos.json";
+
+const descripcion = "Ocho juegos pequeños hechos para el navegador, sin anuncios ni librerías externas: desde un minuto hasta una tarde entera.";
+const ratos = [
+  { id: "minuto", titulo: "Para un minuto" },
+  { id: "cafe", titulo: "Para un café" },
+  { id: "tarde", titulo: "Para una tarde" },
+].map((r) => ({ ...r, juegos: juegos.filter((j) => j.rato === r.id) }));
+const generos = [...new Set(juegos.map((j) => j.genero))].map((g) => ({
+  nombre: g,
+  n: juegos.filter((j) => j.genero === g).length,
+}));
+const claseFiltro = "filtro w-full flex justify-between gap-3 text-left px-3 py-2 font-mono text-xs uppercase tracking-wider text-cyan-200/70 hover:text-cyan-300 hover:bg-cyan-400/5 transition-colors";
+---
+
+<!doctype html>
+<html lang="es" class="dark">
+  <head>
+    <BaseHead title="Juegos · Ramon Menor" description={descripcion} />
+  </head>
+  <body class="bg-void text-cyan-50 min-h-screen antialiased">
+    <div class="relative flex min-h-screen">
+
+      <!-- Sidebar -->
+      <aside id="side" class="rm-side fixed z-[120] top-0 left-0 h-screen w-72 max-w-[85vw] flex flex-col border-r border-cyan-900/40 bg-void/95 backdrop-blur-md transition-transform duration-300 -translate-x-full lg:translate-x-0 lg:w-64">
+        <div class="p-6 flex-1 overflow-y-auto">
+          <a href="/" class="flex items-center gap-2 mb-10 font-mono text-sm font-bold tracking-wide">
+            <span class="w-2 h-2 bg-cyan-400 shadow-[0_0_10px_var(--rm-cyan)]"></span>
+            ramonmenor<span class="text-cyan-600">/lab</span>
+          </a>
+
+          <nav class="space-y-1 font-mono text-xs uppercase tracking-wider">
+            <a href="/myapps/" class="block px-3 py-2 text-cyan-200/70 hover:text-cyan-300 transition-colors">My apps</a>
+            <a href="/catalogo/" class="block px-3 py-2 text-cyan-200/70 hover:text-cyan-300 transition-colors">Catálogo</a>
+            <a href="/juegos/" aria-current="page" class="block px-3 py-2 border-l-2 border-cyan-400 bg-cyan-400/10 text-cyan-300">Juegos</a>
+            <a href="/programar-con-ia/" class="block px-3 py-2 text-cyan-200/70 hover:text-cyan-300 transition-colors">Programar con IA</a>
+            <a href="/hud" class="block px-3 py-2 text-cyan-200/70 hover:text-cyan-300 transition-colors">HUD</a>
+            <a href="/cv" class="block px-3 py-2 text-cyan-200/70 hover:text-cyan-300 transition-colors">CV</a>
+          </nav>
+
+          <div class="mt-10" role="group" aria-labelledby="f-rato">
+            <div id="f-rato" class="font-mono text-[10px] uppercase tracking-[0.3em] text-cyan-200/70 mb-3 px-3">Tiempo</div>
+            <div class="space-y-1">
+              <button type="button" class={claseFiltro} data-campo="rato" data-valor="" aria-pressed="true">Todo <span>{juegos.length}</span></button>
+              {ratos.map((r) => <button type="button" class={claseFiltro} data-campo="rato" data-valor={r.id} aria-pressed="false">{r.titulo.replace("Para ", "")} <span>{r.juegos.length}</span></button>)}
+            </div>
+          </div>
+
+          <div class="mt-8" role="group" aria-labelledby="f-gen">
+            <div id="f-gen" class="font-mono text-[10px] uppercase tracking-[0.3em] text-cyan-200/70 mb-3 px-3">Géneros</div>
+            <div class="space-y-1">
+              {generos.map((g) => <button type="button" class={claseFiltro} data-campo="genero" data-valor={g.nombre} aria-pressed="false">{g.nombre} <span>{g.n}</span></button>)}
+            </div>
+          </div>
+        </div>
+        <div class="mt-auto p-6 border-t border-cyan-900/40">
+          <button type="button" data-theme-toggle class="w-full mb-3 px-3 py-3 font-mono text-xs font-black uppercase tracking-[0.2em] text-cyan-300 border border-cyan-400/50 bg-cyan-400/5 hover:bg-cyan-400/15 transition-colors lg:hidden">◑ Claro</button>
+          <button
+            type="button"
+            class="close-system w-full px-3 py-3 font-mono text-xs font-black uppercase tracking-[0.25em] text-rose-300 border border-rose-400/40 bg-rose-400/5 hover:bg-rose-400/15 hover:shadow-[0_0_24px_var(--rm-danger-line)] transition-all"
+          >
+            Cerrar sistema
+          </button>
+        </div>
+      </aside>
+
+      <!-- Main -->
+      <main class="flex-1 min-w-0 lg:ml-64">
+        <header class="sticky top-0 z-40 bg-void/80 backdrop-blur-md border-b border-cyan-900/40 px-4 sm:px-6 py-5">
+          <div class="flex items-center gap-3">
+            <button id="menu-open" type="button" aria-label="Abrir menú" class="lg:hidden px-3 py-2 font-mono text-[11px] font-black uppercase tracking-[0.2em] text-cyan-300 border border-cyan-400/50 bg-cyan-400/5">☰ Menú</button>
+            <div class="flex-1 min-w-0">
+              <h1 class="text-3xl font-black tracking-tighter">Juegos</h1>
+              <p class="font-mono text-xs text-cyan-200/70 mt-1" role="status"><span id="cuenta" class="text-cyan-300">{juegos.length}</span> <span id="cuenta-txt">juegos</span></p>
+            </div>
+            <button type="button" data-palette-open class="hidden sm:block px-3 py-2 font-mono text-[11px] font-black uppercase tracking-[0.2em] text-cyan-300 border border-cyan-400/50 bg-cyan-400/5 hover:bg-cyan-400/15 transition-colors whitespace-nowrap">Buscar <span class="hidden lg:inline text-cyan-200/70" data-palette-key></span></button>
+            <button type="button" data-theme-toggle class="hidden lg:block px-3 py-2 font-mono text-[11px] font-black uppercase tracking-[0.2em] text-cyan-300 border border-cyan-400/50 bg-cyan-400/5 hover:bg-cyan-400/15 transition-colors whitespace-nowrap">◑ Claro</button>
+          </div>
+        </header>
+
+        <div class="px-4 sm:px-6 pt-10 pb-24">
+          <div class="flex flex-wrap items-end justify-between gap-x-12 gap-y-6">
+            <p class="max-w-2xl text-2xl sm:text-3xl font-bold tracking-tight leading-tight text-balance">Partidas de un minuto, de café o de tarde entera. Se guardan solo en tu navegador y no llevan anuncios.</p>
+            <label class="block w-full sm:w-72">
+              <span class="block font-mono text-xs text-cyan-200/70 mb-2">Filtrar juegos</span>
+              <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="brisca, tren, faro" class="w-full h-11 px-3 text-base bg-transparent border border-cyan-400/50 text-cyan-50 placeholder:text-cyan-200/60 focus:outline-none focus:border-cyan-300 focus:shadow-[0_0_0_3px_var(--rm-glow)]" />
+            </label>
+          </div>
+
+          {ratos.map((r) => (
+            <section class="grupo mt-14" data-grupo={r.id} aria-labelledby={`h-${r.id}`}>
+              <h2 id={`h-${r.id}`} class="text-xl font-black tracking-tight mb-5">{r.titulo}</h2>
+              <div class="grid gap-6 grid-cols-1 md:grid-cols-2">
+                {r.juegos.map((j) => (
+                  <article
+                    class="juego group relative flex flex-col justify-between p-6 border border-cyan-500/30 bg-cyan-400/[0.03] hover:border-cyan-300 focus-within:border-cyan-300 transition-colors"
+                    data-rato={j.rato}
+                    data-genero={j.genero}
+                    data-slug={j.slug}
+                    data-texto={[j.titulo, j.genero, j.dura, j.gesto, j.desc, ...j.tecnicas].join(" ")}
+                  >
+                    <div>
+                      <div class="flex items-baseline justify-between gap-4">
+                        <h3 class="text-2xl font-bold tracking-tight group-hover:text-cyan-300 transition-colors">
+                          <a href={`/juegos/${j.slug}/index.html`} class="enlace">{j.titulo}</a>
+                        </h3>
+                        <span class="shrink-0 font-mono text-xs text-cyan-200/70">{j.dura}</span>
+                      </div>
+                      <p class="mt-2 font-semibold text-cyan-300 text-sm">{j.genero} · {j.gesto}</p>
+                      <p class="mt-3 text-[15px] text-cyan-100/75 leading-relaxed max-w-prose">{j.desc}</p>
+                    </div>
+                    <div class="mt-5 pt-3 border-t border-cyan-900/40 flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-cyan-200/70">
+                      <span>{j.tecnicas.join(", ")}</span>
+                      <span class="marca text-cyan-300 font-semibold" hidden></span>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          ))}
+
+          <div id="nada" class="hidden py-24 max-w-md">
+            <p class="text-xl font-bold">Ningún juego coincide con eso.</p>
+            <p class="mt-2 text-cyan-100/70">Prueba con un género («cartas»), una duración o quita los filtros.</p>
+            <button type="button" id="limpiar" class="mt-5 px-4 py-3 font-mono text-xs font-black uppercase tracking-[0.2em] text-cyan-300 border border-cyan-400/50 bg-cyan-400/5 hover:bg-cyan-400/15 transition-colors">Quitar filtros</button>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <style>
+      .filtro[aria-pressed="true"] { color: var(--rm-cyan); background: var(--rm-soft); box-shadow: inset 2px 0 0 var(--rm-cyan); }
+      .enlace::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+      .enlace:focus-visible { outline: none; }
+      .juego:has(.enlace:focus-visible) { outline: 2px solid var(--rm-cyan); outline-offset: 6px; }
+    </style>
+
+    <script>
+      // Menú en móvil
+      const side = document.getElementById('side');
+      const scrim = document.createElement('div');
+      scrim.className = 'fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm hidden lg:hidden';
+      document.body.appendChild(scrim);
+      function setMenu(open: boolean) {
+        side?.classList.toggle('translate-x-0', open);
+        side?.classList.toggle('-translate-x-full', !open);
+        scrim.classList.toggle('hidden', !open);
+      }
+      document.getElementById('menu-open')?.addEventListener('click', () => setMenu(true));
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
+      scrim.addEventListener('click', () => setMenu(false));
+
+      // Mostrar marcas guardadas por cada juego (si existen)
+      try {
+        const marcas = JSON.parse(localStorage.getItem('juegos_marcas') || '{}');
+        document.querySelectorAll<HTMLElement>('.juego').forEach((card) => {
+          const m = marcas[card.dataset.slug || ''];
+          const el = card.querySelector<HTMLElement>('.marca');
+          if (m && el) { el.textContent = String(m); el.hidden = false; }
+        });
+      } catch { /* sin almacenamiento */ }
+
+      // Filtros
+      const cards = [...document.querySelectorAll<HTMLElement>('.juego')];
+      const grupos = [...document.querySelectorAll<HTMLElement>('.grupo')];
+      const filtros = [...document.querySelectorAll<HTMLButtonElement>('.filtro')];
+      const q = document.getElementById('q') as HTMLInputElement;
+      const llano = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      const estado = { rato: '', genero: '' };
+
+      function filtrar() {
+        const terminos = llano(q.value).split(/\s+/).filter(Boolean);
+        let n = 0;
+        cards.forEach((c) => {
+          const texto = llano(c.dataset.texto || '');
+          c.hidden = !((!estado.rato || c.dataset.rato === estado.rato) && (!estado.genero || c.dataset.genero === estado.genero) && terminos.every((t) => texto.includes(t)));
+          if (!c.hidden) n++;
+        });
+        grupos.forEach((g) => { g.hidden = !cards.some((c) => g.contains(c) && !c.hidden); });
+        filtros.forEach((b) => {
+          const activo = b.dataset.valor ? estado[b.dataset.campo as 'rato' | 'genero'] === b.dataset.valor : !estado.rato && !estado.genero;
+          b.setAttribute('aria-pressed', String(activo));
+        });
+        document.getElementById('cuenta')!.textContent = String(n);
+        document.getElementById('cuenta-txt')!.textContent = n === 1 ? 'juego' : 'juegos';
+        document.getElementById('nada')!.classList.toggle('hidden', n !== 0);
+      }
+
+      filtros.forEach((b) => b.addEventListener('click', () => {
+        const campo = b.dataset.campo as 'rato' | 'genero';
+        const valor = b.dataset.valor || '';
+        const nuevo = estado[campo] === valor ? '' : valor;
+        estado.rato = estado.genero = '';
+        estado[campo] = nuevo;
+        setMenu(false);
+        filtrar();
+        window.scrollTo({ top: 0 });
+      }));
+      q.addEventListener('input', filtrar);
+      document.getElementById('limpiar')?.addEventListener('click', () => { estado.rato = estado.genero = q.value = ''; filtrar(); q.focus(); });
+    </script>
+  </body>
+</html>

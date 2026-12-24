@@ -12,6 +12,7 @@
   const PAGES = [
     { title: 'My apps', hint: 'Todas las apps', href: '/myapps/', words: 'inicio aplicaciones' },
     { title: 'Catálogo', hint: 'Landings y componentes', href: '/catalogo/', words: 'landings componentes piezas ejemplos' },
+    { title: 'Juegos', hint: 'Ocho juegos de navegador', href: '/juegos/', words: 'juegos brisca arcade aventura puzzles logica' },
     { title: 'Programar con IA', hint: 'Guía de Claude Code y Codex', href: '/programar-con-ia/', words: 'claude code codex agentes inteligencia artificial prompts encargos agents.md opencode copilot antigravity' },
     { title: 'HUD', hint: 'Panel privado', href: '/hud/', words: 'panel sci-fi' },
     { title: 'CV', hint: 'Perfil y contacto', href: '/cv/', words: 'curriculum perfil contacto' },
