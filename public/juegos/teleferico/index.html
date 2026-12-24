@@ -1,0 +1,2280 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Teleférico</title>
+<meta name="description" content="Pilota un teleférico clásico por los Pirineos al atardecer, compensa las rachas de viento lateral y llega suavemente a la cumbre. Juego en 3D.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/catalogo/shared/pieza.css">
+<style>
+  @font-face { font-family: "Titular"; src: url("/catalogo/shared/fonts/young-serif.woff2") format("woff2"); font-display: swap; }
+  @font-face { font-family: "Rotulo"; src: url("/catalogo/shared/fonts/barlow-condensed-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+  @font-face { font-family: "Cuerpo"; src: url("/catalogo/shared/fonts/barlow-condensed-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+  @font-face { font-family: "Mono"; src: url("/catalogo/shared/fonts/ibm-plex-mono-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+
+  :root {
+    --cielo-cima: #1d4678;
+    --cielo-alto: #4379ad;
+    --cielo-tarde: #c98c72;
+    --cielo-oro: #f4be82;
+    --cielo-bruma: #fbe6be;
+    --pizarra: #1a232e;
+    --pizarra-suave: rgba(22, 31, 42, 0.8);
+    --crema: #fbf5e8;
+    --crema-suave: rgba(251, 245, 232, 0.72);
+    --rojo: #c8332b;
+    --rojo-vivo: #e24a3f;
+    --oro: #f0b238;
+    --pino: #2e6b4f;
+    --verde-ok: #46c47e;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+  body {
+    font: 500 17px/1.3 "Cuerpo", "Arial Narrow", sans-serif;
+    color: var(--crema);
+    background:
+      radial-gradient(circle at 79% 19%, rgba(255, 248, 214, 0.96) 0%, rgba(255, 224, 152, 0.56) 9%, rgba(246, 178, 108, 0.16) 24%, rgba(246, 178, 108, 0) 44%),
+      linear-gradient(180deg, var(--cielo-cima) 0%, var(--cielo-alto) 29%, var(--cielo-tarde) 55%, var(--cielo-oro) 74%, var(--cielo-bruma) 92%, #d8c29e 100%);
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+
+  #lienzo {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+  }
+
+  /* ---- HUD superior ---- */
+  #hud {
+    position: fixed;
+    top: max(10px, env(safe-area-inset-top));
+    left: max(10px, env(safe-area-inset-left));
+    right: max(10px, env(safe-area-inset-right));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: start;
+    gap: 8px;
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  .hud-izq { display: flex; gap: 8px; align-items: flex-start; justify-self: start; min-width: 0; }
+  .hud-centro { justify-self: center; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .hud-der { display: flex; gap: 8px; align-items: flex-start; justify-self: end; min-width: 0; }
+
+  .placa {
+    background: var(--pizarra-suave);
+    border: 1.5px solid rgba(251, 245, 232, 0.26);
+    border-radius: 13px;
+    padding: 7px 12px;
+    backdrop-filter: blur(7px);
+    -webkit-backdrop-filter: blur(7px);
+    box-shadow: 0 10px 24px rgba(13, 18, 26, 0.34);
+    min-width: 0;
+  }
+  .placa small {
+    display: block;
+    font: 700 10.5px/1.1 "Rotulo", sans-serif;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #f4d6a2;
+    margin-bottom: 2px;
+    white-space: nowrap;
+  }
+  .placa strong {
+    display: block;
+    font: 600 clamp(17px, 2.7vw, 24px)/1.05 "Mono", monospace;
+    color: var(--crema);
+    white-space: nowrap;
+  }
+
+  /* Ruta de estaciones */
+  .ruta-caja {
+    min-width: 158px;
+  }
+  .ruta-fila {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .ruta-vel {
+    font: 600 12px/1 "Mono", monospace;
+    color: #c8d8e6;
+    white-space: nowrap;
+  }
+  .ruta-barra {
+    position: relative;
+    height: 16px;
+    margin-top: 5px;
+    display: flex;
+    align-items: center;
+  }
+  .ruta-linea {
+    position: relative;
+    width: 100%;
+    height: 4px;
+    border-radius: 99px;
+    background: rgba(251, 245, 232, 0.22);
+  }
+  .ruta-progreso {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 100%;
+    width: 0%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, var(--oro), var(--rojo-vivo));
+  }
+  .ruta-hito {
+    position: absolute;
+    top: 50%;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    background: #273545;
+    border: 2px solid rgba(251, 245, 232, 0.65);
+    transition: background 0.25s ease, transform 0.25s ease;
+  }
+  .ruta-hito.hecho {
+    background: var(--verde-ok);
+    border-color: #eafff2;
+  }
+  .ruta-hito.actual {
+    background: var(--oro);
+    border-color: #fff6db;
+    transform: translate(-50%, -50%) scale(1.22);
+  }
+  .ruta-etiquetas {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 2px;
+    font: 700 9.5px/1 "Rotulo", sans-serif;
+    letter-spacing: 0.08em;
+    color: rgba(251, 245, 232, 0.72);
+    text-transform: uppercase;
+  }
+
+  /* Inclinómetro y viento */
+  .instrumento {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 12px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .instrumento.alerta {
+    border-color: rgba(240, 178, 56, 0.85);
+  }
+  .instrumento.peligro {
+    border-color: rgba(235, 76, 66, 0.96);
+    box-shadow: 0 0 22px rgba(226, 74, 63, 0.55), 0 10px 24px rgba(13, 18, 26, 0.38);
+  }
+  #dial {
+    width: 96px;
+    height: 54px;
+    display: block;
+    flex-shrink: 0;
+  }
+  .viento-info {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 84px;
+  }
+  .viento-flecha-fila {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .viento-flecha {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: rgba(251, 245, 232, 0.14);
+    font: 700 15px/1 "Rotulo", sans-serif;
+    color: #ffe3a3;
+    transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease;
+  }
+  .viento-flecha.fuerte {
+    background: rgba(226, 74, 63, 0.34);
+    color: #ffd0ca;
+  }
+  .viento-texto {
+    font: 600 13px/1.05 "Mono", monospace;
+    color: var(--crema);
+    white-space: nowrap;
+  }
+  .viento-barra {
+    width: 100%;
+    height: 5px;
+    border-radius: 99px;
+    background: rgba(251, 245, 232, 0.18);
+    overflow: hidden;
+  }
+  .viento-lleno {
+    height: 100%;
+    width: 0%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #86c7eb, var(--oro), var(--rojo-vivo));
+    transition: width 0.12s linear;
+  }
+  #aviso-viento {
+    background: rgba(200, 51, 43, 0.9);
+    border: 1px solid rgba(255, 232, 198, 0.55);
+    color: #fff8eb;
+    border-radius: 999px;
+    padding: 3px 11px;
+    font: 700 12px/1.2 "Rotulo", sans-serif;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    box-shadow: 0 6px 16px rgba(20, 12, 12, 0.34);
+    opacity: 0;
+    transform: translateY(-4px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    white-space: nowrap;
+  }
+  #aviso-viento.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  #aviso-viento.estacion {
+    background: rgba(46, 107, 79, 0.92);
+  }
+
+  /* Comodidad */
+  .comodidad-caja { min-width: 120px; }
+  .barra-com {
+    width: 100%;
+    height: 6px;
+    border-radius: 99px;
+    background: rgba(251, 245, 232, 0.2);
+    overflow: hidden;
+    margin-top: 5px;
+  }
+  .barra-com-lleno {
+    height: 100%;
+    width: 100%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #46c47e, #8ee09c);
+    transition: width 0.12s linear, background 0.2s ease;
+  }
+  .barra-com-lleno.media { background: linear-gradient(90deg, #e59a24, #f7cb5e); }
+  .barra-com-lleno.baja { background: linear-gradient(90deg, #c8332b, #f26c57); }
+  .subdato {
+    font: 600 11px/1.2 "Mono", monospace;
+    color: #f4d6a2;
+    margin-top: 3px;
+    white-space: nowrap;
+  }
+
+  /* Mensaje central efímero (parada en Mirador, viento, etc.) */
+  #toast {
+    position: fixed;
+    top: 23%;
+    left: 50%;
+    transform: translate(-50%, -8px);
+    background: rgba(22, 31, 42, 0.88);
+    border: 1.5px solid rgba(240, 178, 56, 0.65);
+    color: var(--crema);
+    padding: 9px 18px;
+    border-radius: 999px;
+    font: 700 16px/1.2 "Rotulo", sans-serif;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    box-shadow: 0 12px 28px rgba(10, 15, 22, 0.42);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.28s ease, transform 0.28s ease;
+    z-index: 6;
+    text-align: center;
+    max-width: min(90vw, 440px);
+  }
+  #toast.visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  /* ---- Controles táctiles / ratón (siempre por encima de la barra abajo-izquierda de pieza.js) ---- */
+  #controles {
+    position: fixed;
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    bottom: calc(68px + env(safe-area-inset-bottom));
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    pointer-events: none;
+    z-index: 5;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+  #controles.activos {
+    opacity: 1;
+  }
+  .grupo-ctrl {
+    display: flex;
+    gap: 8px;
+    pointer-events: auto;
+  }
+  .grupo-ctrl.vertical {
+    flex-direction: column;
+    align-items: flex-end;
+  }
+  .btn-ctrl {
+    appearance: none;
+    border: 1.5px solid rgba(251, 245, 232, 0.34);
+    background: rgba(22, 31, 42, 0.76);
+    color: var(--crema);
+    border-radius: 14px;
+    min-width: 68px;
+    height: 54px;
+    padding: 0 14px;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    box-shadow: 0 8px 20px rgba(12, 17, 24, 0.36);
+    font: 700 13px/1 "Rotulo", sans-serif;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    touch-action: none;
+    transition: transform 0.1s ease, background 0.14s ease, border-color 0.14s ease;
+  }
+  .btn-ctrl .icono {
+    font-size: 18px;
+    line-height: 1;
+  }
+  .btn-ctrl.principal {
+    background: rgba(190, 48, 41, 0.84);
+    border-color: rgba(255, 226, 180, 0.56);
+    min-width: 84px;
+  }
+  .btn-ctrl.sugerido {
+    border-color: var(--oro);
+    box-shadow: 0 0 16px rgba(240, 178, 56, 0.55), 0 8px 20px rgba(12, 17, 24, 0.36);
+  }
+  .btn-ctrl.pulsado,
+  .btn-ctrl:active {
+    transform: translateY(2px) scale(0.97);
+    background: rgba(240, 178, 56, 0.9);
+    color: #1a212a;
+    border-color: #fff6dc;
+  }
+
+  /* Botón de sonido: abajo-derecha para no solapar nunca con pieza.js (abajo-izquierda) */
+  #sonido {
+    position: fixed;
+    right: max(14px, env(safe-area-inset-right));
+    bottom: max(14px, env(safe-area-inset-bottom));
+    z-index: 9;
+    appearance: none;
+    border: 1.5px solid rgba(251, 245, 232, 0.3);
+    background: rgba(22, 31, 42, 0.82);
+    color: var(--crema);
+    border-radius: 999px;
+    padding: 9px 15px;
+    font: 700 13px/1.1 "Rotulo", sans-serif;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    backdrop-filter: blur(7px);
+    -webkit-backdrop-filter: blur(7px);
+    box-shadow: 0 6px 18px rgba(12, 17, 24, 0.34);
+    transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+  }
+  #sonido:hover {
+    background: rgba(34, 48, 65, 0.92);
+    border-color: rgba(251, 245, 232, 0.54);
+  }
+  #sonido:focus-visible,
+  .btn-accion:focus-visible,
+  .btn-ctrl:focus-visible {
+    outline: 2.5px solid var(--oro);
+    outline-offset: 2px;
+  }
+
+  /* ---- Pantallas superpuestas (Inicio y Final) ---- */
+  .velo {
+    position: fixed;
+    inset: 0;
+    z-index: 7;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px 16px 76px;
+    background: radial-gradient(circle at 50% 42%, rgba(20, 29, 41, 0.28), rgba(16, 22, 30, 0.62));
+    transition: opacity 0.32s ease, visibility 0.32s ease;
+  }
+  .velo.oculto-velo {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .tarjeta {
+    width: min(460px, 100%);
+    background: linear-gradient(180deg, rgba(28, 38, 50, 0.93), rgba(20, 28, 37, 0.95));
+    border: 1.5px solid rgba(251, 245, 232, 0.28);
+    border-radius: 22px;
+    padding: 24px 24px 22px;
+    box-shadow: 0 24px 56px rgba(9, 13, 19, 0.56);
+    text-align: center;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  .distintivo {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(200, 51, 43, 0.25);
+    border: 1px solid rgba(240, 178, 56, 0.5);
+    font: 700 11.5px/1.2 "Rotulo", sans-serif;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #fbdca0;
+    margin-bottom: 10px;
+  }
+  .tarjeta h1, .tarjeta h2 {
+    font: 400 clamp(32px, 6.2vw, 44px)/1.05 "Titular", Georgia, serif;
+    color: var(--crema);
+    margin: 0 0 10px;
+    letter-spacing: 0.01em;
+  }
+  .tarjeta p {
+    margin: 0 auto 14px;
+    max-width: 38ch;
+    color: rgba(251, 245, 232, 0.88);
+    font-size: 16.5px;
+    line-height: 1.38;
+  }
+
+  .teclas-lista {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin: 14px 0 16px;
+  }
+  .tecla-item {
+    background: rgba(251, 245, 232, 0.08);
+    border: 1px solid rgba(251, 245, 232, 0.18);
+    border-radius: 12px;
+    padding: 8px 6px;
+  }
+  .tecla-item kbd {
+    display: inline-block;
+    font: 600 13px/1 "Mono", monospace;
+    color: #ffe3a3;
+    background: rgba(15, 21, 28, 0.65);
+    border: 1px solid rgba(251, 245, 232, 0.25);
+    border-radius: 6px;
+    padding: 4px 7px;
+    margin-bottom: 5px;
+  }
+  .tecla-item span {
+    display: block;
+    font: 700 12px/1.15 "Rotulo", sans-serif;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--crema);
+  }
+
+  .record-linea {
+    font: 600 13px/1.3 "Mono", monospace;
+    color: #fbdca0;
+    margin-bottom: 14px;
+    min-height: 18px;
+  }
+
+  .resumen-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 14px 0 16px;
+    text-align: left;
+  }
+  .resumen-celda {
+    background: rgba(251, 245, 232, 0.07);
+    border: 1px solid rgba(251, 245, 232, 0.16);
+    border-radius: 12px;
+    padding: 9px 12px;
+  }
+  .resumen-celda small {
+    display: block;
+    font: 700 10.5px/1.1 "Rotulo", sans-serif;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #f4d6a2;
+    margin-bottom: 3px;
+  }
+  .resumen-celda strong {
+    font: 600 19px/1.1 "Mono", monospace;
+    color: var(--crema);
+  }
+  .resumen-total {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(200, 51, 43, 0.22);
+    border-color: rgba(240, 178, 56, 0.45);
+  }
+  .resumen-total strong {
+    font-size: 26px;
+    color: #ffe3a3;
+  }
+
+  .btn-accion {
+    appearance: none;
+    border: 0;
+    border-radius: 999px;
+    padding: 13px 28px;
+    background: linear-gradient(180deg, #dc4339, #b22620);
+    color: #fff9ee;
+    font: 700 17px/1 "Rotulo", sans-serif;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    box-shadow: 0 10px 24px rgba(154, 29, 23, 0.45), inset 0 1px 0 rgba(255, 242, 222, 0.4);
+    transition: transform 0.12s ease, filter 0.15s ease;
+  }
+  .btn-accion:hover { filter: brightness(1.07); transform: translateY(-1px); }
+  .btn-accion:active { transform: translateY(1px); }
+
+  /* ---- Responsive móvil (393×851 y pantallas estrechas) ---- */
+  @media (max-width: 720px) {
+    #hud {
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: auto auto;
+      gap: 6px;
+    }
+    .hud-izq { grid-column: 1; grid-row: 1; }
+    .hud-der { grid-column: 2; grid-row: 1; }
+    .hud-centro { grid-column: 1 / -1; grid-row: 2; }
+
+    .placa { padding: 6px 9px; border-radius: 11px; }
+    .ruta-caja { min-width: 0; width: 100%; }
+    .comodidad-caja { min-width: 0; width: 100%; }
+    .placa strong { font-size: 17px; }
+    .ruta-vel { font-size: 11px; }
+    .instrumento { padding: 5px 10px; gap: 8px; }
+    #dial { width: 84px; height: 48px; }
+    .viento-info { min-width: 78px; }
+    .viento-texto { font-size: 12px; }
+
+    .btn-ctrl {
+      min-width: 62px;
+      height: 52px;
+      padding: 0 10px;
+      font-size: 12px;
+    }
+    .btn-ctrl.principal { min-width: 78px; }
+
+    .tarjeta { padding: 20px 16px 18px; border-radius: 18px; }
+    .tarjeta p { font-size: 15.5px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+<canvas id="lienzo" aria-label="Vista en 3D del teleférico subiendo por los Pirineos"></canvas>
+
+<header id="hud" aria-live="polite">
+  <div class="hud-izq">
+    <div class="placa ruta-caja">
+      <div class="ruta-fila">
+        <small id="lbl-tramo">Base · 1.100 m</small>
+        <span class="ruta-vel" id="lbl-vel">0 km/h</span>
+      </div>
+      <div class="ruta-barra" aria-hidden="true">
+        <div class="ruta-linea">
+          <div class="ruta-progreso" id="ruta-progreso"></div>
+          <span class="ruta-hito hecho" id="hito-0" style="left: 0%"></span>
+          <span class="ruta-hito actual" id="hito-1" style="left: 50%"></span>
+          <span class="ruta-hito" id="hito-2" style="left: 100%"></span>
+        </div>
+      </div>
+      <div class="ruta-etiquetas">
+        <span>Base</span>
+        <span>Mirador</span>
+        <span>Cumbre</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud-centro">
+    <div class="placa instrumento" id="caja-dial">
+      <svg id="dial" viewBox="0 0 120 68" aria-label="Inclinación de la cabina">
+        <!-- Arco seguro / precaución / peligro -->
+        <path d="M 14 58 A 46 46 0 0 1 106 58" fill="none" stroke="rgba(251,245,232,0.16)" stroke-width="8" stroke-linecap="round"/>
+        <path d="M 14 58 A 46 46 0 0 1 29.2 23.8" fill="none" stroke="#e24a3f" stroke-width="8" stroke-linecap="round"/>
+        <path d="M 90.8 23.8 A 46 46 0 0 1 106 58" fill="none" stroke="#e24a3f" stroke-width="8" stroke-linecap="round"/>
+        <path d="M 29.2 23.8 A 46 46 0 0 1 40.5 16.3" fill="none" stroke="#f0b238" stroke-width="8"/>
+        <path d="M 79.5 16.3 A 46 46 0 0 1 90.8 23.8" fill="none" stroke="#f0b238" stroke-width="8"/>
+        <path d="M 40.5 16.3 A 46 46 0 0 1 79.5 16.3" fill="none" stroke="#46c47e" stroke-width="8"/>
+        <line x1="60" y1="8" x2="60" y2="17" stroke="#fbf5e8" stroke-width="1.5" opacity="0.75"/>
+        <!-- Péndulo indicador -->
+        <g id="aguja-grupo" transform="rotate(0 60 58)">
+          <line x1="60" y1="58" x2="60" y2="14" stroke="#fbf5e8" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="60" cy="18" r="4" fill="#c8332b" stroke="#fbf5e8" stroke-width="1.5"/>
+        </g>
+        <circle cx="60" cy="58" r="5" fill="#f0b238" stroke="#1a232e" stroke-width="1.5"/>
+      </svg>
+      <div class="viento-info">
+        <small>Viento lateral</small>
+        <div class="viento-flecha-fila">
+          <span class="viento-flecha" id="viento-flecha">·</span>
+          <span class="viento-texto" id="viento-vel">Calma</span>
+        </div>
+        <div class="viento-barra"><div class="viento-lleno" id="viento-lleno"></div></div>
+      </div>
+    </div>
+    <div id="aviso-viento" aria-live="assertive">Racha lateral</div>
+  </div>
+
+  <div class="hud-der">
+    <div class="placa comodidad-caja">
+      <div class="ruta-fila">
+        <small>Comodidad</small>
+        <span class="ruta-vel" id="lbl-tiempo">0:00</span>
+      </div>
+      <strong id="lbl-comodidad">100%</strong>
+      <div class="barra-com"><div class="barra-com-lleno" id="barra-com"></div></div>
+      <div class="subdato" id="lbl-puntos">0 pts</div>
+    </div>
+  </div>
+</header>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- Controles táctiles / ratón colocados sobre la barra inferior para mantener libre abajo-izquierda -->
+<div id="controles" aria-label="Mandos del teleférico">
+  <div class="grupo-ctrl">
+    <button type="button" class="btn-ctrl" id="btn-izq" aria-label="Compensar hacia la izquierda">
+      <span class="icono" aria-hidden="true">◀</span>
+      <span>Izq</span>
+    </button>
+    <button type="button" class="btn-ctrl" id="btn-der" aria-label="Compensar hacia la derecha">
+      <span class="icono" aria-hidden="true">▶</span>
+      <span>Der</span>
+    </button>
+  </div>
+  <div class="grupo-ctrl vertical">
+    <button type="button" class="btn-ctrl principal" id="btn-subir" aria-label="Acelerar subida">
+      <span class="icono" aria-hidden="true">▲</span>
+      <span>Subir</span>
+    </button>
+    <button type="button" class="btn-ctrl" id="btn-frenar" aria-label="Frenar suavemente">
+      <span class="icono" aria-hidden="true">▼</span>
+      <span>Frenar</span>
+    </button>
+  </div>
+</div>
+
+<button type="button" id="sonido" aria-label="Activar o desactivar el sonido">Quitar sonido</button>
+
+<!-- Pantalla de inicio -->
+<section class="velo" id="inicio" aria-labelledby="titulo-juego">
+  <div class="tarjeta">
+    <div class="distintivo">Pirineos · Línea 1</div>
+    <h1 id="titulo-juego">Teleférico</h1>
+    <p>Lleva la cabina clásica desde <strong>Base</strong> hasta <strong>Cumbre</strong> pasando por el <strong>Mirador</strong>. Frena con suavidad en cada estación y compensa las rachas de viento para que los viajeros disfruten del valle.</p>
+    <div class="teclas-lista" aria-label="Controles">
+      <div class="tecla-item">
+        <kbd>↑ / W</kbd>
+        <span>Subir</span>
+      </div>
+      <div class="tecla-item">
+        <kbd>↓ / S</kbd>
+        <span>Frenar</span>
+      </div>
+      <div class="tecla-item">
+        <kbd>← →</kbd>
+        <span>Equilibrar</span>
+      </div>
+    </div>
+    <div class="record-linea" id="record-inicio"></div>
+    <button type="button" class="btn-accion" id="empezar">Iniciar ascenso</button>
+  </div>
+</section>
+
+<!-- Pantalla final -->
+<section class="velo oculto-velo" id="final" aria-labelledby="titulo-final">
+  <div class="tarjeta">
+    <div class="distintivo" id="medalla-final">Ascenso completado</div>
+    <h2 id="titulo-final">¡Cumbre alcanzada!</h2>
+    <p id="mensaje-final">Los viajeros aplauden mientras asoman las cimas doradas.</p>
+    <div class="resumen-grid">
+      <div class="resumen-celda">
+        <small>Comodidad</small>
+        <strong id="res-comodidad">100%</strong>
+      </div>
+      <div class="resumen-celda">
+        <small>Tiempo</small>
+        <strong id="res-tiempo">1:24</strong>
+      </div>
+      <div class="resumen-celda">
+        <small>Mirador</small>
+        <strong id="res-mirador">Parada limpia</strong>
+      </div>
+      <div class="resumen-celda">
+        <small>Llegada</small>
+        <strong id="res-llegada">Suave</strong>
+      </div>
+      <div class="resumen-celda resumen-total">
+        <div>
+          <small>Puntuación final</small>
+          <div class="subdato" id="res-record">Mejor marca</div>
+        </div>
+        <strong id="res-puntos">0 pts</strong>
+      </div>
+    </div>
+    <button type="button" class="btn-accion" id="otra">Otro viaje</button>
+  </div>
+</section>
+
+<script type="module">
+import { THREE, escena } from '../shared/escena.js';
+import { $, lim, mezcla, lee, guarda, marca, dado, nota, acorde, ruido, botonSonido, quieto } from '../shared/juego.js';
+
+const SLUG = 'teleferico';
+const CLAVE_MEJOR = 'teleferico_mejor';
+
+// ---- Constantes de recorrido y física ----
+const S_MAX = 360;
+const S_TORRE_1 = 86;
+const S_MIRADOR = 180;
+const S_TORRE_2 = 272;
+const S_CUMBRE = 360;
+
+// Soportes del cable: [distancia s, altura y, flecha catenaria del vano siguiente]
+const SOPORTES = [
+  { s: 0,         y: 12,  sag: 3.6 },
+  { s: S_TORRE_1, y: 48,  sag: 4.8 },
+  { s: S_MIRADOR, y: 86,  sag: 4.6 },
+  { s: S_TORRE_2, y: 124, sag: 5.0 },
+  { s: S_CUMBRE,  y: 156, sag: 0 },
+];
+
+const ANG_PRECAUCION = 0.30; // ~17°
+const ANG_PELIGRO = 0.49;    // ~28°
+const ANG_MAX = 0.90;        // ~51°
+
+function alturaCable(s) {
+  const sc = lim(s, 0, S_MAX);
+  for (let i = 0; i < SOPORTES.length - 1; i++) {
+    const a = SOPORTES[i], b = SOPORTES[i + 1];
+    if (sc <= b.s || i === SOPORTES.length - 2) {
+      const u = (sc - a.s) / (b.s - a.s);
+      const lineal = mezcla(a.y, b.y, u);
+      const catenaria = a.sag * 4 * u * (1 - u);
+      return lineal - catenaria;
+    }
+  }
+  return SOPORTES[SOPORTES.length - 1].y;
+}
+
+function puntoCable(s, xOff = 0, out = new THREE.Vector3()) {
+  return out.set(xOff, alturaCable(s), -lim(s, 0, S_MAX));
+}
+
+function tangenteCable(s, out = new THREE.Vector3()) {
+  const e = 0.4;
+  const a = puntoCable(lim(s - e, 0, S_MAX), 0, new THREE.Vector3());
+  const b = puntoCable(lim(s + e, 0, S_MAX), 0, new THREE.Vector3());
+  return out.subVectors(b, a).normalize();
+}
+
+// Elevación determinista del valle pirenaico bajo el teleférico
+function alturaTerreno(x, z) {
+  const s = -z;
+  const u = lim(s / S_MAX, -0.3, 1.4);
+  // Pendiente principal de la montaña bajo el eje
+  const baseEje = -2 + u * 138;
+  // Gargantas esculpidas bajo los dos vanos grandes para dar vértigo alpino
+  const garganta1 = 15 * Math.exp(-(((s - 132) / 48) ** 2));
+  const garganta2 = 24 * Math.exp(-(((s - 226) / 48) ** 2)) + 18 * Math.exp(-(((s - 314) / 40) ** 2));
+  const mesetaBase = 8 * Math.exp(-(((s - 0) / 24) ** 2));
+  const mesetaMirador = 11 * Math.exp(-(((s - S_MIRADOR) / 20) ** 2));
+  const mesetaCumbre = 12 * Math.exp(-(((s - S_CUMBRE) / 28) ** 2));
+
+  // Paredes laterales del valle en U con picos dentados
+  const absX = Math.abs(x);
+  const paredValle = Math.pow(Math.max(0, absX - 18) / 22, 1.68) * 26;
+  const cresta =
+    Math.sin(x * 0.045 + z * 0.022) * 9 +
+    Math.cos(x * 0.085 - z * 0.036) * 5.2 +
+    Math.sin(x * 0.17 + z * 0.14) * 2.1;
+
+  // Telón de cumbres nevadas detrás de la cumbre
+  const fondoCumbre = s > 372 ? Math.pow((s - 372) / 36, 1.45) * 44 : 0;
+
+  let h = baseEje - garganta1 - garganta2 + mesetaBase + mesetaMirador + mesetaCumbre + paredValle + cresta * lim(absX / 28, 0.22, 1.25) + fondoCumbre;
+
+  // Asegurar holgura limpia bajo el cable a lo largo del corredor
+  if (absX < 18 && s > 10 && s < S_MAX - 10) {
+    const cableY = alturaCable(s);
+    const despeje = Math.abs(s - S_MIRADOR) < 16 ? 7.5 : 15;
+    h = Math.min(h, cableY - despeje);
+  }
+  return h;
+}
+
+// ---- Escena 3D ----
+const lienzo = $('#lienzo');
+const { mundo, camara, bucle } = escena(lienzo, { sombras: true, alfa: true });
+mundo.fog = new THREE.FogExp2(0xe6cbb0, 0.00205);
+
+// Iluminación cálida de atardecer alpino
+const luzHemisferio = new THREE.HemisphereLight(0xffe7c5, 0x38533f, 0.96);
+mundo.add(luzHemisferio);
+
+const sol = new THREE.DirectionalLight(0xffcf88, 1.55);
+sol.position.set(80, 140, 40);
+sol.castShadow = true;
+sol.shadow.mapSize.set(1024, 1024);
+sol.shadow.camera.near = 15;
+sol.shadow.camera.far = 260;
+const dSom = 48;
+sol.shadow.camera.left = -dSom;
+sol.shadow.camera.right = dSom;
+sol.shadow.camera.top = dSom;
+sol.shadow.camera.bottom = -dSom;
+sol.shadow.bias = -0.0005;
+mundo.add(sol);
+mundo.add(sol.target);
+
+const luzContra = new THREE.DirectionalLight(0x8ec4f5, 0.36);
+luzContra.position.set(-70, 60, -40);
+mundo.add(luzContra);
+
+// ---- Texturas procedurales (CanvasTexture) ----
+function texCabina() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 256;
+  const g = c.getContext('2d');
+  // Banda superior crema alpina
+  g.fillStyle = '#f6eedb';
+  g.fillRect(0, 0, 512, 120);
+  // Cuerpo inferior rojo teleférico clásico
+  g.fillStyle = '#be2f28';
+  g.fillRect(0, 120, 512, 136);
+  // Franja de latón y línea crema fina
+  g.fillStyle = '#e8b343';
+  g.fillRect(0, 114, 512, 10);
+  g.fillStyle = '#f6eedb';
+  g.fillRect(0, 128, 512, 5);
+  // Remaches / listones verticales sutiles
+  g.fillStyle = 'rgba(40, 14, 12, 0.14)';
+  for (let x = 32; x < 512; x += 64) {
+    g.fillRect(x, 134, 3, 122);
+  }
+  // Escudo clásico centrado
+  g.save();
+  g.translate(256, 186);
+  g.fillStyle = '#f6eedb';
+  g.beginPath();
+  g.arc(0, 0, 26, 0, Math.PI * 2);
+  g.fill();
+  g.strokeStyle = '#e8b343';
+  g.lineWidth = 4;
+  g.stroke();
+  g.fillStyle = '#be2f28';
+  g.font = 'bold 17px Georgia, serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText('N.º 1', 0, -2);
+  g.font = 'bold 9px sans-serif';
+  g.fillText('PIRINEOS', 0, 13);
+  g.restore();
+
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function texMadera() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#7b5537';
+  g.fillRect(0, 0, 256, 256);
+  const r = dado(42);
+  for (let y = 0; y < 256; y += 32) {
+    g.fillStyle = `rgb(${112 + Math.floor(r() * 24)}, ${76 + Math.floor(r() * 16)}, ${48 + Math.floor(r() * 14)})`;
+    g.fillRect(0, y, 256, 30);
+    g.fillStyle = 'rgba(35, 20, 10, 0.45)';
+    g.fillRect(0, y + 30, 256, 2);
+    for (let i = 0; i < 6; i++) {
+      g.fillStyle = 'rgba(255, 224, 180, 0.06)';
+      g.fillRect(0, y + 4 + i * 4, 256, 1.5);
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(2, 2);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function texCartel(titulo, subtitulo, colorFondo = '#1d2b3a') {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 160;
+  const g = c.getContext('2d');
+  g.fillStyle = colorFondo;
+  g.fillRect(0, 0, 512, 160);
+  g.strokeStyle = '#f0b238';
+  g.lineWidth = 8;
+  g.strokeRect(10, 10, 492, 140);
+  g.fillStyle = '#fbf5e8';
+  g.font = 'bold 54px Georgia, serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(titulo, 256, 66);
+  g.fillStyle = '#fbdca0';
+  g.font = 'bold 28px monospace';
+  g.fillText(subtitulo, 256, 118);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function texPizarra() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#36414f';
+  g.fillRect(0, 0, 256, 256);
+  const r = dado(99);
+  for (let row = 0; row < 8; row++) {
+    const off = (row % 2) * 16;
+    for (let col = -1; col < 8; col++) {
+      const shade = 48 + Math.floor(r() * 22);
+      g.fillStyle = `rgb(${shade}, ${shade + 8}, ${shade + 18})`;
+      g.fillRect(col * 32 + off, row * 32, 30, 30);
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(3, 2);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+const matCabina = new THREE.MeshStandardMaterial({ map: texCabina(), roughness: 0.42, metalness: 0.14 });
+const matMadera = new THREE.MeshStandardMaterial({ map: texMadera(), roughness: 0.85 });
+const matPizarra = new THREE.MeshStandardMaterial({ map: texPizarra(), roughness: 0.78 });
+const matAcero = new THREE.MeshStandardMaterial({ color: 0x5c6975, roughness: 0.5, metalness: 0.65 });
+const matAceroOscuro = new THREE.MeshStandardMaterial({ color: 0x2c343d, roughness: 0.46, metalness: 0.72 });
+const matLaton = new THREE.MeshStandardMaterial({ color: 0xe6b44c, roughness: 0.34, metalness: 0.72 });
+const matNieve = new THREE.MeshStandardMaterial({ color: 0xf9f3ea, roughness: 0.82 });
+const matRojo = new THREE.MeshStandardMaterial({ color: 0xc8332b, roughness: 0.46, metalness: 0.12 });
+const matCrema = new THREE.MeshStandardMaterial({ color: 0xf7efe0, roughness: 0.55 });
+const matPiedra = new THREE.MeshStandardMaterial({ color: 0x7a7f86, roughness: 0.92 });
+
+// ---- Terreno del valle pirenaico ----
+function crearTerreno() {
+  const ancho = 340, largo = 560;
+  const geo = new THREE.PlaneGeometry(ancho, largo, 96, 144);
+  geo.rotateX(-Math.PI / 2);
+  geo.translate(0, 0, -210);
+
+  const pos = geo.attributes.position;
+  const colores = new Float32Array(pos.count * 3);
+  const cValle = new THREE.Color(0x3a6442);
+  const cPrado = new THREE.Color(0x557c49);
+  const cRoca = new THREE.Color(0x7c7975);
+  const cRocaSol = new THREE.Color(0x9b8e80);
+  const cNieve = new THREE.Color(0xf7f1e7);
+  const tmp = new THREE.Color();
+
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    const y = alturaTerreno(x, z);
+    pos.setY(i, y);
+
+    // Banda cromática por altura y orientación solar
+    const ruidoC = Math.sin(x * 0.09 + z * 0.07) * 6;
+    const h = y + ruidoC;
+    if (h < 38) {
+      tmp.copy(cValle).lerp(cPrado, lim((h + 10) / 48, 0, 1));
+    } else if (h < 94) {
+      tmp.copy(cPrado).lerp(cRoca, lim((h - 38) / 56, 0, 1));
+    } else if (h < 130) {
+      tmp.copy(cRoca).lerp(cRocaSol, lim((x + 60) / 140, 0, 1));
+      tmp.lerp(cNieve, lim((h - 100) / 30, 0, 1));
+    } else {
+      tmp.copy(cNieve);
+    }
+    colores[i * 3] = tmp.r;
+    colores[i * 3 + 1] = tmp.g;
+    colores[i * 3 + 2] = tmp.b;
+  }
+
+  geo.setAttribute('color', new THREE.BufferAttribute(colores, 3));
+  geo.computeVertexNormals();
+
+  const mat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.94,
+    metalness: 0.02,
+    flatShading: true,
+  });
+  const malla = new THREE.Mesh(geo, mat);
+  malla.receiveShadow = true;
+  mundo.add(malla);
+
+  // Lago glaciar cristalino al fondo del valle
+  const lago = new THREE.Mesh(
+    new THREE.CircleGeometry(28, 32),
+    new THREE.MeshStandardMaterial({ color: 0x3b869e, roughness: 0.16, metalness: 0.25, transparent: true, opacity: 0.9 })
+  );
+  lago.rotation.x = -Math.PI / 2;
+  lago.position.set(-22, alturaTerreno(-22, -130) + 1.8, -130);
+  mundo.add(lago);
+}
+crearTerreno();
+
+// ---- Pinos alpinos instanciados ----
+function crearBosque() {
+  const rng = dado(2026);
+  const puntos = [];
+  for (let i = 0; i < 420 && puntos.length < 180; i++) {
+    const z = 35 - rng() * 320;
+    const lado = rng() < 0.5 ? -1 : 1;
+    const x = lado * (13 + rng() * 98);
+    const y = alturaTerreno(x, z);
+    if (y > 92 || y < -14) continue;
+    // Dejar despejado alrededor de las estaciones y el lago
+    if (Math.hypot(x + 22, z + 130) < 30) continue;
+    if (Math.abs(x) < 16 && (Math.abs(z) < 22 || Math.abs(z + S_MIRADOR) < 22)) continue;
+    puntos.push({ x, y, z, esc: 0.72 + rng() * 0.95, rot: rng() * Math.PI * 2 });
+  }
+
+  const n = puntos.length;
+  const gTronco = new THREE.CylinderGeometry(0.28, 0.45, 2.8, 6);
+  const gCopa1 = new THREE.ConeGeometry(2.3, 4.8, 7);
+  const gCopa2 = new THREE.ConeGeometry(1.75, 4.0, 7);
+  const gNieve = new THREE.ConeGeometry(1.1, 2.2, 7);
+
+  const mTronco = new THREE.MeshStandardMaterial({ color: 0x5c3e28, roughness: 0.9 });
+  const mPino1 = new THREE.MeshStandardMaterial({ color: 0x254b35, roughness: 0.88, flatShading: true });
+  const mPino2 = new THREE.MeshStandardMaterial({ color: 0x2f5e42, roughness: 0.86, flatShading: true });
+
+  const iTronco = new THREE.InstancedMesh(gTronco, mTronco, n);
+  const iCopa1 = new THREE.InstancedMesh(gCopa1, mPino1, n);
+  const iCopa2 = new THREE.InstancedMesh(gCopa2, mPino2, n);
+  const iNieve = new THREE.InstancedMesh(gNieve, matNieve, n);
+
+  const d = new THREE.Object3D();
+  puntos.forEach((p, idx) => {
+    d.rotation.set(0, p.rot, 0);
+    d.scale.setScalar(p.esc);
+    d.position.set(p.x, p.y + 1.2 * p.esc, p.z);
+    d.updateMatrix();
+    iTronco.setMatrixAt(idx, d.matrix);
+
+    d.position.set(p.x, p.y + 4.0 * p.esc, p.z);
+    d.updateMatrix();
+    iCopa1.setMatrixAt(idx, d.matrix);
+
+    d.position.set(p.x, p.y + 6.4 * p.esc, p.z);
+    d.updateMatrix();
+    iCopa2.setMatrixAt(idx, d.matrix);
+
+    // Solo espolvorear nieve en pinos por encima de cota media
+    const escNieve = p.y > 46 ? p.esc : 0.001;
+    d.scale.setScalar(escNieve);
+    d.position.set(p.x, p.y + 7.7 * p.esc, p.z);
+    d.updateMatrix();
+    iNieve.setMatrixAt(idx, d.matrix);
+  });
+
+  [iTronco, iCopa1, iCopa2, iNieve].forEach((m) => {
+    m.castShadow = true;
+    m.receiveShadow = true;
+    mundo.add(m);
+  });
+}
+crearBosque();
+
+// ---- Nubes suaves en el valle ----
+const nubes = [];
+function crearNubes() {
+  const rng = dado(777);
+  const matNube = new THREE.MeshStandardMaterial({
+    color: 0xfff2df,
+    roughness: 0.96,
+    transparent: true,
+    opacity: 0.72,
+    flatShading: true,
+  });
+  for (let i = 0; i < 14; i++) {
+    const g = new THREE.Group();
+    const bolas = 3 + Math.floor(rng() * 3);
+    for (let b = 0; b < bolas; b++) {
+      const m = new THREE.Mesh(new THREE.DodecahedronGeometry(6 + rng() * 5, 1), matNube);
+      m.position.set((b - bolas / 2) * 6.5, (rng() - 0.5) * 2.4, (rng() - 0.5) * 4);
+      m.scale.set(1.3, 0.52, 0.95);
+      g.add(m);
+    }
+    const baseX = (rng() - 0.5) * 240;
+    const baseY = 58 + rng() * 110;
+    const baseZ = -40 - rng() * 360;
+    g.position.set(baseX, baseY, baseZ);
+    mundo.add(g);
+    nubes.push({ obj: g, vel: 0.8 + rng() * 1.4 });
+  }
+}
+crearNubes();
+
+// ---- Cables de acero (ida y retorno) ----
+function crearCables() {
+  function trazaCable(xOff, yOff, radio, color) {
+    const pts = [];
+    for (let s = 0; s <= S_MAX; s += 3) {
+      pts.push(new THREE.Vector3(xOff, alturaCable(s) + yOff, -s));
+    }
+    const curva = new THREE.CatmullRomCurve3(pts);
+    const geo = new THREE.TubeGeometry(curva, 180, radio, 6, false);
+    const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.85 });
+    const malla = new THREE.Mesh(geo, mat);
+    malla.castShadow = true;
+    mundo.add(malla);
+  }
+  // Línea principal del jugador (cable portador + cable tractor superior)
+  trazaCable(0, 0, 0.14, 0x262d36);
+  trazaCable(0, 0.42, 0.06, 0x454f5b);
+  // Línea gemela paralela a la derecha
+  trazaCable(9.2, 0, 0.12, 0x303945);
+  trazaCable(9.2, 0.38, 0.05, 0x4e5866);
+}
+crearCables();
+
+// ---- Torres metálicas (Pilonas) ----
+const poleasTorres = [];
+function crearTorre(sPos) {
+  const yCable = alturaCable(sPos);
+  const ySuelo = alturaTerreno(4.6, -sPos) - 5;
+  const altura = Math.max(20, yCable - ySuelo + 1.8);
+
+  const g = new THREE.Group();
+  g.position.set(4.6, ySuelo, -sPos);
+
+  // Base de hormigón alpino
+  const zapata = new THREE.Mesh(new THREE.BoxGeometry(6.6, 4.5, 6.6), matPiedra);
+  zapata.position.y = 2;
+  zapata.receiveShadow = true;
+  zapata.castShadow = true;
+  g.add(zapata);
+
+  // Cuatro patas metálicas inclinadas en celosía
+  const patas = [
+    [-2.4, -2.4, -0.9, -0.9],
+    [ 2.4, -2.4,  0.9, -0.9],
+    [-2.4,  2.4, -0.9,  0.9],
+    [ 2.4,  2.4,  0.9,  0.9],
+  ];
+  for (const [bx, bz, tx, tz] of patas) {
+    const p1 = new THREE.Vector3(bx, 3.8, bz);
+    const p2 = new THREE.Vector3(tx, altura, tz);
+    const dir = new THREE.Vector3().subVectors(p2, p1);
+    const barra = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, dir.length(), 6), matAcero);
+    barra.position.copy(p1).addScaledVector(dir, 0.5);
+    barra.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+    barra.castShadow = true;
+    g.add(barra);
+  }
+
+  // Travesaños horizontales y diagonales
+  const tramos = 5;
+  for (let i = 1; i <= tramos; i++) {
+    const t = i / tramos;
+    const yy = mezcla(4.5, altura - 1.2, t);
+    const w = mezcla(4.4, 1.8, t);
+    const marco = new THREE.Mesh(new THREE.BoxGeometry(w, 0.34, w), matAceroOscuro);
+    marco.position.y = yy;
+    g.add(marco);
+  }
+
+  // Travesaño superior (cabezal que soporta ambas líneas en x=0 y x=9.2)
+  const cabezal = new THREE.Mesh(new THREE.BoxGeometry(12.2, 0.95, 1.4), matAcero);
+  cabezal.position.set(0, altura, 0);
+  cabezal.castShadow = true;
+  g.add(cabezal);
+
+  // Baliza roja y franja amarilla de seguridad
+  const banda = new THREE.Mesh(new THREE.BoxGeometry(12.3, 0.28, 1.46), matLaton);
+  banda.position.set(0, altura + 0.52, 0);
+  g.add(banda);
+
+  // Tren de poleas a ambos lados (-4.6 es la línea del jugador, +4.6 la gemela)
+  for (const xL of [-4.6, 4.6]) {
+    const soporte = new THREE.Mesh(new THREE.BoxGeometry(0.65, 1.1, 3.6), matRojo);
+    soporte.position.set(xL, altura + 0.1, 0);
+    g.add(soporte);
+    for (const zP of [-1.2, 0, 1.2]) {
+      const polea = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.24, 14), matLaton);
+      polea.rotation.z = Math.PI / 2;
+      polea.position.set(xL, altura - 0.18, zP);
+      g.add(polea);
+      poleasTorres.push(polea);
+    }
+  }
+
+  mundo.add(g);
+}
+crearTorre(S_TORRE_1);
+crearTorre(S_TORRE_2);
+
+// ---- Viajeros estilizados esperando en estaciones ----
+function crearViajero(colorAbrigo, colorGorro) {
+  const g = new THREE.Group();
+  const cuerpo = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.24, 0.32, 0.95, 8),
+    new THREE.MeshStandardMaterial({ color: colorAbrigo, roughness: 0.78 })
+  );
+  cuerpo.position.y = 0.68;
+  cuerpo.castShadow = true;
+  g.add(cuerpo);
+
+  const cabeza = new THREE.Mesh(
+    new THREE.SphereGeometry(0.22, 10, 8),
+    new THREE.MeshStandardMaterial({ color: 0xf4cfb2, roughness: 0.7 })
+  );
+  cabeza.position.y = 1.32;
+  g.add(cabeza);
+
+  const gorro = new THREE.Mesh(
+    new THREE.ConeGeometry(0.23, 0.28, 8),
+    new THREE.MeshStandardMaterial({ color: colorGorro, roughness: 0.8 })
+  );
+  gorro.position.y = 1.54;
+  g.add(gorro);
+  return g;
+}
+
+// ---- Estaciones de montaña (Base, Mirador, Cumbre) ----
+const lucesEstaciones = [];
+let viajerosMirador = [];
+
+function crearEstacion(sPos, nombre, cota, { esMirador = false, esCumbre = false } = {}) {
+  const yCable = alturaCable(sPos);
+  const yPlataforma = yCable - 6.6;
+  const g = new THREE.Group();
+  g.position.set(0, yPlataforma, -sPos);
+
+  // Pilares de piedra hasta el terreno
+  const baseH = 26;
+  const cimiento = new THREE.Mesh(new THREE.BoxGeometry(16, baseH, 14), matPiedra);
+  cimiento.position.set(3.8, -baseH / 2 - 0.3, 0);
+  cimiento.receiveShadow = true;
+  cimiento.castShadow = true;
+  g.add(cimiento);
+
+  // Plataforma de madera
+  const cubierta = new THREE.Mesh(new THREE.BoxGeometry(17.5, 0.8, 15.4), matMadera);
+  cubierta.position.set(4.0, 0, 0);
+  cubierta.receiveShadow = true;
+  cubierta.castShadow = true;
+  g.add(cubierta);
+
+  // Franja dorada de parada en el andén
+  const zonaParada = new THREE.Mesh(
+    new THREE.BoxGeometry(4.2, 0.08, 7.2),
+    new THREE.MeshStandardMaterial({ color: 0xf0b238, roughness: 0.55, emissive: 0x6b4506, emissiveIntensity: 0.35 })
+  );
+  zonaParada.position.set(-2.3, 0.43, 0);
+  g.add(zonaParada);
+
+  // Edificio alpino a la derecha del andén
+  const casa = new THREE.Mesh(new THREE.BoxGeometry(7.2, 5.4, 11.4), matCrema);
+  casa.position.set(8.6, 3.0, 0);
+  casa.castShadow = true;
+  casa.receiveShadow = true;
+  g.add(casa);
+
+  // Zócalo de madera del refugio
+  const zocalo = new THREE.Mesh(new THREE.BoxGeometry(7.35, 1.8, 11.55), matMadera);
+  zocalo.position.set(8.6, 1.2, 0);
+  g.add(zocalo);
+
+  // Tejado a dos aguas de pizarra con borde nevado
+  const techo = new THREE.Mesh(new THREE.ConeGeometry(7.8, 3.6, 4), matPizarra);
+  techo.rotation.y = Math.PI / 4;
+  techo.scale.set(1.0, 1.0, 1.38);
+  techo.position.set(8.6, 7.4, 0);
+  techo.castShadow = true;
+  g.add(techo);
+
+  if (esCumbre || esMirador) {
+    const nieveTecho = new THREE.Mesh(new THREE.ConeGeometry(7.55, 3.3, 4), matNieve);
+    nieveTecho.rotation.y = Math.PI / 4;
+    nieveTecho.scale.set(0.98, 0.96, 1.35);
+    nieveTecho.position.set(8.6, 7.62, 0);
+    g.add(nieveTecho);
+  }
+
+  // Marquesina sobre la zona de embarque
+  const marquesina = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.32, 9.6), matMadera);
+  marquesina.position.set(2.2, 6.9, 0);
+  marquesina.rotation.z = 0.08;
+  marquesina.castShadow = true;
+  g.add(marquesina);
+
+  // Columnas del pórtico
+  for (const zCol of [-4.2, 4.2]) {
+    const col = new THREE.Mesh(new THREE.BoxGeometry(0.42, 6.8, 0.42), matMadera);
+    col.position.set(-1.1, 3.4, zCol);
+    col.castShadow = true;
+    g.add(col);
+  }
+
+  // Cartel de estación bien legible mirando hacia quien llega
+  const cartel = new THREE.Mesh(
+    new THREE.PlaneGeometry(5.6, 1.75),
+    new THREE.MeshBasicMaterial({ map: texCartel(nombre, cota, esCumbre ? '#7e201b' : '#1b2b3b') })
+  );
+  cartel.position.set(2.2, 8.25, 4.95);
+  g.add(cartel);
+
+  // Faroles cálidos de bienvenida
+  const matLuz = new THREE.MeshStandardMaterial({ color: 0xffe4a0, emissive: 0xffb84d, emissiveIntensity: 1.4 });
+  for (const zF of [-3.6, 3.6]) {
+    const farol = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), matLuz);
+    farol.position.set(-1.1, 5.7, zF);
+    g.add(farol);
+    lucesEstaciones.push(farol);
+  }
+
+  // Banderín alpino en la cumbre
+  if (esCumbre) {
+    const mastil = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 5.2, 6), matAcero);
+    mastil.position.set(-3.8, 2.8, -5.8);
+    g.add(mastil);
+    const bandera = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.1, 0.08), matRojo);
+    bandera.position.set(-2.7, 4.7, -5.8);
+    g.add(bandera);
+  }
+
+  // Viajeros en el andén
+  const colores = [
+    [0x2b6cb0, 0xf6ad55],
+    [0xd69e2e, 0x9b2c2c],
+    [0x2f855a, 0xfaf089],
+    [0xc53030, 0xedf2f7],
+  ];
+  const grupoViajeros = [];
+  for (let i = 0; i < (esMirador ? 4 : 3); i++) {
+    const [ab, go] = colores[i % colores.length];
+    const v = crearViajero(ab, go);
+    v.position.set(-3.1 + (i % 2) * 0.85, 0.4, -2.4 + i * 1.65);
+    v.rotation.y = Math.PI / 2;
+    g.add(v);
+    grupoViajeros.push(v);
+  }
+  if (esMirador) viajerosMirador = grupoViajeros;
+
+  // Volante tractor en Base y Cumbre
+  if (!esMirador) {
+    const volante = new THREE.Mesh(new THREE.TorusGeometry(2.4, 0.24, 10, 24), matRojo);
+    volante.rotation.x = Math.PI / 2;
+    volante.position.set(4.6, 6.6, esCumbre ? -2.2 : 2.2);
+    g.add(volante);
+  }
+
+  mundo.add(g);
+}
+
+crearEstacion(0, 'BASE', '1.100 m');
+crearEstacion(S_MIRADOR, 'MIRADOR', '1.780 m', { esMirador: true });
+crearEstacion(S_CUMBRE, 'CUMBRE', '2.420 m', { esCumbre: true });
+
+// ---- Construcción de una cabina clásica 3D ----
+function crearCabina({ esJugador = true } = {}) {
+  const raiz = new THREE.Group();
+
+  // Carro superior que rueda sobre el cable
+  const carro = new THREE.Group();
+  const chasis = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.34, 2.7), matRojo);
+  chasis.position.y = 0.22;
+  chasis.castShadow = true;
+  carro.add(chasis);
+
+  const ruedas = [];
+  for (const zR of [-1.05, -0.35, 0.35, 1.05]) {
+    const rueda = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.22, 12), matLaton);
+    rueda.rotation.z = Math.PI / 2;
+    rueda.position.set(0, 0.14, zR);
+    carro.add(rueda);
+    ruedas.push(rueda);
+  }
+  raiz.add(carro);
+
+  // Brazo pendular (oscila lateralmente con el viento y cabecea al frenar/subir)
+  const pendulo = new THREE.Group();
+  raiz.add(pendulo);
+
+  // Cuello y horquilla curva de acero
+  const brazo = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 3.0, 8), matAceroOscuro);
+  brazo.position.set(0, -1.5, 0);
+  brazo.castShadow = true;
+  pendulo.add(brazo);
+
+  const arco = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.24, 1.8), matAcero);
+  arco.position.set(0, -2.95, 0);
+  pendulo.add(arco);
+
+  // Cabina principal
+  const cabina = new THREE.Group();
+  cabina.position.set(0, -4.35, 0);
+  pendulo.add(cabina);
+
+  // Cuerpo inferior rojo-crema con textura artesanal
+  const casco = new THREE.Mesh(new THREE.BoxGeometry(2.35, 1.32, 3.4), matCabina);
+  casco.position.y = -0.58;
+  casco.castShadow = true;
+  casco.receiveShadow = true;
+  cabina.add(casco);
+
+  // Parachoques de madera/latón
+  const faja = new THREE.Mesh(new THREE.BoxGeometry(2.44, 0.14, 3.48), matLaton);
+  faja.position.y = 0.06;
+  cabina.add(faja);
+
+  // Pilares de las ventanas
+  const matMarco = matCrema;
+  for (const xM of [-1.12, 1.12]) {
+    for (const zM of [-1.64, -0.52, 0.52, 1.64]) {
+      const pilar = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.26, 0.12), matMarco);
+      pilar.position.set(xM, 0.68, zM);
+      pilar.castShadow = true;
+      cabina.add(pilar);
+    }
+  }
+
+  // Cristales panorámicos semitransparentes
+  const vidrio = new THREE.Mesh(
+    new THREE.BoxGeometry(2.24, 1.16, 3.26),
+    new THREE.MeshStandardMaterial({
+      color: 0xd9eef8,
+      roughness: 0.14,
+      metalness: 0.28,
+      transparent: true,
+      opacity: 0.42,
+    })
+  );
+  vidrio.position.y = 0.66;
+  cabina.add(vidrio);
+
+  // Interior cálido con siluetas de viajeros
+  const sueloInt = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.14, 3.0), matMadera);
+  sueloInt.position.y = -0.95;
+  cabina.add(sueloInt);
+
+  const viajeroColores = [0x2a669c, 0xd88f28, 0x2f7c51];
+  for (let i = 0; i < 3; i++) {
+    const busto = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.2, 0.24, 0.72, 7),
+      new THREE.MeshStandardMaterial({ color: viajeroColores[i], roughness: 0.8 })
+    );
+    busto.position.set(i === 1 ? 0.45 : -0.45, -0.22, -0.8 + i * 0.82);
+    cabina.add(busto);
+    const cab = new THREE.Mesh(
+      new THREE.SphereGeometry(0.18, 8, 8),
+      new THREE.MeshStandardMaterial({ color: 0xf2ccb0, roughness: 0.75 })
+    );
+    cab.position.set(busto.position.x, 0.28, busto.position.z);
+    cabina.add(cab);
+  }
+
+  // Techo curvado con baca de latón
+  const techo = new THREE.Mesh(new THREE.BoxGeometry(2.42, 0.26, 3.48), matCrema);
+  techo.position.y = 1.34;
+  techo.castShadow = true;
+  cabina.add(techo);
+
+  const techoCupula = new THREE.Mesh(new THREE.BoxGeometry(1.92, 0.16, 2.95), matRojo);
+  techoCupula.position.y = 1.52;
+  cabina.add(techoCupula);
+
+  // Luz frontal cálida + luz trasera roja
+  const faro = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.18, 0.18, 0.12, 12),
+    new THREE.MeshStandardMaterial({ color: 0xfff5d4, emissive: 0xffd278, emissiveIntensity: 1.6 })
+  );
+  faro.rotation.x = Math.PI / 2;
+  faro.position.set(0, -0.42, -1.73);
+  cabina.add(faro);
+
+  const piloto = new THREE.Mesh(
+    new THREE.SphereGeometry(0.12, 8, 8),
+    new THREE.MeshStandardMaterial({ color: 0xff5a4a, emissive: 0xd92920, emissiveIntensity: 1.2 })
+  );
+  piloto.position.set(0, -0.42, 1.72);
+  cabina.add(piloto);
+
+  // Baliza de aviso de balanceo sobre el techo + veleta anemómetro
+  const matBaliza = new THREE.MeshStandardMaterial({
+    color: 0xf0b238,
+    emissive: 0x552200,
+    emissiveIntensity: 0.35,
+    roughness: 0.3,
+  });
+  const baliza = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), matBaliza);
+  baliza.position.set(0, 1.72, 1.15);
+  cabina.add(baliza);
+
+  const veleta = new THREE.Group();
+  veleta.position.set(0, 1.78, -1.05);
+  const ejeV = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.34, 6), matLaton);
+  veleta.add(ejeV);
+  const aspa = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.06, 0.12), matLaton);
+  aspa.position.y = 0.14;
+  veleta.add(aspa);
+  cabina.add(veleta);
+
+  if (esJugador) {
+    const luzInterior = new THREE.PointLight(0xffcb78, 1.4, 9);
+    luzInterior.position.set(0, 0.25, 0);
+    cabina.add(luzInterior);
+  }
+
+  mundo.add(raiz);
+  return { raiz, carro, pendulo, cabina, ruedas, baliza, matBaliza, veleta };
+}
+
+const tele = crearCabina({ esJugador: true });
+const hermana = crearCabina({ esJugador: false });
+
+// ---- Partículas de viento y copos de nieve arrastrados por la racha ----
+const RACHAS_N = 95;
+const rachaData = [];
+const geoRacha = new THREE.BoxGeometry(1.7, 0.06, 0.06);
+const matRacha = new THREE.MeshBasicMaterial({ color: 0xfff8ed, transparent: true, opacity: 0.58 });
+const mallaRachas = new THREE.InstancedMesh(geoRacha, matRacha, RACHAS_N);
+mallaRachas.frustumCulled = false;
+mundo.add(mallaRachas);
+
+{
+  const rng = dado(31415);
+  for (let i = 0; i < RACHAS_N; i++) {
+    rachaData.push({
+      dx: (rng() - 0.5) * 44,
+      dy: (rng() - 0.5) * 24,
+      dz: (rng() - 0.5) * 42,
+      len: 0.55 + rng() * 1.45,
+      vel: 0.75 + rng() * 0.65,
+    });
+  }
+}
+
+// ---- Guion de viento pirenaico (anunciado con antelación justa) ----
+function crearGuionViento() {
+  // Cada racha: inicio s, fin s, fuerza (rad/s² de par lateral), signo (+ derecha, - izquierda)
+  const fases = [
+    { s0: 26,  s1: 68,  fuerza: 3.1, dir:  1 },
+    { s0: 76,  s1: 122, fuerza: 4.5, dir: -1 },
+    { s0: 128, s1: 166, fuerza: 5.0, dir:  1 },
+    // Zona protegida alrededor del Mirador (167..193)
+    { s0: 196, s1: 242, fuerza: 5.6, dir: -1 },
+    { s0: 248, s1: 294, fuerza: 6.4, dir:  1 },
+    { s0: 300, s1: 344, fuerza: 6.0, dir: -1 },
+  ];
+  // Invertir signos al azar en cada partida para que cada ascenso sea vivo
+  const flip = Math.random() < 0.5 ? 1 : -1;
+  return fases.map((f) => ({ ...f, dir: f.dir * flip }));
+}
+
+// ---- Estado del juego ----
+const estado = {
+  fase: 'inicio', // 'inicio' | 'jugando' | 'parada' | 'fin'
+  s: 0,
+  vel: 0,
+  theta: 0,       // inclinación lateral (rad)
+  omega: 0,       // velocidad angular lateral
+  pitch: 0,       // cabeceo longitudinal
+  pitchVel: 0,
+  comodidad: 100,
+  tiempo: 0,
+  vientoActual: 0,
+  vientoObjetivo: 0,
+  vientoAviso: 0, // dirección anunciada antes de entrar en la racha
+  paroMirador: false,
+  pasoMirador: false,
+  tiempoParada: 0,
+  llegadaSuave: true,
+  torre1Pasada: false,
+  torre2Pasada: false,
+  timerCampana: 0,
+  timerMotor: 0,
+  timerVientoSnd: 0,
+  guion: crearGuionViento(),
+  hermanaS: S_MAX * 0.72,
+  mejor: lee(CLAVE_MEJOR, { puntos: 0, ascensos: 0, mejorTiempo: null }),
+};
+
+// Entradas (teclado + botones táctiles)
+const mando = {
+  subir: false,
+  frenar: false,
+  izq: false,
+  der: false,
+};
+
+const camPos = new THREE.Vector3();
+const camLook = new THREE.Vector3();
+const tmpP = new THREE.Vector3();
+const tmpT = new THREE.Vector3();
+const objTmp = new THREE.Object3D();
+
+// ---- Referencias DOM ----
+const elTramo = $('#lbl-tramo');
+const elVel = $('#lbl-vel');
+const elProgreso = $('#ruta-progreso');
+const elHitos = [$('#hito-0'), $('#hito-1'), $('#hito-2')];
+const elCajaDial = $('#caja-dial');
+const elAguja = $('#aguja-grupo');
+const elVientoFlecha = $('#viento-flecha');
+const elVientoVel = $('#viento-vel');
+const elVientoLleno = $('#viento-lleno');
+const elAviso = $('#aviso-viento');
+const elTiempo = $('#lbl-tiempo');
+const elComodidad = $('#lbl-comodidad');
+const elBarraCom = $('#barra-com');
+const elPuntos = $('#lbl-puntos');
+const elToast = $('#toast');
+const elControles = $('#controles');
+const elInicio = $('#inicio');
+const elFinal = $('#final');
+const elRecordInicio = $('#record-inicio');
+const btnIzq = $('#btn-izq');
+const btnDer = $('#btn-der');
+const btnSubir = $('#btn-subir');
+const btnFrenar = $('#btn-frenar');
+
+botonSonido($('#sonido'));
+
+let toastTimer = null;
+function mostrarToast(texto, ms = 2400) {
+  elToast.textContent = texto;
+  elToast.classList.add('visible');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => elToast.classList.remove('visible'), ms);
+}
+
+function formatoTiempo(seg) {
+  const s = Math.max(0, Math.floor(seg));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return `${m}:${String(r).padStart(2, '0')}`;
+}
+
+function calcularPuntos({ completado = true } = {}) {
+  const base = completado ? 500 : Math.round((estado.s / S_MAX) * 350);
+  const ptsCom = Math.round(estado.comodidad * 10);
+  const ptsMirador = estado.paroMirador ? 350 : 0;
+  const ptsLlegada = completado ? (estado.llegadaSuave ? 300 : 120) : 0;
+  const ptsTiempo = completado ? Math.max(0, Math.round((145 - estado.tiempo) * 4)) : 0;
+  return base + ptsCom + ptsMirador + ptsLlegada + ptsTiempo;
+}
+
+function pintaRecordInicio() {
+  if (estado.mejor && estado.mejor.puntos > 0) {
+    const cumbres = estado.mejor.ascensos || 0;
+    const textoCumbres = cumbres === 1 ? '1 cumbre' : `${cumbres} cumbres`;
+    elRecordInicio.textContent = `Mejor marca: ${estado.mejor.puntos} pts · ${textoCumbres}`;
+  } else {
+    elRecordInicio.textContent = '3 estaciones · 1.320 m de desnivel';
+  }
+}
+pintaRecordInicio();
+
+// ---- Colocación inicial de cabina y cámara ----
+function actualizarCabina3D(dt, ahora) {
+  puntoCable(estado.s, 0, tmpP);
+  tangenteCable(estado.s, tmpT);
+  tele.raiz.position.copy(tmpP);
+
+  // Inclinar el carro superior siguiendo la pendiente del cable
+  const pendiente = Math.atan2(tmpT.y, -tmpT.z);
+  tele.carro.rotation.x = pendiente;
+
+  // Oscilación pendular lateral (roll alrededor de Z) y cabeceo longitudinal
+  tele.pendulo.rotation.z = estado.theta;
+  tele.pendulo.rotation.x = estado.pitch;
+
+  // Girar ruedas del carro según la velocidad
+  const giroRueda = (estado.vel * dt) / 0.24;
+  for (const r of tele.ruedas) r.rotation.x -= giroRueda;
+  for (const p of poleasTorres) p.rotation.x -= giroRueda * 0.45;
+
+  // Veleta del techo girando con el viento
+  tele.veleta.rotation.y += (1.2 + Math.abs(estado.vientoActual) * 2.4) * dt;
+
+  // Baliza de aviso
+  const absT = Math.abs(estado.theta);
+  if (absT >= ANG_PELIGRO) {
+    const pulso = 0.5 + 0.5 * Math.sin(ahora * 16);
+    tele.matBaliza.color.setHex(0xff4238);
+    tele.matBaliza.emissive.setHex(0xff251a);
+    tele.matBaliza.emissiveIntensity = 0.9 + pulso * 1.4;
+  } else if (absT >= ANG_PRECAUCION) {
+    tele.matBaliza.color.setHex(0xf0b238);
+    tele.matBaliza.emissive.setHex(0xd48312);
+    tele.matBaliza.emissiveIntensity = 0.85;
+  } else {
+    tele.matBaliza.color.setHex(0xf0b238);
+    tele.matBaliza.emissive.setHex(0x552200);
+    tele.matBaliza.emissiveIntensity = 0.25;
+  }
+
+  // Cabina hermana deslizándose suavemente por la línea paralela
+  estado.hermanaS -= (estado.fase === 'jugando' ? 3.2 : 1.8) * dt;
+  if (estado.hermanaS < 10) estado.hermanaS = S_MAX - 10;
+  puntoCable(estado.hermanaS, 9.2, tmpP);
+  hermana.raiz.position.copy(tmpP);
+  tangenteCable(estado.hermanaS, tmpT);
+  hermana.carro.rotation.x = Math.atan2(tmpT.y, -tmpT.z);
+  hermana.pendulo.rotation.z = Math.sin(ahora * 1.3 + 1.2) * (0.04 + Math.abs(estado.vientoActual) * 0.025);
+
+  // Mantener sombras nítidas siguiendo la cabina
+  sol.position.set(tele.raiz.position.x + 56, tele.raiz.position.y + 72, tele.raiz.position.z + 44);
+  sol.target.position.copy(tele.raiz.position);
+}
+
+function actualizarCamara(dt, ahora, inmediato = false) {
+  const pos = tele.raiz.position;
+  // En inicio, encuadre panorámico cercano; en juego, vista cinematográfica trasera ligeramente lateral
+  let objPos, objLook;
+  if (estado.fase === 'inicio') {
+    const brisa = quieto ? 0 : Math.sin(ahora * 0.35) * 1.8;
+    objPos = new THREE.Vector3(pos.x - 10.5 + brisa, pos.y - 1.2, pos.z + 13.5);
+    objLook = new THREE.Vector3(pos.x + 0.5, pos.y - 3.2, pos.z - 12);
+  } else {
+    const sacudida = (!quieto && Math.abs(estado.theta) >= ANG_PELIGRO)
+      ? Math.sin(ahora * 34) * 0.14
+      : 0;
+    objPos = new THREE.Vector3(
+      pos.x - 6.8 + estado.theta * 1.4 + sacudida,
+      pos.y - 0.8,
+      pos.z + 15.2
+    );
+    objLook = new THREE.Vector3(
+      pos.x + estado.theta * 0.9,
+      pos.y - 2.4 + (estado.vel * 0.08),
+      pos.z - 22
+    );
+  }
+
+  if (inmediato) {
+    camPos.copy(objPos);
+    camLook.copy(objLook);
+  } else {
+    const f = 1 - Math.exp(-5.2 * dt);
+    camPos.lerp(objPos, f);
+    camLook.lerp(objLook, f);
+  }
+  camara.position.copy(camPos);
+  camara.lookAt(camLook);
+}
+
+function actualizarParticulasViento(dt, ahora) {
+  const pos = tele.raiz.position;
+  const v = estado.vientoActual;
+  const intensidad = lim(Math.abs(v) / 6.5, 0.08, 1);
+  matRacha.opacity = quieto ? 0.16 : mezcla(0.14, 0.68, intensidad);
+
+  const dirX = Math.abs(v) > 0.35 ? Math.sign(v) : (estado.vientoAviso || 1);
+  const velX = (quieto ? 3 : 8 + Math.abs(v) * 6.5) * dirX;
+
+  for (let i = 0; i < RACHAS_N; i++) {
+    const p = rachaData[i];
+    p.dx += velX * p.vel * dt;
+    p.dy -= (quieto ? 0.4 : 1.5) * dt;
+    p.dz += estado.vel * 0.45 * dt;
+
+    if (p.dx > 24) p.dx = -24;
+    if (p.dx < -24) p.dx = 24;
+    if (p.dy < -14) p.dy = 12;
+    if (p.dz > 18) p.dz = -26;
+    if (p.dz < -26) p.dz = 18;
+
+    objTmp.position.set(pos.x + p.dx, pos.y - 3 + p.dy, pos.z + p.dz);
+    const estira = 0.25 + intensidad * 1.9 * p.len;
+    objTmp.scale.set(estira, 1, 1);
+    objTmp.rotation.set(0, 0, Math.atan2(-1.5, velX));
+    objTmp.updateMatrix();
+    mallaRachas.setMatrixAt(i, objTmp.matrix);
+  }
+  mallaRachas.instanceMatrix.needsUpdate = true;
+
+  // Nubes suaves
+  if (!quieto) {
+    for (const n of nubes) {
+      n.obj.position.x += n.vel * dt * (dirX || 1);
+      if (n.obj.position.x > 140) n.obj.position.x = -140;
+      if (n.obj.position.x < -140) n.obj.position.x = 140;
+    }
+  }
+
+  // Pequeño balanceo alegre de viajeros esperando en el Mirador
+  for (let i = 0; i < viajerosMirador.length; i++) {
+    viajerosMirador[i].position.y = 0.4 + Math.abs(Math.sin(ahora * 3 + i)) * (estado.fase === 'parada' ? 0.14 : 0.02);
+  }
+}
+
+// ---- Evaluación de viento según posición ----
+function evaluarViento(s, ahora) {
+  let obj = Math.sin(ahora * 0.55) * 0.55; // brisa alpina suave constante
+  let aviso = 0;
+
+  for (const r of estado.guion) {
+    if (s >= r.s0 && s <= r.s1) {
+      const u = (s - r.s0) / (r.s1 - r.s0);
+      const env = Math.sin(u * Math.PI); // entrada y salida orgánicas
+      const rizada = 0.82 + 0.18 * Math.sin(ahora * 3.1 + r.s0);
+      obj = r.dir * r.fuerza * (0.35 + 0.65 * env) * rizada;
+      aviso = r.dir;
+      break;
+    }
+    // Pre-aviso 16 metros antes de entrar en la racha
+    if (s >= r.s0 - 16 && s < r.s0) {
+      aviso = r.dir;
+      obj += r.dir * 1.15 * ((s - (r.s0 - 16)) / 16);
+      break;
+    }
+  }
+  return { obj, aviso };
+}
+
+// ---- Paso principal de física y reglas ----
+function pasoJuego(dt, ahora) {
+  if (estado.fase === 'inicio') {
+    estado.theta = Math.sin(ahora * 1.2) * (quieto ? 0.02 : 0.06);
+    estado.pitch = 0;
+    estado.vientoActual = Math.sin(ahora * 0.6) * 0.7;
+    return;
+  }
+
+  if (estado.fase === 'fin') {
+    // Suavemente estabilizar cabina al terminar
+    estado.vel *= Math.exp(-3 * dt);
+    estado.omega += (-5.5 * estado.theta - 2.6 * estado.omega) * dt;
+    estado.theta = lim(estado.theta + estado.omega * dt, -ANG_MAX, ANG_MAX);
+    estado.pitch *= Math.exp(-4 * dt);
+    return;
+  }
+
+  estado.tiempo += dt;
+
+  // Parada automática en Mirador mientras suben viajeros
+  if (estado.fase === 'parada') {
+    estado.vel *= Math.exp(-6 * dt);
+    estado.s = mezcla(estado.s, S_MIRADOR, 1 - Math.exp(-3 * dt));
+    estado.omega += (-6.2 * estado.theta - 3.0 * estado.omega) * dt;
+    estado.theta += estado.omega * dt;
+    estado.pitch *= Math.exp(-6 * dt);
+    estado.vientoActual *= Math.exp(-2.5 * dt);
+    estado.tiempoParada -= dt;
+    if (estado.tiempoParada <= 0) {
+      estado.fase = 'jugando';
+      nota(587.33, { d: 0.14, vol: 0.1 });
+      nota(880, { d: 0.22, en: 0.1, vol: 0.11 });
+      mostrarToast('¡Viajeros a bordo! Rumbo a la Cumbre', 2400);
+    }
+    return;
+  }
+
+  // ---- Tracción y freno sobre el cable ----
+  const velMax = 15.5;
+  let acel = 0;
+  if (mando.subir) acel += 9.8;
+  if (mando.frenar) acel -= 14.5;
+
+  // Rozamiento natural del cable (suave al soltar)
+  const friccion = mando.subir ? 0.18 : 0.72;
+  estado.vel += acel * dt;
+  estado.vel -= estado.vel * friccion * dt;
+  estado.vel = lim(estado.vel, 0, velMax);
+
+  const sAntes = estado.s;
+  estado.s = lim(estado.s + estado.vel * dt, 0, S_CUMBRE);
+
+  // Cabeceo longitudinal realista al acelerar o frenar
+  const pitchObj = lim(-acel * 0.011, -0.14, 0.14);
+  estado.pitchVel += ((pitchObj - estado.pitch) * 18 - estado.pitchVel * 4.5) * dt;
+  estado.pitch = lim(estado.pitch + estado.pitchVel * dt, -0.18, 0.18);
+
+  // Sonido rítmico suave de rodadura cuando sube
+  if (estado.vel > 1.2) {
+    estado.timerMotor -= dt * (0.6 + estado.vel * 0.14);
+    if (estado.timerMotor <= 0) {
+      estado.timerMotor = 0.24;
+      nota(110 + estado.vel * 4.2, { d: 0.07, tipo: 'triangle', vol: 0.022 });
+    }
+  }
+
+  // Paso por las torres metálicas (traqueteo característico + ligero toque al péndulo)
+  function comprobarTorre(sTorre, flag) {
+    if (!estado[flag] && sAntes < sTorre && estado.s >= sTorre) {
+      estado[flag] = true;
+      ruido({ d: 0.22, f: 420, vol: 0.12, q: 1.5 });
+      nota(180, { d: 0.12, tipo: 'sawtooth', vol: 0.05, a: 120 });
+      nota(220, { d: 0.1, en: 0.09, tipo: 'triangle', vol: 0.05 });
+      const golpe = lim((estado.vel - 5) * 0.045, 0.06, 0.48);
+      estado.omega += (estado.vientoActual >= 0 ? 1 : -1) * golpe;
+      estado.pitchVel += 0.35;
+      mostrarToast(flag === 'torre1Pasada' ? 'Torre 1 · Viento en la garganta' : 'Torre 2 · Último tramo a la Cumbre', 2000);
+    }
+  }
+  comprobarTorre(S_TORRE_1, 'torre1Pasada');
+  comprobarTorre(S_TORRE_2, 'torre2Pasada');
+
+  // ---- Viento lateral y péndulo de la cabina ----
+  const { obj: vientoObj, aviso } = evaluarViento(estado.s, ahora);
+  estado.vientoObjetivo = vientoObj;
+  estado.vientoAviso = aviso;
+  estado.vientoActual = mezcla(estado.vientoActual, vientoObj, 1 - Math.exp(-2.1 * dt));
+
+  // Soplo de viento audible cuando entra una racha fuerte
+  if (Math.abs(estado.vientoActual) > 3.0) {
+    estado.timerVientoSnd -= dt;
+    if (estado.timerVientoSnd <= 0) {
+      estado.timerVientoSnd = 0.95;
+      ruido({ d: 0.65, f: 520 + Math.abs(estado.vientoActual) * 65, vol: 0.055, q: 1.2 });
+    }
+  } else {
+    estado.timerVientoSnd = Math.min(estado.timerVientoSnd, 0.2);
+  }
+
+  // Par de compensación del jugador:
+  // Si el viento empuja hacia la derecha (+), la cabina se inclina (theta > 0) y pulsar Izq (←) la corrige.
+  let parJugador = 0;
+  if (mando.izq) parJugador -= 9.6;
+  if (mando.der) parJugador += 9.6;
+
+  // Ecuación del péndulo amortiguado
+  const gravedad = -6.0 * Math.sin(estado.theta);
+  const amort = -1.18 * estado.omega;
+  // Viento empuja suavemente con un toque proporcional a la velocidad (efecto vela)
+  const parViento = estado.vientoActual * (0.94 + estado.vel * 0.015);
+  const accAng = gravedad + amort + parViento + parJugador;
+
+  estado.omega += accAng * dt;
+  estado.theta += estado.omega * dt;
+  if (Math.abs(estado.theta) > ANG_MAX) {
+    estado.theta = Math.sign(estado.theta) * ANG_MAX;
+    estado.omega *= -0.25;
+  }
+
+  // ---- Comodidad y campana de peligro ----
+  const absT = Math.abs(estado.theta);
+  if (absT >= ANG_PELIGRO) {
+    const exceso = (absT - ANG_PELIGRO) / (ANG_MAX - ANG_PELIGRO);
+    estado.comodidad = Math.max(0, estado.comodidad - (11.5 + exceso * 14) * dt);
+    estado.timerCampana -= dt;
+    if (estado.timerCampana <= 0) {
+      estado.timerCampana = 0.52;
+      nota(1318.5, { d: 0.16, tipo: 'sine', vol: 0.09 });
+      nota(1975.5, { d: 0.12, tipo: 'triangle', vol: 0.05, en: 0.02 });
+    }
+  } else if (absT < ANG_PRECAUCION * 0.7 && estado.comodidad < 100) {
+    // Pequeña recuperación al viajar muy estable
+    estado.comodidad = Math.min(100, estado.comodidad + 1.4 * dt);
+    estado.timerCampana = 0;
+  } else {
+    estado.timerCampana = Math.max(0, estado.timerCampana - dt);
+  }
+
+  if (estado.comodidad <= 0) {
+    finalizarPartida(false);
+    return;
+  }
+
+  // ---- Estación intermedia: Mirador (s = 180) ----
+  if (!estado.paroMirador && Math.abs(estado.s - S_MIRADOR) <= 6.2 && estado.vel <= 3.8) {
+    estado.paroMirador = true;
+    estado.pasoMirador = true;
+    estado.fase = 'parada';
+    estado.tiempoParada = 1.9;
+    estado.comodidad = Math.min(100, estado.comodidad + 10);
+    acorde([523.25, 659.25, 783.99], { d: 0.24, vol: 0.11, paso: 0.09 });
+    mostrarToast('Parada perfecta en Mirador · +350 pts', 2200);
+    return;
+  }
+  if (!estado.pasoMirador && estado.s > S_MIRADOR + 9) {
+    estado.pasoMirador = true;
+    mostrarToast('Sin parada en Mirador — ¡sigue a la Cumbre!', 2200);
+  }
+
+  // ---- Estación final: Cumbre (s >= 353) ----
+  if (estado.s >= S_CUMBRE - 6.5) {
+    estado.llegadaSuave = estado.vel <= 5.2;
+    estado.s = S_CUMBRE;
+    finalizarPartida(true);
+  }
+}
+
+// ---- Actualizar HUD ----
+function actualizarHUD() {
+  const cota = Math.round(mezcla(1100, 2420, estado.s / S_MAX));
+  const tramo = estado.s < 28 ? 'Base' : estado.s < S_MIRADOR - 12 ? 'Subida' : estado.s < S_MIRADOR + 16 ? 'Mirador' : estado.s < S_CUMBRE - 14 ? 'Alta montaña' : 'Cumbre';
+  elTramo.textContent = `${tramo} · ${cota.toLocaleString('es-ES')} m`;
+  elVel.textContent = `${Math.round(estado.vel * 2.4)} km/h`;
+  elProgreso.style.width = `${(estado.s / S_MAX) * 100}%`;
+
+  elHitos[0].className = 'ruta-hito hecho';
+  elHitos[1].className = `ruta-hito ${estado.paroMirador ? 'hecho' : estado.s > S_MIRADOR + 10 ? '' : 'actual'}`;
+  elHitos[2].className = `ruta-hito ${estado.fase === 'fin' && estado.s >= S_CUMBRE - 10 ? 'hecho' : estado.s > S_MIRADOR ? 'actual' : ''}`;
+
+  // Inclinómetro SVG (-52° a +52° mapeado a -76°..+76° visuales)
+  const grados = lim((estado.theta / ANG_MAX) * 76, -80, 80);
+  elAguja.setAttribute('transform', `rotate(${grados.toFixed(1)} 60 58)`);
+
+  const absT = Math.abs(estado.theta);
+  elCajaDial.classList.toggle('alerta', absT >= ANG_PRECAUCION && absT < ANG_PELIGRO);
+  elCajaDial.classList.toggle('peligro', absT >= ANG_PELIGRO);
+
+  // Resaltar el botón correcto de estabilización cuando se inclina
+  btnIzq.classList.toggle('sugerido', estado.fase === 'jugando' && estado.theta > ANG_PRECAUCION * 0.85);
+  btnDer.classList.toggle('sugerido', estado.fase === 'jugando' && estado.theta < -ANG_PRECAUCION * 0.85);
+
+  // Indicador de viento
+  const v = estado.vientoActual;
+  const kmh = Math.round(Math.abs(v) * 9.5);
+  const fuerzaNorm = lim(Math.abs(v) / 6.5, 0, 1);
+  elVientoLleno.style.width = `${Math.round(fuerzaNorm * 100)}%`;
+
+  if (kmh < 7 && !estado.vientoAviso) {
+    elVientoFlecha.textContent = '·';
+    elVientoFlecha.classList.remove('fuerte');
+    elVientoVel.textContent = 'Calma';
+  } else {
+    const dir = Math.abs(v) >= 0.7 ? Math.sign(v) : estado.vientoAviso;
+    elVientoFlecha.textContent = dir > 0 ? '→' : '←';
+    elVientoFlecha.classList.toggle('fuerte', kmh >= 34);
+    elVientoVel.textContent = `${kmh} km/h`;
+  }
+
+  // Etiqueta de aviso superior (estación próxima o racha fuerte)
+  const cercaMirador = !estado.paroMirador && estado.s > S_MIRADOR - 34 && estado.s < S_MIRADOR + 7;
+  const cercaCumbre = estado.s > S_CUMBRE - 38 && estado.fase === 'jugando';
+
+  if (cercaMirador) {
+    elAviso.textContent = 'Mirador cerca · Frena suave';
+    elAviso.classList.add('visible', 'estacion');
+  } else if (cercaCumbre) {
+    elAviso.textContent = 'Cumbre a la vista · Frena suave';
+    elAviso.classList.add('visible', 'estacion');
+  } else if (absT >= ANG_PELIGRO) {
+    elAviso.textContent = estado.theta > 0 ? '¡Compensa con ← !' : '¡Compensa con → !';
+    elAviso.classList.add('visible');
+    elAviso.classList.remove('estacion');
+  } else if (estado.vientoAviso && Math.abs(v) < 2.2) {
+    elAviso.textContent = estado.vientoAviso > 0 ? 'Se acerca racha →' : 'Se acerca racha ←';
+    elAviso.classList.add('visible');
+    elAviso.classList.remove('estacion');
+  } else if (kmh >= 34) {
+    elAviso.textContent = v > 0 ? 'Racha fuerte →' : 'Racha fuerte ←';
+    elAviso.classList.add('visible');
+    elAviso.classList.remove('estacion');
+  } else {
+    elAviso.classList.remove('visible');
+  }
+
+  // Comodidad, tiempo y puntos en vivo
+  const comInt = Math.round(estado.comodidad);
+  elComodidad.textContent = `${comInt}%`;
+  elBarraCom.style.width = `${comInt}%`;
+  elBarraCom.classList.toggle('media', comInt < 68 && comInt >= 35);
+  elBarraCom.classList.toggle('baja', comInt < 35);
+  elTiempo.textContent = formatoTiempo(estado.tiempo);
+  elPuntos.textContent = `${calcularPuntos({ completado: false })} pts`;
+}
+
+// ---- Arranque y cierre de partida ----
+function empezarPartida() {
+  estado.fase = 'jugando';
+  estado.s = 0;
+  estado.vel = 0;
+  estado.theta = 0;
+  estado.omega = 0;
+  estado.pitch = 0;
+  estado.pitchVel = 0;
+  estado.comodidad = 100;
+  estado.tiempo = 0;
+  estado.vientoActual = 0;
+  estado.vientoObjetivo = 0;
+  estado.vientoAviso = 0;
+  estado.paroMirador = false;
+  estado.pasoMirador = false;
+  estado.tiempoParada = 0;
+  estado.llegadaSuave = true;
+  estado.torre1Pasada = false;
+  estado.torre2Pasada = false;
+  estado.timerCampana = 0;
+  estado.guion = crearGuionViento();
+  mando.subir = mando.frenar = mando.izq = mando.der = false;
+
+  elInicio.classList.add('oculto-velo');
+  elFinal.classList.add('oculto-velo');
+  elControles.classList.add('activos');
+
+  acorde([440, 554.37, 659.25], { d: 0.18, vol: 0.1, paso: 0.07 });
+  mostrarToast('Mantén ↑ para subir · Frena en el Mirador', 2600);
+}
+
+function finalizarPartida(llegoCumbre) {
+  estado.fase = 'fin';
+  mando.subir = mando.frenar = mando.izq = mando.der = false;
+  elControles.classList.remove('activos');
+  [btnIzq, btnDer, btnSubir, btnFrenar].forEach((b) => b.classList.remove('pulsado', 'sugerido'));
+
+  const puntos = calcularPuntos({ completado: llegoCumbre });
+  const mejor = { ...estado.mejor };
+  let esRecord = false;
+  if (llegoCumbre) {
+    mejor.ascensos = (mejor.ascensos || 0) + 1;
+    if (mejor.mejorTiempo === null || estado.tiempo < mejor.mejorTiempo) {
+      mejor.mejorTiempo = Math.round(estado.tiempo);
+    }
+  }
+  if (puntos > (mejor.puntos || 0)) {
+    mejor.puntos = puntos;
+    esRecord = true;
+  }
+  estado.mejor = mejor;
+  guarda(CLAVE_MEJOR, mejor);
+  if (mejor.puntos > 0) {
+    const c = mejor.ascensos || 0;
+    marca(SLUG, c > 0 ? `${mejor.puntos} pts · ${c} ${c === 1 ? 'cumbre' : 'cumbres'}` : `${mejor.puntos} pts`);
+  }
+  pintaRecordInicio();
+
+  if (llegoCumbre) {
+    acorde([523.25, 659.25, 783.99, 1046.5], { d: 0.34, vol: 0.12, paso: 0.085 });
+    const medalla = puntos >= 1800 ? 'Medalla de oro' : puntos >= 1400 ? 'Medalla de plata' : 'Medalla de bronce';
+    $('#medalla-final').textContent = medalla;
+    $('#titulo-final').textContent = '¡Cumbre alcanzada!';
+    $('#mensaje-final').textContent = estado.llegadaSuave
+      ? 'Atraque impecable en la cumbre. Los viajeros bajan encantados con las vistas.'
+      : 'Llegaste a la cumbre algo rápido, pero los topes de la estación amortiguaron el golpe.';
+    $('#res-llegada').textContent = estado.llegadaSuave ? 'Suave (+300)' : 'Rápida (+120)';
+  } else {
+    acorde([349.23, 311.13, 261.63], { d: 0.28, vol: 0.1, paso: 0.12 });
+    $('#medalla-final').textContent = 'Parada de seguridad';
+    $('#titulo-final').textContent = 'Demasiado balanceo';
+    $('#mensaje-final').textContent = 'Las rachas agitaron demasiado la cabina. Usa ← y → con suavidad antes de que la aguja llegue al rojo.';
+    $('#res-llegada').textContent = `${Math.round((estado.s / S_MAX) * 100)}% recorrido`;
+  }
+
+  $('#res-comodidad').textContent = `${Math.round(estado.comodidad)}%`;
+  $('#res-tiempo').textContent = formatoTiempo(estado.tiempo);
+  $('#res-mirador').textContent = estado.paroMirador ? 'Parada (+350)' : 'Sin parada';
+  $('#res-puntos').textContent = `${puntos} pts`;
+  $('#res-record').textContent = esRecord ? '¡Nuevo récord personal!' : `Mejor marca: ${mejor.puntos} pts`;
+
+  elFinal.classList.remove('oculto-velo');
+}
+
+// ---- Enlace de teclado y botones táctiles ----
+function enlazarBoton(el, clave) {
+  const pulsar = (ev) => {
+    ev.preventDefault();
+    if (estado.fase !== 'jugando' && estado.fase !== 'parada') return;
+    mando[clave] = true;
+    el.classList.add('pulsado');
+  };
+  const soltar = () => {
+    mando[clave] = false;
+    el.classList.remove('pulsado');
+  };
+  el.addEventListener('pointerdown', pulsar);
+  el.addEventListener('pointerup', soltar);
+  el.addEventListener('pointerleave', soltar);
+  el.addEventListener('pointercancel', soltar);
+}
+
+enlazarBoton(btnIzq, 'izq');
+enlazarBoton(btnDer, 'der');
+enlazarBoton(btnSubir, 'subir');
+enlazarBoton(btnFrenar, 'frenar');
+
+addEventListener('keydown', (e) => {
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+    e.preventDefault();
+  }
+  if (estado.fase === 'inicio' && (e.code === 'Space' || e.code === 'Enter')) {
+    e.preventDefault();
+    empezarPartida();
+    return;
+  }
+  if (estado.fase === 'fin' && (e.code === 'Space' || e.code === 'Enter')) {
+    e.preventDefault();
+    empezarPartida();
+    return;
+  }
+  if (e.code === 'ArrowUp' || e.code === 'KeyW') { mando.subir = true; btnSubir.classList.add('pulsado'); }
+  if (e.code === 'ArrowDown' || e.code === 'KeyS' || e.code === 'Space') { mando.frenar = true; btnFrenar.classList.add('pulsado'); }
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') { mando.izq = true; btnIzq.classList.add('pulsado'); }
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') { mando.der = true; btnDer.classList.add('pulsado'); }
+});
+
+addEventListener('keyup', (e) => {
+  if (e.code === 'ArrowUp' || e.code === 'KeyW') { mando.subir = false; btnSubir.classList.remove('pulsado'); }
+  if (e.code === 'ArrowDown' || e.code === 'KeyS' || e.code === 'Space') { mando.frenar = false; btnFrenar.classList.remove('pulsado'); }
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') { mando.izq = false; btnIzq.classList.remove('pulsado'); }
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') { mando.der = false; btnDer.classList.remove('pulsado'); }
+});
+
+addEventListener('blur', () => {
+  mando.subir = mando.frenar = mando.izq = mando.der = false;
+  [btnIzq, btnDer, btnSubir, btnFrenar].forEach((b) => b.classList.remove('pulsado'));
+});
+
+$('#empezar').addEventListener('click', empezarPartida);
+$('#otra').addEventListener('click', empezarPartida);
+
+// ---- Bucle principal ----
+actualizarCabina3D(0, 0);
+actualizarCamara(0, 0, true);
+actualizarHUD();
+
+bucle((dt, ahora) => {
+  pasoJuego(dt, ahora);
+  actualizarCabina3D(dt, ahora);
+  actualizarCamara(dt, ahora, false);
+  actualizarParticulasViento(dt, ahora);
+  actualizarHUD();
+});
+</script>
+<script src="/catalogo/shared/pieza.js" data-pos="abajo-izquierda"></script>
+</body>
+</html>

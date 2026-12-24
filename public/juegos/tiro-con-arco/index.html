@@ -1,0 +1,2058 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tiro con arco</title>
+<meta name="description" content="Tensa el arco de madera, lee las banderas de viento en el prado y clava seis flechas a 18, 26 y 34 metros en la diana de paja en 3D.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/catalogo/shared/pieza.css">
+<style>
+  @font-face {
+    font-family: "Young Serif";
+    src: url("/catalogo/shared/fonts/young-serif.woff2") format("woff2");
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "Sofia Condensed";
+    src: url("/catalogo/shared/fonts/sofia-sans-condensed.woff2") format("woff2");
+    font-weight: 1 1000;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "Plex Mono";
+    src: url("/catalogo/shared/fonts/ibm-plex-mono.woff2") format("woff2");
+    font-weight: 400 700;
+    font-display: swap;
+  }
+
+  :root {
+    --madera: #2e1d12;
+    --madera-clara: #5a3a22;
+    --crema: #fff7e6;
+    --pergamino: #f4e6c8;
+    --oro: #f2be38;
+    --oro-osc: #b58017;
+    --carmesi: #c9332b;
+    --verde-bosque: #264d2b;
+    --panel: rgba(34, 22, 13, 0.80);
+    --borde: rgba(242, 190, 56, 0.52);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    overflow: hidden;
+  }
+  body {
+    font: 600 17px/1.35 "Sofia Condensed", "Arial Narrow", sans-serif;
+    color: var(--crema);
+    background:
+      radial-gradient(circle 42vw at 78% 18%, rgba(255, 242, 186, 0.85) 0%, rgba(255, 214, 128, 0.32) 32%, transparent 66%),
+      linear-gradient(180deg, #589bd6 0%, #8bc2e5 38%, #dfddb8 68%, #f2c97c 86%, #c89f5c 100%);
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+
+  #lienzo {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+    cursor: crosshair;
+  }
+
+  /* ---------- HUD superior ---------- */
+  #hud {
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top));
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: start;
+    gap: 8px;
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  .placa {
+    background: var(--panel);
+    border: 1.5px solid var(--borde);
+    border-radius: 12px;
+    padding: 7px 12px;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    box-shadow: 0 8px 22px rgba(24, 15, 7, 0.30);
+    min-width: 0;
+    width: fit-content;
+    max-width: 100%;
+  }
+  .placa small {
+    display: block;
+    font-size: 11px;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: #f3d285;
+  }
+  .placa strong {
+    font: 400 clamp(24px, 4.4vw, 36px)/1 "Young Serif", Georgia, serif;
+    color: var(--crema);
+  }
+  .placa .sub {
+    font: 600 13px/1 "Plex Mono", monospace;
+    color: rgba(255, 247, 230, 0.72);
+    margin-left: 4px;
+  }
+
+  .placa-centro {
+    justify-self: center;
+    text-align: center;
+    padding: 7px 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+  }
+  #dist-val {
+    font: 400 clamp(18px, 3.2vw, 24px)/1 "Young Serif", Georgia, serif;
+    color: #ffe28c;
+  }
+  #viento-linea {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font: 600 13px/1.1 "Plex Mono", monospace;
+    color: var(--crema);
+    white-space: nowrap;
+  }
+  #viento-flecha {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    background: rgba(201, 51, 43, 0.25);
+    border: 1px solid rgba(255, 136, 122, 0.6);
+    color: #ffd5cc;
+    font-size: 14px;
+    transition: transform 0.35s ease;
+  }
+
+  .placa-der {
+    justify-self: end;
+    text-align: right;
+  }
+  #flechas-hud {
+    display: flex;
+    gap: 5px;
+    justify-content: flex-end;
+    margin-top: 5px;
+  }
+  .flecha-pip {
+    width: 9px;
+    height: 22px;
+    position: relative;
+    transition: opacity 0.25s, transform 0.25s;
+  }
+  .flecha-pip::before {
+    content: "";
+    position: absolute;
+    left: 3.5px;
+    top: 4px;
+    width: 2px;
+    height: 15px;
+    background: #e9c98b;
+  }
+  .flecha-pip::after {
+    content: "";
+    position: absolute;
+    left: 1px;
+    top: 0;
+    width: 7px;
+    height: 6px;
+    clip-path: polygon(50% 0%, 100% 100%, 0% 100%);
+    background: #f5f2ea;
+  }
+  .flecha-pip i {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 9px;
+    height: 6px;
+    clip-path: polygon(50% 0%, 100% 60%, 100% 100%, 50% 70%, 0% 100%, 0% 60%);
+    background: var(--carmesi);
+  }
+  .flecha-pip.gastada {
+    opacity: 0.22;
+    transform: translateY(3px) scale(0.84);
+  }
+
+  #tira-tiros {
+    position: fixed;
+    top: calc(max(12px, env(safe-area-inset-top)) + 68px);
+    left: max(12px, env(safe-area-inset-left));
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    max-width: min(230px, 46vw);
+    pointer-events: none;
+    z-index: 4;
+  }
+  .chip {
+    min-width: 26px;
+    padding: 2px 6px;
+    border-radius: 6px;
+    font: 700 13px/1.2 "Plex Mono", monospace;
+    text-align: center;
+    background: rgba(34, 22, 13, 0.78);
+    border: 1px solid rgba(255, 247, 230, 0.35);
+    color: var(--crema);
+  }
+  .chip.oro { background: #c88d12; border-color: #fff0a8; color: #241404; }
+  .chip.rojo { background: #a82922; border-color: #ffaaa3; color: #fff4ef; }
+  .chip.azul { background: #1e629c; border-color: #9dd4ff; color: #eef8ff; }
+  .chip.negro { background: #222021; border-color: #9e968e; color: #f5efe4; }
+  .chip.blanco { background: #ede6d8; border-color: #fff; color: #2a1d11; }
+  .chip.cero { opacity: 0.56; }
+
+  /* ---------- Mira y medidor de tensión ---------- */
+  #mira {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    width: 44px;
+    height: 44px;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 4;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+  #mira.activa { opacity: 1; }
+  #mira-aro {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 247, 224, 0.92);
+    box-shadow: 0 0 0 1.5px rgba(34, 22, 13, 0.65), inset 0 0 0 1px rgba(34, 22, 13, 0.45);
+    transform: scale(1.25);
+    will-change: transform;
+  }
+  #mira-punto {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    background: #ffe066;
+    box-shadow: 0 0 0 1.5px rgba(34, 22, 13, 0.85);
+  }
+  #mira-cruz-h, #mira-cruz-v {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    background: rgba(255, 247, 224, 0.72);
+    box-shadow: 0 0 2px rgba(0, 0, 0, 0.7);
+  }
+  #mira-cruz-h { width: 16px; height: 1.5px; transform: translate(-50%, -50%); }
+  #mira-cruz-v { width: 1.5px; height: 16px; transform: translate(-50%, -50%); }
+
+  #tension-wrap {
+    position: fixed;
+    left: 50%;
+    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 58px);
+    transform: translateX(-50%);
+    width: min(220px, 56vw);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    pointer-events: none;
+    z-index: 5;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+  #tension-wrap.visible { opacity: 1; }
+  #tension-etiq {
+    font: 700 12px/1 "Plex Mono", monospace;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--crema);
+    text-shadow: 0 2px 5px rgba(20, 12, 5, 0.85);
+  }
+  #tension-pista {
+    width: 100%;
+    height: 11px;
+    border-radius: 999px;
+    background: rgba(30, 19, 11, 0.76);
+    border: 1.5px solid rgba(242, 190, 56, 0.62);
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  }
+  #tension-dulce {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 18%;
+    background: rgba(242, 190, 56, 0.25);
+    border-left: 1.5px dashed rgba(255, 232, 140, 0.8);
+  }
+  #tension-barra {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #74b84a 0%, #f2be38 68%, #e85838 100%);
+    transition: width 0.03s linear;
+  }
+
+  /* ---------- Grito / aviso en vuelo ---------- */
+  #grito {
+    position: fixed;
+    top: 21%;
+    left: 16px;
+    right: 16px;
+    text-align: center;
+    font: 400 clamp(28px, 6vw, 54px)/1.04 "Young Serif", Georgia, serif;
+    color: #fff2b2;
+    text-shadow: 0 4px 0 rgba(38, 22, 10, 0.92), 0 12px 26px rgba(0, 0, 0, 0.45);
+    pointer-events: none;
+    opacity: 0;
+    z-index: 6;
+  }
+  #grito.sale {
+    animation: gritoPop 1.2s cubic-bezier(.18, 1.38, .32, 1) forwards;
+  }
+  @keyframes gritoPop {
+    0% { opacity: 0; transform: translateY(16px) scale(0.76); }
+    18% { opacity: 1; transform: translateY(0) scale(1.05); }
+    74% { opacity: 1; transform: translateY(-4px) scale(1); }
+    100% { opacity: 0; transform: translateY(-18px) scale(0.95); }
+  }
+
+  #pista-control {
+    position: fixed;
+    left: 50%;
+    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 84px);
+    transform: translateX(-50%);
+    background: rgba(34, 22, 13, 0.72);
+    border: 1px solid rgba(242, 190, 56, 0.42);
+    border-radius: 999px;
+    padding: 5px 14px;
+    font-size: 14px;
+    letter-spacing: 0.03em;
+    color: #fff2d4;
+    white-space: nowrap;
+    max-width: calc(100vw - 28px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+    z-index: 4;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  #pista-control.visible { opacity: 1; }
+
+  /* ---------- Barra inferior (SOLO abajo-derecha, libre de pieza.js abajo-izquierda) ---------- */
+  #barra-abajo {
+    position: fixed;
+    right: max(14px, env(safe-area-inset-right));
+    bottom: max(14px, env(safe-area-inset-bottom));
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    z-index: 7;
+  }
+  .btn-hud {
+    background: var(--panel);
+    color: var(--crema);
+    border: 1.5px solid var(--borde);
+    border-radius: 999px;
+    padding: 8px 14px;
+    font: 600 14px/1.1 "Sofia Condensed", sans-serif;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    box-shadow: 0 6px 16px rgba(24, 15, 7, 0.35);
+    transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+  }
+  .btn-hud:hover, .btn-hud:focus-visible {
+    background: rgba(58, 37, 21, 0.92);
+    border-color: #ffe28c;
+    outline: none;
+  }
+  .btn-hud:active { transform: scale(0.96); }
+
+  /* ---------- Pantallas de inicio y final ---------- */
+  .velo {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 20px 16px 76px;
+    background: radial-gradient(circle at 50% 42%, rgba(36, 25, 13, 0.38), rgba(24, 17, 10, 0.72));
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    z-index: 8;
+    transition: opacity 0.28s ease;
+  }
+  .velo.oculto-velo {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .tarjeta {
+    width: min(440px, 100%);
+    background: linear-gradient(180deg, rgba(44, 28, 17, 0.95) 0%, rgba(28, 18, 11, 0.96) 100%);
+    border: 2px solid var(--borde);
+    border-radius: 18px;
+    padding: clamp(20px, 4vw, 30px);
+    text-align: center;
+    box-shadow: 0 22px 54px rgba(14, 9, 4, 0.58);
+  }
+  .sello {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(242, 190, 56, 0.16);
+    border: 1px solid rgba(242, 190, 56, 0.45);
+    font: 700 12px/1.2 "Plex Mono", monospace;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #f6d57a;
+    margin-bottom: 10px;
+  }
+  .tarjeta h1, .tarjeta h2 {
+    font: 400 clamp(32px, 7vw, 46px)/1.05 "Young Serif", Georgia, serif;
+    color: var(--crema);
+    margin: 0 0 10px;
+    text-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+  }
+  .tarjeta p {
+    margin: 0 0 14px;
+    font-size: 18px;
+    line-height: 1.4;
+    color: var(--pergamino);
+  }
+  .guia {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 14px 0 18px;
+  }
+  .guia div {
+    background: rgba(255, 247, 230, 0.06);
+    border: 1px solid rgba(242, 190, 56, 0.28);
+    border-radius: 10px;
+    padding: 8px 6px;
+  }
+  .guia b {
+    display: block;
+    font: 700 15px/1.1 "Plex Mono", monospace;
+    color: #ffe082;
+    margin-bottom: 2px;
+  }
+  .guia span {
+    font-size: 13px;
+    color: rgba(255, 247, 230, 0.8);
+  }
+
+  .nota-teclas {
+    font-size: 14px !important;
+    color: rgba(244, 230, 200, 0.76) !important;
+    margin-bottom: 18px !important;
+  }
+
+  .btn-primario {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 196px;
+    padding: 13px 26px;
+    border-radius: 999px;
+    border: 2px solid #ffe494;
+    background: linear-gradient(180deg, #e5a928 0%, #b87812 100%);
+    color: #231407;
+    font: 700 20px/1 "Sofia Condensed", sans-serif;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    transition: transform 0.14s ease, filter 0.14s ease;
+  }
+  .btn-primario:hover, .btn-primario:focus-visible {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+    outline: none;
+  }
+  .btn-primario:active { transform: translateY(1px) scale(0.98); }
+
+  #record-inicio {
+    margin: 12px 0 0;
+    font: 600 14px/1.2 "Plex Mono", monospace;
+    color: #f3d285;
+    min-height: 18px;
+  }
+
+  #final-puntos {
+    font: 400 clamp(44px, 10vw, 62px)/1 "Young Serif", Georgia, serif;
+    color: #ffe07d;
+    margin: 6px 0 4px;
+  }
+  #final-rango {
+    font-size: 19px;
+    color: var(--pergamino);
+    margin: 0 0 14px;
+  }
+  #final-desglose {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 0 0 18px;
+  }
+  .bloque-dist {
+    background: rgba(255, 247, 230, 0.07);
+    border: 1px solid rgba(242, 190, 56, 0.3);
+    border-radius: 10px;
+    padding: 8px 6px;
+  }
+  .bloque-dist small {
+    display: block;
+    font: 700 12px/1.2 "Plex Mono", monospace;
+    color: #f3d285;
+    margin-bottom: 4px;
+  }
+  .bloque-dist strong {
+    font: 700 17px/1.2 "Plex Mono", monospace;
+    color: var(--crema);
+  }
+
+  @media (max-width: 600px) {
+    #hud { gap: 6px; }
+    .placa { padding: 6px 9px; border-radius: 10px; }
+    .placa-centro { padding: 6px 10px; }
+    #viento-linea { font-size: 12px; gap: 4px; }
+    #viento-flecha { width: 19px; height: 19px; font-size: 12px; }
+    #tira-tiros { top: calc(max(12px, env(safe-area-inset-top)) + 60px); }
+    .flecha-pip { width: 7px; height: 19px; }
+    .flecha-pip::before { left: 2.5px; height: 13px; }
+    .flecha-pip::after { width: 5px; height: 5px; }
+    .flecha-pip i { width: 7px; height: 5px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #grito.sale { animation: none; opacity: 1; }
+    .btn-primario, .btn-hud, #viento-flecha { transition: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="lienzo" aria-label="Campo de tiro con arco en 3D"></canvas>
+
+<header id="hud" aria-live="polite">
+  <div class="placa">
+    <small>Puntos</small>
+    <div><strong id="puntos-val">0</strong><span class="sub">/60</span></div>
+  </div>
+  <div class="placa placa-centro">
+    <small id="ronda-etiq">Tanda 1 de 3</small>
+    <div id="dist-val">18 m</div>
+    <div id="viento-linea">
+      <span id="viento-flecha" aria-hidden="true">→</span>
+      <span id="viento-texto">Brisa 0.8 m/s</span>
+    </div>
+  </div>
+  <div class="placa placa-der">
+    <small>Flechas</small>
+    <div id="flechas-hud" aria-label="Flechas restantes"></div>
+  </div>
+</header>
+
+<div id="tira-tiros" aria-label="Puntuación de cada flecha"></div>
+
+<div id="mira" aria-hidden="true">
+  <div id="mira-aro"></div>
+  <div id="mira-cruz-h"></div>
+  <div id="mira-cruz-v"></div>
+  <div id="mira-punto"></div>
+</div>
+
+<div id="tension-wrap" aria-hidden="true">
+  <span id="tension-etiq">Tensión 0%</span>
+  <div id="tension-pista">
+    <div id="tension-dulce"></div>
+    <div id="tension-barra"></div>
+  </div>
+</div>
+
+<div id="pista-control">Mantén pulsado para tensar · Suelta para disparar</div>
+<div id="grito" role="status" aria-live="assertive"></div>
+
+<div id="barra-abajo">
+  <button id="sonido" class="btn-hud" type="button">Quitar sonido</button>
+</div>
+
+<section id="inicio" class="velo" aria-labelledby="titulo-juego">
+  <div class="tarjeta">
+    <span class="sello">Campo de prado · 6 flechas</span>
+    <h1 id="titulo-juego">Tiro con arco</h1>
+    <p>Seis flechas, tres distancias y las banderas rojas avisando del viento cruzado. Tensa el arco con calma y busca el oro central.</p>
+    <div class="guia">
+      <div><b>18 m</b><span>2 flechas</span></div>
+      <div><b>26 m</b><span>2 flechas</span></div>
+      <div><b>34 m</b><span>2 flechas</span></div>
+    </div>
+    <p class="nota-teclas">Ratón o dedo: apunta, mantén pulsado para tensar y suelta.<br>Teclado: flechas para apuntar y Espacio o Enter para tensar.</p>
+    <button id="empezar" class="btn-primario" type="button">Coger el arco</button>
+    <p id="record-inicio"></p>
+  </div>
+</section>
+
+<section id="final" class="velo oculto-velo" aria-labelledby="titulo-final">
+  <div class="tarjeta">
+    <span class="sello" id="final-sello">Tanda completada</span>
+    <h2 id="titulo-final">Buen pulso</h2>
+    <div id="final-puntos">0 / 60</div>
+    <p id="final-rango"></p>
+    <div id="final-desglose"></div>
+    <button id="otra" class="btn-primario" type="button">Otra tanda</button>
+  </div>
+</section>
+
+<script type="module">
+import { THREE, escena } from '../shared/escena.js';
+import { $, lee, guarda, marca, nota, acorde, ruido, botonSonido, quieto } from '../shared/juego.js';
+
+const SLUG = 'tiro-con-arco';
+const CLAVE_RECORD = 'tiro_con_arco_record';
+const DISTANCIAS = [18, 18, 26, 26, 34, 34];
+const TOTAL_FLECHAS = DISTANCIAS.length;
+const CENTRO_DIANA_Y = 1.68;
+const RADIO_BALA = 1.12;
+const RADIO_CARA = RADIO_BALA * (448 / 512); // Coincide exactamente con los anillos pintados
+const PROF_BALA = 0.44;
+const GRAVEDAD = 9.8;
+const VEL_MAX = 49.0;
+const VEL_MIN = 20.0;
+const FACTOR_VIENTO = 0.92;
+const COMP_ALTURA_BASE = 0.0385; // Cero natural del arco a ~18 m a tensión máxima
+
+// Referencias DOM
+const lienzo = $('#lienzo');
+const hudPuntos = $('#puntos-val');
+const hudRonda = $('#ronda-etiq');
+const hudDist = $('#dist-val');
+const hudVientoFlecha = $('#viento-flecha');
+const hudVientoTexto = $('#viento-texto');
+const hudFlechas = $('#flechas-hud');
+const tiraTiros = $('#tira-tiros');
+const elMira = $('#mira');
+const elMiraAro = $('#mira-aro');
+const elTensionWrap = $('#tension-wrap');
+const elTensionBarra = $('#tension-barra');
+const elTensionEtiq = $('#tension-etiq');
+const elPista = $('#pista-control');
+const elGrito = $('#grito');
+const elInicio = $('#inicio');
+const elFinal = $('#final');
+const elRecordInicio = $('#record-inicio');
+const elFinalSello = $('#final-sello');
+const elFinalTitulo = $('#titulo-final');
+const elFinalPuntos = $('#final-puntos');
+const elFinalRango = $('#final-rango');
+const elFinalDesglose = $('#final-desglose');
+const btnEmpezar = $('#empezar');
+const btnOtra = $('#otra');
+
+botonSonido($('#sonido'));
+
+let mejorMarca = Number(lee(CLAVE_RECORD, 0)) || 0;
+function pintaRecordInicio() {
+  elRecordInicio.textContent = mejorMarca > 0 ? `Tu mejor marca: ${mejorMarca} / 60 puntos` : '';
+}
+pintaRecordInicio();
+
+// ---------- Texturas procedurales ----------
+function texCesped() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = '#4c8434';
+  g.fillRect(0, 0, 512, 512);
+  // Bandas suaves de prado segado
+  for (let i = 0; i < 8; i++) {
+    g.fillStyle = i % 2 === 0 ? 'rgba(128, 178, 72, 0.22)' : 'rgba(42, 84, 30, 0.16)';
+    g.fillRect(0, i * 64, 512, 64);
+  }
+  // Briznas y motas de sol
+  for (let i = 0; i < 4200; i++) {
+    const x = Math.random() * 512;
+    const y = Math.random() * 512;
+    const h = 4 + Math.random() * 8;
+    g.fillStyle = Math.random() > 0.45 ? 'rgba(166, 206, 92, 0.25)' : 'rgba(34, 68, 22, 0.28)';
+    g.fillRect(x, y, 2, h);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(16, 22);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function texMadera(claro = '#8c5a32', oscuro = '#5b371b') {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = claro;
+  g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 65; i++) {
+    g.strokeStyle = i % 3 === 0 ? oscuro : 'rgba(255, 226, 178, 0.14)';
+    g.lineWidth = 1 + Math.random() * 3;
+    g.beginPath();
+    const y = (i / 65) * 256;
+    g.moveTo(0, y);
+    g.bezierCurveTo(80, y + (Math.random() - 0.5) * 14, 170, y + (Math.random() - 0.5) * 14, 256, y);
+    g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function texPaja() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = '#c89b44';
+  g.fillRect(0, 0, 512, 512);
+  // Espirales/bandas de paja trenzada
+  for (let y = 0; y < 512; y += 16) {
+    g.fillStyle = y % 32 === 0 ? 'rgba(130, 88, 26, 0.34)' : 'rgba(246, 214, 128, 0.28)';
+    g.fillRect(0, y, 512, 6);
+  }
+  for (let i = 0; i < 3200; i++) {
+    const x = Math.random() * 512;
+    const y = Math.random() * 512;
+    const len = 10 + Math.random() * 26;
+    g.strokeStyle = Math.random() > 0.5 ? 'rgba(248, 222, 146, 0.55)' : 'rgba(122, 82, 24, 0.45)';
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x + len, y + (Math.random() - 0.5) * 5);
+    g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function texCaraDiana() {
+  const c = document.createElement('canvas');
+  c.width = 1024; c.height = 1024;
+  const g = c.getContext('2d');
+  const cx = 512, cy = 512;
+
+  // Fondo de paja alrededor del papel
+  g.fillStyle = '#c89a42';
+  g.fillRect(0, 0, 1024, 1024);
+  for (let i = 0; i < 2400; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = 420 + Math.random() * 140;
+    g.strokeStyle = Math.random() > 0.5 ? 'rgba(245, 218, 142, 0.5)' : 'rgba(124, 82, 22, 0.45)';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.arc(cx, cy, r, a, a + 0.14);
+    g.stroke();
+  }
+
+  // Papel olímpico circular
+  const R = 448;
+  const anillos = [
+    { lim: 1.00, color: '#f5f1e6', borde: '#b7afa0', txt: '#3a3228', num: '2' },
+    { lim: 0.78, color: '#222123', borde: '#6c6864', txt: '#f5f0e2', num: '4' },
+    { lim: 0.58, color: '#1d75ba', borde: '#11446e', txt: '#f3faff', num: '6' },
+    { lim: 0.38, color: '#cf2d27', borde: '#7f1814', txt: '#fff3ef', num: '8' },
+    { lim: 0.18, color: '#f5c627', borde: '#a1770a', txt: '#3b2404', num: '10' }
+  ];
+
+  // Sombra sutil del papel sobre la paja
+  g.save();
+  g.beginPath();
+  g.arc(cx + 4, cy + 6, R + 8, 0, Math.PI * 2);
+  g.fillStyle = 'rgba(42, 24, 6, 0.28)';
+  g.fill();
+  g.restore();
+
+  for (const a of anillos) {
+    g.beginPath();
+    g.arc(cx, cy, R * a.lim, 0, Math.PI * 2);
+    g.fillStyle = a.color;
+    g.fill();
+    g.lineWidth = 3;
+    g.strokeStyle = a.borde;
+    g.stroke();
+  }
+
+  // Sub-aro X en el oro + crucecita central
+  g.beginPath();
+  g.arc(cx, cy, R * 0.085, 0, Math.PI * 2);
+  g.lineWidth = 2;
+  g.strokeStyle = 'rgba(92, 54, 4, 0.52)';
+  g.stroke();
+
+  g.strokeStyle = 'rgba(72, 40, 2, 0.78)';
+  g.lineWidth = 2.5;
+  g.beginPath();
+  g.moveTo(cx - 10, cy); g.lineTo(cx + 10, cy);
+  g.moveTo(cx, cy - 10); g.lineTo(cx, cy + 10);
+  g.stroke();
+
+  // Números limpios en los anillos
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.font = '700 30px sans-serif';
+  const radiosTxt = [
+    { r: 0.89, txt: '#3a3228', n: '2' },
+    { r: 0.68, txt: '#f5f0e2', n: '4' },
+    { r: 0.48, txt: '#f3faff', n: '6' },
+    { r: 0.28, txt: '#fff3ef', n: '8' }
+  ];
+  for (const rt of radiosTxt) {
+    g.fillStyle = rt.txt;
+    g.fillText(rt.n, cx, cy - R * rt.r);
+    g.fillText(rt.n, cx, cy + R * rt.r);
+    g.fillText(rt.n, cx - R * rt.r, cy);
+    g.fillText(rt.n, cx + R * rt.r, cy);
+  }
+  g.fillStyle = '#402604';
+  g.font = '700 28px sans-serif';
+  g.fillText('10', cx, cy - R * 0.125);
+
+  // Grano sutil de papel artesanal
+  for (let i = 0; i < 3600; i++) {
+    const x = Math.random() * 1024;
+    const y = Math.random() * 1024;
+    g.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.035)';
+    g.fillRect(x, y, 2, 2);
+  }
+
+  // Cuatro chinchetas de madera en los bordes del papel
+  for (const ang of [Math.PI * 0.25, Math.PI * 0.75, Math.PI * 1.25, Math.PI * 1.75]) {
+    const px = cx + Math.cos(ang) * (R - 14);
+    const py = cy + Math.sin(ang) * (R - 14);
+    g.beginPath();
+    g.arc(px, py, 10, 0, Math.PI * 2);
+    g.fillStyle = '#b9362c';
+    g.fill();
+    g.lineWidth = 2;
+    g.strokeStyle = '#5c140e';
+    g.stroke();
+  }
+
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+function texCartelDistancia(texto) {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#5d3b20';
+  g.fillRect(0, 0, 256, 128);
+  g.strokeStyle = '#e8c474';
+  g.lineWidth = 8;
+  g.strokeRect(8, 8, 240, 112);
+  g.fillStyle = '#fff5df';
+  g.font = '700 54px sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(texto, 128, 66);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+// ---------- Escena 3D ----------
+const { mundo, camara, bucle } = escena(lienzo, { sombras: true, alfa: true });
+mundo.fog = new THREE.FogExp2(0xe6d3a7, 0.0078);
+
+camara.fov = 38;
+camara.position.set(0, 1.66, 0);
+camara.updateProjectionMatrix();
+mundo.add(camara);
+
+// Luces cálidas de tarde en el prado
+const luzCielo = new THREE.HemisphereLight(0xfff5d6, 0x3b6c2c, 1.12);
+mundo.add(luzCielo);
+
+const sol = new THREE.DirectionalLight(0xfff0c2, 1.65);
+sol.position.set(22, 30, 14);
+sol.castShadow = true;
+sol.shadow.mapSize.set(2048, 2048);
+sol.shadow.camera.near = 4;
+sol.shadow.camera.far = 96;
+sol.shadow.camera.left = -22;
+sol.shadow.camera.right = 22;
+sol.shadow.camera.top = 26;
+sol.shadow.camera.bottom = -30;
+sol.shadow.bias = -0.0005;
+mundo.add(sol);
+
+const contraLuz = new THREE.DirectionalLight(0x9bcdf5, 0.36);
+contraLuz.position.set(-18, 12, -16);
+mundo.add(contraLuz);
+
+// Materiales compartidos
+const matMadera = new THREE.MeshStandardMaterial({ map: texMadera('#8b5b33', '#563318'), roughness: 0.85 });
+const matMaderaArco = new THREE.MeshStandardMaterial({ map: texMadera('#a46a36', '#5e3416'), roughness: 0.55, metalness: 0.06 });
+const matCuero = new THREE.MeshStandardMaterial({ color: 0x3b2112, roughness: 0.9 });
+const matMetal = new THREE.MeshStandardMaterial({ color: 0xd2d6dc, roughness: 0.32, metalness: 0.78 });
+const matPaja = new THREE.MeshStandardMaterial({ map: texPaja(), roughness: 0.94 });
+const matCara = new THREE.MeshStandardMaterial({ map: texCaraDiana(), roughness: 0.84 });
+
+// ---------- Prado, líneas de distancia y colinas ----------
+const suelo = new THREE.Mesh(
+  new THREE.PlaneGeometry(160, 180),
+  new THREE.MeshStandardMaterial({ map: texCesped(), roughness: 0.95 })
+);
+suelo.rotation.x = -Math.PI / 2;
+suelo.position.set(0, 0, -45);
+suelo.receiveShadow = true;
+mundo.add(suelo);
+
+// Líneas blancas de cal y postes indicadores en 18 m, 26 m, 34 m
+const matCal = new THREE.MeshBasicMaterial({ color: 0xf6f0dc, transparent: true, opacity: 0.55 });
+for (const d of [18, 26, 34]) {
+  const linea = new THREE.Mesh(new THREE.PlaneGeometry(11.6, 0.16), matCal);
+  linea.rotation.x = -Math.PI / 2;
+  linea.position.set(0, 0.015, -d);
+  mundo.add(linea);
+
+  // Cartelito de madera a la izquierda
+  const poste = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.95, 8), matMadera);
+  poste.position.set(-5.8, 0.47, -d);
+  poste.castShadow = true;
+  mundo.add(poste);
+
+  const placa = new THREE.Mesh(
+    new THREE.BoxGeometry(0.92, 0.46, 0.06),
+    new THREE.MeshStandardMaterial({ map: texCartelDistancia(`${d} m`), roughness: 0.8 })
+  );
+  placa.position.set(-5.8, 0.88, -d + 0.03);
+  placa.rotation.y = 0.24;
+  placa.castShadow = true;
+  mundo.add(placa);
+}
+
+// Colinas suaves de fondo
+const matColina1 = new THREE.MeshStandardMaterial({ color: 0x5c8b40, roughness: 0.96 });
+const matColina2 = new THREE.MeshStandardMaterial({ color: 0x739962, roughness: 0.96 });
+const colinas = [
+  [-24, -4.8, -68, 28, 8.5, 22, matColina1],
+  [22, -4.6, -72, 30, 9.2, 24, matColina1],
+  [0, -5.8, -86, 46, 13.0, 28, matColina2],
+  [-44, -5.5, -88, 36, 12.0, 26, matColina2],
+  [46, -5.2, -90, 38, 12.5, 26, matColina2]
+];
+for (const [x, y, z, rx, ry, rz, mat] of colinas) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), mat);
+  m.scale.set(rx, ry, rz);
+  m.position.set(x, y, z);
+  mundo.add(m);
+}
+
+// Cercas de madera laterales
+function construirCerca(lado) {
+  const g = new THREE.Group();
+  const x = lado * 7.6;
+  const postesZ = [];
+  for (let z = -2; z >= -46; z -= 4.4) {
+    postesZ.push(z);
+    const p = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.24, 0.18), matMadera);
+    p.position.set(x, 0.62, z);
+    p.castShadow = true;
+    p.receiveShadow = true;
+    g.add(p);
+  }
+  const largo = 44;
+  for (const h of [0.46, 0.94]) {
+    const riel = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.11, largo), matMadera);
+    riel.position.set(x - lado * 0.08, h, -24);
+    riel.castShadow = true;
+    g.add(riel);
+  }
+  mundo.add(g);
+}
+construirCerca(-1);
+construirCerca(1);
+
+// Pinos estilizados alrededor del campo
+const matTronco = new THREE.MeshStandardMaterial({ color: 0x5c3c24, roughness: 0.94 });
+const matsPino = [
+  new THREE.MeshStandardMaterial({ color: 0x2c5c2f, roughness: 0.88 }),
+  new THREE.MeshStandardMaterial({ color: 0x356b34, roughness: 0.88 }),
+  new THREE.MeshStandardMaterial({ color: 0x244d2a, roughness: 0.88 })
+];
+function crearPino(x, z, esc, idx) {
+  const g = new THREE.Group();
+  const tronco = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * esc, 0.28 * esc, 1.8 * esc, 7), matTronco);
+  tronco.position.y = 0.9 * esc;
+  tronco.castShadow = true;
+  g.add(tronco);
+
+  const mat = matsPino[idx % matsPino.length];
+  const niveles = [
+    [1.65, 2.5, 2.2],
+    [1.32, 2.2, 3.3],
+    [0.92, 1.9, 4.35]
+  ];
+  for (const [r, h, y] of niveles) {
+    const cono = new THREE.Mesh(new THREE.ConeGeometry(r * esc, h * esc, 8), mat);
+    cono.position.y = y * esc;
+    cono.castShadow = true;
+    g.add(cono);
+  }
+  g.position.set(x, 0, z);
+  g.rotation.y = (idx * 1.7) % (Math.PI * 2);
+  mundo.add(g);
+}
+
+const posPinos = [
+  [-11.5, -10, 1.05], [-13.5, -20, 1.25], [-11.8, -31, 1.1], [-14.2, -41, 1.35],
+  [11.4, -12, 1.12], [13.8, -22, 1.28], [11.6, -33, 1.05], [14.5, -43, 1.32],
+  [-19, -48, 1.55], [-10, -52, 1.45], [-2.5, -55, 1.5], [5.8, -53, 1.42], [13.5, -51, 1.52], [21, -49, 1.6],
+  [-18, -28, 1.4], [19, -29, 1.45]
+];
+posPinos.forEach(([x, z, esc], i) => crearPino(x, z, esc, i));
+
+// Flores silvestres y matas de hierba
+const matFlorAm = new THREE.MeshStandardMaterial({ color: 0xf8d84c, roughness: 0.7 });
+const matFlorBl = new THREE.MeshStandardMaterial({ color: 0xfff8e6, roughness: 0.7 });
+for (let i = 0; i < 48; i++) {
+  const lado = i % 2 === 0 ? -1 : 1;
+  const fx = lado * (4.6 + (i * 1.37 % 5.5));
+  const fz = -4 - ((i * 3.91) % 38);
+  const flor = new THREE.Mesh(
+    new THREE.DodecahedronGeometry(0.08 + (i % 3) * 0.025, 0),
+    i % 3 === 0 ? matFlorAm : matFlorBl
+  );
+  flor.position.set(fx, 0.08, fz);
+  mundo.add(flor);
+}
+
+// ---------- Banderas rojas de viento (3 mástiles a lo largo del campo) ----------
+const banderas = [];
+const matBandera = new THREE.MeshStandardMaterial({
+  color: 0xd63128,
+  emissive: 0x3b0805,
+  emissiveIntensity: 0.25,
+  roughness: 0.65,
+  side: THREE.DoubleSide
+});
+const matPomo = new THREE.MeshStandardMaterial({ color: 0xe6b843, roughness: 0.35, metalness: 0.5 });
+
+function crearBandera(x, z, altura = 3.5) {
+  const grupo = new THREE.Group();
+  grupo.position.set(x, 0, z);
+
+  const mastil = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, altura, 8), matMadera);
+  mastil.position.y = altura * 0.5;
+  mastil.castShadow = true;
+  grupo.add(mastil);
+
+  const pomo = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), matPomo);
+  pomo.position.y = altura + 0.05;
+  grupo.add(pomo);
+
+  // Cinta roja segmentada para ondear en tiempo real según dirección e intensidad del viento
+  const segX = 14, segY = 3;
+  const geo = new THREE.PlaneGeometry(1.55, 0.34, segX, segY);
+  // Desplazar origen al borde unido al mástil (x = 0 → 1.55)
+  geo.translate(1.55 * 0.5, 0, 0);
+  const posBase = new Float32Array(geo.attributes.position.array);
+
+  const tela = new THREE.Mesh(geo, matBandera);
+  tela.position.set(0, altura - 0.24, 0);
+  tela.castShadow = true;
+  grupo.add(tela);
+
+  mundo.add(grupo);
+  banderas.push({ tela, geo, posBase, fase: Math.random() * 6.28 });
+}
+
+crearBandera(4.4, -12, 3.0);
+crearBandera(-4.6, -22, 3.4);
+crearBandera(4.6, -32, 3.8);
+
+// Motas de polen/brisa flotando en el prado para leer el viento en el aire
+const NUM_POLEN = 70;
+const polenPos = new Float32Array(NUM_POLEN * 3);
+for (let i = 0; i < NUM_POLEN; i++) {
+  polenPos[i * 3] = (Math.random() - 0.5) * 18;
+  polenPos[i * 3 + 1] = 0.5 + Math.random() * 4.2;
+  polenPos[i * 3 + 2] = -3 - Math.random() * 35;
+}
+const polenGeo = new THREE.BufferGeometry();
+polenGeo.setAttribute('position', new THREE.BufferAttribute(polenPos, 3));
+const polenMat = new THREE.PointsMaterial({
+  color: 0xfff3c4,
+  size: 0.08,
+  transparent: true,
+  opacity: 0.62
+});
+const polenPuntos = new THREE.Points(polenGeo, polenMat);
+mundo.add(polenPuntos);
+
+// ---------- Diana de paja en caballete de madera ----------
+const grupoDiana = new THREE.Group();
+mundo.add(grupoDiana);
+
+// Trípode de madera (2 patas delanteras + 1 trasera + traviesa)
+function crearPata(x1, y1, z1, x2, y2, z2, r = 0.06) {
+  const p1 = new THREE.Vector3(x1, y1, z1);
+  const p2 = new THREE.Vector3(x2, y2, z2);
+  const dir = p2.clone().sub(p1);
+  const len = dir.length();
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.85, r, len, 8), matMadera);
+  mesh.position.copy(p1).addScaledVector(dir, 0.5);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+grupoDiana.add(crearPata(-0.98, 0, 0.25, -0.18, 2.75, -0.15, 0.065));
+grupoDiana.add(crearPata(0.98, 0, 0.25, 0.18, 2.75, -0.15, 0.065));
+grupoDiana.add(crearPata(0, 0, -1.45, 0, 2.72, -0.22, 0.065));
+
+const traviesa = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.12, 0.16), matMadera);
+traviesa.position.set(0, 0.62, 0.16);
+traviesa.castShadow = true;
+grupoDiana.add(traviesa);
+
+// Bala cilíndrica de paja (eje Z)
+const bala = new THREE.Mesh(
+  new THREE.CylinderGeometry(RADIO_BALA, RADIO_BALA, PROF_BALA, 36),
+  [matPaja, matCara, matPaja]
+);
+bala.rotation.x = Math.PI / 2;
+bala.position.set(0, CENTRO_DIANA_Y, 0);
+bala.castShadow = true;
+bala.receiveShadow = true;
+grupoDiana.add(bala);
+
+// Contenedor de flechas clavadas en la diana (se mueve junto con la diana)
+const grupoClavadas = new THREE.Group();
+grupoDiana.add(grupoClavadas);
+
+// Flechas perdidas clavadas en el prado
+const grupoPrado = new THREE.Group();
+mundo.add(grupoPrado);
+
+// ---------- Modelo de flecha 3D (punta en +Z para alinearse con Object3D.lookAt) ----------
+const matPluma = new THREE.MeshStandardMaterial({ color: 0xc93028, roughness: 0.72, side: THREE.DoubleSide });
+const matPlumaCrema = new THREE.MeshStandardMaterial({ color: 0xf7eed6, roughness: 0.72, side: THREE.DoubleSide });
+const matAsta = new THREE.MeshStandardMaterial({ color: 0xdfb97a, roughness: 0.62 });
+
+const geoPuntaFlecha = new THREE.ConeGeometry(0.019, 0.075, 8);
+const geoCulatinFlecha = new THREE.CylinderGeometry(0.012, 0.011, 0.035, 8);
+const plumaShape = new THREE.Shape();
+plumaShape.moveTo(0, 0);
+plumaShape.lineTo(0.042, 0.018);
+plumaShape.lineTo(0.036, 0.13);
+plumaShape.lineTo(0, 0.145);
+plumaShape.closePath();
+const geoPlumaFlecha = new THREE.ShapeGeometry(plumaShape);
+
+function crearFlecha3D(largo = 0.86) {
+  const g = new THREE.Group();
+  // Asta apuntando hacia +Z (culatín en z = 0, punta en z = +largo)
+  const asta = new THREE.Mesh(new THREE.CylinderGeometry(0.0085, 0.01, largo, 8), matAsta);
+  asta.rotation.x = Math.PI / 2;
+  asta.position.z = largo * 0.5;
+  asta.castShadow = true;
+  g.add(asta);
+
+  // Punta metálica cónica apuntando hacia +Z
+  const punta = new THREE.Mesh(geoPuntaFlecha, matMetal);
+  punta.rotation.x = Math.PI / 2;
+  punta.position.z = largo + 0.032;
+  g.add(punta);
+
+  // Culatín oscuro
+  const culatin = new THREE.Mesh(geoCulatinFlecha, matCuero);
+  culatin.rotation.x = Math.PI / 2;
+  culatin.position.z = -0.01;
+  g.add(culatin);
+
+  // Tres plumas traseras a 120°
+  for (let i = 0; i < 3; i++) {
+    const p = new THREE.Mesh(geoPlumaFlecha, i === 0 ? matPlumaCrema : matPluma);
+    p.rotation.y = Math.PI / 2;
+    p.rotation.x = Math.PI / 2;
+    const holder = new THREE.Group();
+    holder.rotation.z = (i * Math.PI * 2) / 3 + 0.3;
+    p.position.set(0, 0.008, 0.16);
+    holder.add(p);
+    g.add(holder);
+  }
+  return g;
+}
+
+// ---------- Arco de madera en primera persona (anclado a la cámara) ----------
+const rigArco = new THREE.Group();
+rigArco.position.set(0.24, -0.22, -0.62);
+rigArco.rotation.set(0.04, 0.08, 0.18);
+camara.add(rigArco);
+
+// Cuerpo flexible del arco (2 palas que se curvan al tensar)
+const ARCO_SEGS = 28;
+const matCuerda = new THREE.LineBasicMaterial({ color: 0xf7ecd4, transparent: true, opacity: 0.92 });
+
+let mallaPala = null;
+let ultimaTensionPala = -1;
+let extremosPala = { arriba: new THREE.Vector3(), abajo: new THREE.Vector3() };
+
+function reconstruirPala(tension) {
+  if (mallaPala && Math.abs(tension - ultimaTensionPala) < 0.002) {
+    return extremosPala;
+  }
+  ultimaTensionPala = tension;
+  const flex = tension * 0.11;
+  const pts = [
+    new THREE.Vector3(0, -0.58 + flex * 0.25, 0.10 + flex * 1.45),
+    new THREE.Vector3(0, -0.34, -0.03 + flex * 0.42),
+    new THREE.Vector3(0, -0.11, -0.065),
+    new THREE.Vector3(0, 0, -0.055),
+    new THREE.Vector3(0, 0.11, -0.065),
+    new THREE.Vector3(0, 0.34, -0.03 + flex * 0.42),
+    new THREE.Vector3(0, 0.58 - flex * 0.25, 0.10 + flex * 1.45)
+  ];
+  const curva = new THREE.CatmullRomCurve3(pts);
+  const nuevaGeo = new THREE.TubeGeometry(curva, ARCO_SEGS, 0.017, 8, false);
+  if (!mallaPala) {
+    mallaPala = new THREE.Mesh(nuevaGeo, matMaderaArco);
+    rigArco.add(mallaPala);
+  } else {
+    mallaPala.geometry.dispose();
+    mallaPala.geometry = nuevaGeo;
+  }
+  extremosPala = { arriba: pts[pts.length - 1], abajo: pts[0] };
+  return extremosPala;
+}
+
+// Empuñadura de cuero
+const empunadura = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.023, 0.17, 10), matCuero);
+empunadura.position.set(0, 0, -0.055);
+rigArco.add(empunadura);
+
+// Reposaflechas de latón
+const reposa = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.01, 0.026), matPomo);
+reposa.position.set(-0.02, 0.045, -0.055);
+rigArco.add(reposa);
+
+// Cuerda dinámica (3 vértices: punta superior -> culatín -> punta inferior)
+const cuerdaPos = new Float32Array(9);
+const cuerdaGeo = new THREE.BufferGeometry();
+cuerdaGeo.setAttribute('position', new THREE.BufferAttribute(cuerdaPos, 3));
+const cuerdaLinea = new THREE.Line(cuerdaGeo, matCuerda);
+rigArco.add(cuerdaLinea);
+
+// Flecha colocada en el arco (girada 180° en Y para apuntar hacia -Z en espacio de cámara)
+const flechaEnArco = crearFlecha3D(0.76);
+flechaEnArco.rotation.y = Math.PI;
+flechaEnArco.position.set(-0.022, 0.062, 0.10);
+rigArco.add(flechaEnArco);
+
+function actualizarGeometriaArco(tension, vibracionCuerda = 0) {
+  const { arriba, abajo } = reconstruirPala(tension);
+  const nockZ = 0.10 + tension * 0.34 + vibracionCuerda;
+  const nockY = 0.062;
+  const nockX = -0.012;
+
+  cuerdaPos[0] = arriba.x; cuerdaPos[1] = arriba.y; cuerdaPos[2] = arriba.z;
+  cuerdaPos[3] = nockX;    cuerdaPos[4] = nockY;    cuerdaPos[5] = nockZ;
+  cuerdaPos[6] = abajo.x;  cuerdaPos[7] = abajo.y;  cuerdaPos[8] = abajo.z;
+  cuerdaGeo.attributes.position.needsUpdate = true;
+
+  flechaEnArco.position.set(-0.02, 0.062, nockZ);
+}
+actualizarGeometriaArco(0, 0);
+
+// ---------- Chispas doradas y estela de flecha ----------
+const particulas = [];
+const geoChispa = new THREE.OctahedronGeometry(0.055, 0);
+const matChispaOro = new THREE.MeshBasicMaterial({ color: 0xffe46b });
+const matChispaPolvo = new THREE.MeshBasicMaterial({ color: 0xe2c275 });
+
+function lanzarChispas(pos, cantidad, esOro) {
+  if (quieto) return;
+  for (let i = 0; i < cantidad; i++) {
+    const m = new THREE.Mesh(geoChispa, esOro ? matChispaOro : matChispaPolvo);
+    m.position.copy(pos);
+    const ang = Math.random() * Math.PI * 2;
+    const spd = (esOro ? 1.8 : 0.9) + Math.random() * (esOro ? 3.2 : 1.5);
+    const vel = new THREE.Vector3(
+      Math.cos(ang) * spd,
+      Math.sin(ang) * spd + (esOro ? 1.4 : 0.8),
+      0.8 + Math.random() * 2.2
+    );
+    mundo.add(m);
+    particulas.push({ mesh: m, vel, vida: esOro ? 0.85 : 0.45, maxVida: esOro ? 0.85 : 0.45 });
+  }
+}
+
+// Estela suave detrás de la flecha en vuelo
+const MAX_ESTELA = 26;
+const estelaPts = new Float32Array(MAX_ESTELA * 3);
+const estelaGeo = new THREE.BufferGeometry();
+estelaGeo.setAttribute('position', new THREE.BufferAttribute(estelaPts, 3));
+const estelaMat = new THREE.LineBasicMaterial({ color: 0xfff4d0, transparent: true, opacity: 0.72 });
+const estelaLinea = new THREE.Line(estelaGeo, estelaMat);
+estelaLinea.visible = false;
+mundo.add(estelaLinea);
+let estelaHistorial = [];
+
+// ---------- Estado del juego ----------
+const estado = {
+  fase: 'inicio', // 'inicio' | 'apuntando' | 'volando' | 'impacto' | 'final'
+  indiceFlecha: 0,
+  distanciaActual: 18,
+  distanciaVisual: 18,
+  viento: 0.8,
+  puntos: 0,
+  tiros: [], // { distancia, puntos, clase, etiqueta }
+
+  // Puntería (radianes de cámara)
+  yawObj: 0,
+  pitchObj: 0.02,
+  yaw: 0,
+  pitch: 0.02,
+  swayT: 0,
+
+  // Tensión
+  tensando: false,
+  tension: 0,
+  tiempoMaxTension: 0,
+  ultimoCrujido: 0,
+  twang: 0,
+
+  // Vuelo activo
+  flechaActiva: null,
+  posFlecha: new THREE.Vector3(),
+  velFlecha: new THREE.Vector3(),
+  tiempoVuelo: 0,
+
+  // Cámara de impacto y vibración de flechas clavadas
+  camZoom: 0,
+  temporizadorFase: 0,
+  clavadasVibrando: []
+};
+
+// Teclado mantenido
+const teclas = { izq: false, der: false, arr: false, abj: false, tensar: false };
+
+// Sonidos sintetizados
+function sndCrujido(t) {
+  nota(110 + t * 55, { d: 0.06, tipo: 'triangle', vol: 0.05, a: 95 + t * 40 });
+}
+function sndDisparo(t) {
+  nota(150 + t * 45, { d: 0.16, tipo: 'triangle', vol: 0.14, a: 76 });
+  ruido({ d: 0.14, f: 1650, q: 1.5, vol: 0.10 });
+}
+function sndImpacto(pts, enPrado) {
+  if (enPrado) {
+    ruido({ d: 0.13, f: 280, q: 0.9, vol: 0.15 });
+    nota(78, { d: 0.11, tipo: 'sine', vol: 0.14, a: 44 });
+    return;
+  }
+  // Golpe seco en paja
+  nota(98, { d: 0.11, tipo: 'sine', vol: 0.22, a: 45 });
+  ruido({ d: 0.08, f: 460, q: 1.0, vol: 0.15 });
+
+  if (pts === 10) {
+    acorde([523.25, 659.25, 783.99, 1046.5], { d: 0.30, tipo: 'triangle', vol: 0.13, paso: 0.055, en: 0.05 });
+  } else if (pts >= 6) {
+    acorde([440, 554.37, 659.25], { d: 0.20, tipo: 'triangle', vol: 0.10, paso: 0.05, en: 0.05 });
+  } else if (pts >= 2) {
+    nota(330, { d: 0.14, tipo: 'triangle', vol: 0.08, en: 0.04 });
+  }
+}
+function sndFinal(total) {
+  if (total >= 42) {
+    acorde([523.25, 659.25, 783.99, 1046.5, 1318.5], { d: 0.36, tipo: 'triangle', vol: 0.12, paso: 0.07 });
+  } else {
+    acorde([392, 493.88, 587.33], { d: 0.28, tipo: 'triangle', vol: 0.10, paso: 0.08 });
+  }
+}
+
+// ---------- Helpers de UI ----------
+let gritoTimer = null;
+function mostrarGrito(texto, color = '#fff2b2') {
+  elGrito.textContent = texto;
+  elGrito.style.color = color;
+  elGrito.classList.remove('sale');
+  void elGrito.offsetWidth;
+  elGrito.classList.add('sale');
+  clearTimeout(gritoTimer);
+  gritoTimer = setTimeout(() => elGrito.classList.remove('sale'), 1250);
+}
+
+function pintarFlechasHUD() {
+  hudFlechas.innerHTML = '';
+  for (let i = 0; i < TOTAL_FLECHAS; i++) {
+    const pip = document.createElement('span');
+    pip.className = 'flecha-pip' + (i < estado.indiceFlecha ? ' gastada' : '');
+    pip.innerHTML = '<i></i>';
+    hudFlechas.append(pip);
+  }
+}
+
+function pintarTiraTiros() {
+  tiraTiros.innerHTML = '';
+  for (const t of estado.tiros) {
+    const c = document.createElement('span');
+    c.className = `chip ${t.clase}`;
+    c.textContent = String(t.puntos);
+    c.title = `${t.distancia} m · ${t.etiqueta}`;
+    tiraTiros.append(c);
+  }
+}
+
+function sortearViento(distancia) {
+  const signo = Math.random() < 0.5 ? -1 : 1;
+  let mag;
+  if (distancia <= 18) {
+    mag = 0.4 + Math.random() * 0.9;
+  } else if (distancia <= 26) {
+    mag = 1.0 + Math.random() * 1.3;
+  } else {
+    mag = 1.5 + Math.random() * 1.7;
+  }
+  return Math.round(signo * mag * 10) / 10;
+}
+
+function actualizarHUD() {
+  hudPuntos.textContent = String(estado.puntos);
+  const ronda = Math.min(3, Math.floor(estado.indiceFlecha / 2) + 1);
+  hudRonda.textContent = `Tanda ${ronda} de 3`;
+  hudDist.textContent = `${estado.distanciaActual} m`;
+
+  const absV = Math.abs(estado.viento);
+  const dirTxt = estado.viento > 0 ? '→' : '←';
+  hudVientoFlecha.textContent = absV < 0.25 ? '·' : dirTxt;
+  hudVientoFlecha.style.transform = absV < 0.25 ? 'scale(0.9)' : `scale(${0.95 + Math.min(0.25, absV * 0.08)})`;
+  const adjetivo = absV < 0.5 ? 'Calma' : absV < 1.5 ? 'Brisa' : absV < 2.4 ? 'Viento' : 'Racha';
+  hudVientoTexto.textContent = `${adjetivo} ${absV.toFixed(1)} m/s`;
+
+  pintarFlechasHUD();
+  pintarTiraTiros();
+}
+
+function limpiarClavadas(tambienPrado = false) {
+  while (grupoClavadas.children.length) {
+    grupoClavadas.remove(grupoClavadas.children[0]);
+  }
+  estado.clavadasVibrando.length = 0;
+  if (tambienPrado) {
+    while (grupoPrado.children.length) {
+      grupoPrado.remove(grupoPrado.children[0]);
+    }
+  }
+}
+
+// ---------- Flujo de partida ----------
+function prepararSiguienteFlecha(cambioDistancia) {
+  estado.distanciaActual = DISTANCIAS[estado.indiceFlecha];
+  estado.viento = sortearViento(estado.distanciaActual);
+  if (cambioDistancia) {
+    limpiarClavadas(false);
+    mostrarGrito(`Distancia · ${estado.distanciaActual} m`, '#ffe694');
+  }
+  estado.fase = 'apuntando';
+  estado.tensando = false;
+  estado.tension = 0;
+  estado.tiempoMaxTension = 0;
+  estado.camZoom = 0;
+  flechaEnArco.visible = true;
+  elMira.classList.add('activa');
+  elPista.classList.toggle('visible', estado.indiceFlecha === 0);
+  actualizarHUD();
+}
+
+function iniciarPartida() {
+  limpiarClavadas(true);
+  if (estado.flechaActiva) {
+    mundo.remove(estado.flechaActiva);
+    estado.flechaActiva = null;
+  }
+  estelaLinea.visible = false;
+
+  estado.indiceFlecha = 0;
+  estado.puntos = 0;
+  estado.tiros = [];
+  estado.distanciaActual = DISTANCIAS[0];
+  estado.distanciaVisual = DISTANCIAS[0];
+  grupoDiana.position.set(0, 0, -estado.distanciaVisual);
+  estado.yawObj = 0;
+  estado.pitchObj = 0.015;
+  estado.yaw = 0;
+  estado.pitch = 0.015;
+
+  elInicio.classList.add('oculto-velo');
+  elFinal.classList.add('oculto-velo');
+  prepararSiguienteFlecha(false);
+  nota(440, { d: 0.12, tipo: 'triangle', vol: 0.10, a: 554 });
+}
+
+function terminarPartida() {
+  estado.fase = 'final';
+  elMira.classList.remove('activa');
+  elTensionWrap.classList.remove('visible');
+  elPista.classList.remove('visible');
+
+  const esRecord = estado.puntos > mejorMarca;
+  if (esRecord) {
+    mejorMarca = estado.puntos;
+    guarda(CLAVE_RECORD, mejorMarca);
+  }
+  marca(SLUG, `Récord: ${mejorMarca}/60`);
+  pintaRecordInicio();
+
+  elFinalSello.textContent = esRecord ? '¡Nuevo récord personal!' : 'Tanda completada';
+  const rango =
+    estado.puntos >= 54 ? ['Flecha de oro', 'Puntería olímpica en pleno viento cruzado.'] :
+    estado.puntos >= 44 ? ['Gran arquero', 'Lectura fina del viento y pulso muy templado.'] :
+    estado.puntos >= 30 ? ['Buen pulso', 'Varias flechas limpias; el oro está a un paso.'] :
+    estado.puntos >= 16 ? ['Tiro firme', 'Ya le coges el punto a la caída y a las banderas.'] :
+    ['Primeros tiros', 'Fíjate en las banderas rojas y tensa hasta la zona dorada.'];
+
+  elFinalTitulo.textContent = rango[0];
+  elFinalPuntos.textContent = `${estado.puntos} / 60`;
+  elFinalRango.textContent = rango[1];
+
+  // Desglose por distancia
+  elFinalDesglose.innerHTML = '';
+  for (let b = 0; b < 3; b++) {
+    const t1 = estado.tiros[b * 2];
+    const t2 = estado.tiros[b * 2 + 1];
+    const dist = DISTANCIAS[b * 2];
+    const div = document.createElement('div');
+    div.className = 'bloque-dist';
+    div.innerHTML = `<small>${dist} m</small><strong>${t1 ? t1.puntos : 0} + ${t2 ? t2.puntos : 0}</strong>`;
+    elFinalDesglose.append(div);
+  }
+
+  sndFinal(estado.puntos);
+  elFinal.classList.remove('oculto-velo');
+}
+
+// ---------- Disparo ----------
+function comenzarTesar() {
+  if (estado.fase !== 'apuntando') return;
+  estado.tensando = true;
+  estado.tension = Math.max(estado.tension, 0.04);
+  estado.tiempoMaxTension = 0;
+  estado.ultimoCrujido = 0;
+  elTensionWrap.classList.add('visible');
+  elPista.classList.remove('visible');
+}
+
+function soltarFlecha() {
+  if (estado.fase !== 'apuntando' || !estado.tensando) return;
+  estado.tensando = false;
+  elTensionWrap.classList.remove('visible');
+
+  // Evita desperdiciar una flecha por un toque accidental mínimo
+  if (estado.tension < 0.12) {
+    estado.tension = 0;
+    actualizarGeometriaArco(0, 0);
+    elPista.textContent = 'Mantén pulsado un instante para tensar la cuerda';
+    elPista.classList.add('visible');
+    return;
+  }
+
+  const t = estado.tension;
+  estado.tension = 0;
+  estado.twang = 0.045;
+  flechaEnArco.visible = false;
+  elMira.classList.remove('activa');
+
+  // Dirección real incluyendo el ligero pulso/balanceo visible en la mira
+  const { dxSway, dySway } = calcularSwayActual();
+  const yawReal = estado.yaw + dxSway;
+  const pitchReal = estado.pitch + dySway + COMP_ALTURA_BASE * (0.45 + 0.55 * t);
+
+  const velMag = VEL_MIN + (VEL_MAX - VEL_MIN) * Math.pow(t, 0.85);
+  const cosP = Math.cos(pitchReal);
+  const dir = new THREE.Vector3(
+    -Math.sin(yawReal) * cosP,
+    Math.sin(pitchReal),
+    -Math.cos(yawReal) * cosP
+  ).normalize();
+
+  const origen = new THREE.Vector3(0.0, 1.64, -0.35);
+  const flecha = crearFlecha3D(0.86);
+  flecha.position.copy(origen);
+  flecha.lookAt(origen.clone().add(dir));
+  mundo.add(flecha);
+
+  estado.flechaActiva = flecha;
+  estado.posFlecha.copy(origen);
+  estado.velFlecha.copy(dir).multiplyScalar(velMag);
+  estado.tiempoVuelo = 0;
+  estado.fase = 'volando';
+
+  estelaHistorial = [origen.clone()];
+  estelaLinea.visible = true;
+
+  sndDisparo(t);
+}
+
+function registrarImpacto(posImpacto, enDiana, enPrado) {
+  estelaLinea.visible = false;
+  const flecha = estado.flechaActiva;
+  estado.flechaActiva = null;
+
+  let pts = 0;
+  let clase = 'cero';
+  let etiqueta = 'Fuera';
+  let grito = 'Al prado · 0';
+  let colorGrito = '#e8d7b8';
+
+  if (enDiana) {
+    const dx = posImpacto.x;
+    const dy = posImpacto.y - CENTRO_DIANA_Y;
+    const distCentro = Math.hypot(dx, dy);
+    const ratio = distCentro / RADIO_CARA;
+
+    if (ratio <= 0.185) {
+      pts = 10; clase = 'oro'; etiqueta = 'Oro 10'; grito = '¡DIANA! +10'; colorGrito = '#ffe366';
+    } else if (ratio <= 0.385) {
+      pts = 8; clase = 'rojo'; etiqueta = 'Rojo 8'; grito = '¡ROJO! +8'; colorGrito = '#ffb1a8';
+    } else if (ratio <= 0.585) {
+      pts = 6; clase = 'azul'; etiqueta = 'Azul 6'; grito = 'AZUL +6'; colorGrito = '#a9dcff';
+    } else if (ratio <= 0.785) {
+      pts = 4; clase = 'negro'; etiqueta = 'Negro 4'; grito = 'NEGRO +4'; colorGrito = '#f5ebd6';
+    } else if (ratio <= 1.005) {
+      pts = 2; clase = 'blanco'; etiqueta = 'Blanco 2'; grito = 'BLANCO +2'; colorGrito = '#ffffff';
+    } else {
+      pts = 0; clase = 'cero'; etiqueta = 'En la paja'; grito = 'En la paja · 0'; colorGrito = '#ecd39c';
+    }
+
+    // Reparentar la flecha clavada a la diana con profundidad realista
+    mundo.remove(flecha);
+    const dirFinal = estado.velFlecha.clone().normalize();
+    const posLocal = posImpacto.clone();
+    posLocal.z -= grupoDiana.position.z;
+    // La punta entra ligeramente en la paja
+    flecha.position.copy(posLocal).addScaledVector(dirFinal, -0.74);
+    flecha.lookAt(posLocal.clone().add(dirFinal));
+    grupoClavadas.add(flecha);
+
+    estado.clavadasVibrando.push({
+      mesh: flecha,
+      rotBaseX: flecha.rotation.x,
+      rotBaseY: flecha.rotation.y,
+      t: 0
+    });
+
+    lanzarChispas(posImpacto, pts === 10 ? 22 : 8, pts === 10);
+  } else {
+    // Clavada en el prado o perdida lejos
+    if (enPrado) {
+      const dirFinal = estado.velFlecha.clone().normalize();
+      flecha.position.copy(posImpacto).addScaledVector(dirFinal, -0.72);
+      flecha.lookAt(posImpacto.clone().add(dirFinal));
+      mundo.remove(flecha);
+      grupoPrado.add(flecha);
+    } else {
+      mundo.remove(flecha);
+      grito = 'Larga · 0';
+    }
+  }
+
+  estado.puntos += pts;
+  estado.tiros.push({ distancia: estado.distanciaActual, puntos: pts, clase, etiqueta });
+  estado.indiceFlecha += 1;
+  actualizarHUD();
+  sndImpacto(pts, !enDiana);
+  mostrarGrito(grito, colorGrito);
+
+  estado.fase = 'impacto';
+  estado.temporizadorFase = enDiana ? 1.25 : 0.95;
+  estado.camZoom = enDiana ? 1 : 0.25;
+}
+
+// ---------- Pulso / balanceo orgánico ----------
+function calcularSwayActual() {
+  if (quieto) {
+    return { dxSway: 0, dySway: 0 };
+  }
+  // Más suave al llegar a tensión óptima; si aguantas demasiado (>3.2s) tiembla el brazo
+  const estabilidad = 1 - Math.min(0.62, estado.tension * 0.62);
+  const fatiga = estado.tiempoMaxTension > 2.6 ? Math.min(1.6, (estado.tiempoMaxTension - 2.6) * 0.55) : 0;
+  const amp = (0.0042 * estabilidad + 0.0055 * fatiga);
+  const t = estado.swayT;
+  return {
+    dxSway: Math.sin(t * 1.65) * amp + Math.sin(t * 3.7) * amp * 0.35,
+    dySway: Math.cos(t * 1.25) * amp * 0.85 + Math.cos(t * 2.9) * amp * 0.3
+  };
+}
+
+// ---------- Entrada: Ratón, Táctil y Teclado ----------
+const LIM_YAW = 0.26;
+const LIM_PITCH_MIN = -0.09;
+const LIM_PITCH_MAX = 0.22;
+
+function acotarPunteria() {
+  estado.yawObj = Math.max(-LIM_YAW, Math.min(LIM_YAW, estado.yawObj));
+  estado.pitchObj = Math.max(LIM_PITCH_MIN, Math.min(LIM_PITCH_MAX, estado.pitchObj));
+}
+
+let toqueActivo = null;
+
+function apuntarPorRaton(clientX, clientY) {
+  const nx = (clientX / window.innerWidth) * 2 - 1;
+  const ny = (clientY / window.innerHeight) * 2 - 1;
+  estado.yawObj = -nx * 0.21;
+  estado.pitchObj = -ny * 0.14 + 0.045;
+  acotarPunteria();
+}
+
+lienzo.addEventListener('pointerdown', (e) => {
+  if (estado.fase !== 'apuntando') return;
+  lienzo.setPointerCapture?.(e.pointerId);
+  if (e.pointerType === 'touch') {
+    toqueActivo = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  } else {
+    apuntarPorRaton(e.clientX, e.clientY);
+  }
+  comenzarTesar();
+});
+
+lienzo.addEventListener('pointermove', (e) => {
+  if (estado.fase !== 'apuntando') return;
+  if (e.pointerType === 'touch') {
+    if (!toqueActivo || toqueActivo.id !== e.pointerId) return;
+    const dx = e.clientX - toqueActivo.x;
+    const dy = e.clientY - toqueActivo.y;
+    toqueActivo.x = e.clientX;
+    toqueActivo.y = e.clientY;
+    const sens = 0.00095;
+    estado.yawObj -= dx * sens;
+    estado.pitchObj -= dy * sens;
+    acotarPunteria();
+  } else {
+    apuntarPorRaton(e.clientX, e.clientY);
+  }
+});
+
+function soltarPuntero(e) {
+  if (toqueActivo && e.pointerId === toqueActivo.id) {
+    toqueActivo = null;
+  }
+  if (estado.tensando && !teclas.tensar) {
+    soltarFlecha();
+  }
+}
+lienzo.addEventListener('pointerup', soltarPuntero);
+lienzo.addEventListener('pointercancel', soltarPuntero);
+
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') { teclas.izq = true; e.preventDefault(); }
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') { teclas.der = true; e.preventDefault(); }
+  if (e.code === 'ArrowUp' || e.code === 'KeyW') { teclas.arr = true; e.preventDefault(); }
+  if (e.code === 'ArrowDown' || e.code === 'KeyS') { teclas.abj = true; e.preventDefault(); }
+
+  if (e.code === 'Space' || e.code === 'Enter') {
+    if (estado.fase === 'inicio') {
+      e.preventDefault();
+      iniciarPartida();
+      return;
+    }
+    if (estado.fase === 'final') {
+      e.preventDefault();
+      iniciarPartida();
+      return;
+    }
+    if (estado.fase === 'apuntando') {
+      e.preventDefault();
+      if (!teclas.tensar) {
+        teclas.tensar = true;
+        comenzarTesar();
+      }
+    }
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') teclas.izq = false;
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') teclas.der = false;
+  if (e.code === 'ArrowUp' || e.code === 'KeyW') teclas.arr = false;
+  if (e.code === 'ArrowDown' || e.code === 'KeyS') teclas.abj = false;
+  if (e.code === 'Space' || e.code === 'Enter') {
+    if (teclas.tensar) {
+      teclas.tensar = false;
+      soltarFlecha();
+    }
+  }
+});
+
+btnEmpezar.addEventListener('click', iniciarPartida);
+btnOtra.addEventListener('click', iniciarPartida);
+
+// Inicializar HUD antes de empezar
+actualizarHUD();
+grupoDiana.position.set(0, 0, -18);
+
+// ---------- Bucle principal 3D ----------
+const vecTmp = new THREE.Vector3();
+
+bucle((dt, tiempo) => {
+  estado.swayT = tiempo;
+
+  // 1. Animar banderas de viento y polen en el aire
+  const v = estado.viento;
+  const absV = Math.abs(v);
+  const dirV = v >= 0 ? 1 : -1;
+  for (const b of banderas) {
+    const arr = b.geo.attributes.position.array;
+    const base = b.posBase;
+    const freq = 4.2 + absV * 2.8;
+    const amp = quieto ? 0.02 : (0.04 + absV * 0.045);
+    const caida = Math.max(0, 0.36 - absV * 0.14);
+
+    for (let i = 0; i < arr.length; i += 3) {
+      const bx = base[i];
+      const by = base[i + 1];
+      const frac = bx / 1.55; // 0 en mástil, 1 en punta
+      arr[i] = bx * dirV * (1 - caida * 0.35 * frac);
+      arr[i + 1] = by - caida * frac * frac * 0.7 + Math.sin(tiempo * freq * 0.7 - frac * 3.5 + b.fase) * amp * 0.4 * frac;
+      arr[i + 2] = Math.sin(tiempo * freq - frac * 5.2 + b.fase) * amp * frac;
+    }
+    b.geo.attributes.position.needsUpdate = true;
+    b.geo.computeVertexNormals();
+  }
+
+  // Motas de polen impulsadas por el viento cruzado
+  if (!quieto) {
+    const pArr = polenGeo.attributes.position.array;
+    for (let i = 0; i < NUM_POLEN; i++) {
+      pArr[i * 3] += v * 1.15 * dt;
+      pArr[i * 3 + 1] += Math.sin(tiempo * 1.4 + i) * 0.12 * dt;
+      if (pArr[i * 3] > 9.5) pArr[i * 3] = -9.5;
+      if (pArr[i * 3] < -9.5) pArr[i * 3] = 9.5;
+    }
+    polenGeo.attributes.position.needsUpdate = true;
+  }
+
+  // 2. Suavizado de distancia de la diana
+  const diffDist = estado.distanciaActual - estado.distanciaVisual;
+  if (Math.abs(diffDist) > 0.01) {
+    estado.distanciaVisual += diffDist * Math.min(1, dt * 6.5);
+    grupoDiana.position.z = -estado.distanciaVisual;
+  }
+
+  // 3. Control de puntería por teclado
+  if (estado.fase === 'apuntando') {
+    const velTecla = estado.tensando ? 0.16 : 0.28;
+    if (teclas.izq) estado.yawObj += velTecla * dt;
+    if (teclas.der) estado.yawObj -= velTecla * dt;
+    if (teclas.arr) estado.pitchObj += velTecla * dt;
+    if (teclas.abj) estado.pitchObj -= velTecla * dt;
+    acotarPunteria();
+  }
+
+  // 4. Tensión del arco y vibración de cuerda
+  if (estado.fase === 'apuntando' && estado.tensando) {
+    estado.tension = Math.min(1, estado.tension + dt * 0.92);
+    if (estado.tension >= 0.98) {
+      estado.tiempoMaxTension += dt;
+    }
+    if (estado.tension - estado.ultimoCrujido > 0.28) {
+      estado.ultimoCrujido = estado.tension;
+      sndCrujido(estado.tension);
+    }
+    const pct = Math.round(estado.tension * 100);
+    elTensionBarra.style.width = `${pct}%`;
+    elTensionEtiq.textContent = pct >= 85 ? `Tensión óptima · ${pct}%` : `Tensión ${pct}%`;
+  } else if (estado.fase === 'apuntando') {
+    estado.tension = Math.max(0, estado.tension - dt * 4);
+  }
+
+  let vibCuerda = 0;
+  if (estado.twang > 0.0005) {
+    estado.twang *= Math.pow(0.02, dt);
+    vibCuerda = Math.sin(tiempo * 68) * estado.twang;
+  }
+  actualizarGeometriaArco(estado.tension, vibCuerda);
+
+  // 5. Cámara, FOV y mira proyectada
+  const suav = Math.min(1, dt * 11);
+  if (estado.fase === 'inicio') {
+    // Paneo suave contemplativo del prado en portada
+    const brisaCam = quieto ? 0 : Math.sin(tiempo * 0.45) * 0.035;
+    camara.rotation.order = 'YXZ';
+    camara.rotation.y = brisaCam;
+    camara.rotation.x = 0.015;
+    camara.fov += (38 - camara.fov) * suav;
+    camara.updateProjectionMatrix();
+  } else if (estado.fase === 'apuntando') {
+    estado.yaw += (estado.yawObj - estado.yaw) * suav;
+    estado.pitch += (estado.pitchObj - estado.pitch) * suav;
+    const { dxSway, dySway } = calcularSwayActual();
+
+    camara.rotation.order = 'YXZ';
+    camara.rotation.y = estado.yaw + dxSway;
+    camara.rotation.x = estado.pitch + dySway;
+
+    const fovObj = 37 - estado.tension * 10.5;
+    camara.fov += (fovObj - camara.fov) * Math.min(1, dt * 8);
+    camara.updateProjectionMatrix();
+
+    // Posicionar el arco con leve elevación y centrado al tensar
+    rigArco.position.x = 0.24 - estado.tension * 0.055;
+    rigArco.position.y = -0.22 + estado.tension * 0.045 + (quieto ? 0 : Math.sin(tiempo * 2.1) * 0.004);
+    rigArco.position.z = -0.62 + estado.tension * 0.04;
+    rigArco.rotation.z = 0.18 - estado.tension * 0.09;
+
+    // Retícula centrada en el eje óptico real del disparo
+    elMira.style.transform = 'translate(-50%, -50%)';
+    const escalaAro = 1.32 - estado.tension * 0.62 + (estado.tiempoMaxTension > 2.6 ? Math.sin(tiempo * 14) * 0.08 : 0);
+    elMiraAro.style.transform = `scale(${escalaAro.toFixed(3)})`;
+    elMiraAro.style.borderColor = estado.tension >= 0.85 ? '#ffe366' : 'rgba(255, 247, 224, 0.92)';
+  } else if (estado.fase === 'volando' && estado.flechaActiva) {
+    // Integración física con sub-pasos para colisión exacta contra el plano de la diana
+    const pasos = 4;
+    const subDt = dt / pasos;
+    const zCara = grupoDiana.position.z + PROF_BALA * 0.5;
+    let impactoHecho = false;
+
+    for (let s = 0; s < pasos; s++) {
+      const prevPos = estado.posFlecha.clone();
+      estado.velFlecha.x += estado.viento * FACTOR_VIENTO * subDt;
+      estado.velFlecha.y -= GRAVEDAD * subDt;
+      estado.posFlecha.addScaledVector(estado.velFlecha, subDt);
+      estado.tiempoVuelo += subDt;
+
+      // Intersección exacta con el plano frontal de la bala de paja
+      if (prevPos.z >= zCara && estado.posFlecha.z <= zCara) {
+        const frac = (prevPos.z - zCara) / Math.max(0.0001, prevPos.z - estado.posFlecha.z);
+        const punto = prevPos.clone().lerp(estado.posFlecha, frac);
+        const r = Math.hypot(punto.x, punto.y - CENTRO_DIANA_Y);
+        if (r <= RADIO_BALA) {
+          registrarImpacto(punto, true, false);
+          impactoHecho = true;
+          break;
+        }
+      }
+
+      // Choque con el prado
+      if (estado.posFlecha.y <= 0.04) {
+        const frac = (prevPos.y - 0.04) / Math.max(0.0001, prevPos.y - estado.posFlecha.y);
+        const punto = prevPos.clone().lerp(estado.posFlecha, frac);
+        registrarImpacto(punto, false, true);
+        impactoHecho = true;
+        break;
+      }
+
+      // Flecha muy lejos detrás de la diana
+      if (estado.posFlecha.z < -estado.distanciaActual - 14 || estado.tiempoVuelo > 3.2) {
+        registrarImpacto(estado.posFlecha.clone(), false, false);
+        impactoHecho = true;
+        break;
+      }
+    }
+
+    if (!impactoHecho && estado.flechaActiva) {
+      estado.flechaActiva.position.copy(estado.posFlecha);
+      vecTmp.copy(estado.posFlecha).add(estado.velFlecha);
+      estado.flechaActiva.lookAt(vecTmp);
+
+      // Actualizar estela
+      estelaHistorial.push(estado.posFlecha.clone());
+      if (estelaHistorial.length > MAX_ESTELA) estelaHistorial.shift();
+      for (let i = 0; i < MAX_ESTELA; i++) {
+        const p = estelaHistorial[Math.min(i, estelaHistorial.length - 1)];
+        estelaPts[i * 3] = p.x;
+        estelaPts[i * 3 + 1] = p.y;
+        estelaPts[i * 3 + 2] = p.z;
+      }
+      estelaGeo.attributes.position.needsUpdate = true;
+
+      // Zoom suave acompañando el vuelo hacia la diana
+      const fovVuelo = Math.max(16, 26 - estado.tiempoVuelo * 10);
+      camara.fov += (fovVuelo - camara.fov) * Math.min(1, dt * 6);
+      camara.updateProjectionMatrix();
+    }
+  } else if (estado.fase === 'impacto') {
+    // Plano corto hacia la diana tras impactar
+    const fovImpacto = estado.camZoom > 0.5 ? Math.max(13, 21 - estado.distanciaActual * 0.22) : 34;
+    camara.fov += (fovImpacto - camara.fov) * Math.min(1, dt * 5.5);
+    camara.updateProjectionMatrix();
+
+    estado.temporizadorFase -= dt;
+    if (estado.temporizadorFase <= 0) {
+      if (estado.indiceFlecha >= TOTAL_FLECHAS) {
+        terminarPartida();
+      } else {
+        const distAnterior = DISTANCIAS[estado.indiceFlecha - 1];
+        const distNueva = DISTANCIAS[estado.indiceFlecha];
+        prepararSiguienteFlecha(distNueva !== distAnterior);
+      }
+    }
+  } else if (estado.fase === 'final') {
+    camara.fov += (36 - camara.fov) * suav;
+    camara.updateProjectionMatrix();
+  }
+
+  // 6. Vibración elástica de flechas recién clavadas en la paja
+  for (let i = estado.clavadasVibrando.length - 1; i >= 0; i--) {
+    const cv = estado.clavadasVibrando[i];
+    cv.t += dt;
+    const decaimiento = Math.exp(-cv.t * 9.5);
+    if (decaimiento < 0.01 || quieto) {
+      cv.mesh.rotation.x = cv.rotBaseX;
+      cv.mesh.rotation.y = cv.rotBaseY;
+      estado.clavadasVibrando.splice(i, 1);
+    } else {
+      cv.mesh.rotation.x = cv.rotBaseX + Math.sin(cv.t * 58) * 0.055 * decaimiento;
+      cv.mesh.rotation.y = cv.rotBaseY + Math.cos(cv.t * 49) * 0.035 * decaimiento;
+    }
+  }
+
+  // 7. Partículas de chispas doradas
+  for (let i = particulas.length - 1; i >= 0; i--) {
+    const p = particulas[i];
+    p.vida -= dt;
+    if (p.vida <= 0) {
+      mundo.remove(p.mesh);
+      particulas.splice(i, 1);
+      continue;
+    }
+    p.vel.y -= 7.5 * dt;
+    p.mesh.position.addScaledVector(p.vel, dt);
+    p.mesh.rotation.x += dt * 7;
+    p.mesh.rotation.y += dt * 5;
+    const esc = p.vida / p.maxVida;
+    p.mesh.scale.setScalar(esc);
+  }
+});
+</script>
+<script src="/catalogo/shared/pieza.js" data-pos="abajo-izquierda"></script>
+</body>
+</html>

@@ -1,0 +1,1771 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Torre de bloques</title>
+<meta name="description" content="Elige un bloque de madera, sácalo con pulso y colócalo arriba antes de que la torre cruja y se venga abajo. En 3D.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/catalogo/shared/pieza.css">
+<style>
+  @font-face { font-family: "Young Serif"; src: url("/catalogo/shared/fonts/young-serif.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+  @font-face { font-family: "Sofia"; src: url("/catalogo/shared/fonts/sofia-sans-condensed.woff2") format("woff2"); font-weight: 1 1000; font-display: swap; }
+  @font-face { font-family: "Mono"; src: url("/catalogo/shared/fonts/ibm-plex-mono.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+
+  :root {
+    --madera-oscura: #26160d;
+    --madera-media: #4a2d1a;
+    --papel: #fbf3e4;
+    --papel-borde: rgba(112, 69, 34, 0.28);
+    --tinta: #2a180d;
+    --tinta-suave: #6c4a32;
+    --ambar: #d97a2b;
+    --acento: #b84422;
+    --acento-sombra: #73240d;
+    --verde: #4e8a57;
+    --peligro: #c93824;
+  }
+
+  html, body {
+    height: 100%;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    font: 600 18px/1.35 "Sofia", "Arial Narrow", sans-serif;
+    color: var(--papel);
+    background:
+      radial-gradient(circle at 74% 22%, rgba(255, 198, 122, 0.28) 0%, rgba(255, 178, 92, 0.08) 32%, transparent 60%),
+      radial-gradient(circle at 50% 48%, #593821 0%, #341f12 52%, #190e08 100%);
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+
+  #escenario {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+    cursor: grab;
+  }
+  #escenario.arrastrando { cursor: grabbing; }
+  #escenario.apuntando { cursor: pointer; }
+
+  /* HUD superior: compacto, cálido y legible sobre la luz de lámpara */
+  #hud {
+    position: fixed;
+    top: max(14px, env(safe-area-inset-top));
+    left: 14px;
+    right: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    pointer-events: none;
+    z-index: 4;
+  }
+  #hud[hidden] { display: none; }
+
+  .ficha {
+    background: rgba(34, 20, 12, 0.78);
+    border: 1px solid rgba(255, 220, 172, 0.24);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    padding: 10px 14px;
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  }
+
+  .etiqueta {
+    display: block;
+    font: 700 12px/1.1 "Sofia", sans-serif;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #e6c69c;
+  }
+
+  .numero-fila {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-top: 2px;
+  }
+
+  #contador {
+    font: 400 clamp(30px, 5vw, 44px)/1 "Young Serif", Georgia, serif;
+    color: #fff5e2;
+  }
+
+  #mejor {
+    font: 600 13px/1.2 "Mono", monospace;
+    color: #e7c08e;
+    white-space: nowrap;
+  }
+
+  .pulso-caja {
+    min-width: 158px;
+    max-width: 210px;
+    text-align: right;
+  }
+
+  .pulso-cabeza {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  #estado-torre {
+    font: 700 14px/1.1 "Sofia", sans-serif;
+    color: #b7e3a8;
+    transition: color 0.25s;
+  }
+  #estado-torre.tensa { color: #f6c46a; }
+  #estado-torre.peligro { color: #ff866b; }
+
+  .barra-fondo {
+    margin-top: 7px;
+    height: 8px;
+    border-radius: 99px;
+    background: rgba(255, 240, 215, 0.14);
+    overflow: hidden;
+  }
+
+  #barra-pulso {
+    height: 100%;
+    width: 6%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #6db574, #e3b34c);
+    transition: width 0.3s ease, background 0.3s ease;
+  }
+
+  #aviso {
+    position: fixed;
+    top: calc(max(14px, env(safe-area-inset-top)) + 78px);
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 6px 14px;
+    border-radius: 99px;
+    background: rgba(34, 20, 12, 0.84);
+    border: 1px solid rgba(255, 214, 156, 0.28);
+    color: #ffebd0;
+    font: 700 16px/1.2 "Sofia", sans-serif;
+    letter-spacing: 0.02em;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    white-space: nowrap;
+    max-width: calc(100vw - 28px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    z-index: 4;
+  }
+  #aviso.visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  /* Carteles de inicio y final */
+  .cartel {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: min(440px, calc(100vw - 28px));
+    max-height: calc(100dvh - 148px);
+    overflow-y: auto;
+    padding: 28px 26px 24px;
+    border-radius: 14px;
+    color: var(--tinta);
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 36%),
+      var(--papel);
+    border: 2px solid #c99a67;
+    box-shadow:
+      0 22px 48px rgba(12, 6, 2, 0.52),
+      0 0 0 6px rgba(38, 22, 13, 0.36);
+    z-index: 6;
+  }
+  .cartel[hidden] { display: none; }
+
+  .sello {
+    display: inline-block;
+    font: 700 12px/1 "Mono", monospace;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--acento);
+    background: rgba(184, 68, 34, 0.11);
+    padding: 5px 9px;
+    border-radius: 6px;
+    margin-bottom: 10px;
+  }
+
+  h1, h2 {
+    font: 400 clamp(32px, 6.2vw, 44px)/1.05 "Young Serif", Georgia, serif;
+    color: var(--tinta);
+    margin-bottom: 10px;
+  }
+
+  .cartel p {
+    font-size: 18px;
+    line-height: 1.4;
+    color: #3f2819;
+    margin-bottom: 14px;
+  }
+
+  .controles-lista {
+    background: rgba(138, 86, 42, 0.1);
+    border: 1px solid var(--papel-borde);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 18px;
+    font-size: 15px;
+    line-height: 1.45;
+    color: #4f3320;
+  }
+  .controles-lista strong { color: var(--tinta); }
+
+  .resumen {
+    display: flex;
+    gap: 12px;
+    margin: 14px 0 18px;
+  }
+  .resumen-dato {
+    flex: 1;
+    background: rgba(138, 86, 42, 0.1);
+    border: 1px solid var(--papel-borde);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .resumen-dato span {
+    display: block;
+    font: 700 11px/1.1 "Sofia", sans-serif;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--tinta-suave);
+  }
+  .resumen-dato strong {
+    display: block;
+    margin-top: 3px;
+    font: 400 30px/1 "Young Serif", Georgia, serif;
+    color: var(--tinta);
+  }
+
+  .boton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    font: 700 19px/1 "Sofia", sans-serif;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #fffaf0;
+    background: var(--acento);
+    border: 0;
+    border-radius: 10px;
+    padding: 15px 22px;
+    box-shadow: 0 5px 0 var(--acento-sombra);
+    transition: background 0.15s, transform 0.1s, box-shadow 0.1s;
+  }
+  .boton:hover { background: #cc4e29; }
+  .boton:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--acento-sombra); }
+
+  /* Botón de sonido siempre abajo a la derecha (abajo-izquierda es de pieza.js) */
+  #sonido {
+    position: fixed;
+    right: 14px;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    height: 42px;
+    padding: 0 14px;
+    font: 700 15px/1 "Sofia", sans-serif;
+    color: #fff3de;
+    background: rgba(29, 17, 10, 0.88);
+    border: 1px solid rgba(255, 220, 172, 0.32);
+    border-radius: 8px;
+    z-index: 8;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+  #sonido:hover { background: rgba(54, 31, 17, 0.94); }
+
+  /* Ayuda discreta abajo-centro solo en pantallas anchas para no tocar nunca pieza.js ni #sonido */
+  #ayuda {
+    position: fixed;
+    left: 50%;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    max-width: calc(100vw - 360px);
+    padding: 8px 14px;
+    border-radius: 99px;
+    background: rgba(29, 17, 10, 0.72);
+    border: 1px solid rgba(255, 220, 172, 0.2);
+    font: 500 13px/1.2 "Mono", monospace;
+    color: #ecd2b0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+    z-index: 4;
+  }
+  #ayuda[hidden] { display: none; }
+
+  button:focus-visible {
+    outline: 3px solid #ffd28a;
+    outline-offset: 3px;
+  }
+  .cartel button:focus-visible { outline-color: var(--tinta); }
+
+  @media (max-width: 820px) {
+    #ayuda { display: none; }
+  }
+
+  @media (max-width: 520px) {
+    #hud { gap: 8px; }
+    .ficha { padding: 8px 11px; }
+    .pulso-caja { min-width: 130px; }
+    .cartel { padding: 22px 18px 18px; }
+    .cartel p { font-size: 16px; margin-bottom: 12px; }
+    .controles-lista { font-size: 14px; margin-bottom: 14px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #aviso, #barra-pulso, .boton { transition: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="escenario" aria-label="Mesa de salón con una torre de bloques de madera en 3D"></canvas>
+
+<header id="hud" hidden>
+  <div class="ficha">
+    <span class="etiqueta">Bloques sacados</span>
+    <div class="numero-fila">
+      <strong id="contador">0</strong>
+      <span id="mejor">Mejor: 0</span>
+    </div>
+  </div>
+  <div class="ficha pulso-caja">
+    <div class="pulso-cabeza">
+      <span class="etiqueta">Torre</span>
+      <span id="estado-torre">Firme</span>
+    </div>
+    <div class="barra-fondo" aria-hidden="true">
+      <div id="barra-pulso"></div>
+    </div>
+  </div>
+</header>
+
+<div id="aviso" role="status" aria-live="polite"></div>
+
+<section class="cartel" id="inicio">
+  <span class="sello">Mesa de salón · Pulso</span>
+  <h1>Torre de bloques</h1>
+  <p>Saca un bloque de madera de cualquier piso inferior y colócalo arriba. Cada hueco cambia el peso de la torre: si quitas los dos lados o dejas un voladizo sin apoyo, la madera cruje… y todo se derrumba.</p>
+  <div class="controles-lista">
+    <strong>Ratón o dedo:</strong> arrastra para girar la cámara y toca un bloque para sacarlo.<br>
+    <strong>Teclado:</strong> ← → / A D gira, ↑ ↓ inclina, Tab o W / S elige bloque y Espacio / Intro lo saca.
+  </div>
+  <button class="boton" id="empezar" type="button">Empezar partida</button>
+</section>
+
+<section class="cartel" id="final" hidden>
+  <span class="sello" id="sello-final">Fin de la ronda</span>
+  <h2 id="titulo-final">¡Se vino abajo!</h2>
+  <p id="texto-final"></p>
+  <div class="resumen">
+    <div class="resumen-dato">
+      <span>Bloques sacados</span>
+      <strong id="final-sacados">0</strong>
+    </div>
+    <div class="resumen-dato">
+      <span>Tu mejor marca</span>
+      <strong id="final-mejor">0</strong>
+    </div>
+  </div>
+  <button class="boton" id="otra" type="button">Montar otra torre</button>
+</section>
+
+<div id="ayuda" hidden>Arrastra o ← → girar · ↑ ↓ inclinar · Clic o Tab + Espacio sacar</div>
+<button id="sonido" type="button"></button>
+
+<script type="module">
+import { THREE, escena } from '../shared/escena.js';
+import { $, lim, mezcla, quieto, lee, guarda, marca, dado, nota, acorde, ruido, botonSonido } from '../shared/juego.js';
+
+const SLUG = 'jenga-madera';
+const CLAVE_MEJOR = 'jenga_madera_mejor';
+
+// Dimensiones clásicas 3:1 con una mínima holgura entre bloques para que cada pieza se distinga
+const LARGO = 3.0;
+const ANCHO = 0.96;
+const ALTO = 0.60;
+const PASO = 1.0;
+const PISOS_INICIO = 10;
+const MESA_Y = 0;
+const TORRE_BASE_Y = 0.03;
+const MESA_RADIO = 11.8;
+
+const { mundo, camara, bucle, medir, alMedir } = escena($('#escenario'), { alfa: true });
+const lienzo = $('#escenario');
+const azar = dado(4182);
+
+let factorAspecto = 1;
+alMedir.push((w, h) => {
+  const aspect = w / Math.max(1, h);
+  factorAspecto = aspect < 0.85 ? lim(0.88 / aspect, 1, 1.48) : 1;
+});
+medir();
+
+// ---------- Iluminación cálida de salón con lámpara de sobremesa ----------
+const hemisferio = new THREE.HemisphereLight(0xffe9c7, 0x3a2213, 1.08);
+mundo.add(hemisferio);
+
+const luzPrincipal = new THREE.DirectionalLight(0xffdfb3, 2.05);
+luzPrincipal.position.set(8.5, 15.5, 7.5);
+luzPrincipal.castShadow = true;
+luzPrincipal.shadow.mapSize.set(2048, 2048);
+Object.assign(luzPrincipal.shadow.camera, { left: -13, right: 13, top: 15, bottom: -11, near: 1, far: 42 });
+luzPrincipal.shadow.bias = -0.0005;
+luzPrincipal.shadow.normalBias = 0.03;
+mundo.add(luzPrincipal, luzPrincipal.target);
+
+// Luz puntual cálida procedente de la lámpara de la mesa
+const luzLampara = new THREE.PointLight(0xffb45a, 34, 26, 1.75);
+luzLampara.position.set(7.4, 5.2, -5.8);
+mundo.add(luzLampara);
+
+// Contraluz suave fría para recortar las caras en sombra
+const luzContra = new THREE.DirectionalLight(0x9cb9d6, 0.48);
+luzContra.position.set(-10, 8, -9);
+mundo.add(luzContra);
+
+// ---------- Texturas procedurales de madera y lino ----------
+function creaTexturaMesa() {
+  const W = 1024, H = 1024;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.fillStyle = '#8b5732';
+  g.fillRect(0, 0, W, H);
+
+  const tablones = 8;
+  const altoTablon = H / tablones;
+  const tonos = ['#8f5a34', '#824e2b', '#96613b', '#7b4827', '#8c5833', '#99643d', '#804c2a', '#8e5a35'];
+
+  for (let i = 0; i < tablones; i++) {
+    const y0 = i * altoTablon;
+    g.fillStyle = tonos[i % tonos.length];
+    g.fillRect(0, y0, W, altoTablon);
+
+    // Vetas longitudinales de pino
+    for (let v = 0; v < 46; v++) {
+      const yy = y0 + (v / 46) * altoTablon;
+      g.strokeStyle = v % 3 === 0 ? 'rgba(42, 20, 8, 0.14)' : 'rgba(230, 178, 120, 0.09)';
+      g.lineWidth = 1 + azar() * 2.2;
+      g.beginPath();
+      const fase = azar() * Math.PI * 2;
+      const amp = 2 + azar() * 5;
+      for (let x = 0; x <= W; x += 32) {
+        const dy = Math.sin(x * 0.008 + fase) * amp;
+        if (x === 0) g.moveTo(x, yy + dy); else g.lineTo(x, yy + dy);
+      }
+      g.stroke();
+    }
+
+    // Nudo ocasional en el tablón
+    if (azar() < 0.55) {
+      const kx = 140 + azar() * (W - 280);
+      const ky = y0 + 28 + azar() * (altoTablon - 56);
+      for (let r = 24; r >= 4; r -= 4) {
+        g.strokeStyle = 'rgba(45, 22, 9, 0.18)';
+        g.lineWidth = 1.6;
+        g.beginPath();
+        g.ellipse(kx, ky, r * 1.7, r * 0.52, 0.04, 0, Math.PI * 2);
+        g.stroke();
+      }
+    }
+
+    // Junta oscura entre tablones
+    g.fillStyle = 'rgba(34, 16, 7, 0.45)';
+    g.fillRect(0, y0, W, 2.5);
+    g.fillStyle = 'rgba(255, 210, 160, 0.12)';
+    g.fillRect(0, y0 + 2.5, W, 1.5);
+  }
+
+  // Ligero barniz radial más cálido en el centro
+  const grad = g.createRadialGradient(W * 0.56, H * 0.42, 60, W * 0.5, H * 0.5, W * 0.54);
+  grad.addColorStop(0, 'rgba(255, 220, 165, 0.13)');
+  grad.addColorStop(1, 'rgba(24, 11, 5, 0.28)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, W, H);
+
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
+function creaTexturaLino() {
+  const S = 256;
+  const c = document.createElement('canvas');
+  c.width = S; c.height = S;
+  const g = c.getContext('2d');
+  g.fillStyle = '#d9c6a5';
+  g.fillRect(0, 0, S, S);
+  for (let i = 0; i < S; i += 4) {
+    g.fillStyle = i % 8 === 0 ? 'rgba(110, 84, 54, 0.10)' : 'rgba(255, 250, 238, 0.12)';
+    g.fillRect(0, i, S, 2);
+    g.fillRect(i, 0, 2, S);
+  }
+  // Pespunte circular en el borde
+  g.strokeStyle = 'rgba(128, 80, 44, 0.45)';
+  g.lineWidth = 3;
+  g.setLineDash([7, 5]);
+  g.beginPath();
+  g.arc(S / 2, S / 2, S / 2 - 14, 0, Math.PI * 2);
+  g.stroke();
+
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
+function creaTexturaBloque(baseHex, vetaHex, claroHex, testa) {
+  const W = testa ? 128 : 256;
+  const H = 96;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+
+  g.fillStyle = baseHex;
+  g.fillRect(0, 0, W, H);
+
+  if (testa) {
+    // Anillos concéntricos de corte transversal (testa)
+    const cx = W * (0.25 + azar() * 0.5);
+    const cy = H * (0.85 + azar() * 0.5);
+    for (let r = 10; r < 170; r += 7) {
+      g.strokeStyle = r % 14 === 0 ? vetaHex : claroHex;
+      g.lineWidth = 1.6;
+      g.beginPath();
+      g.arc(cx, cy, r, 0, Math.PI * 2);
+      g.stroke();
+    }
+    // Finas marcas de sierra
+    g.fillStyle = 'rgba(42, 20, 8, 0.06)';
+    for (let y = 0; y < H; y += 3) g.fillRect(0, y, W, 1);
+  } else {
+    // Veta longitudinal de madera maciza
+    const fase = azar() * 6.28;
+    for (let i = 0; i < 24; i++) {
+      const y = (i / 24) * H;
+      g.strokeStyle = i % 2 === 0 ? vetaHex : claroHex;
+      g.lineWidth = 1.2 + azar() * 2.1;
+      g.beginPath();
+      const amp = 1.5 + azar() * 3.8;
+      for (let x = 0; x <= W; x += 16) {
+        const dy = Math.sin(x * 0.02 + fase + i * 0.25) * amp;
+        if (x === 0) g.moveTo(x, y + dy); else g.lineTo(x, y + dy);
+      }
+      g.stroke();
+    }
+  }
+
+  // Bisel suave en los cuatro bordes para dar sensación de bloque lijado
+  g.strokeStyle = 'rgba(54, 27, 10, 0.28)';
+  g.lineWidth = 4;
+  g.strokeRect(2, 2, W - 4, H - 4);
+  g.strokeStyle = 'rgba(255, 240, 212, 0.24)';
+  g.lineWidth = 2;
+  g.strokeRect(4, 4, W - 8, H - 8);
+
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
+const PALETA_MADERA = [
+  ['#dfb27a', 'rgba(130, 74, 30, 0.25)', 'rgba(255, 232, 194, 0.20)'],
+  ['#d4a269', 'rgba(116, 62, 24, 0.26)', 'rgba(250, 224, 180, 0.18)'],
+  ['#e6be8a', 'rgba(138, 82, 36, 0.22)', 'rgba(255, 240, 206, 0.22)'],
+  ['#c9935a', 'rgba(104, 54, 20, 0.28)', 'rgba(244, 212, 166, 0.16)'],
+  ['#d9ab73', 'rgba(120, 68, 28, 0.24)', 'rgba(255, 230, 190, 0.19)'],
+  ['#cea06a', 'rgba(112, 60, 24, 0.25)', 'rgba(248, 220, 178, 0.18)'],
+];
+
+const TEXTURAS_BLOQUE = PALETA_MADERA.map(([base, veta, claro]) => ({
+  largo: creaTexturaBloque(base, veta, claro, false),
+  testa: creaTexturaBloque(base, veta, claro, true),
+}));
+
+const geoBloque = new THREE.BoxGeometry(LARGO, ALTO, ANCHO);
+
+function creaMaterialesBloque(variante) {
+  const tex = TEXTURAS_BLOQUE[variante % TEXTURAS_BLOQUE.length];
+  const matLargo = new THREE.MeshStandardMaterial({
+    map: tex.largo,
+    roughness: 0.62,
+    metalness: 0.03,
+    emissive: new THREE.Color(0x000000),
+    emissiveIntensity: 0,
+  });
+  const matTesta = new THREE.MeshStandardMaterial({
+    map: tex.testa,
+    roughness: 0.72,
+    metalness: 0.02,
+    emissive: new THREE.Color(0x000000),
+    emissiveIntensity: 0,
+  });
+  // Caras BoxGeometry: +X, -X (testas), +Y, -Y, +Z, -Z (largos)
+  return [matTesta, matTesta, matLargo, matLargo, matLargo, matLargo];
+}
+
+// ---------- Mesa de salón y detalles acogedores ----------
+const entorno = new THREE.Group();
+mundo.add(entorno);
+
+const texMesa = creaTexturaMesa();
+const matMesa = new THREE.MeshStandardMaterial({ map: texMesa, roughness: 0.52, metalness: 0.05 });
+const matBordeMesa = new THREE.MeshStandardMaterial({ color: 0x5c341b, roughness: 0.48, metalness: 0.08 });
+
+const tablero = new THREE.Mesh(new THREE.CylinderGeometry(MESA_RADIO, MESA_RADIO - 0.15, 0.72, 64), matMesa);
+tablero.position.y = MESA_Y - 0.36;
+tablero.receiveShadow = true;
+entorno.add(tablero);
+
+const moldura = new THREE.Mesh(new THREE.TorusGeometry(MESA_RADIO - 0.04, 0.16, 12, 64), matBordeMesa);
+moldura.rotation.x = Math.PI / 2;
+moldura.position.y = MESA_Y - 0.08;
+moldura.receiveShadow = true;
+entorno.add(moldura);
+
+const faldilla = new THREE.Mesh(new THREE.CylinderGeometry(MESA_RADIO * 0.78, MESA_RADIO * 0.74, 1.2, 40), matBordeMesa);
+faldilla.position.y = MESA_Y - 1.3;
+entorno.add(faldilla);
+
+// Tapete de lino bajo la torre
+const tapete = new THREE.Mesh(
+  new THREE.CylinderGeometry(2.95, 3.02, 0.03, 48),
+  new THREE.MeshStandardMaterial({ map: creaTexturaLino(), roughness: 0.92, metalness: 0 })
+);
+tapete.position.y = MESA_Y + 0.015;
+tapete.receiveShadow = true;
+entorno.add(tapete);
+
+// Lámpara de sobremesa de latón y lino al fondo a la derecha
+const lampara = new THREE.Group();
+lampara.position.set(7.6, MESA_Y, -6.0);
+const matLaton = new THREE.MeshStandardMaterial({ color: 0xc59a4b, roughness: 0.32, metalness: 0.78 });
+const matPantalla = new THREE.MeshStandardMaterial({
+  color: 0xfaf0dc,
+  emissive: 0xffc978,
+  emissiveIntensity: 0.72,
+  roughness: 0.85,
+  side: THREE.DoubleSide,
+});
+const baseLamp = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.35, 0.28, 32), matLaton);
+baseLamp.position.y = 0.14;
+baseLamp.castShadow = baseLamp.receiveShadow = true;
+const pieLamp = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 4.1, 20), matLaton);
+pieLamp.position.y = 2.2;
+pieLamp.castShadow = true;
+const pantalla = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.95, 2.25, 32, 1, true), matPantalla);
+pantalla.position.y = 4.95;
+pantalla.castShadow = true;
+const bombilla = new THREE.Mesh(
+  new THREE.SphereGeometry(0.32, 16, 12),
+  new THREE.MeshBasicMaterial({ color: 0xfff0c4 })
+);
+bombilla.position.y = 4.65;
+lampara.add(baseLamp, pieLamp, pantalla, bombilla);
+entorno.add(lampara);
+
+// Taza de café cerámica al fondo a la izquierda
+const tazaGrupo = new THREE.Group();
+tazaGrupo.position.set(-6.9, MESA_Y, -5.2);
+const matCrema = new THREE.MeshStandardMaterial({ color: 0xf2e8d8, roughness: 0.35, metalness: 0.05 });
+const matTerracota = new THREE.MeshStandardMaterial({ color: 0xb75736, roughness: 0.42, metalness: 0.04 });
+const platillo = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 0.78, 0.12, 28), matCrema);
+platillo.position.y = 0.06;
+platillo.castShadow = platillo.receiveShadow = true;
+const taza = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.56, 1.02, 28), matTerracota);
+taza.position.y = 0.62;
+taza.castShadow = taza.receiveShadow = true;
+const asa = new THREE.Mesh(new THREE.TorusGeometry(0.30, 0.08, 10, 20, Math.PI), matTerracota);
+asa.position.set(0.68, 0.64, 0);
+asa.rotation.z = -Math.PI / 2;
+asa.castShadow = true;
+const cafe = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.60, 0.60, 0.04, 24),
+  new THREE.MeshStandardMaterial({ color: 0x261209, roughness: 0.18, metalness: 0.12 })
+);
+cafe.position.y = 1.04;
+tazaGrupo.add(platillo, taza, asa, cafe);
+entorno.add(tazaGrupo);
+
+// Pequeño cuenco de madera tallada para equilibrar la mesa
+const cuenco = new THREE.Mesh(
+  new THREE.CylinderGeometry(1.25, 0.82, 0.44, 28),
+  new THREE.MeshStandardMaterial({ color: 0x6f4324, roughness: 0.55, metalness: 0.04 })
+);
+cuenco.position.set(-6.5, MESA_Y + 0.22, 5.7);
+cuenco.castShadow = cuenco.receiveShadow = true;
+entorno.add(cuenco);
+
+// Motas cálidas de polvo flotando a la luz de la lámpara (solo sin movimiento reducido)
+const motas = [];
+if (!quieto) {
+  const geoMota = new THREE.SphereGeometry(0.032, 6, 6);
+  const matMota = new THREE.MeshBasicMaterial({ color: 0xffe4ad, transparent: true, opacity: 0.42 });
+  for (let i = 0; i < 26; i++) {
+    const m = new THREE.Mesh(geoMota, matMota);
+    const ang = azar() * Math.PI * 2;
+    const rad = 2.2 + azar() * 7.2;
+    m.position.set(Math.cos(ang) * rad, 0.8 + azar() * 7.5, Math.sin(ang) * rad);
+    m.userData = { baseY: m.position.y, fase: azar() * 6.28, vel: 0.35 + azar() * 0.5 };
+    mundo.add(m);
+    motas.push(m);
+  }
+}
+
+// Partículas breves de serrín/polvo al golpear bloques en el derrumbe
+const particulas = [];
+const geoPolvo = new THREE.BoxGeometry(0.09, 0.09, 0.09);
+const matPolvo = new THREE.MeshBasicMaterial({ color: 0xf1d09c, transparent: true, opacity: 0.65 });
+function sueltaPolvo(x, y, z, cantidad = 5) {
+  if (quieto) return;
+  for (let i = 0; i < cantidad; i++) {
+    if (particulas.length > 48) break;
+    const p = new THREE.Mesh(geoPolvo, matPolvo);
+    p.position.set(x + (Math.random() - 0.5) * 0.6, y, z + (Math.random() - 0.5) * 0.6);
+    mundo.add(p);
+    particulas.push({
+      mesh: p,
+      vx: (Math.random() - 0.5) * 2.6,
+      vy: 0.8 + Math.random() * 1.9,
+      vz: (Math.random() - 0.5) * 2.6,
+      vida: 0.55 + Math.random() * 0.35,
+    });
+  }
+}
+
+// ---------- Sonido sintetizado de madera ----------
+let ultimoToque = 0;
+function sonidoTocar(rigidez) {
+  const ahora = performance.now();
+  if (ahora - ultimoToque < 95) return;
+  ultimoToque = ahora;
+  if (rigidez > 0.38) {
+    // Bloque muy apretado: pequeño crujido sordo
+    nota(195, { d: 0.09, tipo: 'triangle', vol: 0.07, a: 155 });
+    ruido({ d: 0.07, f: 420, vol: 0.05, q: 3.0 });
+  } else if (rigidez > 0.14) {
+    nota(310, { d: 0.06, tipo: 'triangle', vol: 0.07, a: 230 });
+  } else {
+    // Bloque suelto: toque limpio y ligero
+    nota(520, { d: 0.05, tipo: 'triangle', vol: 0.065, a: 390 });
+  }
+}
+
+function sonidoDeslizar() {
+  ruido({ d: 0.34, f: 560, vol: 0.09, q: 1.9 });
+  nota(240, { d: 0.16, tipo: 'sine', vol: 0.05, a: 195 });
+}
+
+function sonidoColocar() {
+  nota(330, { d: 0.07, tipo: 'triangle', vol: 0.12, a: 185 });
+  nota(490, { d: 0.06, tipo: 'triangle', vol: 0.09, en: 0.045, a: 295 });
+  ruido({ d: 0.06, f: 1100, vol: 0.08, q: 1.4 });
+}
+
+function sonidoCrujido(intensidad = 0.6) {
+  const vol = lim(0.06 + intensidad * 0.09, 0.06, 0.16);
+  nota(165, { d: 0.22, tipo: 'sawtooth', vol: vol * 0.45, a: 112 });
+  nota(218, { d: 0.18, tipo: 'triangle', vol: vol * 0.55, en: 0.08, a: 146 });
+  ruido({ d: 0.26, f: 390, vol: vol, q: 3.4, en: 0.03 });
+}
+
+let ultimoGolpeMadera = 0;
+function sonidoGolpeMadera(velocidad) {
+  const ahora = performance.now();
+  if (ahora - ultimoGolpeMadera < 42) return;
+  ultimoGolpeMadera = ahora;
+  const f = lim(velocidad / 8.5, 0.18, 1);
+  const tono = 220 + Math.random() * 240;
+  nota(tono, { d: 0.075, tipo: 'triangle', vol: 0.11 * f, a: tono * 0.62 });
+  ruido({ d: 0.07, f: 780 + Math.random() * 620, vol: 0.13 * f, q: 1.3 });
+}
+
+function sonidoDerrumbeInicio() {
+  sonidoCrujido(1);
+  nota(132, { d: 0.34, tipo: 'sawtooth', vol: 0.09, en: 0.09, a: 68 });
+  ruido({ d: 0.4, f: 310, vol: 0.14, q: 2.2, en: 0.12 });
+}
+
+function sonidoRecord() {
+  acorde([523.25, 659.25, 783.99], { d: 0.18, tipo: 'triangle', vol: 0.11, paso: 0.075 });
+}
+
+// ---------- Estado de la torre y del juego ----------
+const torreGrupo = new THREE.Group();
+mundo.add(torreGrupo);
+
+let bloques = [];
+let pisos = []; // pisos[t] = [bloque|null, bloque|null, bloque|null]
+let fase = 'inicio'; // 'inicio' | 'jugando' | 'animando' | 'crujiendo' | 'cayendo' | 'final'
+let sacados = 0;
+let mejor = lee(CLAVE_MEJOR, 0) || 0;
+let recordBatido = false;
+let bloqueHover = null;
+let bloqueTeclado = null;
+let anim = null;
+let estabilidad = {
+  valor: 0,
+  leanX: 0,
+  leanZ: 0,
+  failTier: 0,
+  failDirX: 1,
+  failDirZ: 0,
+  motivo: '',
+};
+let tiempoCrujido = 0;
+let tiempoCaida = 0;
+let tiempoAviso = 0;
+let avisoMostrado = '';
+
+// Cámara orbital suave
+const cam = {
+  yaw: 0.68,
+  yawObj: 0.68,
+  pitch: 0.42,
+  pitchObj: 0.42,
+  dist: 12.6,
+  distObj: 12.6,
+  targetY: 3.1,
+  targetYObj: 3.1,
+};
+
+const teclas = Object.create(null);
+
+function esPisoPar(t) { return t % 2 === 0; }
+
+function posLocalBloque(t, slot, jitterX = 0, jitterZ = 0) {
+  const y = TORRE_BASE_Y + ALTO / 2 + t * ALTO;
+  const off = (slot - 1) * PASO;
+  if (esPisoPar(t)) {
+    return new THREE.Vector3(jitterX, y, off + jitterZ);
+  }
+  return new THREE.Vector3(off + jitterX, y, jitterZ);
+}
+
+function rotYBase(t) {
+  return esPisoPar(t) ? 0 : Math.PI / 2;
+}
+
+function pisoMasAlto() {
+  for (let t = pisos.length - 1; t >= 0; t--) {
+    if (pisos[t].some(Boolean)) return t;
+  }
+  return 0;
+}
+
+function pisosExtraiblesMax() {
+  const top = pisoMasAlto();
+  const ocupadosTop = pisos[top].filter(Boolean).length;
+  // Regla auténtica: no se saca del piso superior; si el superior está incompleto, tampoco del de abajo
+  return ocupadosTop === 3 ? top - 1 : top - 2;
+}
+
+function esExtraible(b) {
+  if (!b || b.estado !== 'torre') return false;
+  return b.piso <= pisosExtraiblesMax();
+}
+
+function listaExtraibles() {
+  const maxP = pisosExtraiblesMax();
+  const res = [];
+  for (let t = maxP; t >= 0; t--) {
+    for (let s = 0; s < 3; s++) {
+      const b = pisos[t]?.[s];
+      if (b && b.estado === 'torre') res.push(b);
+    }
+  }
+  return res;
+}
+
+function limpiarTorre() {
+  for (const b of bloques) {
+    b.mesh.removeFromParent();
+    for (const m of b.mesh.material) m.dispose();
+  }
+  bloques = [];
+  pisos = [];
+  bloqueHover = null;
+  bloqueTeclado = null;
+  anim = null;
+  torreGrupo.rotation.set(0, 0, 0);
+  torreGrupo.position.set(0, 0, 0);
+}
+
+function montarTorre() {
+  limpiarTorre();
+  let id = 1;
+  for (let t = 0; t < PISOS_INICIO; t++) {
+    const fila = [null, null, null];
+    for (let s = 0; s < 3; s++) {
+      const variante = Math.floor(Math.random() * PALETA_MADERA.length);
+      const mesh = new THREE.Mesh(geoBloque, creaMaterialesBloque(variante));
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+
+      const jx = (Math.random() - 0.5) * 0.032;
+      const jz = (Math.random() - 0.5) * 0.032;
+      const jr = (Math.random() - 0.5) * 0.012;
+
+      const b = {
+        id: id++,
+        mesh,
+        piso: t,
+        slot: s,
+        jitterX: jx,
+        jitterZ: jz,
+        jitterRotY: jr,
+        nudge: 0,
+        nudgeDir: 1,
+        estado: 'torre',
+        pos: new THREE.Vector3(),
+        vel: new THREE.Vector3(),
+        angVel: new THREE.Vector3(),
+        asentado: false,
+      };
+      mesh.userData.bloque = b;
+      const p = posLocalBloque(t, s, jx, jz);
+      mesh.position.copy(p);
+      mesh.rotation.set(0, rotYBase(t) + jr, 0);
+      torreGrupo.add(mesh);
+      bloques.push(b);
+      fila[s] = b;
+    }
+    pisos.push(fila);
+  }
+  sacados = 0;
+  recordBatido = false;
+  estabilidad = evaluarTorre(null);
+  cam.targetYObj = (PISOS_INICIO * ALTO) * 0.52;
+  cam.distObj = 12.6;
+  actualizaHUD();
+}
+
+// ---------- Modelo real de estabilidad estructural, par y vuelco ----------
+function evaluarTorre(excluir = null) {
+  const top = pisoMasAlto();
+  let leanX = 0;
+  let leanZ = 0;
+  let flex = 0;
+  let maxOverhang = 0;
+  let failTier = 0;
+  let failDirX = 0;
+  let failDirZ = 0;
+  let motivo = '';
+
+  // Peso y centro de masa acumulado por encima de cada piso
+  for (let t = 0; t <= top; t++) {
+    const fila = pisos[t];
+    const s0 = !!(fila[0] && fila[0] !== excluir && fila[0].estado === 'torre');
+    const s1 = !!(fila[1] && fila[1] !== excluir && fila[1].estado === 'torre');
+    const s2 = !!(fila[2] && fila[2] !== excluir && fila[2].estado === 'torre');
+    const n = (s0 ? 1 : 0) + (s1 ? 1 : 0) + (s2 ? 1 : 0);
+
+    // Calcular masa y centro de masa de todos los bloques estrictamente superiores a t
+    let masaArriba = 0;
+    let sumX = 0;
+    let sumZ = 0;
+    for (let u = t + 1; u <= top; u++) {
+      const fu = pisos[u];
+      for (let k = 0; k < 3; k++) {
+        const bu = fu[k];
+        if (!bu || bu === excluir || bu.estado !== 'torre') continue;
+        const p = posLocalBloque(u, k, bu.jitterX, bu.jitterZ);
+        // La inclinación acumulada de pisos inferiores desplaza el peso superior
+        const brazoAltura = (u - t) * ALTO;
+        sumX += p.x + leanX * brazoAltura * 0.16;
+        sumZ += p.z + leanZ * brazoAltura * 0.16;
+        masaArriba += 1;
+      }
+    }
+
+    if (masaArriba === 0) continue;
+
+    const factorPeso = lim(masaArriba / 18, 0.22, 1.55);
+    const comX = sumX / masaArriba;
+    const comZ = sumZ / masaArriba;
+    const par = esPisoPar(t);
+    const cTrans = par ? comZ : comX;
+
+    if (n === 0) {
+      return {
+        valor: 1.8,
+        leanX: leanX || 0.9,
+        leanZ: leanZ || 0.2,
+        failTier: t,
+        failDirX: Math.abs(leanX) + Math.abs(leanZ) > 0.05 ? leanX : 1,
+        failDirZ: leanZ,
+        motivo: 'Has dejado un piso vacío.',
+      };
+    }
+
+    // Intervalo de apoyo real sobre el eje transversal del piso t
+    const minApoyo = s0 ? -1.48 : (s1 ? -0.48 : 0.52);
+    const maxApoyo = s2 ? 1.48 : (s1 ? 0.48 : -0.52);
+    const centroApoyo = (minApoyo + maxApoyo) * 0.5;
+    const semiAncho = Math.max(0.45, (maxApoyo - minApoyo) * 0.5);
+
+    // 1) Voladizo sin apoyo: solo queda un bloque lateral ([1,0,0] o [0,0,1])
+    const esVoladizo = (s0 && !s1 && !s2) || (!s0 && !s1 && s2);
+    if (esVoladizo) {
+      const dirVuelco = s0 ? 1 : -1; // Cae hacia el lado vacío
+      const dx = par ? 0.12 : dirVuelco;
+      const dz = par ? dirVuelco : 0.12;
+      const riesgo = 1.28 + factorPeso * 0.35;
+      if (riesgo > maxOverhang) {
+        maxOverhang = riesgo;
+        failTier = t;
+        failDirX = dx;
+        failDirZ = dz;
+        motivo = 'Un solo bloque lateral no aguanta el peso de la torre.';
+      }
+      if (par) leanZ += dirVuelco * 0.95; else leanX += dirVuelco * 0.95;
+      continue;
+    }
+
+    // 2) Solo bloque central ([0,1,0]): apoyo estrecho, bamboleo y gran sensibilidad al par
+    if (!s0 && s1 && !s2) {
+      flex += 0.42 * (0.72 + factorPeso * 0.45);
+      // Amplifica cualquier inclinación previa sobre su eje transversal
+      if (par) leanZ = leanZ * 1.45 + (cTrans * 0.48);
+      else leanX = leanX * 1.45 + (cTrans * 0.48);
+
+      // Si el centro de masa se acerca al borde del único bloque central
+      const ratioCentro = Math.abs(cTrans) / 0.48;
+      const riesgoCentro = ratioCentro * 0.76 + flex * 0.68;
+      if (riesgoCentro > maxOverhang) {
+        maxOverhang = riesgoCentro;
+        failTier = t;
+        const signo = (cTrans >= 0 ? 1 : -1);
+        failDirX = par ? leanX : signo;
+        failDirZ = par ? signo : leanZ;
+        motivo = 'Demasiado peso sobre un único bloque central.';
+      }
+      continue;
+    }
+
+    // 3) Dos bloques asimétricos ([1,1,0] o [0,1,1]): desplaza el apoyo y mete par hacia el hueco
+    if (n === 2 && s1) {
+      const ladoVacio = s0 ? 1 : -1;
+      const parPiso = 0.24 * factorPeso * ladoVacio;
+      if (par) leanZ += parPiso; else leanX += parPiso;
+      flex += 0.095 * factorPeso;
+    } else if (n === 2 && !s1) {
+      // Falta solo el central ([1,0,1]): puente estable con leve pérdida de rigidez
+      flex += 0.036 * factorPeso;
+    }
+
+    // Comprobación general de excentricidad del centro de masa sobre el polígono de apoyo
+    const distBorde = Math.abs(cTrans - centroApoyo) / semiAncho;
+    if (distBorde > maxOverhang) {
+      maxOverhang = distBorde;
+      failTier = t;
+      const signo = cTrans >= centroApoyo ? 1 : -1;
+      failDirX = par ? leanX : signo;
+      failDirZ = par ? signo : leanZ;
+      if (distBorde >= 1) motivo = 'El centro de gravedad se ha salido de la base.';
+    }
+  }
+
+  const magPar = Math.hypot(leanX, leanZ);
+  const valor = Math.max(maxOverhang, magPar * 0.64 + flex);
+
+  // Dirección final de vuelco normalizada
+  let fx = failDirX + leanX * 0.85;
+  let fz = failDirZ + leanZ * 0.85;
+  const fMag = Math.hypot(fx, fz);
+  if (fMag < 0.05) {
+    fx = Math.cos(cam.yaw + 0.4);
+    fz = Math.sin(cam.yaw + 0.4);
+  } else {
+    fx /= fMag;
+    fz /= fMag;
+  }
+
+  if (valor >= 1 && !motivo) {
+    motivo = 'La inclinación acumulada venció a la torre.';
+  }
+
+  return { valor, leanX, leanZ, failTier, failDirX: fx, failDirZ: fz, motivo };
+}
+
+// ---------- Selección, extracción y apilado ----------
+function muestraAviso(texto, duracion = 2.1) {
+  const el = $('#aviso');
+  el.textContent = texto;
+  el.classList.add('visible');
+  avisoMostrado = texto;
+  tiempoAviso = duracion;
+}
+
+function actualizaHUD() {
+  $('#contador').textContent = String(sacados);
+  $('#mejor').textContent = `Mejor: ${mejor}`;
+
+  const pct = lim(Math.round(estabilidad.valor * 100), 5, 100);
+  const barra = $('#barra-pulso');
+  const estado = $('#estado-torre');
+  barra.style.width = `${pct}%`;
+
+  estado.classList.remove('tensa', 'peligro');
+  if (estabilidad.valor < 0.38) {
+    estado.textContent = 'Firme';
+    barra.style.background = 'linear-gradient(90deg, #5ea966, #96c76b)';
+  } else if (estabilidad.valor < 0.72) {
+    estado.textContent = 'Tensa';
+    estado.classList.add('tensa');
+    barra.style.background = 'linear-gradient(90deg, #d79c39, #ea7d31)';
+  } else {
+    estado.textContent = '¡Cruje!';
+    estado.classList.add('peligro');
+    barra.style.background = 'linear-gradient(90deg, #e05e2e, #c92b1d)';
+  }
+}
+
+function direccionHaciaCamara(b) {
+  // Devuelve +1 o -1 sobre el eje longitudinal del bloque hacia el lado más cercano a la cámara
+  const par = esPisoPar(b.piso);
+  const camPos = camara.position;
+  if (par) return camPos.x >= 0 ? 1 : -1;
+  return camPos.z >= 0 ? 1 : -1;
+}
+
+function siguienteHuecoArriba() {
+  const top = pisoMasAlto();
+  const filaTop = pisos[top];
+  // Orden natural: primero extremos (0, 2) y luego centro (1) para dar equilibrio vivo
+  const orden = [0, 2, 1];
+  const ocupados = filaTop.filter(Boolean).length;
+  if (ocupados < 3) {
+    for (const s of orden) {
+      if (!filaTop[s]) return { piso: top, slot: s };
+    }
+  }
+  const nuevoPiso = top + 1;
+  pisos[nuevoPiso] = [null, null, null];
+  return { piso: nuevoPiso, slot: orden[0] };
+}
+
+function extraerBloque(b) {
+  if (fase !== 'jugando' || !esExtraible(b)) return;
+  fase = 'animando';
+  bloqueHover = null;
+  bloqueTeclado = null;
+  b.estado = 'extrayendo';
+
+  // Retirar de su ranura lógica para evaluar el impacto real al salir
+  pisos[b.piso][b.slot] = null;
+
+  const dir = direccionHaciaCamara(b);
+  const par = esPisoPar(b.piso);
+  const inicio = b.mesh.position.clone();
+  const fuera = inicio.clone();
+  if (par) fuera.x += dir * (LARGO + 0.55);
+  else fuera.z += dir * (LARGO + 0.55);
+
+  sonidoDeslizar();
+  limpiaBrilloBloques();
+
+  const destino = siguienteHuecoArriba();
+  const posDestino = posLocalBloque(destino.piso, destino.slot, (Math.random() - 0.5) * 0.025, (Math.random() - 0.5) * 0.025);
+  const rotInicio = b.mesh.rotation.y;
+  const rotDestino = rotYBase(destino.piso) + (Math.random() - 0.5) * 0.012;
+
+  // Evaluamos cómo queda la torre justo cuando este bloque sale del piso
+  const evalTrasSacar = evaluarTorre(null);
+
+  anim = {
+    bloque: b,
+    etapa: 'sacar', // 'sacar' -> 'subir' -> 'bajar'
+    t: 0,
+    durSacar: quieto ? 0.14 : 0.42,
+    durSubir: quieto ? 0.14 : 0.36,
+    durBajar: quieto ? 0.10 : 0.18,
+    inicio,
+    fuera,
+    destino,
+    posDestino,
+    rotInicio,
+    rotDestino,
+    evalTrasSacar,
+  };
+}
+
+function iniciarCrujidoYDerrumbe(ev) {
+  estabilidad = ev;
+  actualizaHUD();
+  fase = 'crujiendo';
+  tiempoCrujido = 0;
+  sonidoDerrumbeInicio();
+  muestraAviso(ev.motivo || '¡La torre cede!', 2.6);
+}
+
+function activarFisicaDerrumbe() {
+  fase = 'cayendo';
+  tiempoCaida = 0;
+
+  // Pasamos todos los bloques de torreGrupo a coordenadas del mundo con velocidades realistas
+  torreGrupo.updateMatrixWorld(true);
+  const failY = TORRE_BASE_Y + estabilidad.failTier * ALTO;
+  const dx = estabilidad.failDirX;
+  const dz = estabilidad.failDirZ;
+
+  for (const b of bloques) {
+    const posW = new THREE.Vector3();
+    const quatW = new THREE.Quaternion();
+    b.mesh.getWorldPosition(posW);
+    b.mesh.getWorldQuaternion(quatW);
+
+    torreGrupo.remove(b.mesh);
+    mundo.add(b.mesh);
+    b.mesh.position.copy(posW);
+    b.mesh.quaternion.copy(quatW);
+
+    b.estado = 'cayendo';
+    b.pos.copy(posW);
+    b.asentado = false;
+
+    const alturaSobreFallo = Math.max(0, posW.y - failY);
+    const impulso = 1.4 + alturaSobreFallo * 0.72;
+    const dispersion = (Math.random() - 0.5) * 1.45;
+    // Velocidad tangencial al giro de vuelco + ligera dispersión lateral
+    b.vel.set(
+      dx * impulso - dz * dispersion + (Math.random() - 0.5) * 0.5,
+      (posW.y > failY ? 0.55 : 0.1) + Math.random() * 0.65,
+      dz * impulso + dx * dispersion + (Math.random() - 0.5) * 0.5
+    );
+
+    const giroBase = 1.3 + alturaSobreFallo * 0.42;
+    b.angVel.set(
+      dz * giroBase + (Math.random() - 0.5) * 2.2,
+      (Math.random() - 0.5) * 2.4,
+      -dx * giroBase + (Math.random() - 0.5) * 2.2
+    );
+  }
+  torreGrupo.rotation.set(0, 0, 0);
+}
+
+function terminarPartida() {
+  fase = 'final';
+  $('#final-sacados').textContent = String(sacados);
+  $('#final-mejor').textContent = String(mejor);
+
+  if (recordBatido && sacados > 0) {
+    $('#sello-final').textContent = '¡Nueva mejor marca!';
+    $('#titulo-final').textContent = '¡Gran pulso!';
+    $('#texto-final').textContent = `Has sacado ${sacados} ${sacados === 1 ? 'bloque' : 'bloques'} antes de que cediera la madera. ${estabilidad.motivo}`;
+  } else if (sacados === 0) {
+    $('#sello-final').textContent = 'Demasiado riesgo';
+    $('#titulo-final').textContent = '¡Al suelo a la primera!';
+    $('#texto-final').textContent = estabilidad.motivo || 'Ese bloque sostenía media torre. Prueba por el centro o un piso más alto.';
+  } else {
+    $('#sello-final').textContent = 'Torre derribada';
+    $('#titulo-final').textContent = '¡Se vino abajo!';
+    $('#texto-final').textContent = `Aguantaste ${sacados} ${sacados === 1 ? 'bloque' : 'bloques'} en pie. ${estabilidad.motivo}`;
+  }
+
+  $('#final').hidden = false;
+  $('#otra').focus();
+}
+
+function limpiaBrilloBloques() {
+  for (const b of bloques) {
+    for (const m of b.mesh.material) {
+      m.emissive.setHex(0x000000);
+      m.emissiveIntensity = 0;
+    }
+  }
+}
+
+function marcaBloqueActivo(objetivo) {
+  limpiaBrilloBloques();
+  if (!objetivo || !esExtraible(objetivo)) return;
+  for (const m of objetivo.mesh.material) {
+    m.emissive.setHex(0xffb44c);
+    m.emissiveIntensity = 0.28;
+  }
+}
+
+// Evaluar cuánta tensión soporta el bloque señalado para dar tacto real ("pulse check")
+let cacheRigidezId = -1;
+let cacheRigidezVal = 0;
+function rigidezDe(b) {
+  if (!b) return 0;
+  if (cacheRigidezId === b.id) return cacheRigidezVal;
+  const sinEl = evaluarTorre(b);
+  cacheRigidezId = b.id;
+  cacheRigidezVal = Math.max(0, sinEl.valor - estabilidad.valor);
+  return cacheRigidezVal;
+}
+
+// ---------- Raycasting, puntero y teclado ----------
+const rayo = new THREE.Raycaster();
+const puntero = new THREE.Vector2();
+
+function bloqueBajoPuntero(clientX, clientY) {
+  const r = lienzo.getBoundingClientRect();
+  puntero.x = ((clientX - r.left) / r.width) * 2 - 1;
+  puntero.y = -((clientY - r.top) / r.height) * 2 + 1;
+  rayo.setFromCamera(puntero, camara);
+  const mallas = bloques.filter((b) => esExtraible(b)).map((b) => b.mesh);
+  const hits = rayo.intersectObjects(mallas, false);
+  return hits.length ? hits[0].object.userData.bloque : null;
+}
+
+let arrastre = null;
+
+lienzo.addEventListener('pointerdown', (e) => {
+  if (fase === 'inicio' || fase === 'final') return;
+  lienzo.setPointerCapture(e.pointerId);
+  arrastre = {
+    id: e.pointerId,
+    x0: e.clientX,
+    y0: e.clientY,
+    x: e.clientX,
+    y: e.clientY,
+    movido: false,
+  };
+});
+
+lienzo.addEventListener('pointermove', (e) => {
+  if (arrastre && e.pointerId === arrastre.id) {
+    const dx = e.clientX - arrastre.x;
+    const dy = e.clientY - arrastre.y;
+    arrastre.x = e.clientX;
+    arrastre.y = e.clientY;
+    if (!arrastre.movido && Math.hypot(e.clientX - arrastre.x0, e.clientY - arrastre.y0) > 7) {
+      arrastre.movido = true;
+      lienzo.classList.add('arrastrando');
+      lienzo.classList.remove('apuntando');
+    }
+    if (arrastre.movido) {
+      cam.yawObj -= dx * 0.0072;
+      cam.pitchObj = lim(cam.pitchObj + dy * 0.0052, 0.16, 1.06);
+    }
+    return;
+  }
+
+  if (fase !== 'jugando') {
+    lienzo.classList.remove('apuntando');
+    return;
+  }
+  const b = bloqueBajoPuntero(e.clientX, e.clientY);
+  if (b !== bloqueHover) {
+    bloqueHover = b;
+    if (b) {
+      bloqueTeclado = null;
+      b.nudgeDir = direccionHaciaCamara(b);
+      sonidoTocar(rigidezDe(b));
+    }
+  }
+  lienzo.classList.toggle('apuntando', !!b);
+});
+
+lienzo.addEventListener('pointerup', (e) => {
+  if (!arrastre || e.pointerId !== arrastre.id) return;
+  const fueClick = !arrastre.movido;
+  arrastre = null;
+  lienzo.classList.remove('arrastrando');
+
+  if (fueClick && fase === 'jugando') {
+    const b = bloqueBajoPuntero(e.clientX, e.clientY);
+    if (b) extraerBloque(b);
+  }
+});
+
+lienzo.addEventListener('pointercancel', () => {
+  arrastre = null;
+  lienzo.classList.remove('arrastrando');
+});
+
+lienzo.addEventListener('wheel', (e) => {
+  if (fase === 'inicio') return;
+  e.preventDefault();
+  cam.distObj = lim(cam.distObj + e.deltaY * 0.008, 8.8, 19.5);
+}, { passive: false });
+
+function ciclarBloqueTeclado(paso = 1) {
+  const lista = listaExtraibles();
+  if (!lista.length) return;
+  const idx = bloqueTeclado ? lista.indexOf(bloqueTeclado) : -1;
+  const sig = idx < 0 ? (paso > 0 ? 0 : lista.length - 1) : (idx + paso + lista.length) % lista.length;
+  bloqueTeclado = lista[sig];
+  bloqueHover = null;
+  bloqueTeclado.nudgeDir = direccionHaciaCamara(bloqueTeclado);
+  sonidoTocar(rigidezDe(bloqueTeclado));
+
+  // Orientar cámara suavemente si el eje de extracción está casi de perfil
+  const par = esPisoPar(bloqueTeclado.piso);
+  const angBloque = par ? 0 : Math.PI / 2;
+  const diff = Math.abs(Math.sin(cam.yawObj - angBloque));
+  if (diff > 0.85) cam.yawObj += 0.55;
+}
+
+addEventListener('keydown', (e) => {
+  teclas[e.code] = true;
+
+  if (fase === 'inicio' && (e.code === 'Space' || e.code === 'Enter')) {
+    e.preventDefault();
+    empezarPartida();
+    return;
+  }
+  if (fase === 'final' && (e.code === 'Space' || e.code === 'Enter')) {
+    e.preventDefault();
+    reiniciarPartida();
+    return;
+  }
+  if (fase !== 'jugando') return;
+
+  if (e.code === 'Tab') {
+    e.preventDefault();
+    ciclarBloqueTeclado(e.shiftKey ? -1 : 1);
+  } else if (e.code === 'KeyW') {
+    e.preventDefault();
+    ciclarBloqueTeclado(-1);
+  } else if (e.code === 'KeyS') {
+    e.preventDefault();
+    ciclarBloqueTeclado(1);
+  } else if (e.code === 'Space' || e.code === 'Enter') {
+    e.preventDefault();
+    const objetivo = bloqueTeclado || bloqueHover || listaExtraibles()[0];
+    if (objetivo) extraerBloque(objetivo);
+  }
+});
+
+addEventListener('keyup', (e) => {
+  teclas[e.code] = false;
+});
+
+function empezarPartida() {
+  $('#inicio').hidden = true;
+  $('#hud').hidden = false;
+  $('#ayuda').hidden = false;
+  fase = 'jugando';
+  nota(440, { d: 0.08, tipo: 'triangle', vol: 0.08, a: 554 });
+  muestraAviso('Elige un bloque de madera y sácalo con pulso', 2.4);
+}
+
+function reiniciarPartida() {
+  $('#final').hidden = true;
+  $('#hud').hidden = false;
+  $('#ayuda').hidden = false;
+  montarTorre();
+  fase = 'jugando';
+  nota(440, { d: 0.08, tipo: 'triangle', vol: 0.08, a: 554 });
+  muestraAviso('Torre nueva lista', 1.8);
+}
+
+$('#empezar').addEventListener('click', empezarPartida);
+$('#otra').addEventListener('click', reiniciarPartida);
+botonSonido($('#sonido'));
+
+// ---------- Bucle principal 3D ----------
+function suavizado(t) {
+  return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+}
+
+montarTorre();
+// Mostrar marca previa si ya existía
+if (mejor > 0) marca(SLUG, `Récord: ${mejor} bloques`);
+
+bucle((dt, tSeg) => {
+  // 1) Control de cámara por teclado
+  const velGiro = 1.9;
+  const velIncl = 1.25;
+  if (fase !== 'inicio' && fase !== 'final') {
+    if (teclas.ArrowLeft || teclas.KeyA) cam.yawObj -= velGiro * dt;
+    if (teclas.ArrowRight || teclas.KeyD) cam.yawObj += velGiro * dt;
+    if (teclas.ArrowUp) cam.pitchObj = lim(cam.pitchObj + velIncl * dt, 0.16, 1.06);
+    if (teclas.ArrowDown) cam.pitchObj = lim(cam.pitchObj - velIncl * dt, 0.16, 1.06);
+  } else if (fase === 'inicio' && !quieto) {
+    // Giro lento y cálido de presentación antes de empezar
+    cam.yawObj += 0.16 * dt;
+  }
+
+  const su = quieto ? 0.35 : 1 - Math.exp(-9 * dt);
+  cam.yaw = mezcla(cam.yaw, cam.yawObj, su);
+  cam.pitch = mezcla(cam.pitch, cam.pitchObj, su);
+  cam.dist = mezcla(cam.dist, cam.distObj * factorAspecto, su);
+  cam.targetY = mezcla(cam.targetY, cam.targetYObj, su);
+
+  const cosP = Math.cos(cam.pitch);
+  camara.position.set(
+    Math.sin(cam.yaw) * cosP * cam.dist,
+    cam.targetY + Math.sin(cam.pitch) * cam.dist,
+    Math.cos(cam.yaw) * cosP * cam.dist
+  );
+  camara.lookAt(0, cam.targetY, 0);
+
+  // Luz de lámpara con micro-calidez viva
+  if (!quieto) {
+    luzLampara.intensity = 33.5 + Math.sin(tSeg * 2.1) * 1.1;
+  }
+
+  // Motas de polvo
+  for (const m of motas) {
+    m.position.y = m.userData.baseY + Math.sin(tSeg * m.userData.vel + m.userData.fase) * 0.25;
+  }
+
+  // Partículas de serrín/polvo
+  for (let i = particulas.length - 1; i >= 0; i--) {
+    const p = particulas[i];
+    p.vida -= dt;
+    p.vy -= 5.8 * dt;
+    p.mesh.position.x += p.vx * dt;
+    p.mesh.position.y = Math.max(MESA_Y + 0.04, p.mesh.position.y + p.vy * dt);
+    p.mesh.position.z += p.vz * dt;
+    p.mesh.scale.setScalar(Math.max(0.01, p.vida));
+    if (p.vida <= 0) {
+      p.mesh.removeFromParent();
+      particulas.splice(i, 1);
+    }
+  }
+
+  // Ocultar aviso temporal
+  if (tiempoAviso > 0) {
+    tiempoAviso -= dt;
+    if (tiempoAviso <= 0) $('#aviso').classList.remove('visible');
+  }
+
+  // 2) Resaltado y pequeño deslizamiento táctil del bloque señalado
+  const activo = fase === 'jugando' ? (bloqueHover || bloqueTeclado) : null;
+  marcaBloqueActivo(activo);
+
+  if (fase === 'jugando' || fase === 'animando') {
+    for (const b of bloques) {
+      if (b.estado !== 'torre') continue;
+      let objetivoNudge = 0;
+      if (b === activo) {
+        const rig = rigidezDe(b);
+        objetivoNudge = rig > 0.38 ? 0.065 : (rig > 0.14 ? 0.14 : 0.25);
+      }
+      b.nudge = mezcla(b.nudge, objetivoNudge, 1 - Math.exp(-16 * dt));
+      const base = posLocalBloque(b.piso, b.slot, b.jitterX, b.jitterZ);
+      if (esPisoPar(b.piso)) base.x += b.nudge * b.nudgeDir;
+      else base.z += b.nudge * b.nudgeDir;
+      b.mesh.position.copy(base);
+    }
+
+    // Inclinación y bamboleo orgánico de la torre según su inestabilidad estructural
+    const est = estabilidad.valor;
+    const tiltBaseX = lim(estabilidad.leanZ * 0.022, -0.055, 0.055);
+    const tiltBaseZ = lim(-estabilidad.leanX * 0.022, -0.055, 0.055);
+
+    let oscX = 0, oscZ = 0;
+    if (!quieto && est > 0.25) {
+      const amp = Math.pow(lim((est - 0.25) / 0.75, 0, 1), 1.45) * 0.036;
+      const freq = 2.4 + est * 3.1;
+      oscX = Math.sin(tSeg * freq) * amp;
+      oscZ = Math.cos(tSeg * freq * 0.87 + 0.8) * amp;
+    }
+    const sacudida = anim && anim.etapa === 'sacar' && !quieto ? Math.sin(tSeg * 32) * 0.005 * (0.4 + est) : 0;
+    torreGrupo.rotation.x = mezcla(torreGrupo.rotation.x, tiltBaseX + oscX + sacudida, 1 - Math.exp(-7 * dt));
+    torreGrupo.rotation.z = mezcla(torreGrupo.rotation.z, tiltBaseZ + oscZ - sacudida, 1 - Math.exp(-7 * dt));
+  }
+
+  // 3) Animación de extracción, arco y colocación arriba
+  if (fase === 'animando' && anim) {
+    const b = anim.bloque;
+    anim.t += dt;
+
+    if (anim.etapa === 'sacar') {
+      const u = lim(anim.t / anim.durSacar, 0, 1);
+      const e = suavizado(u);
+      b.mesh.position.lerpVectors(anim.inicio, anim.fuera, e);
+
+      if (u >= 1) {
+        // ¿Aguanta la torre sin el bloque recién extraído?
+        cacheRigidezId = -1;
+        if (anim.evalTrasSacar.valor >= 1.0) {
+          const evFallo = anim.evalTrasSacar;
+          b.estado = 'libre';
+          anim = null;
+          iniciarCrujidoYDerrumbe(evFallo);
+          return;
+        }
+        estabilidad = anim.evalTrasSacar;
+        actualizaHUD();
+        if (estabilidad.valor >= 0.45) {
+          sonidoCrujido(estabilidad.valor);
+          muestraAviso(estabilidad.valor >= 0.72 ? '¡Cruje la madera! Mucho cuidado…' : 'La torre se balancea…', 2.0);
+        }
+        anim.etapa = 'subir';
+        anim.t = 0;
+      }
+    } else if (anim.etapa === 'subir') {
+      const u = lim(anim.t / anim.durSubir, 0, 1);
+      const e = suavizado(u);
+      const altoSobre = anim.posDestino.y + 1.35;
+      b.mesh.position.set(
+        mezcla(anim.fuera.x, anim.posDestino.x, e),
+        mezcla(anim.fuera.y, altoSobre, e) + Math.sin(e * Math.PI) * 0.65,
+        mezcla(anim.fuera.z, anim.posDestino.z, e)
+      );
+      b.mesh.rotation.y = mezcla(anim.rotInicio, anim.rotDestino, e);
+
+      if (u >= 1) {
+        anim.etapa = 'bajar';
+        anim.t = 0;
+      }
+    } else if (anim.etapa === 'bajar') {
+      const u = lim(anim.t / anim.durBajar, 0, 1);
+      const e = u * u;
+      b.mesh.position.set(
+        anim.posDestino.x,
+        mezcla(anim.posDestino.y + 1.35, anim.posDestino.y, e),
+        anim.posDestino.z
+      );
+      b.mesh.rotation.y = anim.rotDestino;
+
+      if (u >= 1) {
+        b.piso = anim.destino.piso;
+        b.slot = anim.destino.slot;
+        b.nudge = 0;
+        b.estado = 'torre';
+        pisos[b.piso][b.slot] = b;
+        anim = null;
+        sonidoColocar();
+
+        // Reevaluar estabilidad con el bloque ya colocado en lo alto
+        cacheRigidezId = -1;
+        const evalFinal = evaluarTorre(null);
+        if (evalFinal.valor >= 1.0) {
+          iniciarCrujidoYDerrumbe(evalFinal);
+          return;
+        }
+
+        estabilidad = evalFinal;
+        sacados += 1;
+        if (sacados > mejor) {
+          mejor = sacados;
+          guarda(CLAVE_MEJOR, mejor);
+          marca(SLUG, `Récord: ${mejor} bloques`);
+          if (!recordBatido && sacados > 1) sonidoRecord();
+          recordBatido = true;
+        }
+        actualizaHUD();
+
+        // Seguir el crecimiento de la torre suavemente con la cámara
+        const altoTorre = (pisoMasAlto() + 1) * ALTO;
+        cam.targetYObj = altoTorre * 0.52;
+        cam.distObj = lim(10.8 + altoTorre * 0.34, 12.2, 18.8);
+        fase = 'jugando';
+      }
+    }
+  }
+
+  // 4) Breve instante de crujido e inclinación crítica antes del colapso total
+  if (fase === 'crujiendo') {
+    tiempoCrujido += dt;
+    const u = lim(tiempoCrujido / (quieto ? 0.16 : 0.42), 0, 1);
+    const e = u * u;
+    torreGrupo.rotation.x += estabilidad.failDirZ * e * 0.16 * dt * 8;
+    torreGrupo.rotation.z -= estabilidad.failDirX * e * 0.16 * dt * 8;
+    if (u >= 1) {
+      activarFisicaDerrumbe();
+    }
+  }
+
+  // 5) Física 3D del derrumbe de bloques sobre la mesa
+  if (fase === 'cayendo') {
+    tiempoCaida += dt;
+    const g = -18.5;
+
+    for (let i = 0; i < bloques.length; i++) {
+      const b = bloques[i];
+      if (b.asentado) continue;
+
+      b.vel.y += g * dt;
+      b.pos.addScaledVector(b.vel, dt);
+
+      // Rotación libre del bloque
+      b.mesh.rotation.x += b.angVel.x * dt;
+      b.mesh.rotation.y += b.angVel.y * dt;
+      b.mesh.rotation.z += b.angVel.z * dt;
+
+      // Colisión con el tablero de la mesa (o caída por el borde si rueda fuera)
+      const distCentro = Math.hypot(b.pos.x, b.pos.z);
+      const sobreMesa = distCentro < MESA_RADIO - 0.15;
+      const sueloY = sobreMesa ? MESA_Y + ALTO * 0.52 : -22;
+
+      if (b.pos.y <= sueloY && sobreMesa) {
+        b.pos.y = sueloY;
+        const velImpacto = Math.abs(b.vel.y);
+        if (velImpacto > 1.2) {
+          sonidoGolpeMadera(velImpacto);
+          if (velImpacto > 3.2) sueltaPolvo(b.pos.x, MESA_Y + 0.06, b.pos.z, 3);
+        }
+        b.vel.y = -b.vel.y * 0.28;
+        b.vel.x *= 0.78;
+        b.vel.z *= 0.78;
+        b.angVel.multiplyScalar(0.72);
+
+        // Tender a tumbarse plano sobre la mesa al perder energía
+        b.mesh.rotation.x = mezcla(b.mesh.rotation.x, Math.round(b.mesh.rotation.x / (Math.PI / 2)) * (Math.PI / 2), 0.18);
+        b.mesh.rotation.z = mezcla(b.mesh.rotation.z, Math.round(b.mesh.rotation.z / (Math.PI / 2)) * (Math.PI / 2), 0.18);
+
+        if (velImpacto < 0.45 && Math.hypot(b.vel.x, b.vel.z) < 0.22) {
+          b.vel.set(0, 0, 0);
+          b.angVel.set(0, 0, 0);
+          b.asentado = true;
+        }
+      }
+
+      // Separación suave entre bloques cercanos para que se apilen de forma creíble
+      for (let j = i + 1; j < bloques.length; j++) {
+        const o = bloques[j];
+        const dx = b.pos.x - o.pos.x;
+        const dy = b.pos.y - o.pos.y;
+        const dz = b.pos.z - o.pos.z;
+        const d2 = dx * dx + dy * dy + dz * dz;
+        const minD = 0.78;
+        if (d2 > 0.0001 && d2 < minD * minD) {
+          const d = Math.sqrt(d2);
+          const emp = (minD - d) * 0.45;
+          const nx = dx / d, ny = dy / d, nz = dz / d;
+          b.pos.x += nx * emp;
+          b.pos.y += Math.max(0, ny * emp * 0.65);
+          b.pos.z += nz * emp;
+          if (!o.asentado) {
+            o.pos.x -= nx * emp;
+            o.pos.z -= nz * emp;
+          }
+          if (Math.abs(b.vel.y) + Math.abs(b.vel.x) > 2.4) {
+            sonidoGolpeMadera(3.0);
+          }
+        }
+      }
+
+      b.mesh.position.copy(b.pos);
+    }
+
+    if (tiempoCaida > (quieto ? 0.9 : 2.15)) {
+      terminarPartida();
+    }
+  }
+});
+</script>
+<script src="/catalogo/shared/pieza.js" data-pos="abajo-izquierda"></script>
+</body>
+</html>

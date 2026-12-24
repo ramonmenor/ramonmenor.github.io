@@ -1,0 +1,1957 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Puestos de patos</title>
+<meta name="description" content="Puesto nocturno de tiro al blanco de feria de pueblo en 3D: apunta con la escopeta de corchos, derriba patos de hojalata en tres pistas y evita los búhos trampa.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/catalogo/shared/pieza.css">
+<style>
+  @font-face { font-family: "Feria"; src: url("/catalogo/shared/fonts/young-serif.woff2") format("woff2"); font-display: swap; }
+  @font-face { font-family: "Cartel"; src: url("/catalogo/shared/fonts/sofia-sans-condensed.woff2") format("woff2"); font-weight: 1 1000; font-display: swap; }
+  @font-face { font-family: "Reloj"; src: url("/catalogo/shared/fonts/ibm-plex-mono.woff2") format("woff2"); font-display: swap; }
+
+  :root {
+    --noche-arriba: #090b1e;
+    --noche-medio: #181333;
+    --noche-abajo: #2a1426;
+    --crema: #fff6e3;
+    --oro: #f6c453;
+    --oro-brillo: #ffe699;
+    --rojo: #d3312c;
+    --rojo-osc: #871919;
+    --madera: #24120c;
+    --madera-clara: #3a1d13;
+    --azul-ola: #1d769b;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    overflow: hidden;
+  }
+  body {
+    font: 600 17px/1.35 "Cartel", "Arial Narrow", sans-serif;
+    color: var(--crema);
+    background:
+      radial-gradient(ellipse 80% 56% at 50% 42%, rgba(255, 184, 78, 0.24) 0%, rgba(196, 62, 54, 0.14) 36%, transparent 72%),
+      radial-gradient(circle at 18% 18%, rgba(255, 226, 150, 0.12) 0%, transparent 28%),
+      radial-gradient(circle at 84% 20%, rgba(255, 226, 150, 0.12) 0%, transparent 28%),
+      linear-gradient(180deg, var(--noche-arriba) 0%, var(--noche-medio) 56%, var(--noche-abajo) 100%);
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  #lienzo {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+    cursor: none;
+  }
+  body.en-menu #lienzo {
+    cursor: default;
+  }
+
+  /* Retícula de puntería */
+  #mira {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    width: 54px;
+    height: 54px;
+    margin: -27px 0 0 -27px;
+    pointer-events: none;
+    z-index: 6;
+    opacity: 0;
+    transition: opacity 0.15s ease, transform 0.08s ease-out;
+    will-change: left, top, transform;
+  }
+  body.jugando #mira {
+    opacity: 1;
+  }
+  #mira.disparo {
+    transform: scale(1.28);
+  }
+  #mira svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.7));
+  }
+
+  /* HUD superior estilo caseta de feria */
+  #hud {
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top));
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    pointer-events: none;
+    z-index: 5;
+  }
+  .placa {
+    background: linear-gradient(180deg, rgba(44, 18, 16, 0.88) 0%, rgba(25, 11, 10, 0.88) 100%);
+    border: 2px solid rgba(246, 196, 83, 0.72);
+    border-radius: 10px;
+    padding: 6px 12px;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 240, 200, 0.25);
+    backdrop-filter: blur(4px);
+    min-width: 0;
+  }
+  .placa small {
+    display: block;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #f4d38a;
+    line-height: 1.1;
+  }
+  .placa strong {
+    display: block;
+    font: 400 clamp(22px, 4.4vw, 36px)/1.05 "Feria", Georgia, serif;
+    color: var(--crema);
+    font-variant-numeric: tabular-nums;
+  }
+  .placa-centro {
+    text-align: center;
+    padding: 6px 16px;
+  }
+  .placa-centro strong {
+    font-family: "Reloj", monospace;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .placa-centro.urgente {
+    border-color: #ff6e5e;
+    box-shadow: 0 0 18px rgba(255, 88, 66, 0.52), 0 8px 22px rgba(0, 0, 0, 0.48);
+  }
+  .placa-centro.urgente strong {
+    color: #ff9a8a;
+  }
+  .placa-der {
+    text-align: right;
+  }
+
+  .fila-puntos {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  #racha-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    background: rgba(246, 196, 83, 0.16);
+    border: 1px solid rgba(246, 196, 83, 0.4);
+    color: #f7da92;
+    opacity: 0;
+    transform: scale(0.8);
+    transition: opacity 0.18s ease, transform 0.18s ease, background-color 0.2s ease;
+  }
+  #racha-pill.activa {
+    opacity: 1;
+    transform: scale(1);
+  }
+  #racha-pill.x2 {
+    background: linear-gradient(180deg, #f7c954 0%, #c7861b 100%);
+    border-color: #fff0b8;
+    color: #2b1306;
+    box-shadow: 0 0 12px rgba(246, 196, 83, 0.55);
+  }
+  #racha-pill.x3 {
+    background: linear-gradient(180deg, #ff6b52 0%, #c82121 100%);
+    border-color: #ffe38e;
+    color: #fff8e6;
+    box-shadow: 0 0 16px rgba(255, 92, 68, 0.72);
+  }
+
+  #aviso-recta {
+    position: fixed;
+    top: calc(max(12px, env(safe-area-inset-top)) + 66px);
+    left: 50%;
+    transform: translateX(-50%) translateY(-8px);
+    padding: 4px 14px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #e1392d 0%, #991a1a 100%);
+    border: 2px solid var(--oro);
+    color: #fff8e6;
+    font-size: 14px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    z-index: 5;
+    white-space: nowrap;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+  }
+  #aviso-recta.visible {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Capa de textos flotantes de acierto */
+  #flotantes {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 5;
+  }
+  .pop {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    font: 700 24px/1 "Feria", Georgia, serif;
+    text-shadow: 0 2px 0 rgba(34, 12, 8, 0.95), 0 4px 12px rgba(0, 0, 0, 0.75);
+    white-space: nowrap;
+    animation: subir-pop 0.78s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  }
+  .pop.normal { color: #ffe785; }
+  .pop.rojo { color: #ff9c75; font-size: 27px; }
+  .pop.oro { color: #fff2a8; font-size: 32px; text-shadow: 0 0 12px rgba(255, 206, 74, 0.9), 0 2px 0 #5b3100; }
+  .pop.buho { color: #ff6b6b; font-size: 25px; }
+  .pop.fallo { color: rgba(255, 236, 210, 0.65); font-family: "Cartel", sans-serif; font-size: 16px; letter-spacing: 0.08em; }
+  @keyframes subir-pop {
+    0% { opacity: 0; transform: translate(-50%, -30%) scale(0.72); }
+    18% { opacity: 1; transform: translate(-50%, -62%) scale(1.08); }
+    100% { opacity: 0; transform: translate(-50%, -145%) scale(0.95); }
+  }
+
+  /* Controles inferiores — siempre a la derecha para no tapar pieza.js (abajo-izquierda) */
+  #barra-der {
+    position: fixed;
+    right: max(14px, env(safe-area-inset-right));
+    bottom: max(14px, env(safe-area-inset-bottom));
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    z-index: 7;
+  }
+  .btn-util {
+    height: 42px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: rgba(26, 12, 11, 0.86);
+    border: 1.5px solid rgba(246, 196, 83, 0.65);
+    color: var(--crema);
+    font: 700 14px/1 "Cartel", sans-serif;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.42);
+    transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+  }
+  .btn-util:hover {
+    background: rgba(52, 22, 18, 0.94);
+    border-color: var(--oro-brillo);
+  }
+  .btn-util:active {
+    transform: scale(0.96);
+  }
+  .btn-util:focus-visible,
+  .btn-principal:focus-visible {
+    outline: 3px solid var(--oro-brillo);
+    outline-offset: 2px;
+  }
+
+  /* Overlays de inicio y final */
+  .velo {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 16px 16px 72px;
+    background: radial-gradient(circle at 50% 45%, rgba(18, 8, 14, 0.56) 0%, rgba(8, 6, 18, 0.82) 100%);
+    z-index: 6;
+    transition: opacity 0.25s ease;
+  }
+  .velo[hidden] {
+    display: none;
+  }
+  .tarjeta {
+    width: min(460px, 100%);
+    max-height: calc(100dvh - 94px);
+    overflow-y: auto;
+    background:
+      repeating-linear-gradient(90deg, rgba(211, 49, 44, 0.14) 0 18px, rgba(255, 244, 218, 0.04) 18px 36px),
+      linear-gradient(180deg, #321614 0%, #1c0c0d 100%);
+    border: 3px solid var(--oro);
+    border-radius: 16px;
+    padding: 22px 22px 20px;
+    text-align: center;
+    box-shadow:
+      0 24px 60px rgba(0, 0, 0, 0.68),
+      0 0 0 5px rgba(135, 25, 25, 0.85),
+      inset 0 1px 0 rgba(255, 240, 200, 0.35);
+  }
+  .cinta {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 999px;
+    background: rgba(246, 196, 83, 0.16);
+    border: 1px solid rgba(246, 196, 83, 0.5);
+    color: var(--oro-brillo);
+    font-size: 12px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .tarjeta h1,
+  .tarjeta h2 {
+    font: 400 clamp(30px, 6.5vw, 44px)/1.05 "Feria", Georgia, serif;
+    color: var(--crema);
+    text-shadow: 0 3px 0 #5b1414;
+    margin-bottom: 8px;
+  }
+  .bajada {
+    color: #f3e0c2;
+    font-size: 17px;
+    line-height: 1.35;
+    margin: 0 auto 14px;
+    max-width: 36ch;
+  }
+
+  .leyenda {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0 0 14px;
+    text-align: left;
+  }
+  .item-leyenda {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: rgba(15, 7, 8, 0.58);
+    border: 1px solid rgba(246, 196, 83, 0.28);
+  }
+  .ficha {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    flex: none;
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 14px;
+    box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.35);
+  }
+  .ficha.am { background: #f6c93b; color: #3a2000; }
+  .ficha.ro { background: #dc3a2e; color: #fff6e3; }
+  .ficha.or { background: linear-gradient(135deg, #fff1a8 0%, #e5a31d 65%, #b56f08 100%); color: #3a1f00; }
+  .ficha.bu { background: #4a335c; color: #ff7b7b; border: 2px solid #e1423a; }
+  .item-leyenda span {
+    display: block;
+    font-size: 14px;
+    line-height: 1.18;
+    color: #f6e7ce;
+  }
+  .item-leyenda b {
+    color: var(--oro-brillo);
+  }
+  .item-leyenda.trampa b {
+    color: #ff8078;
+  }
+
+  .nota-control {
+    font-size: 14px;
+    color: #e6cca2;
+    margin-bottom: 16px;
+    line-height: 1.35;
+  }
+  .nota-control kbd {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: rgba(255, 245, 224, 0.12);
+    border: 1px solid rgba(246, 196, 83, 0.45);
+    font: 600 12px/1.2 "Reloj", monospace;
+    color: var(--crema);
+  }
+
+  .btn-principal {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 196px;
+    padding: 13px 28px;
+    border-radius: 999px;
+    border: 2px solid #ffe7a3;
+    background: linear-gradient(180deg, #e54336 0%, #a91e1a 100%);
+    color: #fff9ec;
+    font: 400 22px/1 "Feria", Georgia, serif;
+    letter-spacing: 0.02em;
+    box-shadow: 0 8px 0 #5b1010, 0 14px 26px rgba(0, 0, 0, 0.5);
+    transition: transform 0.1s ease, filter 0.15s ease;
+  }
+  .btn-principal:hover {
+    filter: brightness(1.08);
+  }
+  .btn-principal:active {
+    transform: translateY(3px);
+    box-shadow: 0 5px 0 #5b1010, 0 8px 18px rgba(0, 0, 0, 0.45);
+  }
+
+  .marca-previa {
+    margin-top: 12px;
+    font-size: 14px;
+    color: #f4d38a;
+  }
+
+  /* Resumen final */
+  .premio {
+    display: inline-block;
+    margin: 2px 0 10px;
+    padding: 4px 14px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgba(246, 196, 83, 0.28), rgba(186, 118, 20, 0.22));
+    border: 1px solid var(--oro);
+    color: var(--oro-brillo);
+    font-size: 16px;
+    letter-spacing: 0.04em;
+  }
+  .puntaje-final {
+    font: 400 clamp(44px, 11vw, 64px)/1 "Feria", Georgia, serif;
+    color: var(--oro-brillo);
+    text-shadow: 0 4px 0 #661717;
+    margin: 4px 0 4px;
+  }
+  .nuevo-record {
+    color: #ffd966;
+    font-size: 15px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .resumen {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin: 12px 0 18px;
+  }
+  .dato {
+    background: rgba(15, 7, 8, 0.58);
+    border: 1px solid rgba(246, 196, 83, 0.3);
+    border-radius: 10px;
+    padding: 8px 6px;
+  }
+  .dato small {
+    display: block;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #e6c687;
+  }
+  .dato strong {
+    display: block;
+    font: 400 24px/1.15 "Feria", Georgia, serif;
+    color: var(--crema);
+  }
+
+  @media (max-width: 520px) {
+    .placa { padding: 5px 9px; }
+    .placa-centro { padding: 5px 11px; }
+    .tarjeta { padding: 18px 15px 16px; }
+    .leyenda { gap: 6px; }
+    .item-leyenda { padding: 6px 8px; gap: 7px; }
+    .ficha { width: 24px; height: 24px; font-size: 12px; }
+    .btn-util { padding: 0 12px; font-size: 13px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #mira, #racha-pill, #aviso-recta, .velo, .btn-principal, .btn-util {
+      transition: none !important;
+    }
+    .pop {
+      animation: none !important;
+      opacity: 1;
+    }
+  }
+</style>
+</head>
+<body class="en-menu">
+<canvas id="lienzo" aria-label="Puesto de tiro al blanco con patos de feria en 3D"></canvas>
+
+<div id="mira" aria-hidden="true">
+  <svg viewBox="0 0 64 64" fill="none">
+    <circle cx="32" cy="32" r="22" stroke="#ffe598" stroke-width="2.6" stroke-opacity="0.92"/>
+    <circle cx="32" cy="32" r="15" stroke="#d9382e" stroke-width="1.6" stroke-dasharray="4 4"/>
+    <line x1="32" y1="3" x2="32" y2="17" stroke="#ffe598" stroke-width="2.6" stroke-linecap="round"/>
+    <line x1="32" y1="47" x2="32" y2="61" stroke="#ffe598" stroke-width="2.6" stroke-linecap="round"/>
+    <line x1="3" y1="32" x2="17" y2="32" stroke="#ffe598" stroke-width="2.6" stroke-linecap="round"/>
+    <line x1="47" y1="32" x2="61" y2="32" stroke="#ffe598" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="32" cy="32" r="3.2" fill="#ff473a" stroke="#fff7df" stroke-width="1.4"/>
+  </svg>
+</div>
+
+<div id="flotantes" aria-hidden="true"></div>
+
+<header id="hud" aria-live="polite">
+  <div class="placa">
+    <small>Puntos</small>
+    <div class="fila-puntos">
+      <strong id="puntos">0</strong>
+      <span id="racha-pill">×2</span>
+    </div>
+  </div>
+  <div class="placa placa-centro" id="caja-tiempo">
+    <small>Tiempo</small>
+    <strong id="tiempo">45.0</strong>
+  </div>
+  <div class="placa placa-der">
+    <small>Récord</small>
+    <strong id="mejor">0</strong>
+  </div>
+</header>
+
+<div id="aviso-recta" role="status" aria-live="polite">¡Recta final!</div>
+
+<div id="barra-der">
+  <button id="sonido" class="btn-util" type="button">Quitar sonido</button>
+</div>
+
+<section id="inicio" class="velo" aria-labelledby="titulo-juego">
+  <div class="tarjeta">
+    <span class="cinta">Verbena nocturna · 45 segundos</span>
+    <h1 id="titulo-juego">Puestos de patos</h1>
+    <p class="bajada">Encadena dianas con la escopeta de corchos sin fallar para multiplicar tus puntos hasta <strong>×3</strong>.</p>
+
+    <div class="leyenda">
+      <div class="item-leyenda">
+        <span class="ficha am">10</span>
+        <span>Pato amarillo<br><b>+10 pts</b></span>
+      </div>
+      <div class="item-leyenda">
+        <span class="ficha ro">20</span>
+        <span>Pato rojo<br><b>+20 pts</b></span>
+      </div>
+      <div class="item-leyenda">
+        <span class="ficha or">★</span>
+        <span>Pato dorado veloz<br><b>+50 pts</b></span>
+      </div>
+      <div class="item-leyenda trampa">
+        <span class="ficha bu">✕</span>
+        <span>Búho trampa<br><b>−15 pts y corta racha</b></span>
+      </div>
+    </div>
+
+    <p class="nota-control">
+      Ratón o toque para apuntar y disparar · Teclado: <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> y <kbd>Espacio</kbd>
+    </p>
+    <button id="empezar" class="btn-principal" type="button">¡A tirar!</button>
+    <p id="marca-inicio" class="marca-previa" hidden></p>
+  </div>
+</section>
+
+<section id="final" class="velo" hidden aria-labelledby="titulo-final">
+  <div class="tarjeta">
+    <span class="cinta">¡Se acabó la ronda!</span>
+    <h2 id="titulo-final">Puntuación final</h2>
+    <div id="premio-final" class="premio">Peluche de feria</div>
+    <div id="puntos-final" class="puntaje-final">0</div>
+    <div id="nuevo-record" class="nuevo-record" hidden>★ ¡Nuevo récord de la caseta! ★</div>
+
+    <div class="resumen">
+      <div class="dato">
+        <small>Patos</small>
+        <strong id="stat-patos">0</strong>
+      </div>
+      <div class="dato">
+        <small>Mejor racha</small>
+        <strong id="stat-racha">0</strong>
+      </div>
+      <div class="dato">
+        <small>Puntería</small>
+        <strong id="stat-precision">0%</strong>
+      </div>
+    </div>
+
+    <button id="otra" class="btn-principal" type="button">Otra ronda</button>
+  </div>
+</section>
+
+<script type="module">
+import { THREE, escena } from '../shared/escena.js';
+import { $, lee, guarda, marca, nota, acorde, ruido, botonSonido, quieto } from '../shared/juego.js';
+
+const SLUG = 'patos-feria';
+const CLAVE_MEJOR = 'patos_feria_mejor';
+const DURACION = 45;
+const LIMITE_X = 6.75;
+
+const lienzo = $('#lienzo');
+const miraEl = $('#mira');
+const flotantesEl = $('#flotantes');
+const puntosEl = $('#puntos');
+const tiempoEl = $('#tiempo');
+const cajaTiempoEl = $('#caja-tiempo');
+const mejorEl = $('#mejor');
+const rachaPillEl = $('#racha-pill');
+const avisoRectaEl = $('#aviso-recta');
+const inicioEl = $('#inicio');
+const finalEl = $('#final');
+const marcaInicioEl = $('#marca-inicio');
+const premioFinalEl = $('#premio-final');
+const puntosFinalEl = $('#puntos-final');
+const nuevoRecordEl = $('#nuevo-record');
+const statPatosEl = $('#stat-patos');
+const statRachaEl = $('#stat-racha');
+const statPrecisionEl = $('#stat-precision');
+
+botonSonido($('#sonido'));
+
+// ---------- Escena 3D ----------
+const { render, mundo, camara, bucle, alMedir } = escena(lienzo, { sombras: true, alfa: true });
+render.toneMapping = THREE.ACESFilmicToneMapping;
+render.toneMappingExposure = 1.14;
+
+function ajustarCamara(w, h) {
+  const aspecto = w / Math.max(1, h);
+  if (aspecto < 0.72) {
+    // Móvil vertical: abrimos ángulo y retrocedemos para encajar las 3 pistas completas
+    camara.fov = 58;
+    camara.position.set(0, 0.72, 13.6);
+  } else if (aspecto < 1.05) {
+    camara.fov = 53;
+    camara.position.set(0, 0.65, 11.4);
+  } else {
+    camara.fov = 45;
+    camara.position.set(0, 0.62, 9.5);
+  }
+  camara.lookAt(0, 0.58, -0.4);
+  camara.updateProjectionMatrix();
+}
+alMedir.push(ajustarCamara);
+ajustarCamara(lienzo.clientWidth || innerWidth, lienzo.clientHeight || innerHeight);
+
+// ---------- Luces cálidas de verbena ----------
+const luzHemi = new THREE.HemisphereLight(0xffe7b8, 0x261530, 0.85);
+mundo.add(luzHemi);
+
+const luzFoco = new THREE.DirectionalLight(0xfff1d0, 1.45);
+luzFoco.position.set(3.4, 7.6, 8.2);
+luzFoco.castShadow = true;
+luzFoco.shadow.mapSize.set(1024, 1024);
+luzFoco.shadow.camera.near = 2;
+luzFoco.shadow.camera.far = 26;
+luzFoco.shadow.camera.left = -8.5;
+luzFoco.shadow.camera.right = 8.5;
+luzFoco.shadow.camera.top = 6;
+luzFoco.shadow.camera.bottom = -4;
+luzFoco.shadow.bias = -0.0008;
+mundo.add(luzFoco);
+
+const luzMarquesina = new THREE.PointLight(0xffb44b, 2.3, 18, 1.5);
+luzMarquesina.position.set(0, 3.6, 2.4);
+mundo.add(luzMarquesina);
+
+const luzContraluz = new THREE.PointLight(0x4cb8d8, 0.85, 16, 1.6);
+luzContraluz.position.set(-4.8, 1.6, -2.5);
+mundo.add(luzContraluz);
+
+// ---------- Texturas procedurales ----------
+function texturaCanvas(w, h, dibuja) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const g = c.getContext('2d');
+  dibuja(g, w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+const texToldo = texturaCanvas(512, 256, (g, w, h) => {
+  const franjas = 12;
+  const ancho = w / franjas;
+  for (let i = 0; i < franjas; i++) {
+    g.fillStyle = i % 2 === 0 ? '#c92a24' : '#f7ead0';
+    g.fillRect(i * ancho, 0, ancho + 1, h);
+    g.fillStyle = 'rgba(0,0,0,0.06)';
+    g.fillRect(i * ancho, 0, 3, h);
+  }
+  const grad = g.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, 'rgba(0,0,0,0.22)');
+  grad.addColorStop(0.55, 'rgba(255,255,255,0.05)');
+  grad.addColorStop(1, 'rgba(40,8,8,0.28)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, w, h);
+});
+texToldo.wrapS = THREE.RepeatWrapping;
+texToldo.wrapT = THREE.ClampToEdgeWrapping;
+
+const texMadera = texturaCanvas(256, 256, (g, w, h) => {
+  g.fillStyle = '#5c2b1a';
+  g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 48; i++) {
+    const y = (i / 48) * h;
+    g.fillStyle = i % 3 === 0 ? 'rgba(28,10,5,0.22)' : 'rgba(130,68,36,0.16)';
+    g.fillRect(0, y, w, 2 + (i % 4));
+  }
+  g.strokeStyle = 'rgba(25,8,4,0.28)';
+  g.lineWidth = 2;
+  for (let i = 1; i < 6; i++) {
+    g.beginPath();
+    g.moveTo(0, (i / 6) * h);
+    g.lineTo(w, (i / 6) * h);
+    g.stroke();
+  }
+});
+
+const texFondo = texturaCanvas(1024, 512, (g, w, h) => {
+  const grad = g.createRadialGradient(w * 0.5, h * 0.48, 40, w * 0.5, h * 0.5, w * 0.62);
+  grad.addColorStop(0, '#23446b');
+  grad.addColorStop(0.55, '#152946');
+  grad.addColorStop(1, '#0d192c');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, w, h);
+
+  // Rayos suaves de feria
+  g.save();
+  g.translate(w * 0.5, h * 0.56);
+  const rayos = 20;
+  for (let i = 0; i < rayos; i++) {
+    g.rotate((Math.PI * 2) / rayos);
+    g.fillStyle = i % 2 === 0 ? 'rgba(255, 209, 118, 0.06)' : 'rgba(255, 255, 255, 0.015)';
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.lineTo(-28, -w);
+    g.lineTo(28, -w);
+    g.closePath();
+    g.fill();
+  }
+  g.restore();
+
+  // Estrellas pintadas
+  g.fillStyle = 'rgba(255, 224, 146, 0.45)';
+  const estrellas = [
+    [130, 88, 12], [260, 140, 8], [390, 74, 10], [640, 82, 11],
+    [775, 134, 9], [895, 92, 13], [190, 240, 7], [835, 232, 8],
+    [512, 108, 14]
+  ];
+  for (const [cx, cy, r] of estrellas) {
+    g.beginPath();
+    for (let k = 0; k < 10; k++) {
+      const ang = (k * Math.PI) / 5 - Math.PI / 2;
+      const rad = k % 2 === 0 ? r : r * 0.44;
+      const px = cx + Math.cos(ang) * rad;
+      const py = cy + Math.sin(ang) * rad;
+      if (k === 0) g.moveTo(px, py); else g.lineTo(px, py);
+    }
+    g.closePath();
+    g.fill();
+  }
+
+  // Tablones sutiles
+  g.strokeStyle = 'rgba(0,0,0,0.22)';
+  g.lineWidth = 3;
+  for (let x = 0; x < w; x += 64) {
+    g.beginPath();
+    g.moveTo(x, 0);
+    g.lineTo(x, h);
+    g.stroke();
+  }
+});
+
+const texDiana = texturaCanvas(128, 128, (g, w, h) => {
+  const cx = w / 2, cy = h / 2;
+  const anillos = [
+    [58, '#fff7e6'],
+    [44, '#d9322b'],
+    [30, '#fff7e6'],
+    [17, '#d9322b'],
+    [7, '#f7c948']
+  ];
+  for (const [r, col] of anillos) {
+    g.fillStyle = col;
+    g.beginPath();
+    g.arc(cx, cy, r, 0, Math.PI * 2);
+    g.fill();
+  }
+});
+
+const texCruzBuho = texturaCanvas(128, 128, (g, w, h) => {
+  const cx = w / 2, cy = h / 2;
+  g.fillStyle = '#fff5e4';
+  g.beginPath();
+  g.arc(cx, cy, 54, 0, Math.PI * 2);
+  g.fill();
+  g.strokeStyle = '#d62828';
+  g.lineWidth = 14;
+  g.beginPath();
+  g.arc(cx, cy, 48, 0, Math.PI * 2);
+  g.stroke();
+  g.lineCap = 'round';
+  g.beginPath();
+  g.moveTo(36, 36);
+  g.lineTo(92, 92);
+  g.moveTo(92, 36);
+  g.lineTo(36, 92);
+  g.stroke();
+});
+
+const texCorcho = texturaCanvas(128, 128, (g, w, h) => {
+  g.fillStyle = '#c89b63';
+  g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 180; i++) {
+    g.fillStyle = i % 2 ? 'rgba(94, 58, 26, 0.35)' : 'rgba(240, 208, 158, 0.32)';
+    const x = (i * 37) % w;
+    const y = (i * 53) % h;
+    g.fillRect(x, y, 4 + (i % 6), 3 + (i % 5));
+  }
+});
+
+// ---------- Construcción de la caseta de feria ----------
+const caseta = new THREE.Group();
+mundo.add(caseta);
+
+const matMadera = new THREE.MeshStandardMaterial({ map: texMadera, roughness: 0.72, metalness: 0.08 });
+const matRojoCaseta = new THREE.MeshStandardMaterial({ color: 0xb52420, roughness: 0.56, metalness: 0.06 });
+const matCrema = new THREE.MeshStandardMaterial({ color: 0xf7e8c9, roughness: 0.62, metalness: 0.05 });
+const matLaton = new THREE.MeshStandardMaterial({ color: 0xe8b546, roughness: 0.32, metalness: 0.78 });
+const matHierro = new THREE.MeshStandardMaterial({ color: 0x26252c, roughness: 0.45, metalness: 0.72 });
+
+// Panel trasero pintado
+const fondoPanel = new THREE.Mesh(
+  new THREE.PlaneGeometry(14.8, 7.8),
+  new THREE.MeshStandardMaterial({ map: texFondo, roughness: 0.85 })
+);
+fondoPanel.position.set(0, 1.2, -3.3);
+fondoPanel.receiveShadow = true;
+caseta.add(fondoPanel);
+
+// Paredes laterales interiores oscuras (para que los patos entren y salgan de bastidores)
+const matBastidor = new THREE.MeshStandardMaterial({ color: 0x261015, roughness: 0.9 });
+for (const lado of [-1, 1]) {
+  const pared = new THREE.Mesh(new THREE.BoxGeometry(0.45, 7.6, 6.4), matBastidor);
+  pared.position.set(lado * 6.95, 1.1, -0.35);
+  caseta.add(pared);
+
+  // Pilar delantero decorado
+  const pilar = new THREE.Mesh(new THREE.BoxGeometry(0.72, 7.2, 0.72), matRojoCaseta);
+  pilar.position.set(lado * 6.48, 1.0, 2.55);
+  pilar.castShadow = true;
+  pilar.receiveShadow = true;
+  caseta.add(pilar);
+
+  // Franjas crema en los pilares
+  for (let k = -2; k <= 3; k++) {
+    const banda = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.24, 0.76), matCrema);
+    banda.position.set(lado * 6.48, k * 1.12, 2.55);
+    caseta.add(banda);
+  }
+
+  // Remate de latón en el pilar
+  const bola = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 12), matLaton);
+  bola.position.set(lado * 6.48, 4.55, 2.55);
+  caseta.add(bola);
+}
+
+// Mostrador delantero de madera
+const mostrador = new THREE.Mesh(new THREE.BoxGeometry(14.4, 1.35, 1.9), matMadera);
+mostrador.position.set(0, -2.2, 3.0);
+mostrador.receiveShadow = true;
+caseta.add(mostrador);
+
+const encimera = new THREE.Mesh(new THREE.BoxGeometry(14.6, 0.16, 2.05), matRojoCaseta);
+encimera.position.set(0, -1.48, 3.0);
+encimera.receiveShadow = true;
+caseta.add(encimera);
+
+const ribeteMostrador = new THREE.Mesh(new THREE.BoxGeometry(14.66, 0.08, 0.12), matLaton);
+ribeteMostrador.position.set(0, -1.48, 4.02);
+caseta.add(ribeteMostrador);
+
+// Bote de corchos decorativo a la derecha del mostrador
+const bote = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.28, 0.42, 16), matLaton);
+bote.position.set(3.8, -1.19, 3.3);
+caseta.add(bote);
+const matCorcho = new THREE.MeshStandardMaterial({ map: texCorcho, roughness: 0.88 });
+for (let i = 0; i < 4; i++) {
+  const cDeco = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.052, 0.17, 10), matCorcho);
+  cDeco.position.set(3.72 + (i % 2) * 0.15, -0.96, 3.24 + Math.floor(i / 2) * 0.12);
+  cDeco.rotation.set(0.25 * (i - 1.5), 0.3, 0.2 * (i - 1));
+  caseta.add(cDeco);
+}
+
+// Marquesina superior y toldo rayado
+const marquesina = new THREE.Mesh(new THREE.BoxGeometry(14.0, 0.88, 0.9), matRojoCaseta);
+marquesina.position.set(0, 4.02, 2.55);
+marquesina.castShadow = true;
+caseta.add(marquesina);
+
+const marcoOro = new THREE.Mesh(new THREE.BoxGeometry(13.6, 0.64, 0.94), new THREE.MeshStandardMaterial({ color: 0x3b1213, roughness: 0.65 }));
+marcoOro.position.set(0, 4.02, 2.56);
+caseta.add(marcoOro);
+
+// Toldo inclinado con rayas rojas y crema
+const toldo = new THREE.Mesh(
+  new THREE.BoxGeometry(14.3, 0.14, 3.6),
+  new THREE.MeshStandardMaterial({ map: texToldo, roughness: 0.82 })
+);
+toldo.position.set(0, 4.68, 1.35);
+toldo.rotation.x = 0.22;
+toldo.castShadow = true;
+caseta.add(toldo);
+
+// Faldón ondulado del toldo
+const faldonShape = new THREE.Shape();
+const anchoFaldon = 13.8;
+const ondasFaldon = 16;
+faldonShape.moveTo(-anchoFaldon / 2, 0.42);
+faldonShape.lineTo(anchoFaldon / 2, 0.42);
+faldonShape.lineTo(anchoFaldon / 2, 0.05);
+for (let i = ondasFaldon; i >= 0; i--) {
+  const x1 = -anchoFaldon / 2 + (i / ondasFaldon) * anchoFaldon;
+  const x0 = -anchoFaldon / 2 + ((i - 1) / ondasFaldon) * anchoFaldon;
+  if (i > 0) {
+    faldonShape.quadraticCurveTo((x0 + x1) / 2, -0.22, x0, 0.05);
+  }
+}
+faldonShape.closePath();
+const faldonGeo = new THREE.ExtrudeGeometry(faldonShape, { depth: 0.06, bevelEnabled: false });
+const faldon = new THREE.Mesh(faldonGeo, new THREE.MeshStandardMaterial({ map: texToldo, roughness: 0.8 }));
+faldon.position.set(0, 3.28, 3.0);
+caseta.add(faldon);
+
+// Guirnalda de banderines dentro de la caseta
+const coloresBanderin = [0xf6c453, 0xd8342d, 0x2698b8, 0xf7ead0];
+for (let i = 0; i < 15; i++) {
+  const t = i / 14;
+  const x = -5.7 + t * 11.4;
+  const caida = Math.sin(t * Math.PI) * 0.42;
+  const tri = new THREE.Mesh(
+    new THREE.ConeGeometry(0.24, 0.42, 3),
+    new THREE.MeshStandardMaterial({ color: coloresBanderin[i % coloresBanderin.length], roughness: 0.72 })
+  );
+  tri.position.set(x, 3.25 - caida, -2.85);
+  tri.rotation.z = Math.PI;
+  caseta.add(tri);
+}
+
+// Bombillas cálidas de feria alrededor de la marquesina y pilares
+const bombillas = [];
+const geoBombilla = new THREE.SphereGeometry(0.11, 10, 8);
+const geoCasquillo = new THREE.CylinderGeometry(0.07, 0.08, 0.09, 8);
+
+function agregaBombilla(x, y, z, idx) {
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0xfff3cc,
+    emissive: 0xffb845,
+    emissiveIntensity: 1.6,
+    roughness: 0.25
+  });
+  const m = new THREE.Mesh(geoBombilla, mat);
+  m.position.set(x, y, z);
+  const casq = new THREE.Mesh(geoCasquillo, matLaton);
+  casq.position.set(x, y, z - 0.08);
+  casq.rotation.x = Math.PI / 2;
+  caseta.add(m, casq);
+  bombillas.push({ mesh: m, mat, idx });
+}
+
+for (let i = 0; i < 17; i++) {
+  const x = -6.0 + (i / 16) * 12.0;
+  agregaBombilla(x, 4.02, 3.06, i);
+}
+for (let j = 0; j < 5; j++) {
+  const y = 3.15 - j * 0.96;
+  agregaBombilla(-6.48, y, 2.95, 17 + j);
+  agregaBombilla(6.48, y, 2.95, 22 + j);
+}
+
+// ---------- 3 pistas escalonadas con olas de madera pintada ----------
+const PISTAS = [
+  { id: 0, y: -0.66, z: 0.95, dir: 1, velBase: 2.35, colorOla: 0x2496b5, colorEspuma: 0xcff5ff, slots: 6, escala: 1.04 },
+  { id: 1, y: 0.62, z: -0.5, dir: -1, velBase: 2.95, colorOla: 0x1b749c, colorEspuma: 0xb7ebfa, slots: 6, escala: 0.96 },
+  { id: 2, y: 1.88, z: -1.95, dir: 1, velBase: 3.55, colorOla: 0x13537c, colorEspuma: 0x9cdbf5, slots: 6, escala: 0.9 }
+];
+
+function crearOlaMadera(ancho, alto, crestas, colorOla, colorEspuma) {
+  const grupo = new THREE.Group();
+  const s = new THREE.Shape();
+  s.moveTo(-ancho / 2, -alto);
+  s.lineTo(ancho / 2, -alto);
+  s.lineTo(ancho / 2, 0.04);
+  for (let i = crestas; i > 0; i--) {
+    const x1 = -ancho / 2 + (i / crestas) * ancho;
+    const x0 = -ancho / 2 + ((i - 1) / crestas) * ancho;
+    const xm = (x0 + x1) / 2;
+    s.bezierCurveTo(x1 - (x1 - x0) * 0.25, 0.34, xm + (x1 - x0) * 0.15, 0.36, xm, 0.12);
+    s.bezierCurveTo(xm - (x1 - x0) * 0.18, -0.06, x0 + (x1 - x0) * 0.2, 0.02, x0, 0.04);
+  }
+  s.closePath();
+
+  const geo = new THREE.ExtrudeGeometry(s, { depth: 0.18, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.02, bevelSegments: 2 });
+  const mat = new THREE.MeshStandardMaterial({ color: colorOla, roughness: 0.52, metalness: 0.06 });
+  const malla = new THREE.Mesh(geo, mat);
+  malla.castShadow = true;
+  malla.receiveShadow = true;
+  grupo.add(malla);
+
+  // Ribete espumoso en las crestas
+  const espuma = new THREE.Mesh(
+    new THREE.BoxGeometry(ancho - 0.1, 0.07, 0.22),
+    new THREE.MeshStandardMaterial({ color: colorEspuma, roughness: 0.45 })
+  );
+  espuma.position.set(0, -alto + 0.08, 0.09);
+  grupo.add(espuma);
+
+  return grupo;
+}
+
+const olasAnimadas = [];
+for (const p of PISTAS) {
+  // Base / escalón bajo la pista
+  const base = new THREE.Mesh(
+    new THREE.BoxGeometry(13.6, 0.34, 1.35),
+    new THREE.MeshStandardMaterial({ color: 0x2c1512, roughness: 0.85 })
+  );
+  base.position.set(0, p.y - 0.56, p.z - 0.25);
+  base.receiveShadow = true;
+  caseta.add(base);
+
+  // Carril metálico por donde corre la cadena de patos
+  const riel = new THREE.Mesh(new THREE.BoxGeometry(13.5, 0.08, 0.14), matHierro);
+  riel.position.set(0, p.y - 0.36, p.z);
+  caseta.add(riel);
+
+  // Ola delantera pintada
+  const ola = crearOlaMadera(13.4, 0.72, 11, p.colorOla, p.colorEspuma);
+  ola.position.set(0, p.y - 0.16, p.z + 0.34);
+  caseta.add(ola);
+  olasAnimadas.push({ mesh: ola, baseY: p.y - 0.16, fase: p.id * 2.1 });
+}
+
+// ---------- Modelos 3D de blancos (patos y búho trampa) ----------
+const matPico = new THREE.MeshStandardMaterial({ color: 0xf07119, roughness: 0.42 });
+const matOjoBlanco = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 });
+const matPupila = new THREE.MeshStandardMaterial({ color: 0x121216, roughness: 0.15 });
+const matDiana = new THREE.MeshStandardMaterial({ map: texDiana, roughness: 0.35 });
+const matCruzBuho = new THREE.MeshStandardMaterial({ map: texCruzBuho, roughness: 0.38 });
+
+const MAT_TIPOS = {
+  amarillo: new THREE.MeshStandardMaterial({ color: 0xf7c934, roughness: 0.34, metalness: 0.28 }),
+  rojo: new THREE.MeshStandardMaterial({ color: 0xd9352b, roughness: 0.34, metalness: 0.28 }),
+  oro: new THREE.MeshStandardMaterial({ color: 0xffd34d, emissive: 0x8f5600, emissiveIntensity: 0.35, roughness: 0.2, metalness: 0.82 }),
+  buho: new THREE.MeshStandardMaterial({ color: 0x4b355c, roughness: 0.55, metalness: 0.14 }),
+  buhoPecho: new THREE.MeshStandardMaterial({ color: 0x725985, roughness: 0.6 }),
+  buhoOjo: new THREE.MeshStandardMaterial({ color: 0xffbe33, emissive: 0x774000, emissiveIntensity: 0.35, roughness: 0.25 })
+};
+
+const geoBaseBisagra = new THREE.CylinderGeometry(0.14, 0.18, 0.12, 10);
+const geoVastago = new THREE.CylinderGeometry(0.042, 0.042, 0.36, 8);
+const geoCuerpoPato = new THREE.SphereGeometry(0.42, 18, 14);
+const geoCabezaPato = new THREE.SphereGeometry(0.24, 16, 12);
+const geoCuelloPato = new THREE.CylinderGeometry(0.11, 0.15, 0.28, 12);
+const geoPico = new THREE.ConeGeometry(0.11, 0.26, 10);
+const geoCola = new THREE.ConeGeometry(0.16, 0.34, 8);
+const geoMedallon = new THREE.CylinderGeometry(0.22, 0.22, 0.05, 18);
+const geoOjo = new THREE.SphereGeometry(0.052, 10, 8);
+const geoPupila = new THREE.SphereGeometry(0.03, 8, 8);
+const geoCorona = new THREE.ConeGeometry(0.13, 0.2, 5);
+
+const geoCuerpoBuho = new THREE.CylinderGeometry(0.28, 0.34, 0.72, 14);
+const geoCabezaBuho = new THREE.SphereGeometry(0.29, 14, 12);
+const geoOrejaBuho = new THREE.ConeGeometry(0.09, 0.22, 6);
+const geoHitboxPato = new THREE.BoxGeometry(1.18, 1.05, 0.72);
+const geoHitboxBuho = new THREE.BoxGeometry(0.95, 1.12, 0.72);
+const matHitbox = new THREE.MeshBasicMaterial({ visible: false });
+
+function crearMallaPato(tipo, dir) {
+  const pivote = new THREE.Group();
+  const matCuerpo = MAT_TIPOS[tipo];
+
+  const vastago = new THREE.Mesh(geoVastago, matLaton);
+  vastago.position.y = 0.22;
+  pivote.add(vastago);
+
+  const figura = new THREE.Group();
+  figura.position.y = 0.62;
+  if (dir < 0) figura.rotation.y = Math.PI;
+  pivote.add(figura);
+
+  // Cuerpo regordete
+  const cuerpo = new THREE.Mesh(geoCuerpoPato, matCuerpo);
+  cuerpo.scale.set(1.22, 0.78, 0.56);
+  cuerpo.castShadow = true;
+  figura.add(cuerpo);
+
+  // Cola levantada
+  const cola = new THREE.Mesh(geoCola, matCuerpo);
+  cola.position.set(-0.46, 0.15, 0);
+  cola.rotation.z = 0.65;
+  cola.scale.set(0.85, 1, 0.55);
+  figura.add(cola);
+
+  // Cuello y cabeza
+  const cuello = new THREE.Mesh(geoCuelloPato, matCuerpo);
+  cuello.position.set(0.32, 0.24, 0);
+  cuello.rotation.z = -0.18;
+  figura.add(cuello);
+
+  const cabeza = new THREE.Mesh(geoCabezaPato, matCuerpo);
+  cabeza.position.set(0.39, 0.44, 0);
+  cabeza.scale.set(1.04, 0.96, 0.78);
+  cabeza.castShadow = true;
+  figura.add(cabeza);
+
+  // Pico naranja
+  const pico = new THREE.Mesh(geoPico, matPico);
+  pico.position.set(0.66, 0.41, 0);
+  pico.rotation.z = -Math.PI / 2;
+  pico.scale.set(0.75, 1, 1.15);
+  figura.add(pico);
+
+  // Ojos en ambos lados
+  for (const s of [-1, 1]) {
+    const ojo = new THREE.Mesh(geoOjo, matOjoBlanco);
+    ojo.position.set(0.46, 0.48, s * 0.16);
+    const pup = new THREE.Mesh(geoPupila, matPupila);
+    pup.position.set(0.49, 0.48, s * 0.195);
+    figura.add(ojo, pup);
+
+    // Diana pintada en el ala
+    const med = new THREE.Mesh(geoMedallon, matDiana);
+    med.position.set(-0.02, 0.01, s * 0.23);
+    med.rotation.x = Math.PI / 2;
+    figura.add(med);
+  }
+
+  // Corona dorada para el pato premio +50
+  if (tipo === 'oro') {
+    const corona = new THREE.Mesh(geoCorona, matLaton);
+    corona.position.set(0.39, 0.73, 0);
+    figura.add(corona);
+  }
+
+  const hitbox = new THREE.Mesh(geoHitboxPato, matHitbox);
+  hitbox.position.set(0.08, 0.74, 0);
+  pivote.add(hitbox);
+
+  return { pivote, hitbox };
+}
+
+function crearMallaBuho() {
+  const pivote = new THREE.Group();
+
+  const vastago = new THREE.Mesh(geoVastago, matHierro);
+  vastago.position.y = 0.22;
+  pivote.add(vastago);
+
+  const figura = new THREE.Group();
+  figura.position.y = 0.68;
+  pivote.add(figura);
+
+  const cuerpo = new THREE.Mesh(geoCuerpoBuho, MAT_TIPOS.buho);
+  cuerpo.scale.set(1.06, 1, 0.68);
+  cuerpo.castShadow = true;
+  figura.add(cuerpo);
+
+  const cabeza = new THREE.Mesh(geoCabezaBuho, MAT_TIPOS.buho);
+  cabeza.position.set(0, 0.4, 0);
+  cabeza.scale.set(1.02, 0.92, 0.78);
+  cabeza.castShadow = true;
+  figura.add(cabeza);
+
+  for (const s of [-1, 1]) {
+    const oreja = new THREE.Mesh(geoOrejaBuho, MAT_TIPOS.buho);
+    oreja.position.set(s * 0.19, 0.64, 0);
+    oreja.rotation.z = -s * 0.34;
+    figura.add(oreja);
+
+    const ojo = new THREE.Mesh(geoOjo, MAT_TIPOS.buhoOjo);
+    ojo.scale.setScalar(1.32);
+    ojo.position.set(s * 0.11, 0.44, 0.2);
+    const pup = new THREE.Mesh(geoPupila, matPupila);
+    pup.position.set(s * 0.11, 0.44, 0.245);
+    figura.add(ojo, pup);
+  }
+
+  const pico = new THREE.Mesh(geoPico, matPico);
+  pico.position.set(0, 0.34, 0.24);
+  pico.rotation.x = Math.PI * 0.65;
+  pico.scale.set(0.55, 0.65, 0.55);
+  figura.add(pico);
+
+  // Escudo frontal de prohibición con ✕ roja inconfundible
+  const escudo = new THREE.Mesh(geoMedallon, matCruzBuho);
+  escudo.scale.set(1.26, 1, 1.26);
+  escudo.position.set(0, -0.02, 0.24);
+  escudo.rotation.x = Math.PI / 2;
+  figura.add(escudo);
+
+  const hitbox = new THREE.Mesh(geoHitboxBuho, matHitbox);
+  hitbox.position.set(0, 0.78, 0);
+  pivote.add(hitbox);
+
+  return { pivote, hitbox };
+}
+
+// ---------- Escopeta de corchos en primer plano ----------
+const escopetaGrupo = new THREE.Group();
+mundo.add(escopetaGrupo);
+
+const escopetaCuerpo = new THREE.Group();
+escopetaGrupo.add(escopetaCuerpo);
+
+const matCulata = new THREE.MeshStandardMaterial({ map: texMadera, color: 0xa65831, roughness: 0.58 });
+const culata = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.32, 1.35), matCulata);
+culata.position.set(0, -0.1, -0.42);
+culata.rotation.x = -0.16;
+escopetaCuerpo.add(culata);
+
+const guardamanos = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, 0.95), matCulata);
+guardamanos.position.set(0, -0.02, 0.45);
+escopetaCuerpo.add(guardamanos);
+
+const canon = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.068, 1.85, 14), matHierro);
+canon.rotation.x = Math.PI / 2;
+canon.position.set(0, 0.08, 0.88);
+escopetaCuerpo.add(canon);
+
+const abrazadera = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.078, 0.12, 14), matLaton);
+abrazadera.rotation.x = Math.PI / 2;
+abrazadera.position.set(0, 0.07, 0.78);
+escopetaCuerpo.add(abrazadera);
+
+const puntoMira = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.065, 0.03), matLaton);
+puntoMira.position.set(0, 0.155, 1.72);
+escopetaCuerpo.add(puntoMira);
+
+const corchoEnBoca = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.044, 0.14, 12), matCorcho);
+corchoEnBoca.rotation.x = Math.PI / 2;
+corchoEnBoca.position.set(0, 0.08, 1.84);
+escopetaCuerpo.add(corchoEnBoca);
+
+// ---------- Gestión de blancos en las 3 pistas ----------
+const objetivos = [];
+const hitboxes = [];
+let idObjetivoSeq = 0;
+
+function elegirTipo(pistaId, progresoTiempo) {
+  const r = Math.random();
+  const extraOro = progresoTiempo > 0.65 ? 0.06 : 0;
+  const extraBuho = progresoTiempo > 0.35 ? 0.04 : 0;
+
+  if (pistaId === 0) {
+    if (r < 0.07 + extraOro * 0.5) return 'oro';
+    if (r < 0.2 + extraBuho) return 'buho';
+    if (r < 0.48) return 'rojo';
+    return 'amarillo';
+  }
+  if (pistaId === 1) {
+    if (r < 0.14 + extraOro) return 'oro';
+    if (r < 0.32 + extraBuho) return 'buho';
+    if (r < 0.68) return 'rojo';
+    return 'amarillo';
+  }
+  // Pista superior: más rápida y jugosa
+  if (r < 0.22 + extraOro * 1.2) return 'oro';
+  if (r < 0.4 + extraBuho) return 'buho';
+  if (r < 0.8) return 'rojo';
+  return 'amarillo';
+}
+
+function puntosDeTipo(tipo) {
+  if (tipo === 'oro') return 50;
+  if (tipo === 'rojo') return 20;
+  if (tipo === 'buho') return -15;
+  return 10;
+}
+
+function construirObjetivo(pista, xInicial, tipo) {
+  const raiz = new THREE.Group();
+  raiz.position.set(xInicial, pista.y - 0.32, pista.z + (tipo === 'oro' ? 0.12 : 0));
+  raiz.scale.setScalar(pista.escala);
+  caseta.add(raiz);
+
+  const base = new THREE.Mesh(geoBaseBisagra, matLaton);
+  base.position.y = 0.04;
+  raiz.add(base);
+
+  const { pivote, hitbox } = tipo === 'buho' ? crearMallaBuho() : crearMallaPato(tipo, pista.dir);
+  raiz.add(pivote);
+
+  const obj = {
+    id: ++idObjetivoSeq,
+    pista,
+    tipo,
+    raiz,
+    pivote,
+    hitbox,
+    x: xInicial,
+    fase: Math.random() * Math.PI * 2,
+    estado: 'activo', // 'activo' | 'pendiente' | 'caido'
+    anguloCaida: 0,
+    velCaida: 0,
+    tiempoCaido: 0,
+    temblorBuho: 0,
+    velExtra: tipo === 'oro' ? 1.38 : 1
+  };
+  hitbox.userData.objetivo = obj;
+  objetivos.push(obj);
+  hitboxes.push(hitbox);
+  return obj;
+}
+
+function reconstruirMallaObjetivo(obj, nuevoTipo) {
+  const idx = hitboxes.indexOf(obj.hitbox);
+  if (idx !== -1) hitboxes.splice(idx, 1);
+  obj.raiz.remove(obj.pivote);
+
+  const { pivote, hitbox } = nuevoTipo === 'buho' ? crearMallaBuho() : crearMallaPato(nuevoTipo, obj.pista.dir);
+  obj.raiz.add(pivote);
+  obj.raiz.position.z = obj.pista.z + (nuevoTipo === 'oro' ? 0.12 : 0);
+  obj.tipo = nuevoTipo;
+  obj.pivote = pivote;
+  obj.hitbox = hitbox;
+  obj.velExtra = nuevoTipo === 'oro' ? 1.38 : 1;
+  obj.estado = 'activo';
+  obj.anguloCaida = 0;
+  obj.velCaida = 0;
+  obj.tiempoCaido = 0;
+  obj.temblorBuho = 0;
+  hitbox.userData.objetivo = obj;
+  hitboxes.push(hitbox);
+}
+
+function poblarPistas(progreso = 0) {
+  while (objetivos.length) {
+    const o = objetivos.pop();
+    caseta.remove(o.raiz);
+  }
+  hitboxes.length = 0;
+
+  for (const p of PISTAS) {
+    const paso = (LIMITE_X * 2) / p.slots;
+    for (let i = 0; i < p.slots; i++) {
+      const x = -LIMITE_X + paso * (i + 0.5);
+      // Aseguramos variedad inicial sin empezar con demasiados búhos
+      let tipo = elegirTipo(p.id, progreso);
+      if (i % 3 === 0 && tipo === 'buho') tipo = p.id === 0 ? 'amarillo' : 'rojo';
+      construirObjetivo(p, x, tipo);
+    }
+  }
+}
+poblarPistas(0);
+
+// ---------- Corchos voladores y chispas de impacto ----------
+const corchosActivos = [];
+const chispas = [];
+const geoCorchoVuelo = new THREE.CylinderGeometry(0.068, 0.056, 0.19, 10);
+const geoChispa = new THREE.SphereGeometry(0.065, 7, 6);
+const matChispaCache = new Map();
+
+function lanzarChispas(pos, colorHex, cantidad = 10) {
+  if (quieto) cantidad = Math.min(4, cantidad);
+  let mat = matChispaCache.get(colorHex);
+  if (!mat) {
+    mat = new THREE.MeshBasicMaterial({ color: colorHex });
+    matChispaCache.set(colorHex, mat);
+  }
+  for (let i = 0; i < cantidad; i++) {
+    const m = new THREE.Mesh(geoChispa, mat);
+    m.position.copy(pos);
+    const ang = Math.random() * Math.PI * 2;
+    const vel = 1.6 + Math.random() * 3.1;
+    mundo.add(m);
+    chispas.push({
+      mesh: m,
+      vx: Math.cos(ang) * vel,
+      vy: 1.4 + Math.random() * 2.8,
+      vz: 1.2 + Math.random() * 2.2,
+      vida: 0.42 + Math.random() * 0.2
+    });
+  }
+}
+
+function crearCorchoVolador(origen, destino, objetivoImpacto) {
+  const m = new THREE.Mesh(geoCorchoVuelo, matCorcho);
+  m.position.copy(origen);
+  m.lookAt(destino);
+  m.rotateX(Math.PI / 2);
+  mundo.add(m);
+  corchosActivos.push({
+    mesh: m,
+    origen: origen.clone(),
+    destino: destino.clone(),
+    objetivo: objetivoImpacto,
+    fase: 'vuelo',
+    t: 0,
+    dur: quieto ? 0.025 : 0.072,
+    vel: new THREE.Vector3(),
+    vidaRebote: 0.45
+  });
+}
+
+// ---------- Estado del juego ----------
+const estado = {
+  modo: 'inicio', // 'inicio' | 'jugando' | 'final'
+  puntos: 0,
+  mejor: Number(lee(CLAVE_MEJOR, 0)) || 0,
+  tiempo: DURACION,
+  racha: 0,
+  mejorRacha: 0,
+  disparos: 0,
+  aciertosPatos: 0,
+  patosOro: 0,
+  recarga: 0,
+  retroceso: 0,
+  destelloLuces: 0,
+  sacudida: 0,
+  ultimoSegAviso: 6,
+  rectaAvisada: false
+};
+
+mejorEl.textContent = String(estado.mejor);
+if (estado.mejor > 0) {
+  marcaInicioEl.textContent = `Tu récord actual: ${estado.mejor} pts`;
+  marcaInicioEl.hidden = false;
+}
+
+// Coordenadas normalizadas de puntería NDC (-1..1)
+const punteria = {
+  x: 0,
+  y: 0.08,
+  suaveX: 0,
+  suaveY: 0.08
+};
+const teclas = new Set();
+
+function actualizarMiraDOM() {
+  const w = lienzo.clientWidth || innerWidth;
+  const h = lienzo.clientHeight || innerHeight;
+  const px = (punteria.suaveX * 0.5 + 0.5) * w;
+  const py = (-punteria.suaveY * 0.5 + 0.5) * h;
+  miraEl.style.left = `${px}px`;
+  miraEl.style.top = `${py}px`;
+}
+
+function multiplicadorActual(racha = estado.racha) {
+  if (racha >= 6) return 3;
+  if (racha >= 3) return 2;
+  return 1;
+}
+
+function actualizarHUD() {
+  puntosEl.textContent = String(estado.puntos);
+  tiempoEl.textContent = Math.max(0, estado.tiempo).toFixed(1);
+  mejorEl.textContent = String(Math.max(estado.mejor, estado.puntos));
+
+  const mult = multiplicadorActual();
+  rachaPillEl.className = '';
+  if (mult >= 2) {
+    rachaPillEl.textContent = `×${mult} · ${estado.racha}`;
+    rachaPillEl.classList.add('activa', mult === 3 ? 'x3' : 'x2');
+  } else if (estado.racha >= 2) {
+    rachaPillEl.textContent = `racha ${estado.racha}`;
+    rachaPillEl.classList.add('activa');
+  }
+
+  cajaTiempoEl.classList.toggle('urgente', estado.modo === 'jugando' && estado.tiempo <= 10);
+}
+
+function textoFlotante(pos3D, texto, clase) {
+  const p = pos3D.clone().project(camara);
+  const w = lienzo.clientWidth || innerWidth;
+  const h = lienzo.clientHeight || innerHeight;
+  const x = (p.x * 0.5 + 0.5) * w;
+  const y = (-p.y * 0.5 + 0.5) * h;
+  const el = document.createElement('div');
+  el.className = `pop ${clase}`;
+  el.textContent = texto;
+  el.style.left = `${Math.max(36, Math.min(w - 36, x))}px`;
+  el.style.top = `${Math.max(76, Math.min(h - 60, y))}px`;
+  flotantesEl.append(el);
+  setTimeout(() => el.remove(), quieto ? 480 : 790);
+}
+
+// ---------- Sonidos sintetizados ----------
+function sfxDisparo() {
+  nota(190, { a: 560, d: 0.055, tipo: 'triangle', vol: 0.14 });
+  ruido({ d: 0.065, f: 1450, vol: 0.14, q: 1.4 });
+}
+
+function sfxPingPato(tipo, mult) {
+  const paso = mult === 3 ? 1.18 : mult === 2 ? 1.09 : 1;
+  if (tipo === 'oro') {
+    acorde([1046, 1318, 1568, 2093], { d: 0.2, tipo: 'triangle', vol: 0.11, paso: 0.042 });
+    return;
+  }
+  const base = tipo === 'rojo' ? 1480 : 1240;
+  nota(base * paso, { d: 0.19, tipo: 'triangle', vol: 0.13 });
+  nota(base * 2.02 * paso, { d: 0.13, tipo: 'sine', vol: 0.08, en: 0.008 });
+}
+
+function sfxSubidaRacha(mult) {
+  if (mult === 2) acorde([587, 880], { d: 0.14, tipo: 'triangle', vol: 0.09, paso: 0.055, en: 0.05 });
+  if (mult === 3) acorde([659, 880, 1175], { d: 0.16, tipo: 'triangle', vol: 0.1, paso: 0.05, en: 0.05 });
+}
+
+function sfxBuho() {
+  ruido({ d: 0.11, f: 380, vol: 0.16, q: 1.1 });
+  nota(240, { a: 125, d: 0.28, tipo: 'sawtooth', vol: 0.085 });
+}
+
+function sfxFallo() {
+  ruido({ d: 0.06, f: 540, vol: 0.1, q: 1.4 });
+  nota(155, { a: 95, d: 0.065, tipo: 'triangle', vol: 0.06 });
+}
+
+function sfxFinRonda(esRecord) {
+  const notas = esRecord ? [523, 659, 784, 1046, 1318] : [523, 659, 784, 1046];
+  acorde(notas, { d: 0.26, tipo: 'triangle', vol: 0.11, paso: 0.075 });
+}
+
+// ---------- Disparo y resolución de impacto ----------
+const raycaster = new THREE.Raycaster();
+const planoFondoDisparo = new THREE.Plane(new THREE.Vector3(0, 0, 1), 3.25);
+
+function obtenerBocaCanon() {
+  const v = new THREE.Vector3(0, 0.08, 1.86);
+  escopetaCuerpo.localToWorld(v);
+  return v;
+}
+
+function resolverImpacto(obj, puntoImpacto) {
+  if (!obj) {
+    estado.racha = 0;
+    sfxFallo();
+    lanzarChispas(puntoImpacto, 0xf2d9b1, 5);
+    textoFlotante(puntoImpacto, '¡Plof!', 'fallo');
+    actualizarHUD();
+    return;
+  }
+
+  if (obj.tipo === 'buho') {
+    obj.estado = 'activo';
+    obj.temblorBuho = 0.55;
+    estado.racha = 0;
+    estado.puntos = Math.max(0, estado.puntos - 15);
+    estado.sacudida = quieto ? 0 : 0.22;
+    sfxBuho();
+    lanzarChispas(puntoImpacto, 0xff5a52, 10);
+    textoFlotante(puntoImpacto, '−15 ¡Búho!', 'buho');
+    actualizarHUD();
+    return;
+  }
+
+  // ¡Pato derribado!
+  const multAntes = multiplicadorActual();
+  estado.racha += 1;
+  estado.aciertosPatos += 1;
+  if (obj.tipo === 'oro') estado.patosOro += 1;
+  if (estado.racha > estado.mejorRacha) estado.mejorRacha = estado.racha;
+
+  const mult = multiplicadorActual();
+  const base = puntosDeTipo(obj.tipo);
+  const ganados = base * mult;
+  estado.puntos += ganados;
+
+  obj.estado = 'caido';
+  obj.tiempoCaido = 0;
+  obj.velCaida = 15.5;
+
+  estado.destelloLuces = 0.42;
+  sfxPingPato(obj.tipo, mult);
+  if (mult > multAntes) sfxSubidaRacha(mult);
+
+  const colorChispa = obj.tipo === 'oro' ? 0xffe46b : obj.tipo === 'rojo' ? 0xff7b54 : 0xfff0a0;
+  lanzarChispas(puntoImpacto, colorChispa, obj.tipo === 'oro' ? 16 : 10);
+
+  const sufijo = mult > 1 ? ` ×${mult}` : '';
+  const clase = obj.tipo === 'oro' ? 'oro' : obj.tipo === 'rojo' ? 'rojo' : 'normal';
+  textoFlotante(puntoImpacto, `+${ganados}${sufijo}`, clase);
+  actualizarHUD();
+}
+
+function disparar() {
+  if (estado.modo !== 'jugando' || estado.recarga > 0) return;
+
+  estado.recarga = 0.165;
+  estado.retroceso = 1;
+  estado.disparos += 1;
+  sfxDisparo();
+
+  if (!quieto) {
+    miraEl.classList.remove('disparo');
+    void miraEl.offsetWidth;
+    miraEl.classList.add('disparo');
+    setTimeout(() => miraEl.classList.remove('disparo'), 95);
+  }
+
+  raycaster.setFromCamera(new THREE.Vector2(punteria.suaveX, punteria.suaveY), camara);
+
+  // Filtramos solo blancos actualmente erguidos
+  const activos = hitboxes.filter((h) => h.userData.objetivo?.estado === 'activo');
+  const impactos = raycaster.intersectObjects(activos, false);
+
+  const origen = obtenerBocaCanon();
+  if (impactos.length > 0) {
+    const primero = impactos[0];
+    const obj = primero.object.userData.objetivo;
+    if (obj.tipo !== 'buho') {
+      // Marcamos como pendiente para evitar doble puntuación en un disparo rapidísimo
+      obj.estado = 'pendiente';
+    }
+    crearCorchoVolador(origen, primero.point, obj);
+  } else {
+    const destino = new THREE.Vector3();
+    raycaster.ray.intersectPlane(planoFondoDisparo, destino);
+    if (!destino.lengthSq()) {
+      raycaster.ray.at(12, destino);
+    }
+    crearCorchoVolador(origen, destino, null);
+  }
+}
+
+// ---------- Flujo de ronda ----------
+function premioPorPuntos(pts) {
+  if (pts >= 1400) return '¡Rey de la verbena!';
+  if (pts >= 950) return 'Oso gigante de feria';
+  if (pts >= 600) return 'Peluche de primera';
+  if (pts >= 300) return 'Llavero de pato dorado';
+  return 'Chupa-chups de consolación';
+}
+
+function iniciarRonda() {
+  estado.modo = 'jugando';
+  estado.puntos = 0;
+  estado.tiempo = DURACION;
+  estado.racha = 0;
+  estado.mejorRacha = 0;
+  estado.disparos = 0;
+  estado.aciertosPatos = 0;
+  estado.patosOro = 0;
+  estado.recarga = 0.08;
+  estado.retroceso = 0;
+  estado.destelloLuces = 0.35;
+  estado.sacudida = 0;
+  estado.ultimoSegAviso = 6;
+  estado.rectaAvisada = false;
+
+  avisoRectaEl.classList.remove('visible');
+  inicioEl.hidden = true;
+  finalEl.hidden = true;
+  document.body.classList.remove('en-menu');
+  document.body.classList.add('jugando');
+
+  poblarPistas(0);
+  actualizarHUD();
+  actualizarMiraDOM();
+  acorde([440, 554, 659], { d: 0.14, tipo: 'triangle', vol: 0.09, paso: 0.055 });
+}
+
+function terminarRonda() {
+  estado.modo = 'final';
+  avisoRectaEl.classList.remove('visible');
+  document.body.classList.remove('jugando');
+  document.body.classList.add('en-menu');
+
+  const esRecord = estado.puntos > estado.mejor;
+  if (esRecord) {
+    estado.mejor = estado.puntos;
+    guarda(CLAVE_MEJOR, estado.mejor);
+    marca(SLUG, `Récord: ${estado.mejor} pts`);
+  } else if (estado.mejor > 0) {
+    marca(SLUG, `Récord: ${estado.mejor} pts`);
+  }
+
+  const precision = estado.disparos > 0 ? Math.round((estado.aciertosPatos / estado.disparos) * 100) : 0;
+  premioFinalEl.textContent = premioPorPuntos(estado.puntos);
+  puntosFinalEl.textContent = `${estado.puntos} pts`;
+  nuevoRecordEl.hidden = !esRecord;
+  statPatosEl.textContent = String(estado.aciertosPatos);
+  statRachaEl.textContent = String(estado.mejorRacha);
+  statPrecisionEl.textContent = `${precision}%`;
+
+  actualizarHUD();
+  finalEl.hidden = false;
+  sfxFinRonda(esRecord);
+  $('#otra').focus({ preventScroll: true });
+}
+
+$('#empezar').addEventListener('click', iniciarRonda);
+$('#otra').addEventListener('click', iniciarRonda);
+
+// ---------- Entrada: ratón, táctil y teclado ----------
+function apuntarDesdeCliente(clientX, clientY) {
+  const rect = lienzo.getBoundingClientRect();
+  const nx = ((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
+  const ny = -(((clientY - rect.top) / Math.max(1, rect.height)) * 2 - 1);
+  punteria.x = Math.max(-0.96, Math.min(0.96, nx));
+  punteria.y = Math.max(-0.88, Math.min(0.88, ny));
+}
+
+lienzo.addEventListener('pointermove', (e) => {
+  if (estado.modo !== 'jugando') return;
+  apuntarDesdeCliente(e.clientX, e.clientY);
+  if (e.pointerType !== 'touch') {
+    punteria.suaveX = punteria.x;
+    punteria.suaveY = punteria.y;
+    actualizarMiraDOM();
+  }
+});
+
+lienzo.addEventListener('pointerdown', (e) => {
+  if (estado.modo !== 'jugando') return;
+  if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+  apuntarDesdeCliente(e.clientX, e.clientY);
+  punteria.suaveX = punteria.x;
+  punteria.suaveY = punteria.y;
+  actualizarMiraDOM();
+  disparar();
+});
+
+addEventListener('keydown', (e) => {
+  const k = e.code;
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(k)) {
+    e.preventDefault();
+  }
+  teclas.add(k);
+
+  if (k === 'Space' || k === 'Enter') {
+    if (estado.modo === 'jugando') {
+      disparar();
+    } else if (estado.modo === 'inicio' && !inicioEl.hidden && document.activeElement?.id !== 'sonido') {
+      iniciarRonda();
+    } else if (estado.modo === 'final' && !finalEl.hidden && document.activeElement?.id !== 'sonido') {
+      iniciarRonda();
+    }
+  }
+});
+
+addEventListener('keyup', (e) => {
+  teclas.delete(e.code);
+});
+
+addEventListener('blur', () => teclas.clear());
+
+// ---------- Bucle principal ----------
+const vecApunte = new THREE.Vector3();
+const planoMiraEscopeta = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0.5);
+
+bucle((dt, t) => {
+  // Control suave con teclado
+  if (estado.modo === 'jugando') {
+    let dx = 0, dy = 0;
+    if (teclas.has('ArrowLeft') || teclas.has('KeyA')) dx -= 1;
+    if (teclas.has('ArrowRight') || teclas.has('KeyD')) dx += 1;
+    if (teclas.has('ArrowUp') || teclas.has('KeyW')) dy += 1;
+    if (teclas.has('ArrowDown') || teclas.has('KeyS')) dy -= 1;
+    if (dx || dy) {
+      const mag = Math.hypot(dx, dy);
+      const vel = 1.48;
+      punteria.x = Math.max(-0.94, Math.min(0.94, punteria.x + (dx / mag) * vel * dt));
+      punteria.y = Math.max(-0.84, Math.min(0.84, punteria.y + (dy / mag) * vel * dt));
+    }
+  } else {
+    // Suave paseo de cámara/escopeta en menú
+    punteria.x = Math.sin(t * 0.45) * 0.22;
+    punteria.y = 0.06 + Math.cos(t * 0.6) * 0.08;
+  }
+
+  const factorSuave = Math.min(1, dt * 24);
+  punteria.suaveX += (punteria.x - punteria.suaveX) * factorSuave;
+  punteria.suaveY += (punteria.y - punteria.suaveY) * factorSuave;
+  actualizarMiraDOM();
+
+  // Temporizador y ritmo de ronda
+  let progreso = 0;
+  if (estado.modo === 'jugando') {
+    estado.tiempo -= dt;
+    progreso = Math.min(1, Math.max(0, (DURACION - estado.tiempo) / DURACION));
+
+    if (estado.tiempo <= 15 && !estado.rectaAvisada) {
+      estado.rectaAvisada = true;
+      avisoRectaEl.classList.add('visible');
+      acorde([587, 740, 880], { d: 0.14, tipo: 'triangle', vol: 0.09, paso: 0.05 });
+      setTimeout(() => avisoRectaEl.classList.remove('visible'), 2400);
+    }
+
+    const segRest = Math.ceil(estado.tiempo);
+    if (segRest <= 5 && segRest >= 1 && segRest < estado.ultimoSegAviso) {
+      estado.ultimoSegAviso = segRest;
+      nota(segRest === 1 ? 880 : 660, { d: 0.055, tipo: 'triangle', vol: 0.085 });
+    }
+
+    if (estado.tiempo <= 0) {
+      estado.tiempo = 0;
+      terminarRonda();
+    } else {
+      actualizarHUD();
+    }
+  }
+
+  if (estado.recarga > 0) estado.recarga = Math.max(0, estado.recarga - dt);
+  if (estado.retroceso > 0) estado.retroceso = Math.max(0, estado.retroceso - dt * 6.4);
+  if (estado.destelloLuces > 0) estado.destelloLuces = Math.max(0, estado.destelloLuces - dt);
+  if (estado.sacudida > 0) estado.sacudida = Math.max(0, estado.sacudida - dt * 2.8);
+
+  // Sacudida sutil solo si el usuario no pidió reducir movimiento
+  if (!quieto && estado.sacudida > 0) {
+    camara.position.x = (Math.random() - 0.5) * estado.sacudida * 0.25;
+  } else {
+    camara.position.x *= 0.82;
+  }
+
+  // Posición y orientación de la escopeta de corchos en primer plano
+  escopetaGrupo.position.set(
+    camara.position.x + punteria.suaveX * 0.65,
+    camara.position.y - 1.55 + punteria.suaveY * 0.22,
+    camara.position.z - 2.35
+  );
+  raycaster.setFromCamera(new THREE.Vector2(punteria.suaveX, punteria.suaveY), camara);
+  raycaster.ray.intersectPlane(planoMiraEscopeta, vecApunte);
+  if (!vecApunte.lengthSq()) raycaster.ray.at(8, vecApunte);
+  escopetaGrupo.lookAt(vecApunte);
+
+  const patada = quieto ? estado.retroceso * 0.04 : estado.retroceso;
+  escopetaCuerpo.position.z = -patada * 0.26;
+  escopetaCuerpo.rotation.x = -patada * 0.19;
+  corchoEnBoca.visible = estado.recarga <= 0.04;
+
+  // Balanceo suave de las olas de madera
+  for (const ola of olasAnimadas) {
+    const amp = quieto ? 0.01 : 0.038;
+    ola.mesh.position.y = ola.baseY + Math.sin(t * 2.2 + ola.fase) * amp;
+  }
+
+  // Movimiento de los patos y búhos en las 3 pistas
+  const factorVel = estado.modo === 'jugando' ? 1 + progreso * 0.36 : 0.65;
+  for (const obj of objetivos) {
+    const vel = obj.pista.velBase * obj.velExtra * factorVel;
+    obj.x += obj.pista.dir * vel * dt;
+
+    // Envolver por los bastidores laterales y regenerar el blanco
+    const salioDer = obj.pista.dir > 0 && obj.x > LIMITE_X;
+    const salioIzq = obj.pista.dir < 0 && obj.x < -LIMITE_X;
+    if (salioDer || salioIzq) {
+      obj.x = obj.pista.dir > 0 ? -LIMITE_X : LIMITE_X;
+      reconstruirMallaObjetivo(obj, elegirTipo(obj.pista.id, progreso));
+    }
+
+    const ampBob = quieto ? 0.015 : (obj.tipo === 'oro' ? 0.085 : 0.055);
+    const freqBob = obj.tipo === 'oro' ? 6.2 : 3.8;
+    const bob = obj.estado === 'caido' ? 0 : Math.sin(t * freqBob + obj.fase) * ampBob;
+    obj.raiz.position.x = obj.x;
+    obj.raiz.position.y = obj.pista.y - 0.32 + bob;
+
+    if (obj.estado === 'caido') {
+      obj.tiempoCaido += dt;
+      // Bisagra abatiendo hacia atrás con rebote metálico
+      const objetivoAng = -Math.PI * 0.48;
+      obj.anguloCaida += obj.velCaida * dt * -1;
+      if (obj.anguloCaida < objetivoAng) {
+        obj.anguloCaida = objetivoAng;
+        obj.velCaida = -obj.velCaida * 0.34;
+        if (Math.abs(obj.velCaida) < 0.8) obj.velCaida = 0;
+      } else {
+        obj.velCaida += 24 * dt;
+      }
+      obj.pivote.rotation.x = obj.anguloCaida;
+      obj.pivote.rotation.z = 0;
+
+      // Si lleva un rato abatido, vuelve a levantarse lejos o tras ~2.8s
+      if (obj.tiempoCaido > 2.8) {
+        obj.estado = 'activo';
+        obj.anguloCaida = 0;
+        obj.pivote.rotation.x = 0;
+      }
+    } else if (obj.temblorBuho > 0) {
+      obj.temblorBuho = Math.max(0, obj.temblorBuho - dt);
+      obj.pivote.rotation.z = Math.sin(obj.temblorBuho * 38) * 0.24;
+      obj.pivote.rotation.x = Math.sin(obj.temblorBuho * 18) * 0.14;
+    } else {
+      obj.pivote.rotation.x = 0;
+      obj.pivote.rotation.z = quieto ? 0 : Math.cos(t * 3.1 + obj.fase) * 0.055;
+    }
+  }
+
+  // Corchos en vuelo y rebote tras el impacto
+  for (let i = corchosActivos.length - 1; i >= 0; i--) {
+    const c = corchosActivos[i];
+    if (c.fase === 'vuelo') {
+      c.t += dt / c.dur;
+      if (c.objetivo) {
+        // Sigue suavemente al blanco en los pocos milisegundos de vuelo
+        c.objetivo.hitbox.getWorldPosition(c.destino);
+      }
+      const u = Math.min(1, c.t);
+      c.mesh.position.lerpVectors(c.origen, c.destino, u);
+      c.mesh.position.y += Math.sin(u * Math.PI) * 0.14;
+      c.mesh.rotation.z += dt * 18;
+
+      if (u >= 1) {
+        resolverImpacto(c.objetivo, c.destino);
+        c.fase = 'rebote';
+        c.vel.set((Math.random() - 0.5) * 3.4, 2.2 + Math.random() * 1.4, 3.0 + Math.random() * 1.6);
+      }
+    } else {
+      c.vidaRebote -= dt;
+      c.vel.y -= 11.5 * dt;
+      c.mesh.position.addScaledVector(c.vel, dt);
+      c.mesh.rotation.x += dt * 11;
+      c.mesh.rotation.y += dt * 9;
+      if (c.vidaRebote <= 0) {
+        mundo.remove(c.mesh);
+        corchosActivos.splice(i, 1);
+      }
+    }
+  }
+
+  // Chispas metálicas
+  for (let i = chispas.length - 1; i >= 0; i--) {
+    const s = chispas[i];
+    s.vida -= dt;
+    s.vy -= 9.8 * dt;
+    s.mesh.position.x += s.vx * dt;
+    s.mesh.position.y += s.vy * dt;
+    s.mesh.position.z += s.vz * dt;
+    s.mesh.scale.setScalar(Math.max(0.01, s.vida * 2.1));
+    if (s.vida <= 0) {
+      mundo.remove(s.mesh);
+      chispas.splice(i, 1);
+    }
+  }
+
+  // Luces de feria parpadeantes + destello en cada diana
+  const mult = multiplicadorActual();
+  const velLuces = quieto ? 1.2 : (mult === 3 ? 11 : mult === 2 ? 7 : 3.8);
+  const brilloExtra = estado.destelloLuces > 0 ? 1.55 : 0;
+  luzMarquesina.intensity = 2.1 + brilloExtra * 1.4 + (quieto ? 0 : Math.sin(t * 4) * 0.18);
+
+  for (const b of bombillas) {
+    const onda = Math.sin(t * velLuces - b.idx * 0.72);
+    const encendida = onda > -0.1 || estado.destelloLuces > 0;
+    b.mat.emissiveIntensity = encendida ? 1.5 + brilloExtra : 0.25;
+    if (estado.destelloLuces > 0) {
+      b.mat.emissive.setHex(0xffe184);
+    } else if (mult === 3 && b.idx % 2 === 0) {
+      b.mat.emissive.setHex(0xff7742);
+    } else {
+      b.mat.emissive.setHex(0xffb845);
+    }
+  }
+});
+</script>
+<script src="/catalogo/shared/pieza.js" data-pos="abajo-izquierda"></script>
+</body>
+</html>
