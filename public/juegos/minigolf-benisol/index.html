@@ -96,7 +96,8 @@ const LADOS = { q: 'db', e: 'ib', z: 'da', c: 'ia' };
 
 function suelo(h) {
   const p = [], c = [], S = 8, d = T / S;
-  const v = (x, z, k) => { p.push(x, h.y(x, z), z); c.push(k.r, k.g, k.b); };
+  // Cuanto más alto, más claro: así se ven las cuestas también desde arriba
+  const v = (x, z, k) => { const y = h.y(x, z), a = lim(y * 0.3, 0, 0.5); p.push(x, y, z); c.push(mezcla(k.r, 0.85, a), mezcla(k.g, 0.95, a), mezcla(k.b, 0.45, a)); };
   h.mapa.forEach((fila, j) => [...fila].forEach((q, i) => {
     if (q === ' ') return;
     const k = (q === 's' ? ARENA : FIELTRO)[(i + j) % 2], x0 = i * T, z0 = j * T, x1 = x0 + T, z1 = z0 + T;
@@ -114,7 +115,7 @@ function suelo(h) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
   // Normales de la pendiente, para que las cuestas no salgan a trozos
   const nn = [], e = 0.05;
-  for (let i = 0; i < p.length; i += 3) { const n = V((h.y(p[i] - e, p[i + 2]) - h.y(p[i] + e, p[i + 2])) / (2 * e), 1, (h.y(p[i], p[i + 2] - e) - h.y(p[i], p[i + 2] + e)) / (2 * e)).normalize(); nn.push(n.x, n.y, n.z); }
+  for (let i = 0; i < p.length; i += 3) { const n = V((h.y(p[i] - e, p[i + 2]) - h.y(p[i] + e, p[i + 2])) / (2 * e), 0.5, (h.y(p[i], p[i + 2] - e) - h.y(p[i], p[i + 2] + e)) / (2 * e)).normalize(); nn.push(n.x, n.y, n.z); }
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nn, 3));
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); m.receiveShadow = true;
   return m;
@@ -184,18 +185,11 @@ function decorado(h, i, padre) {
     puestos.push([x, z]); n++;
     const c = colores[Math.floor(azar() * 4)], q = azar();
     // Las palmeras, solo al fondo: delante taparían la bola
-    if (q < 0.4 && z < l * 0.55) palmera(x, z, 4 + azar() * 2, padre);
+    if (q < 0.5 && z < l * 0.5 && x < w * 0.6) palmera(x, z, 4 + azar() * 2, padre);
     else if (q < 0.75) sombrilla(x, z, c, padre);
     else if (q < 0.87) { const b = malla(new THREE.SphereGeometry(0.5, 14, 10), c, x, -0.2, z, padre), t = malla(new THREE.TorusGeometry(0.5, 0.07, 6, 18), '#fffaf0', x, -0.2, z, padre); t.rotation.set(1, azar() * 3, 0); b.rotation.x = 1; }
     else { malla(new THREE.BoxGeometry(1.1, 0.06, 2.2), c, x, -0.66, z, padre).rotation.y = azar() * 3; }
   }
-  // Los hoteles de Benisol, al fondo
-  for (let k = 0; k < 9; k++) {
-    const a = 9 + azar() * 16, x = w / 2 - 34 + k * 8.5, z = -34 - azar() * 6;
-    malla(new THREE.BoxGeometry(5, a, 4), ['#fff3dd', '#ffd9b8', '#ffffff', '#f7c6a4'][k % 4], x, a / 2 - 1, z, padre).castShadow = false;
-    for (let y = 1.5; y < a - 1; y += 1.6) malla(new THREE.BoxGeometry(5.1, 0.5, 4.1), '#58a7bd', x, y, z, padre).castShadow = false;
-  }
-  const costa = malla(new THREE.BoxGeometry(110, 1, 14), '#f0cf90', w / 2, -1.1, -36, padre); costa.castShadow = false;
 }
 
 function levanta(i) {
@@ -333,7 +327,8 @@ addEventListener('keydown', (e) => {
   if (e.key === 'ArrowLeft') mira.ang -= giro; else if (e.key === 'ArrowRight') mira.ang += giro;
   else if (e.key === 'ArrowUp') mira.f = lim(mira.f + 0.05, 0, 1); else if (e.key === 'ArrowDown') mira.f = lim(mira.f - 0.05, 0, 1);
   else if (e.code === 'Space' || e.key === 'Enter') { if (mira.f < 0.04) dice('Dale fuerza con la flecha arriba', 2500); else pega(); } else return;
-  if (!mira.f && e.key.startsWith('ArrowL') + e.key.startsWith('ArrowR')) mira.f = 0.3;
+  // Al girar sin fuerza puesta no se vería la línea de tiro
+  if (!mira.f && ['ArrowLeft', 'ArrowRight'].includes(e.key)) mira.f = 0.3;
   e.preventDefault();
 });
 $('#empezar').addEventListener('click', empieza); $('#otra').addEventListener('click', empieza);

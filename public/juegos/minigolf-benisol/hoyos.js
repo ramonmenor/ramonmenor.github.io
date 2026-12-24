@@ -11,23 +11,23 @@ export const HOYOS = [
   { nombre: 'Flotadores', par: 3, color: '#e8432e', mapa: [
     'q...e', '..x..', '.....', '.....', '.....', '.....', '.....', '.....', '..o..', 'z...c'],
     flotadores: [[1.3, 3], [3.7, 3], [2.5, 4.4], [1.1, 5.8], [3.9, 5.8]] },
-  { nombre: 'La duna', par: 3, color: '#3f7fc4', mapa: [
+  { nombre: 'La duna', par: 3, pista: 'Hay que pasar la cuesta. La arena de los lados frena', color: '#3f7fc4', mapa: [
     ' ... ', ' .x. ', ' ... ', 's...s', 's...s', 's...s', ' ... ', ' ... ', ' .o. ', ' ... '],
     alto: (x, z) => 1.25 * Math.exp(-(((z - 4.5) / 1.05) ** 2)) },
-  { nombre: 'El molino', par: 3, color: '#2c6fb0', mapa: [
+  { nombre: 'El molino', par: 3, pista: 'Espera a que se aparte el aspa', color: '#2c6fb0', mapa: [
     'q...e', '..x..', '.....', 'z...c', '  .  ', 'q...e', '.....', '.....', '..o..', 'z...c'],
     molino: [2.5, 4.5] },
-  { nombre: 'La paella', par: 3, color: '#f29b1f', mapa: [
+  { nombre: 'La paella', par: 3, pista: 'Bola en el arroz, un golpe de castigo', color: '#f29b1f', mapa: [
     '  ...  ', '  .x.  ', 'q.....e', '.......', '.......', '.......', '.......', 'z.....c', '  ...  ', '  .o.  ', '  ...  '],
     paella: [3.5, 5, 1.8] },
-  { nombre: 'El tobogán', par: 3, color: '#1f9ec4', mapa: [
+  { nombre: 'El tobogán', par: 3, pista: 'Sube la cuesta y métela por el tubo', color: '#1f9ec4', mapa: [
     '.....  ', '.x...  ', '.....  ', '       ', '    ...', '    ...', 'q......', '......c', '...    ', '.o.    ', '...    '],
     alto: (x, z) => (z > 3 ? 1.7 * suave(6.9, 5.6, z) * suave(3.2, 4.4, x) : 0),
     tubo: { de: [5.5, 4.7], a: [4.3, 1.5], dir: [-1, 0], v: 4.2 } },
   { nombre: 'Salen las barcas', par: 3, color: '#e0457b', mapa: [
     'q...e', '..x..', '.....', '.....', '.....', '.....', '.....', '.....', '.....', '..o..', 'z...c'],
     barcas: [[3, 1.15, 0], [5, 1.5, 2], [7, 1.0, 4]] },
-  { nombre: 'El peñón', par: 4, color: '#7a5bb5', mapa: [
+  { nombre: 'El peñón', par: 4, pista: 'El hoyo está en lo alto', color: '#7a5bb5', mapa: [
     'q.....e', '.......', '...x...', '.......', 'z.....c', '  ...  ', '  ...  ', '  ...  ', '  .o.  ', '  ...  '],
     alto: (x, z) => 1.35 * (1 - suave(0.7, 2.2, Math.hypot(x - 3.5, z - 2.5))) },
 ];
