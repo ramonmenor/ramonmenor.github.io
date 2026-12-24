@@ -43,7 +43,7 @@ El proyecto está diseñado bajo un modelo de **suite de herramientas desacoplad
 
 ## 🧺 Catálogo de Landings & Componentes (`/catalogo/`)
 
-Ciento noventa piezas originales sin librerías: ciento veinte landings (comercio, viajes, oficios, servicios, medios, construcción, salud, automoción, hostelería, profesionales, belleza y turismo) y setenta componentes interactivos (menús, tema, formularios, avisos, scroll, carruseles y fechas), con diez piezas por categoría.
+Doscientas piezas originales sin librerías: ciento treinta landings (comercio, viajes, oficios, servicios, medios, construcción, salud, automoción, hostelería, profesionales, belleza, turismo y eventos) y setenta componentes interactivos (menús, tema, formularios, avisos, scroll, carruseles y fechas), con diez piezas por categoría.
 
 - **Piezas (`public/catalogo/<slug>/`)**: un `index.html` que solo comparte con las demás las fuentes y la barra del catálogo, con `previa.webp` y `previa.mp4` para la tarjeta. Con `?limpio` en la URL se oculta la barra del catálogo.
 - **Datos (`src/data/catalogo.json`)**: de aquí salen la página, el buscador rápido y la navegación entre piezas. Para añadir una pieza, crea su carpeta y su entrada en este archivo.
