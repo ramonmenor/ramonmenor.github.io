@@ -1,0 +1,82 @@
+[
+  {
+    "slug": "un-piso-mas",
+    "titulo": "Un piso más",
+    "rato": "minuto",
+    "genero": "Reflejos",
+    "dura": "1 minuto",
+    "tecnicas": ["three.js"],
+    "gesto": "Un solo botón",
+    "desc": "La grúa trae otra planta y tú decides cuándo soltarla. Lo que sobresale se cae a la calle. Empiezas al amanecer y, si aciertas, acabas entre estrellas."
+  },
+  {
+    "slug": "cercanias",
+    "titulo": "Cercanías",
+    "rato": "minuto",
+    "genero": "Arcade",
+    "dura": "2 minutos",
+    "tecnicas": ["Canvas"],
+    "gesto": "Flechas o deslizar",
+    "desc": "La serpiente de toda la vida, pero es un tren. Cada viajero es un vagón más. Puedes dejarlos en la estación cuando quieras: cuantos más lleves, más vale cada uno."
+  },
+  {
+    "slug": "minigolf-benisol",
+    "titulo": "Minigolf Benisol",
+    "rato": "cafe",
+    "genero": "Puntería",
+    "dura": "10 minutos",
+    "tecnicas": ["three.js"],
+    "gesto": "Tirar hacia atrás y soltar",
+    "desc": "Nueve hoyos junto a la playa, con molino, toboganes, sombrillas y una paella que se traga las bolas."
+  },
+  {
+    "slug": "correo-de-las-islas",
+    "titulo": "Correo de las islas",
+    "rato": "cafe",
+    "genero": "Vuelo",
+    "dura": "5 minutos",
+    "tecnicas": ["three.js"],
+    "gesto": "Flechas o arrastrar",
+    "desc": "Pilotas la avioneta del correo. Hay ocho paquetes, ocho islas y se hace de noche. Se dejan caer en paracaídas, así que calcula."
+  },
+  {
+    "slug": "brisca",
+    "titulo": "Brisca",
+    "rato": "cafe",
+    "genero": "Cartas",
+    "dura": "5 minutos",
+    "tecnicas": ["SVG"],
+    "gesto": "Tocar una carta",
+    "desc": "A dos, con baraja española, contra Fermina, que lleva cuarenta años jugando en la misma mesa y se le nota."
+  },
+  {
+    "slug": "punto-de-cruz",
+    "titulo": "Punto de cruz",
+    "rato": "cafe",
+    "genero": "Lógica",
+    "dura": "de 2 a 15 minutos",
+    "tecnicas": ["DOM", "SVG"],
+    "gesto": "Tocar casillas",
+    "desc": "Los números dicen cuántas puntadas seguidas lleva cada fila. Con eso basta para saber qué se está bordando. Quince labores, de la fácil a la de domingo."
+  },
+  {
+    "slug": "faro-punta-gris",
+    "titulo": "El faro de Punta Gris",
+    "rato": "tarde",
+    "genero": "Aventura gráfica",
+    "dura": "40 minutos",
+    "tecnicas": ["Canvas"],
+    "gesto": "Apuntar y hacer clic",
+    "desc": "Una noche de tormenta, un faro apagado y un barco que no ve las rocas. Verbos, inventario y una gaviota que sabe más de lo que dice, en dos capítulos."
+  },
+  {
+    "slug": "caso-del-roscon",
+    "titulo": "El caso del roscón",
+    "rato": "tarde",
+    "genero": "Detectives",
+    "dura": "30 minutos",
+    "tecnicas": ["Canvas"],
+    "gesto": "Apuntar y hacer clic",
+    "desc": "Noche de Reyes en la pastelería. Alguien se ha llevado el haba de oro del roscón y todos tienen algo que esconder. Reúne pistas y acusa, pero solo si puedes probarlo."
+  }
+]

@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Minigolf Benisol</title>
+<meta name="description" content="Nueve hoyos junto a la playa, con molino, tobogán, flotadores y una paella que se traga las bolas. Minigolf en 3D.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/catalogo/shared/pieza.css">
+<style>
+  @font-face { font-family: "Yellowtail"; src: url("/catalogo/shared/fonts/yellowtail.woff2") format("woff2"); font-display: swap; }
+  @font-face { font-family: "Rubik"; src: url("/catalogo/shared/fonts/rubik.woff2") format("woff2"); font-weight: 300 900; font-display: swap; }
+  :root { --marino: #0f3f56; --rojo: #f2542d; --crema: #fffaf0; --hoyo: #f2542d; }
+  html, body { height: 100%; overflow: hidden; }
+  body { font: 500 17px/1.4 "Rubik", system-ui, sans-serif; color: var(--marino); background: #37c3cf; user-select: none; -webkit-user-select: none; }
+  #campo { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  #campo.tira { cursor: grabbing; }
+  #placa { position: fixed; top: max(14px, env(safe-area-inset-top)); left: 14px; display: flex; align-items: center; gap: 14px; padding: 9px 20px 9px 9px; background: var(--crema); border-radius: 14px; }
+  #placa[hidden] { display: none; }
+  #num { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 8px; color: #fff; background: var(--hoyo); font-size: 32px; font-weight: 800; line-height: 1; }
+  #placa h2 { font-size: 19px; font-weight: 700; line-height: 1.2; }
+  #placa p { font-variant-numeric: tabular-nums; }
+  #total { position: fixed; top: max(14px, env(safe-area-inset-top)); right: 14px; padding: 9px 16px; background: var(--marino); color: #fff; border-radius: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  #total[hidden] { display: none; }
+  #dice { position: fixed; left: 0; right: 0; bottom: 84px; text-align: center; pointer-events: none; }
+  #dice span { display: inline-block; padding: 8px 18px; background: var(--crema); border-radius: 12px; }
+  #dice span:empty { display: none; }
+  #canto { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; font: 400 clamp(64px, 13vmin, 150px)/1 "Yellowtail", cursive; color: #fff; text-align: center; text-shadow: 0 4px 0 var(--marino), 3px 0 0 var(--marino), -3px 0 0 var(--marino), 0 -3px 0 var(--marino), 0 8px 0 var(--marino); opacity: 0; transform: scale(.7) rotate(-5deg); transition: .35s cubic-bezier(.2, 1.6, .4, 1); }
+  #canto.sale { opacity: 1; transform: rotate(-5deg); }
+  /* La postal de saludos */
+  .postal { position: fixed; left: clamp(20px, 6vw, 96px); top: 50%; transform: translateY(-50%) rotate(-1.5deg); width: min(440px, calc(100vw - 32px)); padding: 30px 30px 28px; background: #fff; border: 12px solid #fff; outline: 2px solid var(--rojo); outline-offset: -12px; box-shadow: 0 14px 40px rgba(6, 50, 70, .35); }
+  .postal[hidden] { display: none; }
+  h1 { font-weight: 800; font-size: 60px; line-height: .8; color: var(--marino); letter-spacing: -.03em; margin-bottom: 20px; }
+  h1 span { display: block; font: 400 78px/.86 "Yellowtail", cursive; color: var(--rojo); letter-spacing: 0; margin-left: -6px; }
+  .postal h2 { font: 400 60px/.95 "Yellowtail", cursive; color: var(--rojo); margin-bottom: 12px; }
+  .postal p { margin-bottom: 18px; }
+  .boton { padding: 15px 24px; font-size: 18px; font-weight: 700; color: #fff; background: var(--rojo); border: 0; border-radius: 10px; }
+  .boton:hover { background: #d9431e; }
+  button:focus-visible { outline: 3px solid var(--marino); outline-offset: 3px; }
+  #sonido { position: fixed; right: 14px; bottom: max(14px, env(safe-area-inset-bottom)); height: 42px; padding: 0 14px; font-size: 15px; font-weight: 600; color: #fff; background: var(--marino); border: 0; border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 18px; font-variant-numeric: tabular-nums; }
+  td, th { padding: 4px 0; text-align: right; font-weight: 500; border-bottom: 1px solid #cfe3e6; font-size: 16px; }
+  th:first-child { text-align: left; } thead th { font-weight: 700; } tfoot td, tfoot th { font-weight: 800; border: 0; font-size: 19px; padding-top: 8px; }
+  td.bien { color: #0a7d4f; font-weight: 800; } td.mal { color: #c2310f; font-weight: 800; }
+  @media (max-width: 700px), (orientation: portrait) {
+    .postal { left: 50%; top: auto; bottom: 74px; transform: translateX(-50%) rotate(-1deg); padding: 18px 18px 16px; max-height: calc(100dvh - 100px); overflow: auto; }
+    h1 { font-size: 46px; } h1 span { font-size: 62px; }
+    #placa { padding: 6px 14px 6px 6px; gap: 10px; } #placa h2 { font-size: 16px; } #placa p { font-size: 14px; } #num { width: 44px; height: 44px; font-size: 26px; }
+    #total { top: auto; bottom: max(14px, env(safe-area-inset-bottom)); right: 154px; height: 42px; padding: 0 12px; line-height: 42px; border-radius: 10px; font-size: 14px; display: none; }
+  }
+  @media (max-height: 520px) and (orientation: landscape) { h1 { font-size: 34px; margin-bottom: 10px; } h1 span { font-size: 46px; } .postal { top: 44%; padding: 12px 18px; } .postal p { margin-bottom: 10px; font-size: 15px; } .postal { max-height: 80dvh; overflow: auto; } }
+</style>
+</head>
+<body>
+<canvas id="campo" tabindex="0" aria-label="Campo de minigolf. Flechas a los lados para apuntar, arriba y abajo para la fuerza, espacio para golpear."></canvas>
+<div id="placa" hidden><div id="num">1</div><div><h2 id="nombre"></h2><p id="golpes"></p></div></div>
+<div id="total" hidden></div>
+<div id="canto" aria-hidden="true"></div>
+<div id="dice" role="status"><span></span></div>
+
+<section class="postal" id="inicio">
+  <h1><span>Minigolf</span> Benisol</h1>
+  <p>Nueve hoyos frente al mar. Tira hacia atrás desde cualquier sitio, como con un tirachinas, y suelta. Con el teclado: flechas y barra espaciadora.</p>
+  <button class="boton" id="empezar" type="button">Coger el palo</button>
+</section>
+<section class="postal" id="final" hidden>
+  <h2 id="titulo"></h2>
+  <table><thead><tr><th>Hoyo</th><th>Par</th><th>Tú</th></tr></thead><tbody id="tarjeta"></tbody><tfoot id="suma"></tfoot></table>
+  <p id="cierre"></p>
+  <button class="boton" id="otra" type="button">Jugar otra vuelta</button>
+</section>
+<button id="sonido" type="button"></button>
+
+<script type="module">
+import { THREE, escena, tirar } from '../shared/escena.js';
+import { $, lim, mezcla, quieto, lee, guarda, marca, dado, nota, acorde, ruido, botonSonido } from '../shared/juego.js';
+import { HOYOS, T, R, HOYO, PASO, paso, golpe, cajas, giroMolino, saleDelTubo } from './hoyos.js';
+
+const lienzo = $('#campo');
+const { mundo, camara, bucle, alMedir } = escena(lienzo, { fondo: 0x37c3cf });
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const lam = (color, op = {}) => new THREE.MeshLambertMaterial({ color, ...op });
+const malla = (g, m, x = 0, y = 0, z = 0, padre) => { const o = new THREE.Mesh(g, typeof m === 'string' ? lam(m) : m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; padre?.add(o); return o; };
+
+// ---------- Luz de mediodía largo ----------
+mundo.add(new THREE.HemisphereLight(0xe8fbff, 0xe0b070, 1.5));
+const sol = new THREE.DirectionalLight(0xfff1d0, 2.7);
+sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); sol.shadow.bias = -0.0008; sol.shadow.normalBias = 0.03;
+Object.assign(sol.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 80 });
+mundo.add(sol, sol.target);
+
+// ---------- Cada hoyo se levanta con su mapa ----------
+let H = null, grupo = null, moviles = [], bandera = null, tuboCurva = null;
+const FIELTRO = [new THREE.Color('#2fa36b'), new THREE.Color('#34ad73')], ARENA = [new THREE.Color('#efcf86'), new THREE.Color('#eac77a')];
+const LADOS = { q: 'db', e: 'ib', z: 'da', c: 'ia' };
+
+function suelo(h) {
+  const p = [], c = [], S = 8, d = T / S;
+  const v = (x, z, k) => { p.push(x, h.y(x, z), z); c.push(k.r, k.g, k.b); };
+  h.mapa.forEach((fila, j) => [...fila].forEach((q, i) => {
+    if (q === ' ') return;
+    const k = (q === 's' ? ARENA : FIELTRO)[(i + j) % 2], x0 = i * T, z0 = j * T, x1 = x0 + T, z1 = z0 + T;
+    if (LADOS[q]) {
+      const t = { q: [[x1, z0], [x0, z1], [x1, z1]], e: [[x0, z0], [x0, z1], [x1, z1]], z: [[x0, z0], [x1, z1], [x1, z0]], c: [[x0, z0], [x0, z1], [x1, z0]] }[q];
+      t.forEach(([x, z]) => v(x, z, k)); return;
+    }
+    const n = h.alto ? S : 1, e = h.alto ? d : T;
+    for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) {
+      const x = x0 + a * e, z = z0 + b * e;
+      v(x, z, k); v(x, z + e, k); v(x + e, z + e, k); v(x, z, k); v(x + e, z + e, k); v(x + e, z, k);
+    }
+  }));
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+  // Normales de la pendiente, para que las cuestas no salgan a trozos
+  const nn = [], e = 0.05;
+  for (let i = 0; i < p.length; i += 3) { const n = V((h.y(p[i] - e, p[i + 2]) - h.y(p[i] + e, p[i + 2])) / (2 * e), 1, (h.y(p[i], p[i + 2] - e) - h.y(p[i], p[i + 2] + e)) / (2 * e)).normalize(); nn.push(n.x, n.y, n.z); }
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nn, 3));
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); m.receiveShadow = true;
+  return m;
+}
+function muros(h) {
+  const p = [], G = 0.36, A = 0.5, hay = (i, j) => (h.mapa[j]?.[i] ?? ' ') !== ' ', postes = new Map();
+  const cara = (a, b, c, d) => p.push(...a, ...b, ...c, ...a, ...c, ...d);
+  const muro = (x0, z0, x1, z1, nx, nz) => {
+    const n = h.alto ? 8 : 1;
+    for (let k = 0; k < n; k++) {
+      const ax = mezcla(x0, x1, k / n), az = mezcla(z0, z1, k / n), bx = mezcla(x0, x1, (k + 1) / n), bz = mezcla(z0, z1, (k + 1) / n);
+      const ya = h.y(ax, az), yb = h.y(bx, bz), ox = nx * G, oz = nz * G;
+      cara([ax, ya - 0.05, az], [bx, yb - 0.05, bz], [bx, yb + A, bz], [ax, ya + A, az]);
+      cara([ax, ya + A, az], [bx, yb + A, bz], [bx + ox, yb + A, bz + oz], [ax + ox, ya + A, az + oz]);
+      cara([ax + ox, ya + A, az + oz], [bx + ox, yb + A, bz + oz], [bx + ox, -0.7, bz + oz], [ax + ox, -0.7, az + oz]);
+    }
+    for (const [x, z] of [[x0, z0], [x1, z1]]) { const key = `${x},${z}`, r = postes.get(key) || { x, z, n: [] }; r.n.push([nx, nz]); postes.set(key, r); }
+  };
+  h.mapa.forEach((fila, j) => [...fila].forEach((q, i) => {
+    if (q === ' ') return;
+    const x0 = i * T, z0 = j * T, x1 = x0 + T, z1 = z0 + T, l = LADOS[q] || 'diab', s = Math.SQRT1_2;
+    if (l.includes('i') && !hay(i - 1, j)) muro(x0, z1, x0, z0, -1, 0);
+    if (l.includes('d') && !hay(i + 1, j)) muro(x1, z0, x1, z1, 1, 0);
+    if (l.includes('a') && !hay(i, j - 1)) muro(x0, z0, x1, z0, 0, -1);
+    if (l.includes('b') && !hay(i, j + 1)) muro(x1, z1, x0, z1, 0, 1);
+    if (q === 'q') muro(x0, z1, x1, z0, -s, -s);
+    if (q === 'e') muro(x0, z0, x1, z1, s, -s);
+    if (q === 'z') muro(x1, z1, x0, z0, -s, s);
+    if (q === 'c') muro(x1, z0, x0, z1, s, s);
+  }));
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals();
+  const o = new THREE.Group(), m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: '#fffaf0', side: THREE.DoubleSide }));
+  m.castShadow = m.receiveShadow = true; o.add(m);
+  for (const { x, z, n } of postes.values()) {
+    if (n.length === 2 && Math.abs(n[0][0] * n[1][0] + n[0][1] * n[1][1]) > 0.99) continue;
+    const y = h.y(x, z) + 0.62, mx = (n[0][0] + (n[1]?.[0] ?? 0)), mz = (n[0][1] + (n[1]?.[1] ?? 0)), q = Math.hypot(mx, mz) || 1;
+    malla(new THREE.CylinderGeometry(0.27, 0.27, y + 0.7, 12), h.color, x + mx / q * 0.24, (y - 0.7) / 2, z + mz / q * 0.24, o);
+  }
+  return o;
+}
+function palmera(x, z, a = 5, padre) {
+  const g = new THREE.Group(), curva = new THREE.CatmullRomCurve3([V(0, 0, 0), V(0.25, a * 0.4, 0), V(0.9, a * 0.8, 0), V(1.5, a, 0)]);
+  malla(new THREE.TubeGeometry(curva, 8, 0.2, 6), '#a9764a', 0, 0, 0, g);
+  for (let i = 0; i < 8; i++) { const h = malla(new THREE.ConeGeometry(0.42, 2.9, 4), i % 2 ? '#2d8f5a' : '#3aa869', 1.5, a, 0, g); h.geometry.translate(0, 1.45, 0); h.scale.z = 0.25; h.rotation.set(0, i / 8 * 6.28, 0); h.rotateZ(-1.25 - (i % 3) * 0.22); }
+  for (let i = 0; i < 3; i++) malla(new THREE.SphereGeometry(0.2, 8, 6), '#7a4a26', 1.5 + Math.cos(i * 2) * 0.28, a - 0.25, Math.sin(i * 2) * 0.28, g);
+  g.position.set(x, -0.6, z); g.rotation.y = x * 3 + z; padre.add(g);
+}
+function sombrilla(x, z, c1, padre) {
+  const g = new THREE.Group(); malla(new THREE.CylinderGeometry(0.06, 0.06, 2.8, 6), '#ffffff', 0, 1.4, 0, g);
+  for (let i = 0; i < 8; i++) malla(new THREE.ConeGeometry(1.6, 0.7, 2, 1, true, i / 8 * 6.283, 6.283 / 8), lam(i % 2 ? c1 : '#fffaf0', { side: THREE.DoubleSide }), 0, 2.75, 0, g);
+  malla(new THREE.BoxGeometry(1, 0.05, 2), c1, 1.7, 0.03, 0.4, g).rotation.y = 0.3;
+  g.position.set(x, -0.6, z); g.rotation.z = 0.12; padre.add(g);
+}
+function decorado(h, i, padre) {
+  const w = h.N * T, l = h.M * T, azar = dado(i * 97 + 5), colores = ['#f2542d', '#1f9ec4', '#f4b63f', '#e0457b'];
+  // La playa: una lengua de arena con la orilla de espuma
+  for (const [e, y, col] of [[13, -0.95, '#7fe0dc'], [10.6, -0.85, '#fffaf0'], [10, -0.72, '#f6dda6']]) {
+    const s = new THREE.Shape(), n = 28;
+    for (let k = 0; k <= n; k++) { const a = k / n * 6.2832, q = 1 + 0.05 * Math.sin(a * 3 + i) + 0.03 * Math.sin(a * 5 + i * 2), x = Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.55 * (w / 2 + e) * q, z = Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** 0.55 * (l / 2 + e) * q; if (k) s.lineTo(x, z); else s.moveTo(x, z); }
+    const m = malla(new THREE.ShapeGeometry(s, 4), lam(col), w / 2, y, l / 2, padre); m.rotation.x = -Math.PI / 2; m.castShadow = false;
+  }
+  const dentro = (x, z, m) => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if ((h.mapa[Math.floor((z + a * m) / T)]?.[Math.floor((x + b * m) / T)] ?? ' ') !== ' ') return true; return false; };
+  const puestos = [];
+  for (let k = 0, n = 0; k < 160 && n < 15; k++) {
+    const x = -8 + azar() * (w + 16), z = -8 + azar() * (l + 15);
+    if (dentro(x, z, 2.6) || puestos.some(([a, b]) => Math.hypot(a - x, b - z) < 3.4) || (z > l - 3 && Math.abs(x - w / 2) < w / 2 + 2)) continue;
+    puestos.push([x, z]); n++;
+    const c = colores[Math.floor(azar() * 4)], q = azar();
+    // Las palmeras, solo al fondo: delante taparían la bola
+    if (q < 0.4 && z < l * 0.55) palmera(x, z, 4 + azar() * 2, padre);
+    else if (q < 0.75) sombrilla(x, z, c, padre);
+    else if (q < 0.87) { const b = malla(new THREE.SphereGeometry(0.5, 14, 10), c, x, -0.2, z, padre), t = malla(new THREE.TorusGeometry(0.5, 0.07, 6, 18), '#fffaf0', x, -0.2, z, padre); t.rotation.set(1, azar() * 3, 0); b.rotation.x = 1; }
+    else { malla(new THREE.BoxGeometry(1.1, 0.06, 2.2), c, x, -0.66, z, padre).rotation.y = azar() * 3; }
+  }
+  // Los hoteles de Benisol, al fondo
+  for (let k = 0; k < 9; k++) {
+    const a = 9 + azar() * 16, x = w / 2 - 34 + k * 8.5, z = -34 - azar() * 6;
+    malla(new THREE.BoxGeometry(5, a, 4), ['#fff3dd', '#ffd9b8', '#ffffff', '#f7c6a4'][k % 4], x, a / 2 - 1, z, padre).castShadow = false;
+    for (let y = 1.5; y < a - 1; y += 1.6) malla(new THREE.BoxGeometry(5.1, 0.5, 4.1), '#58a7bd', x, y, z, padre).castShadow = false;
+  }
+  const costa = malla(new THREE.BoxGeometry(110, 1, 14), '#f0cf90', w / 2, -1.1, -36, padre); costa.castShadow = false;
+}
+
+function levanta(i) {
+  if (grupo) tirar(grupo);
+  H = HOYOS[i]; grupo = new THREE.Group(); moviles = []; tuboCurva = null; mundo.add(grupo);
+  document.documentElement.style.setProperty('--hoyo', H.color);
+  grupo.add(suelo(H), muros(H)); decorado(H, i, grupo);
+  const [cx, cz] = H.copa, cy = H.y(cx, cz);
+  const boca = malla(new THREE.CircleGeometry(HOYO, 28), new THREE.MeshBasicMaterial({ color: '#0b2a20' }), cx, cy + 0.02, cz, grupo); boca.rotation.x = -Math.PI / 2; boca.castShadow = false;
+  const aro = malla(new THREE.RingGeometry(HOYO, HOYO + 0.09, 28), new THREE.MeshBasicMaterial({ color: '#fffaf0' }), cx, cy + 0.025, cz, grupo); aro.rotation.x = -Math.PI / 2; aro.castShadow = false;
+  bandera = new THREE.Group(); malla(new THREE.CylinderGeometry(0.05, 0.05, 3.2, 8), '#ffffff', 0, 1.6, 0, bandera);
+  const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(1.3, -0.4); s.lineTo(0, -0.8); malla(new THREE.ShapeGeometry(s), lam(H.color, { side: THREE.DoubleSide }), 0.04, 3.15, 0, bandera);
+  bandera.position.set(cx, cy, cz); grupo.add(bandera);
+  const alfombra = malla(new THREE.CircleGeometry(0.62, 28), lam('#fffaf0'), H.salida[0], 0.012, H.salida[1], grupo); alfombra.rotation.x = -Math.PI / 2; alfombra.castShadow = false;
+
+  for (const [x, z] of H.flotadores || []) {
+    const g = new THREE.Group();
+    for (let k = 0; k < 8; k++) { const a = malla(new THREE.TorusGeometry(0.52, 0.22, 10, 6, 6.2832 / 8), k % 2 ? '#e8432e' : '#ffffff', 0, 0, 0, g); a.rotation.z = k / 8 * 6.2832; }
+    g.rotation.x = -Math.PI / 2; g.position.set(x * T, 0.22, z * T); grupo.add(g); moviles.push({ tipo: 'flotador', g, x: x * T, z: z * T, bote: 0 });
+  }
+  if (H.molino) {
+    const [x, z] = [H.molino[0] * T, H.molino[1] * T], g = new THREE.Group(); g.position.set(x, 0, z); grupo.add(g);
+    malla(new THREE.BoxGeometry(1.7, 1.5, T + 0.2), '#fffaf0', -2.1, 0.1, 0, g); malla(new THREE.BoxGeometry(1.7, 1.5, T + 0.2), '#fffaf0', 2.1, 0.1, 0, g);
+    malla(new THREE.CylinderGeometry(1.35, 2.05, 3.6, 20), '#ffffff', 0, 2.75, -0.1, g); malla(new THREE.ConeGeometry(1.75, 1.7, 20), '#2c6fb0', 0, 5.4, -0.1, g);
+    malla(new THREE.BoxGeometry(0.6, 0.7, 0.2), '#2c6fb0', 0, 3.9, 1.35, g);
+    const asp = new THREE.Group(); asp.position.set(0, 2.55, 0.62 * T + 0.62);
+    for (let k = 0; k < 4; k++) { const b = new THREE.Group(); malla(new THREE.BoxGeometry(0.12, 2.35, 0.1), '#7a4a26', 0, 1.17, 0, b); malla(new THREE.BoxGeometry(0.72, 1.7, 0.05), '#fff3dd', 0.38, 1.45, 0, b); b.rotation.z = k * Math.PI / 2; asp.add(b); }
+    malla(new THREE.SphereGeometry(0.24, 12, 8), '#f2542d', 0, 0, 0.05, asp); malla(new THREE.CylinderGeometry(0.1, 0.1, 1, 8), '#7a4a26', 0, 0, -0.5, asp).rotation.x = Math.PI / 2;
+    g.add(asp); moviles.push({ tipo: 'molino', g: asp });
+  }
+  if (H.paella) {
+    const [x, z, r] = H.paella, g = new THREE.Group(), q = r * T; g.position.set(x * T, 0, z * T); grupo.add(g);
+    malla(new THREE.CylinderGeometry(q, q * 0.93, 0.16, 48), '#24272b', 0, 0.09, 0, g); malla(new THREE.TorusGeometry(q - 0.06, 0.09, 8, 48), '#3a3e44', 0, 0.17, 0, g).rotation.x = Math.PI / 2;
+    malla(new THREE.CylinderGeometry(q - 0.16, q - 0.16, 0.1, 48), '#f2b32c', 0, 0.16, 0, g).castShadow = false;
+    for (const s of [-1, 1]) { const a = malla(new THREE.TorusGeometry(0.42, 0.1, 8, 14, Math.PI), '#e8432e', s * (q + 0.02), 0.2, 0, g); a.rotation.set(Math.PI / 2, 0, -s * Math.PI / 2); }
+    const az = dado(8);
+    for (let k = 0; k < 90; k++) { const a = az() * 6.28, d = Math.sqrt(az()) * (q - 0.4); malla(new THREE.SphereGeometry(0.07, 5, 4), ['#4d9a3a', '#e8432e', '#ffe08a'][k % 3], Math.cos(a) * d, 0.23, Math.sin(a) * d, g).castShadow = false; }
+    for (let k = 0; k < 8; k++) { const a = k / 8 * 6.28, d = q * 0.62, m = malla(new THREE.TorusGeometry(0.34, 0.12, 8, 12, 4), '#f07a4a', Math.cos(a) * d, 0.28, Math.sin(a) * d, g); m.rotation.set(-Math.PI / 2, 0, a); }
+    for (let k = 0; k < 8; k++) { const a = k / 8 * 6.28 + 0.4, d = q * 0.82, m = malla(new THREE.SphereGeometry(0.28, 10, 6), '#22283c', Math.cos(a) * d, 0.24, Math.sin(a) * d, g); m.scale.set(1, 0.5, 0.55); m.rotation.y = -a; }
+    for (let k = 0; k < 4; k++) { const a = k / 4 * 6.28 + 0.8, m = malla(new THREE.CylinderGeometry(0.42, 0.42, 0.14, 14, 1, false, 0, Math.PI), '#ffe23a', Math.cos(a) * q * 0.28, 0.3, Math.sin(a) * q * 0.28, g); m.rotation.y = a; }
+  }
+  if (H.tubo) {
+    const { de, a, dir } = H.tubo, x = de[0] * T, z = de[1] * T, y = H.y(x, z), bx = a[0] * T, bz = a[1] * T;
+    tuboCurva = new THREE.CatmullRomCurve3([V(x, y + 0.2, z), V(x, y + 0.3, z - 1), V(x + 1.2, y + 0.15, z - 2.6), V(x + 1.4, 1.2, z - 5), V(bx + 2.4, 0.6, bz + 0.1), V(bx - dir[0] * 0.9, 0.35, bz), V(bx, 0.3, bz)]);
+    const m = malla(new THREE.TubeGeometry(tuboCurva, 60, 0.52, 14), lam('#38b6e8', { transparent: true, opacity: 0.55, side: THREE.DoubleSide }), 0, 0, 0, grupo); m.castShadow = true;
+    for (let k = 1; k < 12; k++) { const u = k / 12, p = tuboCurva.getPointAt(u), an = malla(new THREE.TorusGeometry(0.55, 0.06, 6, 18), '#fffaf0', p.x, p.y, p.z, grupo); an.lookAt(p.clone().add(tuboCurva.getTangentAt(u))); }
+    const b = malla(new THREE.TorusGeometry(0.75, 0.13, 8, 24), '#f2542d', x, y + 0.05, z, grupo); b.rotation.x = Math.PI / 2;
+    const f = malla(new THREE.CircleGeometry(0.72, 24), new THREE.MeshBasicMaterial({ color: '#0d5a78' }), x, y + 0.06, z, grupo); f.rotation.x = -Math.PI / 2; f.castShadow = false;
+    for (const pz of [z - 2.6, z - 5]) malla(new THREE.CylinderGeometry(0.12, 0.12, 2.4, 8), '#fffaf0', x + 1.35, 0.2, pz, grupo);
+  }
+  if (H.barcas) H.barcas.forEach((_, k) => {
+    const g = new THREE.Group(), s = new THREE.Shape(); s.moveTo(-1.35, -0.42); s.lineTo(0.75, -0.42); s.quadraticCurveTo(1.2, -0.3, 1.4, 0); s.quadraticCurveTo(1.2, 0.3, 0.75, 0.42); s.lineTo(-1.35, 0.42);
+    const casco = malla(new THREE.ExtrudeGeometry(s, { depth: 0.42, bevelEnabled: false }), ['#e0457b', '#1f9ec4', '#f4b63f'][k], 0, 0.04, 0, g); casco.rotation.x = -Math.PI / 2;
+    malla(new THREE.BoxGeometry(1.7, 0.06, 0.6), '#fffaf0', -0.2, 0.48, 0, g); malla(new THREE.CylinderGeometry(0.05, 0.05, 2.2, 6), '#7a4a26', 0.1, 1.5, 0, g);
+    const v = new THREE.Shape(); v.moveTo(0, 0); v.lineTo(1.05, 0); v.lineTo(0, 1.7); malla(new THREE.ShapeGeometry(v), lam('#ffffff', { side: THREE.DoubleSide }), 0.16, 0.8, 0, g);
+    grupo.add(g); moviles.push({ tipo: 'barca', g, k });
+  });
+  encuadra(true);
+}
+
+// ---------- Bola y puntería ----------
+const texBola = (() => { const k = document.createElement('canvas'); k.width = 64; k.height = 32; const x = k.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 64, 32); x.fillStyle = '#f2542d'; x.fillRect(0, 13, 64, 6); const t = new THREE.CanvasTexture(k); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const bola = malla(new THREE.SphereGeometry(R, 20, 14), new THREE.MeshLambertMaterial({ map: texBola, emissive: '#554433' }), 0, R, 0, mundo);
+const puntos = Array.from({ length: 12 }, () => malla(new THREE.SphereGeometry(0.13, 10, 8), new THREE.MeshBasicMaterial({ color: '#fff' }), 0, 0, 0, mundo));
+puntos.forEach((p) => { p.castShadow = false; });
+const anillo = malla(new THREE.RingGeometry(0.5, 0.62, 32), new THREE.MeshBasicMaterial({ color: '#fff', transparent: true }), 0, 0, 0, mundo); anillo.rotation.x = -Math.PI / 2; anillo.castShadow = false;
+
+let modo = 'inicio', n = 0, golpes = 0, tarjeta = [], b = { x: 0, z: 0, vx: 0, vz: 0 }, antes = null, reloj = 0, sobra = 0, rodando = 0, tubo = 0, hunde = 0;
+let mira = { ang: -Math.PI / 2, f: 0 }, tiron = null, lento = 0;
+const record = () => lee('minigolf_record', null);
+const PAR = HOYOS.reduce((s, h) => s + h.par, 0);
+
+function dice(t, ms = 0) { const s = $('#dice span'); s.textContent = t; clearTimeout(dice.t); if (ms) dice.t = setTimeout(() => { s.textContent = ''; }, ms); }
+function canta(t, ms = 1400) { const c = $('#canto'); c.textContent = t; c.classList.add('sale'); clearTimeout(canta.t); canta.t = setTimeout(() => c.classList.remove('sale'), ms); }
+function placa() {
+  $('#num').textContent = n + 1; $('#nombre').textContent = H.nombre;
+  $('#golpes').textContent = `Par ${H.par}, llevas ${golpes} ${golpes === 1 ? 'golpe' : 'golpes'}`;
+  const jugados = tarjeta.reduce((s, x) => s + x, 0), par = HOYOS.slice(0, tarjeta.length).reduce((s, h) => s + h.par, 0), d = jugados - par;
+  $('#total').textContent = tarjeta.length ? `Total ${jugados} (${d > 0 ? `+${d}` : d === 0 ? 'par' : d})` : `Par del campo: ${PAR}`;
+}
+function saca(i) {
+  n = i; golpes = 0; levanta(i); b = { x: H.salida[0], z: H.salida[1], vx: 0, vz: 0 }; hunde = 0; bola.visible = true;
+  listo(); mira = { ang: Math.atan2(H.copa[1] - b.z, H.copa[0] - b.x), f: 0 }; placa();
+  dice(i === 0 ? 'Tira hacia atrás y suelta' : H.pista || '', 4500);
+}
+function listo() { modo = 'apunta'; antes = { x: b.x, z: b.z }; rodando = 0; lento = 0; sobra = 0; }
+function pega() {
+  if (modo !== 'apunta' || mira.f < 0.04) { mira.f = 0; return; }
+  golpe(b, mira.ang, mira.f); golpes++; modo = 'rueda';
+  nota(900 - mira.f * 300, { d: 0.05, tipo: 'square', vol: 0.05 + mira.f * 0.07 }); ruido({ d: 0.05, f: 2200, vol: 0.15 + mira.f * 0.2 });
+  mira.f = 0; dice(''); placa();
+}
+function vuelve(texto) {
+  dice(texto, 2600); b = { ...antes, vx: 0, vz: 0 }; hunde = 0; listo(); placa();
+}
+function mete() {
+  modo = 'dentro'; tarjeta.push(golpes); placa();
+  const d = golpes - H.par;
+  acorde([523, 659, 784, 1047], { d: 0.25, vol: 0.1 }); nota(180, { d: 0.12, vol: 0.2, a: 90 });
+  canta(golpes === 1 ? '¡Hoyo en uno!' : d <= -2 ? '¡Dos bajo par!' : d === -1 ? '¡Uno bajo par!' : d === 0 ? 'Par' : golpes >= 8 ? 'Ya era hora' : `${d} sobre par`);
+  setTimeout(() => (n + 1 < HOYOS.length ? saca(n + 1) : cierra()), 1900);
+}
+function cierra() {
+  modo = 'final'; const total = tarjeta.reduce((s, x) => s + x, 0), d = total - PAR, r = record(), mejor = r === null || total < r;
+  if (mejor) guarda('minigolf_record', total);
+  marca('minigolf-benisol', `Mejor vuelta: ${Math.min(total, r ?? total)} golpes`);
+  $('#titulo').textContent = d < 0 ? 'Verano perfecto' : d < 6 ? 'Buena vuelta' : 'Mejor la playa';
+  $('#tarjeta').innerHTML = HOYOS.map((h, i) => `<tr><th>${i + 1}. ${h.nombre}</th><td>${h.par}</td><td class="${tarjeta[i] < h.par ? 'bien' : tarjeta[i] > h.par ? 'mal' : ''}">${tarjeta[i]}</td></tr>`).join('');
+  $('#suma').innerHTML = `<tr><th>Total</th><td>${PAR}</td><td>${total}</td></tr>`;
+  $('#cierre').textContent = mejor && r !== null ? `Has mejorado tu récord, que era de ${r}.` : r !== null ? `Tu mejor vuelta sigue siendo de ${r} golpes.` : 'Primera tarjeta firmada. A ver quién la mejora.';
+  $('#final').hidden = false; $('#placa').hidden = $('#total').hidden = true; $('#otra').focus({ preventScroll: true });
+}
+function empieza() { tarjeta = []; $('#inicio').hidden = $('#final').hidden = true; $('#placa').hidden = $('#total').hidden = false; saca(0); lienzo.focus({ preventScroll: true }); }
+
+// ---------- Mandos: tirachinas con ratón o dedo, y teclado ----------
+const rayo = new THREE.Raycaster(), plano = new THREE.Plane(V(0, 1, 0), 0), P = V();
+function enSuelo(e) {
+  const r = lienzo.getBoundingClientRect();
+  rayo.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), camara);
+  plano.constant = -H.y(b.x, b.z); return rayo.ray.intersectPlane(plano, P) ? [P.x, P.z] : null;
+}
+lienzo.addEventListener('pointerdown', (e) => { if (modo !== 'apunta') return; tiron = enSuelo(e); if (tiron) { lienzo.setPointerCapture(e.pointerId); lienzo.classList.add('tira'); } });
+lienzo.addEventListener('pointermove', (e) => {
+  if (!tiron || modo !== 'apunta') return;
+  const p = enSuelo(e); if (!p) return;
+  const dx = tiron[0] - p[0], dz = tiron[1] - p[1], d = Math.hypot(dx, dz);
+  mira.f = lim((d - 0.25) / 6.5, 0, 1); if (d > 0.25) mira.ang = Math.atan2(dz, dx);
+});
+const solta = (tirar) => { if (!tiron) return; tiron = null; lienzo.classList.remove('tira'); if (tirar) pega(); else mira.f = 0; };
+lienzo.addEventListener('pointerup', () => solta(true)); lienzo.addEventListener('pointercancel', () => solta(false));
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') solta(false);
+  if (modo !== 'apunta' || e.target.closest('button, a')) return;
+  const giro = e.shiftKey ? 0.01 : 0.05;
+  if (e.key === 'ArrowLeft') mira.ang -= giro; else if (e.key === 'ArrowRight') mira.ang += giro;
+  else if (e.key === 'ArrowUp') mira.f = lim(mira.f + 0.05, 0, 1); else if (e.key === 'ArrowDown') mira.f = lim(mira.f - 0.05, 0, 1);
+  else if (e.code === 'Space' || e.key === 'Enter') { if (mira.f < 0.04) dice('Dale fuerza con la flecha arriba', 2500); else pega(); } else return;
+  if (!mira.f && e.key.startsWith('ArrowL') + e.key.startsWith('ArrowR')) mira.f = 0.3;
+  e.preventDefault();
+});
+$('#empezar').addEventListener('click', empieza); $('#otra').addEventListener('click', empieza);
+botonSonido($('#sonido'));
+
+// ---------- Cámara: busca la distancia a la que cabe el hoyo entero ----------
+const cam = { p: V(0, 20, 20), m: V() }, meta = { p: V(), m: V() };
+function encuadra(salto) {
+  if (!H) return;
+  const ancho = innerWidth / innerHeight, w = H.N * T, l = H.M * T, giro = ancho > 1.15 ? 0.95 : 0, incl = ancho > 1.15 ? 0.86 : 1.0;
+  const dir = V(Math.sin(giro) * Math.cos(incl), Math.sin(incl), Math.cos(giro) * Math.cos(incl));
+  const c = V(w / 2, 0, l / 2), libre = modo === 'inicio' && ancho > 1.15 ? 0.32 : 0;
+  camara.fov = 34; camara.updateProjectionMatrix();
+  const q = [0, 1].flatMap((i) => [0, 1].flatMap((j) => [0, 2.4].map((y) => V(i * w, y, j * l))));
+  for (let d = 14; d < 120; d += 0.5) {
+    camara.position.copy(c).addScaledVector(dir, d); camara.lookAt(c); camara.updateMatrixWorld();
+    const e = q.map((v) => v.clone().project(camara)), xs = e.map((v) => v.x), ys = e.map((v) => v.y);
+    if (Math.max(...xs) - Math.min(...xs) < 1.82 - libre * 2 && Math.max(...ys) - Math.min(...ys) < (ancho > 1.15 ? 1.62 : 1.5)) {
+      // Centra lo que se ve, dejando sitio a la placa de arriba y a los botones de abajo
+      const mx = (Math.max(...xs) + Math.min(...xs)) / 2, my = (Math.max(...ys) + Math.min(...ys)) / 2, alto = Math.tan(camara.fov * Math.PI / 360) * d;
+      const der = V().setFromMatrixColumn(camara.matrixWorld, 0), arr = V().setFromMatrixColumn(camara.matrixWorld, 1);
+      const des = der.multiplyScalar((mx - libre) * alto * camara.aspect).add(arr.multiplyScalar(my * alto));
+      meta.m.copy(c).add(des); meta.p.copy(camara.position).add(des); break;
+    }
+  }
+  if (salto && (quieto || modo === 'inicio')) { cam.p.copy(meta.p); cam.m.copy(meta.m); } else if (salto) cam.p.copy(meta.p).addScaledVector(dir, 16);
+  sol.position.set(w / 2 - 11, 26, l / 2 + 7); sol.target.position.set(w / 2, 0, l / 2);
+}
+alMedir.push(() => encuadra(false));
+levanta(5); b.x = H.salida[0]; b.z = H.salida[1]; encuadra(true);
+
+const eje = V(), giroBola = new THREE.Quaternion();
+bucle((dt, t) => {
+  reloj += dt;
+  if (modo === 'rueda') {
+    sobra += dt; rodando += dt;
+    while (sobra >= PASO && modo === 'rueda') {
+      sobra -= PASO; const s = paso(H, b, reloj, PASO);
+      if (s === 'copa') { hunde = 0.001; b.vx = b.vz = 0; mete(); }
+      else if (s === 'agua') { golpes++; nota(300, { d: 0.3, a: 90, vol: 0.15 }); ruido({ d: 0.35, f: 700, vol: 0.3 }); modo = 'arroz'; hunde = 0.001; setTimeout(() => vuelve('Al arroz. Un golpe de castigo.'), 900); }
+      else if (s === 'fuera') vuelve('Fuera del campo. Repites desde donde estabas.');
+      else if (s === 'tubo') { modo = 'tubo'; tubo = 0; nota(300, { d: 0.9, a: 1100, tipo: 'sine', vol: 0.12 }); }
+      else if (s === 'parada') listo();
+      else if (s === 'golpe') { nota(520, { d: 0.05, vol: lim(b.fuerza / 40, 0.02, 0.16) }); }
+      else if (s === 'flotador') { nota(260, { d: 0.16, a: 520, vol: 0.14 }); const f = moviles.filter((m) => m.tipo === 'flotador').sort((p, q) => Math.hypot(p.x - b.x, p.z - b.z) - Math.hypot(q.x - b.x, q.z - b.z))[0]; f.bote = 1; }
+    }
+    // Si se queda balanceándose sin fuerza, se da por parada
+    lento = Math.hypot(b.vx, b.vz) < 0.8 ? lento + dt : 0;
+    if (modo === 'rueda' && (lento > 1.5 || rodando > 20)) { b.vx = b.vz = 0; listo(); }
+    if (modo === 'apunta' && golpes >= 9) { dice('Nueve golpes: pasas al siguiente', 2600); mete(); }
+  }
+  if (modo === 'tubo') { tubo += dt / 1.1; if (tubo >= 1) { modo = 'rueda'; saleDelTubo(H, b); } }
+
+  if (modo === 'tubo') bola.position.copy(tuboCurva.getPointAt(lim(tubo * tubo * 0.6 + tubo * 0.4, 0, 1)));
+  else {
+    if (hunde) hunde = Math.min(1, hunde + dt * 4);
+    const [cx, cz] = H.copa, dentro = modo === 'dentro' ? hunde : 0;
+    bola.position.set(mezcla(b.x, cx, dentro), H.y(b.x, b.z) + R - hunde * (modo === 'arroz' ? 0.25 : 0.9), mezcla(b.z, cz, dentro));
+    if (modo === 'dentro' && hunde >= 1) bola.visible = false;
+    const v = Math.hypot(b.vx, b.vz); if (v > 0.01) { eje.set(b.vz / v, 0, -b.vx / v); bola.quaternion.premultiply(giroBola.setFromAxisAngle(eje, v * dt / R)); }
+  }
+  if (bandera) bandera.position.y = mezcla(bandera.position.y, H.y(...H.copa) + (Math.hypot(b.x - H.copa[0], b.z - H.copa[1]) < 2.6 || modo === 'dentro' ? 2.2 : 0), 1 - Math.exp(-8 * dt));
+
+  const apunta = modo === 'apunta', y0 = bola.position.y;
+  anillo.visible = apunta; anillo.position.set(b.x, y0 - R + 0.03, b.z); anillo.scale.setScalar(quieto || mira.f ? 1 : 1 + Math.sin(t * 5) * 0.12);
+  puntos.forEach((p, i) => {
+    p.visible = apunta && mira.f > 0.03 && i < 2 + mira.f * 10; if (!p.visible) return;
+    const d = 0.8 + i * 0.55, x = b.x + Math.cos(mira.ang) * d, z = b.z + Math.sin(mira.ang) * d;
+    p.position.set(x, H.y(x, z) + 0.3, z); p.material.color.setHSL(mezcla(0.16, 0.01, mira.f), 1, mezcla(0.85, 0.55, mira.f)); p.scale.setScalar(1.15 - i * 0.05);
+  });
+
+  const cs = H.barcas ? cajas(H, reloj) : null;
+  for (const m of moviles) {
+    if (m.tipo === 'molino') m.g.rotation.z = giroMolino(reloj);
+    if (m.tipo === 'barca') { const c = cs[m.k]; m.g.position.set(c.x, 0, c.z); m.g.rotation.y = mezcla(m.g.rotation.y, c.vx < 0 ? Math.PI : 0, 1 - Math.exp(-6 * dt)); m.g.rotation.x = quieto ? 0 : Math.sin(t * 2 + m.k) * 0.05; }
+    if (m.tipo === 'flotador') { m.bote = Math.max(0, m.bote - dt * 3); m.g.scale.setScalar(1 + Math.sin(m.bote * Math.PI) * 0.22); }
+  }
+  const k = 1 - Math.exp(-(quieto ? 60 : 3.2) * dt);
+  cam.p.lerp(meta.p, k); cam.m.lerp(meta.m, k);
+  camara.position.copy(cam.p); camara.lookAt(cam.m);
+});
+window.juego = { saca, get estado() { return { modo, n, golpes, b: { ...b }, reloj, tarjeta }; }, tira(ang, f) { mira = { ang, f }; pega(); }, empieza };
+</script>
+<script src="/catalogo/shared/pieza.js" data-pos="abajo-izquierda"></script>
+</body>
+</html>

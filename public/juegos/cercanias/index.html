@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cercanías</title>
+<meta name="description" content="La serpiente de siempre, pero es un tren: recoge viajeros, decide cuándo dejarlos y no te muerdas la cola.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/catalogo/shared/pieza.css">
+<style>
+  @font-face { font-family: "Overpass"; src: url("/catalogo/shared/fonts/overpass.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+  :root { --linea: #e2231a; --tinta: #14213d; --papel: #ffffff; --rio: #a9d8f0; --parque: #cfe8c3; }
+  html, body { height: 100%; overflow: hidden; }
+  body { font: 500 18px/1.4 "Overpass", "Helvetica Neue", sans-serif; color: var(--tinta); background: var(--papel); display: grid; grid-template-columns: 330px minmax(0, 1fr); user-select: none; -webkit-user-select: none; }
+  /* La leyenda del plano */
+  aside { display: flex; flex-direction: column; padding: 30px 28px 74px; border-right: 6px solid var(--linea); transition: border-color .4s; overflow: auto; }
+  h1 { font-size: 50px; font-weight: 900; line-height: 1; letter-spacing: -.035em; margin-bottom: 26px; }
+  .linea { display: flex; align-items: center; gap: 14px; font-weight: 700; font-size: 21px; }
+  .bola { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 50%; color: #fff; background: var(--linea); font-size: 25px; font-weight: 900; line-height: 1; padding-top: 4px; transition: background .4s; }
+  dl { display: grid; grid-template-columns: auto auto; justify-content: space-between; gap: 6px 12px; margin: 26px 0; align-items: baseline; }
+  dd { font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; }
+  .puntos dt { font-size: 21px; } .puntos dd { font-size: 46px; line-height: 1; font-weight: 900; letter-spacing: -.03em; }
+  .puntos { display: contents; }
+  #ayuda { display: grid; gap: 14px; margin-top: auto; padding-top: 20px; }
+  #ayuda li { display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: center; font-size: 16px; line-height: 1.3; }
+  #ayuda svg { width: 34px; height: 34px; }
+  main { position: relative; min-width: 0; }
+  #plano { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  .aviso { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(400px, calc(100% - 36px)); padding: 28px 28px 26px; background: #fff; border: 5px solid var(--tinta); border-radius: 34px; text-align: left; }
+  .aviso[hidden] { display: none; }
+  .aviso h2 { font-size: 34px; font-weight: 900; line-height: 1.05; letter-spacing: -.025em; margin-bottom: 10px; }
+  .aviso p { margin-bottom: 18px; }
+  .aviso button { width: 100%; padding: 15px 20px 12px; font-size: 20px; font-weight: 800; color: #fff; background: var(--linea); border: 0; border-radius: 999px; }
+  .aviso button:hover { filter: brightness(1.1); }
+  button:focus-visible { outline: 4px solid var(--tinta); outline-offset: 3px; }
+  #sonido { position: fixed; right: 14px; bottom: max(14px, env(safe-area-inset-bottom)); height: 42px; padding: 3px 16px 0; font-size: 15px; font-weight: 700; color: #fff; background: var(--tinta); border: 0; border-radius: 21px; }
+  @media (min-width: 861px) { #sonido { right: auto; left: 184px; } }
+  @media (max-width: 860px) {
+    body { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
+    aside { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 14px; padding: 12px 16px 8px; border-right: 0; border-bottom: 6px solid var(--linea); overflow: visible; }
+    h1 { font-size: 25px; margin: 0; grid-column: 1 / -1; }
+    .linea { font-size: 16px; gap: 9px; } .bola { width: 34px; height: 34px; font-size: 19px; }
+    dl { margin: 0; justify-content: end; grid-template-columns: repeat(3, auto); gap: 0 18px; grid-auto-flow: column; grid-template-rows: auto auto; }
+    dt, .puntos dt { font-size: 13px; line-height: 1.2; } dd, .puntos dd { font-size: 24px; line-height: 1.1; text-align: left; letter-spacing: 0; }
+    #ayuda { display: none; }
+    main { margin-bottom: 68px; }
+  }
+</style>
+</head>
+<body>
+<aside>
+  <h1>Cercanías</h1>
+  <p class="linea"><span class="bola" id="bola">1</span> <span id="nombre">Línea 1</span></p>
+  <dl>
+    <div class="puntos"><dt>Puntos</dt><dd id="puntos">0</dd></div>
+    <dt>Viajeros a bordo</dt><dd id="abordo">0</dd>
+    <dt>Récord</dt><dd id="record">0</dd>
+  </dl>
+  <ul id="ayuda">
+    <li><svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="9" fill="#fff" stroke="#14213d" stroke-width="5"/></svg>Viajero esperando. Cada uno es un vagón más.</li>
+    <li><svg viewBox="0 0 34 34" aria-hidden="true"><rect x="3" y="8" width="28" height="18" rx="9" fill="#fff" stroke="#14213d" stroke-width="5"/></svg>Estación. Dejas a todos, y cuantos más lleves, más vale cada uno.</li>
+    <li><svg viewBox="0 0 34 34" aria-hidden="true"><rect x="5" y="5" width="24" height="24" rx="4" fill="#ffcf33"/><path d="M5 21 21 5M13 29 29 13" stroke="#14213d" stroke-width="5"/></svg>Obras. Aparece una por cada parada que haces.</li>
+  </ul>
+</aside>
+<main>
+  <canvas id="plano" aria-label="Plano de la ciudad con el tren"></canvas>
+  <div class="aviso" id="aviso">
+    <h2 id="titulo">Próximo tren, el tuyo</h2>
+    <p id="texto">Recoge viajeros y llévalos a la estación. Tres de golpe valen más que tres de uno en uno, pero el tren se alarga y no puede cruzarse consigo mismo.</p>
+    <button id="salir" type="button">Salir de la estación</button>
+  </div>
+</main>
+<button id="sonido" type="button"></button>
+
+<script type="module">
+import { $, lim, mezcla, quieto, lee, guarda, marca, nota, acorde, ruido, botonSonido } from '../shared/juego.js';
+
+const lienzo = $('#plano'), c = lienzo.getContext('2d');
+const TINTA = '#14213d';
+const LINEAS = ['#e2231a', '#0072ce', '#00a04a', '#f28c00', '#7b3fa0', '#e5007d', '#009fa8', '#8a5a2b'];
+const NOMBRES = ['Puente Viejo', 'Las Eras', 'Mercado', 'Hospital', 'La Fuente', 'Polígono Sur', 'Universidad', 'Plaza Mayor', 'El Molino', 'Cuatro Calles', 'Matadero', 'Estadio', 'Santa Rita', 'Los Tilos', 'La Vega', 'Aeródromo'];
+const DIR = { arriba: [0, -1], abajo: [0, 1], izquierda: [-1, 0], derecha: [1, 0] };
+
+let N = 17, M = 12, L = 40, ox = 0, oy = 0, W = 0, H = 0;
+let tren, cola, dir, giros, viajeros, estacion, obras, linea, puntos, record = lee('cercanias_record', 0);
+let modo = 'inicio', t = 0, vel = 6.4, sube = [], tiembla = 0, fondo = null;
+
+function medir(nuevo) {
+  const r = lienzo.getBoundingClientRect(), dpr = Math.min(devicePixelRatio, 2);
+  W = r.width; H = r.height;
+  if (!W || !H) return;
+  if (nuevo) { N = lim(Math.round(Math.sqrt(190 * W / H)), 9, 22); M = lim(Math.round(190 / N), 9, 20); }
+  L = Math.min(W / N, H / M);
+  ox = (W - L * N) / 2; oy = (H - L * M) / 2;
+  lienzo.width = Math.round(W * dpr); lienzo.height = Math.round(H * dpr);
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  pintaFondo(dpr);
+}
+
+// ---------- El plano: río, parques y líneas viejas, siempre en ángulos de 45 grados ----------
+function pintaFondo(dpr) {
+  fondo = document.createElement('canvas');
+  fondo.width = lienzo.width; fondo.height = lienzo.height;
+  const f = fondo.getContext('2d');
+  f.scale(dpr, dpr); f.fillStyle = '#fff'; f.fillRect(0, 0, W, H);
+  const X = (x) => ox + x * L, Y = (y) => oy + y * L;
+  f.fillStyle = '#cfe8c3';
+  for (const [x, y, w, h] of [[N * 0.06, M * 0.1, N * 0.2, M * 0.2], [N * 0.68, M * 0.62, N * 0.24, M * 0.26]]) { f.beginPath(); f.roundRect(X(x), Y(y), w * L, h * L, L * 0.8); f.fill(); }
+  // Trazado con codos redondeados
+  const via = (ps, col, g) => {
+    f.strokeStyle = col; f.lineWidth = g; f.lineCap = 'round'; f.lineJoin = 'round'; f.beginPath();
+    f.moveTo(X(ps[0][0]), Y(ps[0][1]));
+    for (let i = 1; i < ps.length - 1; i++) f.arcTo(X(ps[i][0]), Y(ps[i][1]), X(ps[i + 1][0]), Y(ps[i + 1][1]), L * 1.3);
+    f.lineTo(X(ps.at(-1)[0]), Y(ps.at(-1)[1])); f.stroke();
+  };
+  const k = Math.min(N, M) * 0.3;
+  via([[-3, M * 0.62], [N * 0.28, M * 0.62], [N * 0.28 + k, M * 0.62 - k], [N * 0.8, M * 0.62 - k], [N + 3, M * 0.62 - k - (N * 0.2 + 3)]], '#a9d8f0', L * 1.15);
+  via([[N * 0.38, -3], [N * 0.38, M * 0.3], [N * 0.38 + k, M * 0.3 + k], [N * 0.38 + k, M + 3]], '#e9edf2', L * 0.26);
+  via([[-3, M * 0.86], [N * 0.4, M * 0.86], [N * 0.4 + k * 0.7, M * 0.86 - k * 0.7], [N + 3, M * 0.86 - k * 0.7]], '#e9edf2', L * 0.26);
+  via([[N * 0.84, -3], [N * 0.84, M * 0.42], [N * 0.84 - k, M * 0.42 + k], [N * 0.84 - k, M + 3]], '#e9edf2', L * 0.26);
+  f.fillStyle = '#c4ccd8';
+  for (let y = 0; y < M; y++) for (let x = 0; x < N; x++) { f.beginPath(); f.arc(X(x + 0.5), Y(y + 0.5), Math.max(1, L * 0.035), 0, 7); f.fill(); }
+}
+
+// ---------- Reglas ----------
+const igual = (a, b) => a[0] === b[0] && a[1] === b[1];
+const libre = (p, margen = 0) => !tren.some((q) => igual(p, q)) && !viajeros.some((v) => igual(p, v.p)) && !obras.some((q) => igual(p, q))
+  && !(estacion && (igual(p, estacion.p) || igual(p, [estacion.p[0] + 1, estacion.p[1]])))
+  && Math.abs(p[0] - tren[0][0]) + Math.abs(p[1] - tren[0][1]) >= margen;
+function hueco(margen, borde = 0, ancho = 1) {
+  for (let i = 0; i < 400; i++) {
+    const p = [borde + Math.floor(Math.random() * (N - borde * 2 - ancho + 1)), borde + Math.floor(Math.random() * (M - borde * 2))];
+    if (libre(p, margen) && (ancho === 1 || libre([p[0] + 1, p[1]], margen))) return p;
+  }
+  return null;
+}
+const aBordo = () => tren.length - 2;
+const vale = (n) => n * (n + 1) / 2;
+function nuevoViajero() { const p = hueco(3); if (p) viajeros.push({ p, t: 0 }); }
+function nuevaEstacion() {
+  const antes = estacion?.nombre; estacion = null;
+  const p = hueco(5, 1, 2) || hueco(1, 1, 2);
+  let nombre; do nombre = NOMBRES[Math.floor(Math.random() * NOMBRES.length)]; while (nombre === antes);
+  estacion = { p, nombre, t: 0 };
+}
+function empieza() {
+  medir(true);
+  const x = Math.floor(N / 2), y = Math.floor(M / 2);
+  tren = [[x, y], [x - 1, y]]; cola = [x - 2, y]; dir = DIR.derecha; giros = []; viajeros = []; obras = []; estacion = null;
+  linea = 1; puntos = 0; vel = 5.6; t = 0; sube = []; modo = 'juego';
+  nuevaEstacion(); for (let i = 0; i < 3; i++) nuevoViajero();
+  $('#aviso').hidden = true; document.activeElement?.blur();
+  acorde([523, 659, 784], { d: 0.2, vol: 0.08 });
+  marcador();
+}
+function marcador() {
+  const col = LINEAS[(linea - 1) % LINEAS.length];
+  document.documentElement.style.setProperty('--linea', col);
+  $('#bola').textContent = linea; $('#nombre').textContent = `Línea ${linea}`;
+  $('#puntos').textContent = puntos; $('#abordo').textContent = aBordo(); $('#record').textContent = Math.max(record, puntos);
+}
+function gira(d) {
+  if (modo !== 'juego') return;
+  const u = giros.at(-1) || dir;
+  const atras = u[0] === -d[0] && u[1] === -d[1];
+  if (giros.length < 2 && !atras && !igual(u, d)) giros.push(d);
+}
+function paso() {
+  if (giros.length) dir = giros.shift();
+  // Los bordes son túneles: se sale por un lado y se entra por el otro
+  const p = [(tren[0][0] + dir[0] + N) % N, (tren[0][1] + dir[1] + M) % M];
+  const i = viajeros.findIndex((v) => igual(v.p, p));
+  const cuerpo = i >= 0 ? tren : tren.slice(0, -1);
+  if (cuerpo.some((q) => igual(q, p)) || obras.some((q) => igual(q, p))) return choca(obras.some((q) => igual(q, p)));
+  tren.unshift(p);
+  if (i >= 0) {
+    viajeros.splice(i, 1); nuevoViajero();
+    nota(440 * 2 ** (Math.min(aBordo(), 16) / 12), { d: 0.13, tipo: 'triangle', vol: 0.14 });
+    flota(p, `${aBordo()}`); marcador();
+  } else cola = tren.pop();
+  if (estacion && (igual(p, estacion.p) || igual(p, [estacion.p[0] + 1, estacion.p[1]])) && aBordo() > 0) baja(p);
+}
+function baja(p) {
+  const n = aBordo(), gana = vale(n);
+  puntos += gana; linea++;
+  flota(p, `+${gana}`, true);
+  tren = tren.slice(0, 2); cola = tren[1];
+  acorde([523, 659, 784, 1047, 1319].slice(0, 2 + Math.min(3, n)), { d: 0.22, vol: 0.1, paso: 0.08 });
+  vel = Math.min(12, 5.6 + (linea - 1) * 0.42);
+  nuevaEstacion();
+  const o = hueco(5); if (o) obras.push(o);
+  if (obras.length > 14) obras.shift();
+  if (viajeros.length < 3 + Math.floor(linea / 4)) nuevoViajero();
+  marcador();
+}
+function flota(p, texto, grande) { sube.push({ x: p[0] + 0.5, y: p[1] + 0.2, texto, grande, t: 0 }); }
+function choca(enObras) {
+  modo = 'final'; tiembla = quieto ? 0 : 0.5;
+  ruido({ d: 0.5, f: 300, vol: 0.4 }); acorde([330, 262, 196], { d: 0.25, vol: 0.09, paso: 0.14 });
+  const nuevo = puntos > record;
+  if (nuevo) { record = puntos; guarda('cercanias_record', record); }
+  if (record) marca('cercanias', `Récord: ${record} puntos`);
+  $('#titulo').textContent = enObras ? 'Vía cortada por obras' : 'El tren se ha cruzado consigo mismo';
+  $('#texto').textContent = `Has hecho ${puntos} ${puntos === 1 ? 'punto' : 'puntos'} y ${linea - 1} ${linea === 2 ? 'parada' : 'paradas'}. ${nuevo ? 'Es tu mejor viaje.' : record ? `Tu récord es ${record}.` : 'Prueba a dejar antes a los viajeros.'}${aBordo() ? ` A bordo se han quedado ${aBordo()}, que valían ${vale(aBordo())}.` : ''}`;
+  $('#salir').textContent = 'Otro tren';
+  setTimeout(() => { if (modo === 'final') { $('#aviso').hidden = false; $('#salir').focus({ preventScroll: true }); } }, 750);
+  marcador();
+}
+
+// ---------- Dibujo ----------
+const X = (x) => ox + (x + 0.5) * L, Y = (y) => oy + (y + 0.5) * L;
+// Vecino sin saltar de un borde a otro: el que se sale del plano se dibuja fuera
+const cerca = (a, b) => [a[0] + (Math.abs(b[0] - a[0]) > 1 ? -Math.sign(b[0] - a[0]) : b[0] - a[0]), a[1] + (Math.abs(b[1] - a[1]) > 1 ? -Math.sign(b[1] - a[1]) : b[1] - a[1])];
+function trazo(col, g) { c.strokeStyle = col; c.lineWidth = g; c.lineCap = 'round'; c.lineJoin = 'round'; }
+function dibujaTren(k) {
+  const col = LINEAS[(linea - 1) % LINEAS.length], n = tren.length;
+  const tramos = [];
+  for (let i = 0; i < n; i++) {
+    const a = i === n - 1 ? cola : tren[i + 1], b = tren[i], desde = cerca(b, a), hasta = cerca(a, b);
+    // La cabeza avanza por su tramo y la cola lo va recogiendo
+    const p0 = i === n - 1 ? k : 0, p1 = i === 0 ? k : 1;
+    tramos.push([desde, b, p0, p1]);
+    if (!igual(desde, a)) tramos.push([a, hasta, p0, p1]);
+  }
+  c.save(); c.beginPath(); c.rect(ox, oy, N * L, M * L); c.clip();
+  for (const [color, g] of [['#fff', L * 0.62], [col, L * 0.44]]) {
+    trazo(color, g);
+    for (const [a, b, p0, p1] of tramos) { if (p1 <= p0) continue; c.beginPath(); c.moveTo(X(mezcla(a[0], b[0], p0)), Y(mezcla(a[1], b[1], p0))); c.lineTo(X(mezcla(a[0], b[0], p1)), Y(mezcla(a[1], b[1], p1))); c.stroke(); }
+  }
+  // Cada viajero es una parada más de la línea
+  for (let i = n - 1; i >= 1; i--) {
+    const a = i === n - 1 ? cola : tren[i + 1], b = tren[i], d = cerca(b, a);
+    if (i > 1) { c.fillStyle = '#fff'; c.beginPath(); c.arc(X(mezcla(d[0], b[0], k)), Y(mezcla(d[1], b[1], k)), L * 0.13, 0, 7); c.fill(); }
+  }
+  const d = cerca(tren[0], tren[1]), hx = X(mezcla(d[0], tren[0][0], k)), hy = Y(mezcla(d[1], tren[0][1], k));
+  c.translate(hx, hy); c.rotate(Math.atan2(tren[0][1] - d[1], tren[0][0] - d[0]));
+  c.fillStyle = TINTA; c.beginPath(); c.roundRect(-L * 0.42, -L * 0.33, L * 0.84, L * 0.66, [L * 0.12, L * 0.33, L * 0.33, L * 0.12]); c.fill();
+  c.fillStyle = '#ffe27a'; c.beginPath(); c.arc(L * 0.27, -L * 0.16, L * 0.06, 0, 7); c.arc(L * 0.27, L * 0.16, L * 0.06, 0, 7); c.fill();
+  c.fillStyle = '#bfe6f7'; c.fillRect(L * 0.02, -L * 0.2, L * 0.12, L * 0.4);
+  c.restore();
+}
+function dibuja(dt, ahora) {
+  c.drawImage(fondo, 0, 0, W, H);
+  c.save();
+  if (tiembla > 0) { tiembla -= dt; c.translate(Math.sin(ahora * 90) * tiembla * 14, Math.cos(ahora * 70) * tiembla * 10); }
+  trazo('#dfe4ea', 2); c.strokeRect(ox, oy, N * L, M * L);
+  if (!tren) { c.restore(); return; }
+  for (const o of obras) {
+    const x = X(o[0]) - L * 0.38, y = Y(o[1]) - L * 0.38, s = L * 0.76;
+    c.save(); c.beginPath(); c.roundRect(x, y, s, s, L * 0.12); c.clip(); c.fillStyle = '#ffcf33'; c.fillRect(x, y, s, s);
+    trazo(TINTA, s * 0.2); c.lineCap = 'butt'; for (const j of [0.5, 1, 1.5]) { c.beginPath(); c.moveTo(x - 4, y + s * j + 4); c.lineTo(x + s * j + 4, y - 4); c.stroke(); }
+    c.restore();
+  }
+  if (estacion?.p) {
+    estacion.t = Math.min(1, estacion.t + dt * 5);
+    const [x, y] = estacion.p, e = quieto ? 1 : estacion.t, n = aBordo();
+    const g = n && !quieto ? Math.sin(ahora * 6) * L * 0.05 : 0;
+    trazo(TINTA, L * 0.17); c.fillStyle = n ? '#fff3b8' : '#fff';
+    c.beginPath(); c.roundRect(X(x) - L * 0.34 * e - g, Y(y) - L * 0.34 * e - g, L * (1 + 0.68 * e) + g * 2, L * 0.68 * e + g * 2, L * 0.4); c.fill(); c.stroke();
+    c.fillStyle = TINTA; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = `900 ${L * 0.36}px Overpass, sans-serif`;
+    if (n) c.fillText(`+${vale(n)}`, X(x) + L * 0.5, Y(y) + L * 0.05);
+    c.font = `800 ${Math.max(12, L * 0.34)}px Overpass, sans-serif`;
+    const arriba = y > 0 ? -0.72 : 0.78, an = c.measureText(estacion.nombre).width / 2 + 6, tx = lim(X(x) + L * 0.5, an, W - an);
+    trazo('#fff', 5); c.strokeText(estacion.nombre, tx, Y(y) + L * arriba); c.fillText(estacion.nombre, tx, Y(y) + L * arriba);
+  }
+  for (const v of viajeros) {
+    v.t = Math.min(1, v.t + dt * 4);
+    const x = X(v.p[0]), y = Y(v.p[1]), r = L * 0.25 * (quieto ? 1 : 1 + 0.35 * Math.sin(v.t * Math.PI));
+    trazo(TINTA, L * 0.15); c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.stroke();
+  }
+  dibujaTren(modo === 'inicio' ? 1 : lim(t, 0, 1));
+  for (const s of [...sube]) {
+    s.t += dt * (s.grande ? 0.8 : 1.5);
+    if (s.t >= 1) { sube.splice(sube.indexOf(s), 1); continue; }
+    c.globalAlpha = Math.min(1, 3 * (1 - s.t)); c.textAlign = 'center'; c.font = `900 ${L * (s.grande ? 1.15 : 0.62)}px Overpass, sans-serif`;
+    const x = lim(ox + s.x * L, L * 1.2, W - L * 1.2), y = Math.max(L, oy + s.y * L - (quieto ? 0.6 : s.t * 1.4) * L);
+    trazo('#fff', L * 0.2); c.strokeText(s.texto, x, y); c.fillStyle = s.grande ? LINEAS[(linea - 2 + LINEAS.length) % LINEAS.length] : TINTA; c.fillText(s.texto, x, y);
+    c.globalAlpha = 1;
+  }
+  if (modo === 'pausa') { c.fillStyle = 'rgba(255,255,255,.75)'; c.fillRect(0, 0, W, H); c.fillStyle = TINTA; c.textAlign = 'center'; c.font = `900 34px Overpass, sans-serif`; c.fillText('Parado', W / 2, H / 2 - 12); c.font = `600 18px Overpass, sans-serif`; c.fillText('Elige dirección para seguir', W / 2, H / 2 + 22); }
+  c.restore();
+}
+
+// ---------- Mandos ----------
+const TECLAS = { ArrowUp: 'arriba', KeyW: 'arriba', ArrowDown: 'abajo', KeyS: 'abajo', ArrowLeft: 'izquierda', KeyA: 'izquierda', ArrowRight: 'derecha', KeyD: 'derecha' };
+function manda(d) { if (modo === 'pausa') modo = 'juego'; gira(DIR[d]); }
+addEventListener('keydown', (e) => {
+  if (TECLAS[e.code]) { if (modo === 'juego' || modo === 'pausa') e.preventDefault(); manda(TECLAS[e.code]); }
+  if (e.code === 'KeyP' || e.code === 'Escape') modo = modo === 'juego' ? 'pausa' : modo === 'pausa' ? 'juego' : modo;
+});
+// En táctil se desliza sin levantar el dedo: cada tramo recorrido es un giro
+let dedo = null;
+lienzo.addEventListener('pointerdown', (e) => { dedo = [e.clientX, e.clientY]; lienzo.setPointerCapture(e.pointerId); });
+lienzo.addEventListener('pointermove', (e) => {
+  if (!dedo) return;
+  const dx = e.clientX - dedo[0], dy = e.clientY - dedo[1];
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 22) return;
+  manda(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'derecha' : 'izquierda') : (dy > 0 ? 'abajo' : 'arriba'));
+  dedo = [e.clientX, e.clientY];
+});
+lienzo.addEventListener('pointerup', () => { dedo = null; });
+lienzo.addEventListener('pointercancel', () => { dedo = null; });
+addEventListener('blur', () => { if (modo === 'juego') modo = 'pausa'; });
+$('#salir').addEventListener('click', empieza);
+botonSonido($('#sonido'));
+new ResizeObserver(() => medir(modo === 'inicio')).observe(lienzo);
+
+// ---------- Bucle ----------
+medir(true);
+{ // Un tren parado de muestra detrás del aviso
+  const y = Math.max(1, Math.floor(M * 0.12)), l = Math.min(7, N - 3);
+  tren = Array.from({ length: l }, (_, i) => [l + 1 - i, y]); cola = [1, y]; dir = DIR.derecha; giros = [];
+  viajeros = [[N - 2, 1], [2, M - 2], [N - 4, M - 3]].map((p) => ({ p, t: 1 })); obras = [[1, Math.floor(M * 0.7)]]; linea = 1; puntos = 0;
+  estacion = { p: [Math.max(1, Math.floor(N * 0.5) - 1), M - 2], nombre: 'Plaza Mayor', t: 1 };
+}
+$('#record').textContent = record;
+let antes = 0;
+requestAnimationFrame(function vuelta(ms) {
+  const dt = Math.min(0.05, (ms - antes) / 1000); antes = ms;
+  if (modo === 'juego') { t += dt * vel; while (t >= 1 && modo === 'juego') { t -= 1; paso(); } }
+  if (fondo) dibuja(dt, ms / 1000);
+  requestAnimationFrame(vuelta);
+});
+window.juego = { gira: manda, get estado() { return { tren, viajeros: viajeros.map((v) => v.p), estacion: estacion?.p, obras, N, M, dir, modo, puntos }; } };
+</script>
+<script src="/catalogo/shared/pieza.js" data-pos="abajo-izquierda"></script>
+</body>
+</html>

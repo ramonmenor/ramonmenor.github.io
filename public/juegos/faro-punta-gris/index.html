@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>El Faro de Punta Gris</title>
+<meta name="description" content="Aventura gráfica de apuntar y hacer clic: una noche de tormenta, un faro apagado y un barco que no ve las rocas. En dos capítulos.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<style>
+@font-face{font-family:'Pixelify Sans';src:url('/catalogo/shared/fonts/pixelify-sans.woff2') format('woff2');font-weight:400 700;font-display:swap}
+:root{color-scheme:dark;--bg:#0b1e2b;--frame:#2b1a0f;--frame2:#4a2e1a;--ink:#f1ead8;--dim:#a9b8c2;--accent:#ffbf4a;--red:#c63a2e;--sea:#123247}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg)}
+body{color:var(--ink);font:17px/1.45 'Pixelify Sans',ui-monospace,Menlo,monospace;overflow-x:clip}
+header,main,footer{max-width:980px;margin:0 auto;padding-left:16px;padding-right:16px}
+header{padding-top:18px;padding-bottom:10px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;justify-content:space-between}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.05;margin:0;color:var(--accent);font-weight:700}
+header p{margin:0;color:var(--dim);font-size:15px}
+.case{background:var(--frame);border:4px solid var(--frame2);border-radius:10px;padding:10px;box-shadow:0 10px 0 #06121a}
+.screen{position:relative;aspect-ratio:16/9;background:#000;border:3px solid #120a05;border-radius:4px;overflow:hidden;cursor:crosshair;touch-action:manipulation}
+canvas#scr{display:block;width:100%;height:100%;image-rendering:pixelated}
+#say{position:absolute;left:50%;top:10%;transform:translate(-50%,-100%);max-width:62%;text-align:center;font-size:clamp(14px,2.3vw,20px);font-weight:600;line-height:1.2;pointer-events:none;text-shadow:2px 0 #000,-2px 0 #000,0 2px #000,0 -2px #000,2px 2px #000,-2px -2px #000,2px -2px #000,-2px 2px #000}
+#say:empty{display:none}
+#fin{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(5,12,20,.78);text-align:center;padding:16px}
+#fin.on{display:flex}
+#fin h2{margin:0;font-size:clamp(30px,6vw,52px);line-height:1.05;color:var(--accent)}
+#fin p{margin:0;max-width:40ch}
+.finb{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#next{background:var(--accent);color:#2b1a0f;border-color:var(--accent);font-weight:700}
+#line{min-height:34px;margin:8px 2px 6px;color:#9fd3ec;font-size:18px;font-weight:600}
+.panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:10px}
+#verbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-content:start}
+#inv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-content:start;background:#1a0f08;border-radius:6px;padding:6px;min-height:110px}
+#dlg{display:none;flex-direction:column;gap:6px}
+.talking #dlg{display:flex}.talking #verbs,.talking #inv{display:none}.talking .panel{grid-template-columns:1fr}
+button{font:inherit;color:var(--ink);background:#3a2414;border:2px solid #5b3a22;border-radius:6px;min-height:44px;padding:6px 8px;cursor:pointer;text-align:center}
+button:hover{background:#4a2e1a}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#verbs button.on{background:var(--accent);color:#2b1a0f;border-color:var(--accent)}
+#inv button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:14px;line-height:1.1;background:#26170d;padding:4px}
+#inv button.on{border-color:var(--accent);background:#4a2e1a}
+#inv canvas{width:48px;height:36px;image-rendering:pixelated}
+#dlg button{text-align:left;color:#9fd3ec;background:#1a0f08}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:10px}
+.bar p{margin:0;color:var(--dim);font-size:15px;flex:1 1 320px}
+.bar div{display:flex;gap:8px}
+footer{padding-top:14px;padding-bottom:76px;color:var(--dim);font-size:14px}
+@media(max-width:640px){.panel{grid-template-columns:1fr}#line{font-size:16px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>El Faro de Punta Gris</h1>
+  <p id="sub">Una noche de tormenta, un faro apagado y un barco que no ve las rocas.</p>
+</header>
+<main>
+  <div class="case" id="case">
+    <div class="screen" id="screen">
+      <canvas id="scr" width="320" height="180" aria-label="Escena del juego"></canvas>
+      <div id="say" aria-live="polite"></div>
+      <div id="fin">
+        <h2 id="finH">¡Lo lograste!</h2>
+        <p id="finTxt">El carguero ha esquivado los arrecifes.</p>
+        <div class="finb"><button id="next" type="button">Siguiente capítulo</button><button id="again" type="button">Jugar otra vez</button></div>
+      </div>
+    </div>
+    <div id="line" aria-live="polite">Ir a</div>
+    <div class="panel">
+      <div id="verbs"></div>
+      <div id="inv" aria-label="Inventario"></div>
+      <div id="dlg"></div>
+    </div>
+    <div class="bar">
+      <p>Elige un verbo y haz clic en la escena. Para usar un objeto: Usar, luego el objeto del inventario y después el destino.</p>
+      <div><button id="hint" type="button">Pista</button><button id="reset" type="button">Reiniciar</button></div>
+    </div>
+  </div>
+</main>
+<footer>La partida se guarda sola en este navegador.</footer>
+
+<script>
+{
+const W = 320, H = 180;
+const cv = document.getElementById('scr');
+const g = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- helpers de dibujo ----------
+const R = (c, x, y, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+const poly = (c, pts, col) => { c.fillStyle = col; c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fill(); };
+const ell = (c, x, y, rx, ry, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); c.fill(); };
+let seed = 1;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const grad = (c, y0, y1, a, b) => { const gr = c.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, a); gr.addColorStop(1, b); return gr; };
+
+function sky(c, h) {
+  c.fillStyle = grad(c, 0, h, '#061220', '#1b3652'); c.fillRect(0, 0, W, h);
+  for (const [x, y, rx, ry] of [[40, 20, 60, 10], [160, 12, 80, 11], [280, 28, 70, 9], [100, 44, 50, 6], [230, 52, 60, 6]]) ell(c, x, y, rx, ry, '#203d59');
+  for (const [x, y, rx, ry] of [[70, 14, 50, 6], [210, 22, 60, 6], [300, 8, 40, 5]]) ell(c, x, y, rx, ry, '#2a4a68');
+}
+function sea(c, y0, y1) {
+  c.fillStyle = grad(c, y0, y1, '#163a52', '#08192a'); c.fillRect(0, y0, W, y1 - y0);
+  seed = 7;
+  for (let i = 0; i < 90; i++) { const y = y0 + rnd() * (y1 - y0), w = 3 + rnd() * 10 * (1 + (y - y0) / 40); R(c, rnd() * W, y, w, 1, i % 3 ? '#2a5a78' : '#8fb7cc'); }
+}
+function lighthouse(c, cx, base, top, wb, wt) {
+  const lx = (f, w0, w1) => w0 + (w1 - w0) * f;
+  poly(c, [[cx - wb / 2, base], [cx - wt / 2, top], [cx + wt / 2, top], [cx + wb / 2, base]], '#dfe4e6');
+  poly(c, [[cx + wb / 6, base], [cx + wt / 6, top], [cx + wt / 2, top], [cx + wb / 2, base]], '#9ba7ae');
+  for (const [f0, f1] of [[0.2, 0.34], [0.58, 0.72]]) {
+    const ya = lx(f0, base, top), yb = lx(f1, base, top), wa = lx(f0, wb, wt) / 2, wbb = lx(f1, wb, wt) / 2;
+    poly(c, [[cx - wa, ya], [cx - wbb, yb], [cx + wbb, yb], [cx + wa, ya]], '#b8352a');
+    poly(c, [[cx + wa / 3, ya], [cx + wbb / 3, yb], [cx + wbb, yb], [cx + wa, ya]], '#7d241c');
+  }
+  const lw = wt - 4, lh = Math.max(6, wt * 0.6);
+  R(c, cx - wt / 2 - 3, top - 3, wt + 6, 3, '#1b1f24');
+  R(c, cx - lw / 2, top - 3 - lh, lw, lh, '#2b3a48');
+  for (let i = 0; i <= 3; i++) R(c, cx - lw / 2 + (lw - 1) * i / 3, top - 3 - lh, 1, lh, '#14181c');
+  poly(c, [[cx - lw / 2 - 2, top - 3 - lh], [cx, top - 3 - lh - lw * 0.5], [cx + lw / 2 + 2, top - 3 - lh]], '#b8352a');
+}
+function rocks(c, pts, col, lit) { poly(c, pts, col); if (lit) poly(c, pts.map(([x, y], i) => [x - 3, y + (i ? 2 : 0)]).slice(0, 3), lit); }
+
+// ---------- fondos ----------
+function bgMuelle(c) {
+  sky(c, 96);
+  rocks(c, [[200, 96], [230, 78], [300, 70], [320, 74], [320, 96]], '#1a2129');
+  lighthouse(c, 262, 78, 30, 14, 10);
+  sea(c, 92, 180);
+  // rocas de la derecha y sendero
+  rocks(c, [[270, 180], [282, 120], [300, 96], [320, 92], [320, 180]], '#262d36');
+  poly(c, [[296, 180], [300, 140], [312, 110], [320, 104], [320, 180]], '#3a434e');
+  poly(c, [[300, 176], [304, 140], [314, 112], [318, 112], [310, 142], [308, 176]], '#5a5446');
+  // muelle
+  R(c, 40, 140, 250, 8, '#7a5432');
+  for (let x = 40; x < 290; x += 10) R(c, x, 140, 1, 8, '#4a3018');
+  R(c, 40, 148, 250, 26, '#5b3c22');
+  for (let x = 40; x < 290; x += 10) R(c, x, 148, 1, 26, '#3f2915');
+  R(c, 40, 174, 250, 6, '#2e1d0e');
+  for (const x of [48, 150, 252]) { R(c, x, 116, 6, 64, '#4a3018'); R(c, x + 4, 116, 2, 64, '#2e1d0e'); R(c, x - 1, 114, 8, 3, '#6b4a2c'); }
+  // cartel
+  R(c, 105, 118, 2, 22, '#3a2614'); R(c, 96, 110, 20, 10, '#8a6a42'); R(c, 98, 113, 16, 1, '#3a2614'); R(c, 98, 116, 12, 1, '#3a2614');
+  // bote
+  poly(c, [[2, 152], [46, 152], [40, 166], [8, 166]], '#8a2d1e');
+  poly(c, [[2, 152], [46, 152], [44, 156], [4, 156]], '#b4432c');
+  R(c, 14, 148, 18, 4, '#6b4a2c'); R(c, 20, 146, 2, 6, '#3a2614');
+  R(c, 0, 166, 50, 2, '#8fb7cc');
+}
+function bgSendero(c) {
+  sky(c, 110);
+  sea(c, 100, 140);
+  // acantilado y hierba
+  poly(c, [[0, 128], [60, 120], [180, 124], [320, 118], [320, 180], [0, 180]], '#273424');
+  poly(c, [[0, 140], [320, 134], [320, 180], [0, 180]], '#1f2b1d');
+  // camino
+  poly(c, [[0, 160], [80, 150], [250, 148], [320, 156], [320, 168], [250, 160], [80, 162], [0, 172]], '#4d4638');
+  seed = 3; for (let i = 0; i < 60; i++) R(c, rnd() * W, 130 + rnd() * 50, 1, 2 + rnd() * 3, '#3b5233');
+  // faro grande
+  lighthouse(c, 95, 142, 26, 54, 34);
+  R(c, 84, 110, 22, 32, '#2a1a10'); R(c, 86, 112, 18, 30, '#5a3a22'); R(c, 94, 112, 2, 30, '#3a2614'); R(c, 100, 126, 2, 3, '#c9a54a');
+  poly(c, [[84, 110], [95, 104], [106, 110]], '#9ba7ae');
+  // casita
+  R(c, 206, 94, 96, 48, '#cfc8b8'); R(c, 270, 94, 32, 48, '#a39c8c');
+  poly(c, [[200, 96], [254, 70], [308, 96]], '#7b2a20'); poly(c, [[254, 70], [308, 96], [282, 96]], '#561c15');
+  R(c, 284, 62, 8, 18, '#5a5446');
+  R(c, 214, 108, 18, 16, '#14222f'); R(c, 222, 108, 2, 16, '#cfc8b8'); R(c, 214, 115, 18, 2, '#cfc8b8');
+  R(c, 240, 112, 18, 30, '#5a3a22'); R(c, 252, 126, 2, 3, '#c9a54a');
+  R(c, 0, 142, 320, 1, '#18221a');
+}
+function bgCasa(c) {
+  R(c, 0, 0, W, 132, '#4a2f1e');
+  for (let x = 0; x < W; x += 16) R(c, x, 0, 1, 132, '#3a2416');
+  R(c, 0, 0, W, 8, '#2e1c10');
+  R(c, 0, 132, W, 48, '#3a2414');
+  for (let y = 136; y < 180; y += 8) R(c, 0, y, W, 1, '#2a190d');
+  R(c, 0, 132, W, 2, '#24160c');
+  // ventana
+  R(c, 126, 34, 48, 50, '#2a190d'); R(c, 130, 38, 40, 42, '#10243a');
+  seed = 11; for (let i = 0; i < 14; i++) R(c, 130 + rnd() * 40, 38 + rnd() * 36, 1, 5, '#5e86a3');
+  R(c, 149, 38, 2, 42, '#2a190d'); R(c, 130, 58, 40, 2, '#2a190d');
+  // estufa
+  R(c, 34, 8, 6, 60, '#1b1b1d'); R(c, 18, 66, 40, 8, '#2a2a2e');
+  R(c, 20, 74, 36, 60, '#232326'); R(c, 46, 74, 10, 60, '#18181a');
+  R(c, 26, 96, 20, 16, '#120d0a'); R(c, 28, 104, 16, 7, '#ff7a2a'); R(c, 30, 106, 4, 3, '#ffd27a'); R(c, 38, 105, 4, 3, '#ffb04a');
+  R(c, 22, 134, 6, 4, '#18181a'); R(c, 48, 134, 6, 4, '#18181a');
+  // mesa
+  R(c, 88, 108, 88, 6, '#8a5a32'); R(c, 88, 114, 88, 2, '#5b3a22');
+  R(c, 92, 116, 5, 24, '#5b3a22'); R(c, 167, 116, 5, 24, '#5b3a22');
+  R(c, 114, 116, 32, 11, '#6b4428'); R(c, 114, 126, 32, 1, '#3a2416'); R(c, 128, 120, 4, 2, '#c9a54a');
+  // perchero
+  R(c, 254, 52, 3, 90, '#3a2416'); R(c, 246, 54, 19, 3, '#5b3a22'); R(c, 248, 138, 15, 4, '#2a190d');
+  // puerta
+  R(c, 286, 62, 32, 72, '#2a190d'); R(c, 289, 65, 26, 69, '#5a3a22'); R(c, 301, 65, 2, 69, '#3a2614'); R(c, 291, 98, 3, 3, '#c9a54a');
+  // alfombra
+  ell(c, 160, 160, 60, 10, '#6e2a22'); ell(c, 160, 160, 52, 7, '#8a3a2c');
+}
+function bgBaja(c) {
+  R(c, 0, 0, W, 134, '#4b4f57');
+  seed = 5;
+  for (let y = 0; y < 134; y += 10) for (let x = (y / 10 % 2) * 12; x < W; x += 24) { R(c, x, y, 23, 9, rnd() > 0.5 ? '#555a63' : '#464a52'); R(c, x, y + 9, 24, 1, '#2f3238'); }
+  R(c, 0, 0, 30, 134, '#00000030'); R(c, 290, 0, 30, 134, '#00000030');
+  R(c, 0, 134, W, 46, '#2e3238');
+  for (let x = 0; x < W; x += 20) R(c, x, 134, 1, 46, '#24272c');
+  // ventana estrecha
+  R(c, 140, 30, 10, 30, '#10243a'); R(c, 138, 28, 14, 2, '#2f3238');
+  // puerta abierta
+  R(c, 8, 64, 34, 78, '#2a2e34'); R(c, 11, 67, 28, 75, '#0c1a28'); R(c, 11, 120, 28, 22, '#1f2b1d');
+  poly(c, [[39, 67], [48, 62], [48, 146], [39, 142]], '#5a3a22');
+  // escalera de caracol
+  R(c, 230, 0, 6, 142, '#1e2126');
+  for (let i = 0; i < 9; i++) { const y = 132 - i * 15, x = i % 2 ? 236 : 196; R(c, x, y, 40, 4, '#3a3f47'); R(c, x, y + 4, 40, 2, '#1e2126'); }
+  R(c, 196, 0, 2, 140, '#2a2e34'); R(c, 274, 0, 2, 140, '#2a2e34');
+}
+function bgSala(c) {
+  sky(c, 90);
+  sea(c, 84, 130);
+  // marcos
+  for (let x = 0; x <= W; x += 64) R(c, x - 3, 0, 6, 130, '#1c2228');
+  R(c, 0, 0, W, 6, '#1c2228'); R(c, 0, 118, W, 14, '#22282f');
+  // suelo de rejilla
+  R(c, 0, 130, W, 50, '#2a2f36');
+  for (let x = 0; x < W; x += 6) R(c, x, 130, 1, 50, '#1f2329');
+  for (let y = 134; y < 180; y += 6) R(c, 0, y, W, 1, '#1f2329');
+  // escotilla
+  R(c, 18, 148, 46, 22, '#14171b'); R(c, 20, 150, 42, 18, '#08090b'); R(c, 22, 152, 38, 2, '#3a3f47');
+  // pedestal y depósito
+  R(c, 140, 132, 40, 8, '#6b5223');
+  R(c, 146, 110, 28, 24, '#b08a3a'); R(c, 164, 110, 10, 24, '#7d6128'); R(c, 146, 110, 28, 2, '#d8b260'); R(c, 150, 118, 6, 2, '#d8b260');
+  R(c, 154, 98, 12, 12, '#7d6128');
+}
+// ---------- capítulo 2: amanecer ----------
+function dawnSky(c, h) {
+  c.fillStyle = grad(c, 0, h, '#3b4f7a', '#f0a46c'); c.fillRect(0, 0, W, h);
+  for (const [x, y, rx, ry] of [[60, 26, 50, 5], [190, 16, 70, 6], [290, 40, 46, 4], [120, 52, 40, 3]]) ell(c, x, y, rx, ry, '#c87590');
+  for (const [x, y, rx, ry] of [[80, 24, 30, 3], [210, 14, 40, 3]]) ell(c, x, y, rx, ry, '#e58a7a');
+}
+function calmSea(c, y0, y1, sx) {
+  c.fillStyle = grad(c, y0, y1, '#4e7896', '#2c5573'); c.fillRect(0, y0, W, y1 - y0);
+  seed = 9;
+  for (let i = 0; i < 70; i++) { const y = y0 + rnd() * (y1 - y0), x = rnd() * W; R(c, x, y, 2 + rnd() * 8, 1, Math.abs(x - sx) < 30 ? '#f6c58a' : '#7fa6bf'); }
+}
+function bgPlaya(c) {
+  dawnSky(c, 96);
+  ell(c, 250, 94, 16, 16, '#ffd98a');
+  calmSea(c, 92, 130, 250);
+  poly(c, [[0, 128], [320, 124], [320, 180], [0, 180]], '#d9c08c');
+  poly(c, [[0, 128], [320, 124], [320, 132], [0, 137]], '#b99d6c');
+  seed = 4;
+  for (let i = 0; i < 120; i++) R(c, rnd() * W, 134 + rnd() * 46, 1, 1, i % 2 ? '#c4a978' : '#e8d4a4');
+  for (const [x, y] of [[96, 168], [210, 172], [236, 150]]) { ell(c, x, y, 3, 2, '#f2e2d0'); R(c, x - 1, y - 1, 2, 1, '#d9a88a'); }
+  for (const x of [112, 190, 228]) { R(c, x, 136, 1, 5, '#4f6b3a'); R(c, x + 2, 137, 1, 4, '#4f6b3a'); }
+  // acantilado con la cueva
+  poly(c, [[0, 30], [36, 40], [76, 66], [96, 100], [104, 136], [0, 144]], '#5d5249');
+  poly(c, [[36, 40], [76, 66], [96, 100], [86, 102], [62, 70]], '#7a6c5e');
+  ell(c, 46, 112, 20, 24, '#120d0a'); R(c, 26, 112, 40, 28, '#120d0a');
+  // bote salvavidas
+  poly(c, [[256, 146], [316, 146], [310, 160], [262, 160]], '#e9e3d4');
+  poly(c, [[258, 150], [314, 150], [312, 153], [260, 153]], '#d0542c');
+  R(c, 262, 143, 48, 3, '#8a6a44'); R(c, 284, 140, 2, 6, '#5b3a22');
+}
+function bgCueva(c) {
+  R(c, 0, 0, W, H, '#1d1a18');
+  seed = 13;
+  for (let i = 0; i < 50; i++) ell(c, rnd() * W, rnd() * 140, 6 + rnd() * 14, 4 + rnd() * 8, i % 2 ? '#26221f' : '#2f2a26');
+  for (let x = 10; x < 260; x += 22) poly(c, [[x, 0], [x + 10, 0], [x + 5, 10 + (x * 7) % 18]], '#2f2a26');
+  poly(c, [[0, 144], [320, 140], [320, 180], [0, 180]], '#2b2622');
+  seed = 2; for (let i = 0; i < 60; i++) R(c, rnd() * 260, 146 + rnd() * 34, 2, 1, '#3a332b');
+  // salida a la playa
+  c.fillStyle = grad(c, 46, 180, '#f0a46c', '#d9c08c');
+  poly(c, [[266, 180], [272, 70], [300, 48], [320, 46], [320, 180]], c.fillStyle);
+  R(c, 272, 120, 48, 20, '#4e7896'); R(c, 266, 140, 54, 40, '#d9c08c');
+  poly(c, [[260, 180], [268, 70], [298, 44], [306, 46], [276, 74], [272, 180]], '#3a332b');
+  // grabado y charco
+  R(c, 140, 60, 12, 1, '#4a423a'); R(c, 145, 55, 1, 12, '#4a423a');
+  for (let i = 0; i < 6; i++) { R(c, 158 + i * 5, 58 + i, 3, 1, '#4a423a'); R(c, 158 + i * 5, 68 - i, 3, 1, '#4a423a'); }
+  R(c, 186, 60, 1, 8, '#4a423a');
+  ell(c, 190, 166, 30, 4, '#2c3e4c');
+  R(c, 120, 170, 12, 1, '#cfc6b0'); for (let i = 0; i < 4; i++) R(c, 122 + i * 3, 168, 1, 5, '#cfc6b0');
+}
+function bgCubierta(c) {
+  dawnSky(c, 84);
+  calmSea(c, 80, 112, 200);
+  poly(c, [[8, 92], [30, 82], [58, 84], [76, 94], [8, 94]], '#3c3a36');
+  lighthouse(c, 40, 84, 58, 10, 7);
+  // barandilla
+  R(c, 0, 112, W, 4, '#6b4a2c'); R(c, 0, 122, W, 2, '#6b4a2c');
+  for (let x = 0; x < W; x += 20) R(c, x, 112, 2, 22, '#4a3018');
+  // cubierta
+  R(c, 0, 132, W, 48, '#9a7a4e');
+  for (let y = 138; y < 180; y += 6) R(c, 0, y, W, 1, '#7d6040');
+  // mástil y verga
+  R(c, 146, 0, 8, 134, '#6b4a2c'); R(c, 152, 0, 2, 134, '#4a3018'); R(c, 110, 20, 80, 3, '#4a3018');
+  c.strokeStyle = '#3a2614'; c.lineWidth = 1; c.beginPath(); c.moveTo(110, 22); c.lineTo(60, 112); c.moveTo(190, 22); c.lineTo(250, 112); c.stroke();
+  R(c, 149, 66, 2, 6, '#222');
+  // cabrestante, caja y bitácora
+  R(c, 54, 120, 20, 18, '#3a3f47'); R(c, 50, 124, 28, 8, '#5a6068'); R(c, 52, 125, 24, 2, '#c9b27a'); R(c, 52, 129, 24, 2, '#c9b27a');
+  R(c, 90, 126, 30, 16, '#8a5a32'); R(c, 90, 126, 30, 2, '#a8743f'); R(c, 92, 133, 26, 1, '#5b3a22');
+  R(c, 230, 112, 16, 28, '#8a6a44'); R(c, 230, 112, 16, 2, '#a8865a');
+  ell(c, 238, 110, 10, 6, '#c9a54a'); ell(c, 238, 109, 7, 3, '#7a8890'); R(c, 234, 108, 6, 1, '#e8f0f2'); R(c, 239, 110, 3, 1, '#e8f0f2');
+  // escalerilla
+  for (let y = 100; y < 160; y += 6) R(c, 4, y, 16, 2, '#c9b27a');
+  R(c, 4, 100, 2, 60, '#a8915a'); R(c, 18, 100, 2, 60, '#a8915a');
+}
+function captain(c, x, y) {
+  ell(c, x, y, 8, 2, 'rgba(0,0,0,.35)');
+  R(c, x - 4, y - 10, 3, 9, '#1d2433'); R(c, x + 1, y - 10, 3, 9, '#1d2433');
+  R(c, x - 5, y - 3, 4, 3, '#111'); R(c, x + 1, y - 3, 4, 3, '#111');
+  R(c, x - 7, y - 26, 14, 17, '#24345a'); R(c, x + 3, y - 26, 4, 17, '#1a2747');
+  for (let i = 0; i < 3; i++) R(c, x - 1, y - 24 + i * 5, 1, 1, '#c9a54a');
+  R(c, x - 9, y - 24, 3, 12, '#24345a'); R(c, x + 6, y - 24, 3, 12, '#1a2747'); R(c, x - 9, y - 12, 3, 2, '#e2b08a'); R(c, x + 6, y - 12, 3, 2, '#e2b08a');
+  R(c, x - 3, y - 32, 7, 6, '#e2b08a'); R(c, x + 3, y - 33, 2, 7, '#e8e8e8'); R(c, x + 4, y - 30, 2, 2, '#e8e8e8');
+  R(c, x - 2, y - 30, 1, 1, '#111'); R(c, x - 3, y - 27, 3, 1, '#c98e6a');
+  R(c, x - 5, y - 36, 11, 4, '#1a2238'); R(c, x - 7, y - 33, 6, 1, '#111'); R(c, x - 1, y - 35, 2, 1, '#c9a54a');
+}
+function crab(c, x, y, t) {
+  const w = reduce ? 0 : Math.round(Math.sin(t * 4) * 1.5);
+  for (let i = -1; i <= 1; i++) { R(c, x - 10, y - 3 + i * 2, 4, 1, '#a8321e'); R(c, x + 6, y - 3 + i * 2, 4, 1, '#a8321e'); }
+  ell(c, x, y - 4, 8, 5, '#d0452c'); ell(c, x, y - 6, 6, 3, '#e85a3a');
+  R(c, x - 3, y - 12, 1, 4, '#d0452c'); R(c, x + 2, y - 12, 1, 4, '#d0452c'); R(c, x - 3, y - 13, 1, 1, '#111'); R(c, x + 2, y - 13, 1, 1, '#111');
+  ell(c, x - 11, y - 9 + w, 3.5, 2.5, '#e85a3a'); ell(c, x + 11, y - 9 - w, 3.5, 2.5, '#e85a3a');
+  R(c, x - 13, y - 10 + w, 2, 1, '#1d1a18'); R(c, x + 11, y - 10 - w, 2, 1, '#1d1a18');
+}
+const BG = {};
+const MASK = document.createElement('canvas'); MASK.width = W; MASK.height = H; const mg = MASK.getContext('2d');
+function bg(id) { if (!BG[id]) { const o = document.createElement('canvas'); o.width = W; o.height = H; SC[id].bg(o.getContext('2d')); BG[id] = o; } return BG[id]; }
+
+// ---------- sprites ----------
+function player(c, x, y, dir, step) {
+  x = Math.round(x); y = Math.round(y);
+  ell(c, x, y, 8, 2, 'rgba(0,0,0,.45)');
+  const P = (dx, dy, w, h, col) => R(c, dir < 0 ? x - dx - w : x + dx, y + dy, w, h, col);
+  const a = step ? 1 : 0, b = step ? -1 : 0;
+  P(-4 + a, -10, 3, 8, '#2e3a4a'); P(1 + b, -10, 3, 8, '#24303e');
+  P(-5 + a, -3, 4, 3, '#2a1b10'); P(1 + b, -3, 4, 3, '#2a1b10');
+  P(-6, -24, 12, 15, '#e8b623'); P(3, -24, 3, 15, '#b98a10'); P(-1, -22, 1, 12, '#b98a10');
+  P(-1 + b, -22, 4, 10, '#d9a51b'); P(b, -12, 3, 2, '#efc29a');
+  P(-3, -29, 7, 5, '#efc29a'); P(2, -28, 1, 1, '#1a1a1a'); P(4, -27, 1, 1, '#d79a74'); P(-3, -25, 7, 1, '#d79a74');
+  P(-8, -30, 16, 2, '#e8b623'); P(-4, -34, 9, 4, '#e8b623'); P(2, -34, 3, 4, '#b98a10'); P(-8, -30, 3, 5, '#e8b623');
+}
+function gull(c, x, y, t) {
+  const b = Math.round(Math.sin(t * 2) * 0.6);
+  ell(c, x, y - 5 + b, 6, 4, '#e9eef2'); ell(c, x - 1, y - 6 + b, 5, 2.5, '#9aa6ad');
+  ell(c, x + 5, y - 10 + b, 3, 3, '#e9eef2'); R(c, x + 7, y - 10 + b, 4, 1, '#f0a020'); R(c, x + 6, y - 11 + b, 1, 1, '#111');
+  R(c, x - 2, y - 1, 1, 2, '#f0a020'); R(c, x + 1, y - 1, 1, 2, '#f0a020');
+}
+function cat(c, x, y, sleeping, t) {
+  ell(c, x, y - 4, 11, 5, '#d98a3a');
+  for (let i = -6; i <= 6; i += 4) R(c, x + i, y - 8, 2, 4, '#a35e22');
+  ell(c, x + 10, y - 6, 4.5, 4, '#d98a3a');
+  poly(c, [[x + 7, y - 9], [x + 8, y - 13], [x + 10, y - 9]], '#d98a3a'); poly(c, [[x + 11, y - 9], [x + 13, y - 13], [x + 14, y - 8]], '#d98a3a');
+  R(c, x - 14, y - 4, 4, 2, '#d98a3a'); R(c, x - 16, y - 6, 3, 3, '#a35e22');
+  if (sleeping) { R(c, x + 9, y - 6, 2, 1, '#3a2416'); R(c, x + 12, y - 6, 2, 1, '#3a2416'); if (!reduce) { c.fillStyle = '#cfe3ee'; c.font = '7px monospace'; c.fillText('z', x + 16, y - 14 - (t * 4 % 6)); } }
+  else { R(c, x + 9, y - 7, 1, 2, '#1a1a1a'); R(c, x + 12, y - 7, 1, 2, '#1a1a1a'); }
+}
+function ship(c, x, y, s, away) {
+  const k = away ? -1 : 1;
+  poly(c, [[x - 14 * s, y], [x + 14 * s, y], [x + 11 * s, y + 4 * s], [x - 11 * s, y + 4 * s]], '#11161c');
+  R(c, x - 8 * s * k, y - 5 * s, 9 * s, 5 * s, '#161c24');
+  R(c, x + 6 * s * k, y - 9 * s, 1 * s, 9 * s, '#161c24');
+  for (let i = 0; i < 4; i++) R(c, x - 7 * s * k + i * 2 * s * k, y - 3 * s, Math.max(1, s), Math.max(1, s), '#ffd27a');
+  R(c, x + 6 * s * k, y - 10 * s, Math.max(1, s), Math.max(1, s), '#ff4a3a');
+}
+function icon(c, id) {
+  c.clearRect(0, 0, 24, 18);
+  if (id === 'cerillas') { R(c, 4, 5, 16, 9, S.f.secas ? '#c63a2e' : '#7a3a34'); R(c, 4, 5, 16, 3, '#e8d9a8'); R(c, 7, 2, 1, 4, '#d9b27a'); R(c, 7, 1, 1, 1, '#a02a20'); if (!S.f.secas) { R(c, 6, 9, 2, 2, '#5e86a3'); R(c, 14, 10, 2, 2, '#5e86a3'); } }
+  if (id === 'sardinas') { ell(c, 12, 10, 9, 5, '#aeb8bf'); ell(c, 12, 9, 7, 3, '#d6dde2'); R(c, 18, 6, 4, 1, '#8a949a'); }
+  if (id === 'llave') { ell(c, 6, 9, 4, 4, '#5f6870'); ell(c, 6, 9, 1.5, 1.5, '#26170d'); R(c, 9, 8, 12, 2, '#5f6870'); R(c, 17, 10, 2, 3, '#5f6870'); R(c, 20, 10, 1, 3, '#5f6870'); }
+  if (id === 'trapo') { poly(c, [[3, 4], [20, 3], [21, 15], [4, 15]], '#8a7b62'); R(c, 6, 6, 12, 1, '#6b5f4a'); R(c, 6, 10, 12, 1, '#6b5f4a'); }
+  if (id === 'bidon') { R(c, 6, 3, 12, 14, '#b8352a'); R(c, 14, 3, 4, 14, '#7d241c'); R(c, 8, 1, 4, 2, '#3a3f47'); R(c, 6, 8, 12, 2, S.f.vacio ? '#3a3f47' : '#ffd27a'); }
+  if (id === 'farol') { R(c, 9, 1, 6, 2, '#3a3f47'); R(c, 7, 3, 10, 12, '#3a3f47'); R(c, 8, 4, 8, 10, S.f.farolOn ? '#ffd27a' : '#6a7a84'); if (S.f.farolOn) ell(c, 12, 9, 2, 3, '#fff4c8'); else if (S.f.aceite) R(c, 8, 11, 8, 3, '#c9a54a'); R(c, 6, 15, 12, 2, '#3a3f47'); }
+  if (id === 'aceitera') { ell(c, 10, 12, 6, 5, '#b8a060'); ell(c, 9, 11, 3, 2, '#e0cc8a'); R(c, 15, 6, 2, 6, '#b8a060'); R(c, 16, 3, 6, 2, '#b8a060'); R(c, 3, 9, 2, 6, '#7d6128'); }
+  if (id === 'cubo') { poly(c, [[5, 5], [19, 5], [17, 17], [7, 17]], '#6a8aa8'); R(c, 4, 4, 16, 2, '#8fb0cc'); R(c, 6, 1, 12, 1, '#3a3f47'); }
+  if (id === 'llave2') { const k = S.f.engrasado ? '#8a949a' : '#9a5a2a'; ell(c, 6, 9, 4, 4, k); ell(c, 6, 9, 1.5, 1.5, '#26170d'); R(c, 9, 8, 12, 2, k); R(c, 17, 10, 2, 3, k); R(c, 20, 10, 1, 3, k); }
+  if (id === 'brujula') { ell(c, 12, 9, 7, 7, '#c9a54a'); ell(c, 12, 9, 5, 5, '#efe6cc'); poly(c, [[12, 4], [13, 9], [11, 9]], '#c63a2e'); poly(c, [[12, 14], [13, 9], [11, 9]], '#3a3f47'); }
+  if (id === 'doblon') { ell(c, 12, 9, 6, 6, '#ffd24a'); ell(c, 12, 9, 4, 4, '#e0b030'); R(c, 11, 7, 2, 4, '#b98a10'); }
+}
+
+// ---------- estado ----------
+const KEY = 'faro-punta-gris-v1';
+const fresh = (lvl = 1) => lvl === 2
+  ? { lvl: 2, scene: 'playa', px: 210, py: 162, dir: -1, inv: ['cerillas'], f: { secas: true }, t: 0, won: false }
+  : { lvl: 1, scene: 'muelle', px: 70, py: 162, dir: 1, inv: ['cerillas'], f: {}, t: 0, won: false };
+let S = fresh();
+let verb = 'ir', item = null, hover = null, walk = null, step = 0, queue = [], sayT = 0, talking = null, flash = 0, beam = 0, endT = 0;
+const has = id => S.inv.includes(id);
+const add = id => { if (!has(id)) S.inv.push(id); renderInv(); };
+const drop = id => { S.inv = S.inv.filter(i => i !== id); if (item === id) item = null; renderInv(); };
+function save() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(S));
+    // Lo que enseña la página de juegos en su ficha
+    const marcas = JSON.parse(localStorage.getItem('juegos_marcas') || '{}');
+    marcas['faro-punta-gris'] = S.won ? (S.lvl === 2 ? 'Aventura terminada' : 'Capítulo 1 terminado') : `Vas por el capítulo ${S.lvl}`;
+    localStorage.setItem('juegos_marcas', JSON.stringify(marcas));
+  } catch (e) {}
+}
+
+// ---------- objetos de inventario ----------
+const IT = {
+  cerillas: { n: () => S.f.secas ? 'cerillas secas' : 'cerillas mojadas', look: () => S.f.secas ? 'Secas y listas para prender.' : 'Empapadas. La travesía en bote no les ha sentado nada bien.' },
+  sardinas: { n: () => 'lata de sardinas', look: () => 'Sardinas en aceite. Caducaron hace dos inviernos, pero huelen a gloria... para un gato.' },
+  llave: { n: () => 'llave de hierro', look: () => 'Grande, pesada y con el mango en forma de ancla. Muy de farero.' },
+  trapo: { n: () => 'trapo de lana', look: () => 'Un trapo de lana gruesa. Ideal para frotar cosas.' },
+  bidon: { n: () => S.f.vacio ? 'bidón vacío' : 'bidón de queroseno', look: () => S.f.vacio ? 'Vacío. Misión cumplida.' : 'Pesa una barbaridad. Huele a queroseno del bueno.' },
+  farol: { n: () => S.f.farolOn ? 'farol encendido' : S.f.aceite ? 'farol con aceite' : 'farol vacío', look: () => S.f.farolOn ? 'Da una luz cálida y temblorosa. Perfecto para meterse en sitios oscuros.' : S.f.aceite ? 'Tiene aceite. Solo falta prenderlo.' : 'Un farol de barco. Sin una gota de aceite.' },
+  aceitera: { n: () => 'aceitera', look: () => 'Una aceitera de latón llena de aceite. Engrasa todo lo que toca, incluidos mis dedos.' },
+  cubo: { n: () => 'cubo de fregar', look: () => 'Un cubo de hojalata. Huele a cubierta recién fregada.' },
+  llave2: { n: () => S.f.engrasado ? 'llave engrasada' : 'llave oxidada', look: () => S.f.engrasado ? 'Ya no chirría. Brilla de aceite.' : 'Una llave antigua, roja de óxido. Tiene una calavera en el mango.' },
+  brujula: { n: () => 'brújula de latón', look: () => 'Una brújula con una calavera grabada en la tapa. La aguja apunta al norte con mucha decisión.' },
+  doblon: { n: () => 'doblón de oro', look: () => 'Un doblón de oro de 1782. El Tuerto Gris tenía buen gusto.' },
+};
+const COMBO = {
+  'bidon+cerillas': () => '¿Prenderle fuego al queroseno en mis manos? Prefiero conservar las cejas.',
+  'aceitera+farol': () => S.f.aceite ? 'Ya tiene aceite de sobra.' : (S.f.aceite = true, 'Lleno el farol de aceite. Ahora solo falta prenderlo.'),
+  'cerillas+farol': () => S.f.farolOn ? 'Ya está encendido.' : !S.f.aceite ? 'Sin aceite, la mecha arderá un segundo y adiós.' : (S.f.farolOn = true, 'Rasco una cerilla... ¡El farol se enciende con una luz cálida!'),
+  'aceitera+llave2': () => S.f.engrasado ? 'Ya está bien engrasada.' : (S.f.engrasado = true, 'Unas gotas de aceite y el óxido empieza a soltarse.'),
+  'aceitera+cerillas': () => 'Cerillas con aceite: una antorcha estupenda... o unas cejas menos.',
+};
+const lit = () => has('farol') && !!S.f.farolOn;
+const iname = id => IT[id].n();
+
+// ---------- escenas ----------
+const shipP = () => Math.min(1, S.t / 900);
+const SC = {
+  muelle: {
+    walk: [52, 150, 298, 174], bg: bgMuelle,
+    spots: [
+      { n: 'sendero', r: [290, 96, 30, 82], at: [296, 156], exit: ['sendero', 14, 162], look: 'Un sendero empinado sube por las rocas hacia el faro.' },
+      { n: 'gaviota', r: [142, 100, 18, 16], at: [140, 162], look: 'Una gaviota con cara de saber más de lo que dice.',
+        do: { hablar: () => talk('gaviota'), coger: () => [['g', '¡Eh! Las manos quietas, marinero.']], usar: it => it === 'sardinas' ? [['g', 'Tentador. Pero estoy a dieta. Dáselas a Bigotes.']] : null } },
+      { n: 'bote', r: [2, 144, 46, 24], at: [58, 162], look: () => S.f.sardinas ? 'Mi bote. Mojado por dentro y por fuera.' : 'Mi bote. Algo brilla debajo del banco.',
+        do: { coger: () => takeSardinas(), abrir: () => takeSardinas(), usar: () => takeSardinas() } },
+      { n: 'cartel', r: [94, 108, 24, 30], at: [106, 162], look: '«Punta Gris. Prohibido pescar, bañarse y quejarse.»' },
+      { n: 'faro', r: [250, 20, 24, 60], look: 'El faro. Arriba, donde debería brillar la luz, solo hay oscuridad.' },
+      { n: 'barco', r: () => { const x = shipX(); return [x - 10, 84, 20, 10]; }, look: 'Un carguero. Navega derecho hacia los arrecifes. Sin la luz del faro, no los ve.' },
+    ],
+  },
+  sendero: {
+    walk: [10, 146, 300, 174], bg: bgSendero,
+    spots: [
+      { n: 'camino al embarcadero', r: [0, 110, 16, 70], at: [8, 162], exit: ['muelle', 286, 158], look: 'Vuelve al embarcadero.' },
+      { n: 'puerta del faro', r: [84, 108, 22, 34], at: [95, 152], look: () => S.f.puerta ? 'La puerta está abierta.' : 'Hierro remachado y una cerradura enorme. Cerrada con llave.',
+        exit: ['baja', 52, 160], lock: () => !S.f.puerta && 'Está cerrada con llave. Y es de hierro: mi hombro no va a ganar.',
+        do: { abrir: () => S.f.puerta ? 'Ya está abierta.' : 'Cerrada con llave. Necesito la llave.',
+              usar: it => it === 'llave' ? (S.f.puerta = true, drop('llave'), 'Clac. La cerradura cede con un chirrido de los que dan dentera.') : null } },
+      { n: 'faro', r: [68, 8, 54, 100], look: 'De cerca impresiona aún más. Y está completamente apagado.' },
+      { n: 'puerta de la casa', r: [238, 110, 22, 32], at: [249, 152], exit: ['casa', 290, 162], look: 'La puerta de la casa del farero. No está cerrada: aquí nadie cierra nada.' },
+      { n: 'casa del farero', r: [204, 66, 104, 44], look: 'La casa del viejo Tomás. La ventana está a oscuras.' },
+      { n: 'mar', r: [130, 100, 100, 22], look: 'Negro y furioso. Ahí abajo están los arrecifes.' },
+    ],
+  },
+  casa: {
+    walk: [24, 146, 300, 176], bg: bgCasa,
+    spots: [
+      { n: 'salida', r: [286, 62, 32, 72], at: [292, 162], exit: ['sendero', 249, 154], look: 'La puerta. Fuera sigue la tormenta.' },
+      { n: 'Bigotes', r: () => S.f.gato ? [26, 126, 32, 14] : [126, 96, 32, 14], at: () => S.f.gato ? [70, 160] : [140, 160], look: () => S.f.gato ? 'Bigotes, feliz junto a la estufa, con la tripa llena.' : 'Bigotes, el gato del farero. Está tumbado justo encima del cajón de la mesa.',
+        do: { hablar: () => S.f.gato ? [['c', 'Prrrr.']] : [['c', 'Miau.'], ['p', 'Muévete, por favor.'], ['c', '...']],
+              coger: () => 'Me bufa y saca las uñas. Mejor no.', abrir: () => 'Prefiero no saber qué hay dentro de un gato.',
+              usar: it => it === 'sardinas' ? (S.f.gato = true, drop('sardinas'), [['p', 'Abro la lata. ¡Bigotes, mira!'], ['c', '¡Miaaau!'], ['p', 'Se lleva las sardinas junto a la estufa. El cajón queda libre.']]) : it === 'trapo' ? 'Bigotes no necesita un baño. Ni lo quiere.' : null } },
+      { n: 'estufa', r: [16, 66, 44, 72], at: [72, 160], look: 'Una estufa de hierro. Las brasas aún dan calor.',
+        do: { usar: it => it === 'cerillas' ? (S.f.secas ? 'Ya están secas.' : (S.f.secas = true, renderInv(), 'Las dejo un momento sobre la estufa... Secas. Ahora sí deberían prender.')) : it === 'sardinas' ? 'No es momento de cocinar.' : null,
+              abrir: () => 'Solo hay brasas. Calientes, eso sí.' } },
+      { n: 'diario', r: [98, 100, 18, 9], at: [110, 160], look: () => (S.f.diario = true, [['p', 'Es el diario de Tomás. La última página dice:'], ['p', '«Me duele el pecho. Bajo al pueblo. La llave, en el cajón, como siempre.»'], ['p', '«Ojo: la sal del temporal ha dejado la lente opaca. Hay que limpiarla antes de encender.»'], ['p', '«El queroseno, en la planta baja.»']]),
+        do: { coger: () => 'Mejor lo dejo donde está. Ya lo he leído.', abrir: () => 'Ya está abierto por la última página.' } },
+      { n: 'llave', r: [124, 117, 12, 6], at: [130, 160], show: () => S.f.cajon && !S.f.llave, look: 'La llave del faro.',
+        do: { coger: () => (S.f.llave = true, add('llave'), 'La llave del faro. ¡Por fin!') } },
+      { n: 'cajón', r: [112, 114, 36, 14], at: [130, 160], look: () => S.f.cajon ? (S.f.llave ? 'El cajón está abierto y vacío.' : 'Dentro hay una llave de hierro.') : 'Un cajón en el lateral de la mesa.',
+        do: { abrir: () => S.f.gato ? (S.f.cajon ? 'Ya está abierto.' : (S.f.cajon = true, 'Abro el cajón. ¡Ahí está la llave!')) : [['p', 'Lo intento, pero Bigotes está tumbado encima.'], ['c', 'Grrrrr.'], ['p', 'Vale, vale. Ya lo pillo.']] } },
+      { n: 'mesa', r: [88, 108, 88, 32], at: [130, 160], look: 'Una mesa de madera gastada, con un cajón en el lateral.' },
+      { n: 'trapo', r: [246, 58, 20, 34], at: [250, 160], show: () => !S.f.trapo, look: 'Un trapo de lana colgado del perchero.',
+        do: { coger: () => (S.f.trapo = true, add('trapo'), 'Me lo llevo. Tomás no lo echará de menos.') } },
+      { n: 'perchero', r: [244, 50, 24, 92], at: [250, 160], look: 'Un perchero de pie.' },
+      { n: 'ventana', r: [126, 34, 48, 50], look: 'Llueve a cántaros. El barco sigue acercándose.' },
+    ],
+  },
+  baja: {
+    walk: [34, 146, 296, 176], bg: bgBaja,
+    spots: [
+      { n: 'puerta', r: [8, 62, 40, 82], at: [40, 160], exit: ['sendero', 95, 154], look: 'Por la puerta entra el viento a ráfagas.' },
+      { n: 'bidón de queroseno', r: [56, 116, 28, 28], at: [92, 160], show: () => !S.f.bidon, look: 'Un bidón metálico lleno de queroseno.',
+        do: { coger: () => (S.f.bidon = true, add('bidon'), 'Uf. Pesa como un ancla, pero puedo con él.') } },
+      { n: 'escalera de caracol', r: [194, 0, 84, 142], at: [214, 160], exit: ['sala', 50, 160], look: 'Peldaños de hierro que suben en espiral hasta la lámpara.' },
+      { n: 'ventana', r: [136, 26, 18, 36], look: 'Una ventana estrecha. Fuera, todo es agua.' },
+    ],
+  },
+  sala: {
+    walk: [30, 146, 296, 176], bg: bgSala,
+    spots: [
+      { n: 'escotilla', r: [16, 146, 50, 26], at: [44, 160], exit: ['baja', 214, 158], look: 'La escalera baja a la planta baja.' },
+      { n: 'lámpara', r: [148, 52, 24, 30], at: [160, 158], look: () => S.f.lampara ? 'La llama arde con fuerza.' : S.f.deposito ? 'Tiene combustible. Solo falta prenderla.' : 'Apagada. El depósito está vacío.',
+        do: { usar: it => it === 'cerillas' ? light() : it === 'bidon' ? fill() : null, abrir: () => 'La mecha está dentro de la lente.' } },
+      { n: 'lente', r: [124, 30, 72, 70], at: [160, 158], look: () => S.f.lente ? 'Limpia y brillante.' : 'Una capa blanca de sal cubre la lente. Así la luz apenas saldría.',
+        do: { usar: it => it === 'trapo' ? clean() : it === 'cerillas' ? light() : null } },
+      { n: 'depósito', r: [144, 98, 32, 36], at: [160, 158], look: () => S.f.deposito ? 'Lleno de queroseno.' : 'El depósito de la lámpara. Vacío.',
+        do: { usar: it => it === 'bidon' ? fill() : null, abrir: () => S.f.deposito ? 'Está lleno hasta arriba.' : 'Abierto y vacío. Pide queroseno a gritos.' } },
+      { n: 'barco', r: () => { const x = salaShipX(); return [x - 30, 78, 60, 22]; }, look: () => S.won ? '¡Está virando! ¡Se aleja de las rocas!' : 'Desde aquí se ve perfectamente: va directo a los arrecifes.' },
+    ],
+  },
+  // ----- capítulo 2 -----
+  playa: {
+    walk: [70, 146, 300, 176], bg: bgPlaya,
+    spots: [
+      { n: 'cueva', r: [24, 88, 44, 54], at: [74, 160], exit: ['cueva', 286, 162], look: 'Una cueva en las rocas. La boca está negra como el carbón.' },
+      { n: 'bote salvavidas', r: [254, 138, 64, 24], at: [250, 162], exit: ['cubierta', 34, 162], look: 'El bote salvavidas del carguero. Me llevará a bordo.' },
+      { n: 'llave oxidada', r: [154, 152, 16, 9], at: [176, 164], show: () => S.f.atrapado && !S.f.llave2, look: 'Una llave vieja, roja de óxido.',
+        do: { coger: () => (S.f.llave2 = true, add('llave2'), 'Una llave enorme y oxidada. ¡El cangrejo la estaba empollando!') } },
+      { n: 'cubo', r: [138, 144, 22, 20], at: [176, 164], show: () => S.f.atrapado, look: 'El cangrejo, atrapado bajo el cubo. Protesta a golpes.',
+        do: { coger: () => 'Si levanto el cubo, me cobra con pinzas.', hablar: () => [['k', '¡Clac! ¡Clac clac!']] } },
+      { n: 'cangrejo', r: [136, 144, 30, 20], at: [176, 164], show: () => !S.f.atrapado, look: 'Un cangrejo enorme, sentado sobre algo que brilla. Me mira con muy malas pinzas.',
+        do: { coger: () => [['p', 'Alargo la mano...'], ['k', '¡CLAC!'], ['p', '¡Ay! Vale, vale.']], hablar: () => [['p', 'Hola, cangrejito.'], ['k', 'Clac.']],
+              usar: it => it === 'cubo' ? (S.f.atrapado = true, drop('cubo'), [['p', '¡Zas! Lo atrapo bajo el cubo.'], ['k', '¡Clac clac clac!'], ['p', 'Y donde estaba sentado... ¡hay una llave!']]) : it === 'doblon' ? 'No acepta sobornos.' : null } },
+      { n: 'barco', r: [176, 86, 60, 22], look: 'El carguero, anclado en la cala. Desde aquí se ve a la capitana dando vueltas por cubierta.' },
+      { n: 'sol', r: [234, 78, 32, 14], look: 'Amanece. Nunca un amanecer me había parecido tan bonito.' },
+      { n: 'mar', r: [0, 92, 320, 32], look: 'Ahora parece un plato. Quién lo diría.' },
+    ],
+  },
+  cueva: {
+    walk: () => lit() ? [40, 146, 300, 176] : [236, 146, 300, 176], bg: bgCueva,
+    onEnter: () => !lit() && 'Está oscuro como boca de lobo. No veo ni mis propias botas.',
+    spots: [
+      { n: 'salida', r: [266, 46, 54, 130], at: [296, 162], exit: ['playa', 78, 162], look: 'La salida a la playa.' },
+      { n: 'brújula', r: [78, 124, 12, 10], at: [120, 162], show: () => lit() && S.f.cofre && !S.f.brujula, look: 'Una brújula de latón. ¡Justo lo que necesita la capitana!',
+        do: { coger: () => (S.f.brujula = true, add('brujula'), 'La brújula del Tuerto Gris. Pesa como una promesa.') } },
+      { n: 'doblón', r: [92, 124, 12, 10], at: [120, 162], show: () => lit() && S.f.cofre && !S.f.doblon, look: 'Una moneda de oro.',
+        do: { coger: () => (S.f.doblon = true, add('doblon'), 'Un doblón de oro. Esto lo cuento en el bar del puerto.') } },
+      { n: 'cofre', r: [66, 112, 48, 38], at: [120, 162], show: lit,
+        look: () => S.f.cofre ? 'El cofre está abierto.' : S.f.engrasado ? 'Un cofre de madera con un candado. Ya no está tan oxidado.' : 'Un cofre de madera con herrajes. El candado está rojo de óxido.',
+        do: { abrir: () => S.f.cofre ? 'Ya está abierto.' : 'Tiene un candado. Necesito su llave.',
+              usar: it => it === 'aceitera' ? (S.f.cofre ? 'Ya está abierto.' : S.f.engrasado ? 'Ya está bien engrasado.' : (S.f.engrasado = true, renderInv(), 'Echo unas gotas de aceite en el candado. El óxido cruje y se suelta.'))
+                : it === 'llave2' ? (S.f.cofre ? 'Ya está abierto.' : !S.f.engrasado ? 'La llave entra, pero el candado está tan oxidado que no gira.' : (S.f.cofre = true, drop('llave2'), [['p', 'La llave gira con un ¡clic! glorioso.'], ['p', 'Dentro hay una brújula... ¡y un doblón de oro!']])) : null } },
+      { n: 'grabado', r: [134, 50, 60, 24], show: lit, look: () => [['p', 'Hay algo grabado en la roca:'], ['p', '«Aquí guarda sus cosas el Tuerto Gris. Quien las toque, que le pique un cangrejo.»'], ['p', 'Eso explica muchas cosas.']] },
+      { n: 'oscuridad', r: [0, 0, 236, 180], show: () => !lit(), look: 'No veo nada. Ni mis propias botas.', ir: () => 'Está demasiado oscuro para seguir. Necesito luz.' },
+    ],
+  },
+  cubierta: {
+    walk: [24, 146, 300, 176], bg: bgCubierta,
+    spots: [
+      { n: 'escalerilla', r: [0, 96, 24, 80], at: [26, 162], exit: ['playa', 248, 162], look: 'La escalerilla baja al bote salvavidas.' },
+      { n: 'farol', r: [142, 68, 16, 22], at: [150, 162], show: () => !S.f.farol, look: 'Un farol colgado del mástil.',
+        do: { coger: () => (S.f.farol = true, add('farol'), [['m', 'Llévatelo si quieres. Pero está seco: no le queda ni gota de aceite.']]) } },
+      { n: 'aceitera', r: [98, 112, 16, 14], at: [106, 162], show: () => !S.f.aceitera, look: 'Una aceitera de latón, encima de una caja.',
+        do: { coger: () => (S.f.aceitera = true, add('aceitera'), 'Una aceitera llena. En este barco chirría todo, la necesitarán... después.') } },
+      { n: 'cubo', r: [122, 136, 16, 16], at: [130, 162], show: () => !S.f.cubo, look: 'Un cubo de fregar.',
+        do: { coger: () => (S.f.cubo = true, add('cubo'), 'Un cubo. Nunca se sabe cuándo hará falta un cubo.') } },
+      { n: 'capitana Marga', r: [190, 116, 22, 42], at: [176, 162], look: 'La capitana Marga. Pelo blanco, mirada de acero y una gorra que ha visto más tormentas que yo.',
+        do: { hablar: () => talk('marga'), coger: () => 'A una capitana no se la coge. Se la obedece.',
+              usar: it => it === 'brujula' ? win2() : it === 'doblon' ? [['m', '¿Me intentas sobornar? Guárdatelo, que te lo has ganado.']] : it === 'farol' ? [['m', 'Ese farol ya es tuyo.']] : null } },
+      { n: 'bitácora', r: [226, 100, 24, 42], at: [222, 162], look: 'La bitácora. El cristal está roto y la brújula de dentro, hecha añicos.',
+        do: { usar: it => it === 'brujula' ? win2() : null, abrir: () => 'Dentro solo quedan cristales y una aguja doblada.' } },
+      { n: 'gaviota', r: [280, 98, 22, 16], at: [270, 162], look: '¡La gaviota del embarcadero! Se ha venido a desayunar.',
+        do: { hablar: () => talk('gaviota2'), coger: () => [['g', '¡Eh! Las manos quietas, marinero.']] } },
+      { n: 'cabrestante', r: [50, 116, 28, 24], at: [64, 162], look: 'El cabrestante del ancla. Pesa más que mi bote.' },
+      { n: 'caja', r: [90, 126, 30, 16], at: [106, 162], look: 'Una caja con el sello «Aceitunas de Jaén». Huele a gloria.' },
+      { n: 'mástil', r: [144, 0, 12, 134], look: 'El palo mayor. Muy alto. No pienso subir.' },
+      { n: 'faro', r: [26, 40, 30, 50], look: 'El faro de Punta Gris. Desde aquí parece de juguete.' },
+    ],
+  },
+};
+const shipX = () => S.won ? 230 - Math.min(160, (S.t - endT) * 12) : 40 + shipP() * 180;
+const salaShipX = () => S.won ? 250 - Math.min(200, (S.t - endT) * 14) : 30 + shipP() * 200;
+
+function takeSardinas() {
+  if (S.f.sardinas) return 'Ya no queda nada útil en el bote.';
+  S.f.sardinas = true; add('sardinas');
+  return 'Debajo del banco hay una lata de sardinas. A alguien se le olvidó la merienda.';
+}
+function fill() {
+  if (S.f.deposito) return 'El depósito ya está lleno.';
+  if (!has('bidon')) return 'Necesito el combustible.';
+  S.f.deposito = true; S.f.vacio = true; renderInv();
+  return 'Glu, glu, glu. El depósito se llena y la mecha se empapa.';
+}
+function clean() {
+  if (S.f.lente) return 'Ya está limpia.';
+  S.f.lente = true;
+  if (S.f.lampara) return win([['p', 'Froto la lente hasta que la sal desaparece...']]);
+  return 'Froto la lente con el trapo hasta que la sal desaparece. ¡Brilla como nueva!';
+}
+function light() {
+  if (S.f.lampara) return 'Ya está encendida.';
+  if (!S.f.deposito) return 'El depósito está vacío. Sin combustible no habrá llama.';
+  if (!S.f.secas) return 'Froto una cerilla... nada. Están empapadas.';
+  S.f.lampara = true;
+  if (S.f.lente) return win([['p', 'Prendo una cerilla y la acerco a la mecha...']]);
+  return [['p', 'La llama prende... pero la lente está tan cubierta de sal que apenas sale un resplandor.'], ['p', 'Desde el barco no lo verán.']];
+}
+function win(pre) {
+  S.won = true; endT = S.t;
+  return pre.concat([['p', '¡El haz de luz atraviesa la tormenta!'], ['p', 'Las luces del carguero giran despacio... ¡y se apartan de las rocas!'], ['x', 'fin']]);
+}
+function win2() {
+  if (!has('brujula')) return 'No tengo ninguna brújula.';
+  S.won = true; endT = S.t; drop('brujula');
+  return [['p', 'Capitana, aquí tiene una brújula.'], ['m', '¡Por todos los...! ¡La brújula del Tuerto Gris!'], ['m', 'Con esto salimos de la cala sin rozar una roca. ¿Te llevamos al pueblo?'], ['p', 'Solo si me deja llevar el timón.'], ['m', 'Ni lo sueñes.'], ['x', 'fin']];
+}
+
+// ---------- diálogo con la gaviota ----------
+const DLG1 = [
+  { q: '¿Qué haces aquí con este tiempo?', a: [['g', 'Lo mismo que tú: mojarme. Pero yo cobro en pescado.']] },
+  { q: '¿Sabes dónde guarda Tomás la llave del faro?', a: [['g', 'En el cajón de su mesa. Todo el pueblo lo sabe.'], ['g', 'El problema es Bigotes, su gato. Duerme encima y no se mueve ni con un terremoto.'], ['g', 'Bueno... con una sardina quizá sí.']] },
+  { q: '¿Por qué está apagado el faro?', a: [['g', 'Tomás bajó al pueblo con dolor de pecho. Nadie más sabe encenderlo.'], ['p', 'Hasta esta noche.']] },
+  { q: '¿Has visto ese barco?', a: [['g', 'Un carguero. Si no ve la luz, mañana habrá mucha madera flotando.'], ['g', 'Y yo no como madera.']] },
+  { q: 'Adiós.', a: [['g', '¡Que no se te mojen las cerillas!'], ['p', 'Demasiado tarde.']], end: true },
+];
+const DLGS = {
+  gaviota: { flag: 'gaviota', greet: [['p', 'Hola, gaviota.'], ['g', 'Hola, marinero de agua dulce.']], opts: DLG1 },
+  marga: { flag: 'marga', greet: [['p', 'Buenos días, capitana.'], ['m', '¡El héroe del faro! Sube, sube.']], opts: [
+    { q: '¿Está bien la tripulación?', a: [['m', 'Todos enteros gracias a tu luz. Te debemos una.'], ['p', 'No es nada. Solo pasaba remando.']] },
+    { q: '¿Por qué no zarpáis?', a: [['m', 'El temporal hizo añicos la brújula de la bitácora.'], ['m', 'Sin ella no salgo de esta cala ni loca. Entre estos arrecifes, una brújula vale más que el oro.']] },
+    { q: '¿Dónde consigo una brújula?', a: [['m', 'Pregúntale a esa gaviota. Lleva toda la mañana mirándome como si supiera algo.']] },
+    { q: '¿Puedo coger cosas del barco?', a: [['m', 'Lo que necesites. Menos el timón.']] },
+    { q: 'Hasta luego.', a: [['m', 'No tardes. La marea no espera.']], end: true },
+  ] },
+  gaviota2: { flag: 'gav2', greet: [['p', '¿Otra vez tú?'], ['g', 'Aquí se desayuna mejor. Los marineros tiran migas.']], opts: [
+    { q: '¿Sabes dónde hay una brújula?', a: [['g', 'El abuelo de Tomás, el Tuerto Gris, era contrabandista.'], ['g', 'Escondió un cofre en la cueva de la playa. Con brújula y todo.'], ['g', 'Pero ahí dentro está más oscuro que la conciencia de un pirata.']] },
+    { q: '¿Y la llave del cofre?', a: [['g', 'La tiene el cangrejo de la playa. Lleva años sentado encima.'], ['g', 'Yo que tú no metería la mano. Pellizca.']] },
+    { q: '¿Cómo se atrapa un cangrejo?', a: [['g', 'Con algo que lo tape. Un cubo, por ejemplo.'], ['g', 'Esto te lo regalo. Lo siguiente te cuesta una sardina.']] },
+    { q: 'Adiós.', a: [['g', '¡Cuidado con las pinzas!']], end: true },
+  ] },
+};
+let dlgKey = null;
+function talk(k) { const d = DLGS[k]; S.f[d.flag] = true; dlgKey = k; talking = true; $('case').classList.add('talking'); renderDlg(); return d.greet; }
+function renderDlg() {
+  $('dlg').innerHTML = DLGS[dlgKey].opts.map((d, i) => `<button type="button" data-d="${i}">${d.q}</button>`).join('');
+}
+$('dlg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || queue.length) return;
+  const d = DLGS[dlgKey].opts[+b.dataset.d];
+  say([['p', d.q]].concat(d.a));
+  if (d.end) { talking = null; $('case').classList.remove('talking'); }
+});
+
+// ---------- habla ----------
+const VOICE = { p: ['#f1ead8', () => [S.px, S.py - 40]], g: ['#9fd3ec', () => S.scene === 'cubierta' ? [291, 96] : [150, 92]], c: ['#ffb36b', () => S.f.gato ? [42, 116] : [142, 88]],
+  m: ['#f5b3c8', () => [200, 112]], k: ['#ff8a6a', () => [150, 138]] };
+function say(lines) {
+  if (!lines) return;
+  if (typeof lines === 'string') lines = [['p', lines]];
+  queue = queue.concat(lines);
+  if (sayT <= 0) next();
+}
+function next() {
+  const box = $('say');
+  const l = queue.shift();
+  if (!l) { box.textContent = ''; sayT = 0; return; }
+  if (l[0] === 'x') { sayT = 0; box.textContent = ''; setTimeout(showEnd, 2600); return; }
+  const [col, pos] = VOICE[l[0]];
+  const [x, y] = pos();
+  box.style.color = col;
+  box.style.left = Math.min(66, Math.max(34, x / W * 100)) + '%';
+  box.style.top = Math.max(16, y / H * 100) + '%';
+  box.textContent = l[1];
+  sayT = 1.4 + l[1].length * 0.055;
+}
+function showEnd() {
+  const m = Math.max(1, Math.round(S.t / 60)), mins = `${m} minuto${m > 1 ? 's' : ''}`;
+  const two = S.lvl === 2;
+  $('finH').textContent = two ? '¡Fin de la aventura!' : '¡Capítulo 1 superado!';
+  $('finTxt').textContent = two
+    ? `El carguero sale de la cala con la brújula del Tuerto Gris. Tiempo: unos ${mins}.${has('doblon') ? ' Y te llevas un doblón de oro en el bolsillo.' : ' Te dejaste un doblón en el cofre...'}`
+    : `El carguero ha esquivado los arrecifes. Lo has conseguido en unos ${mins}. Pero la historia no acaba aquí...`;
+  $('next').hidden = two;
+  $('fin').classList.add('on');
+  save();
+}
+
+// ---------- interacción ----------
+const VERBS = [['ir', 'Ir a'], ['mirar', 'Mirar'], ['coger', 'Coger'], ['usar', 'Usar'], ['abrir', 'Abrir'], ['hablar', 'Hablar con']];
+const DEF = { coger: 'No puedo coger eso.', abrir: 'Eso no se abre.', hablar: 'No creo que me conteste.', usar: 'Eso no funciona.' };
+$('verbs').innerHTML = VERBS.map(([id, l]) => `<button type="button" data-v="${id}" id="v-${id}">${l}</button>`).join('');
+$('verbs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setVerb(b.dataset.v); });
+function setVerb(v) { verb = v; item = null; renderVerbs(); renderInv(); updLine(); }
+function renderVerbs() { for (const [id] of VERBS) $('v-' + id).classList.toggle('on', id === verb); }
+function renderInv() {
+  $('inv').innerHTML = S.inv.map(id => `<button type="button" data-i="${id}" class="${item === id ? 'on' : ''}"><canvas width="24" height="18" data-c="${id}"></canvas>${iname(id)}</button>`).join('');
+  for (const c of $('inv').querySelectorAll('canvas')) { const x = c.getContext('2d'); x.imageSmoothingEnabled = false; icon(x, c.dataset.c); }
+}
+$('inv').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || S.won) return;
+  const id = b.dataset.i;
+  if (queue.length) { next(); return; }
+  if (verb === 'usar' && !item) { item = id; renderInv(); updLine(); return; }
+  if (verb === 'usar' && item) {
+    const pair = [item, id].sort().join('+');
+    say(item === id ? 'No puedo usar algo consigo mismo.' : COMBO[pair] ? COMBO[pair]() : 'No veo cómo combinar eso.');
+    setVerb('ir'); save(); return;
+  }
+  if (verb === 'coger') say('Ya lo llevo encima.');
+  else if (verb === 'abrir') say(id === 'sardinas' ? 'Mejor la abro cuando haga falta. El olor no se va nunca.' : 'No hace falta.');
+  else if (verb === 'hablar') say('Hablar con objetos. Esta tormenta me está afectando.');
+  else say(IT[id].look());
+  setVerb('ir');
+});
+$('inv').addEventListener('mouseover', e => { const b = e.target.closest('button'); hoverInv = b ? b.dataset.i : null; updLine(); });
+$('inv').addEventListener('mouseout', () => { hoverInv = null; updLine(); });
+let hoverInv = null;
+
+const spotsHere = () => SC[S.scene].spots.filter(s => !s.show || s.show());
+const rectOf = s => typeof s.r === 'function' ? s.r() : s.r;
+const val = v => typeof v === 'function' ? v() : v;
+function hit(x, y) { return spotsHere().find(s => { const [a, b, w, h] = rectOf(s); return x >= a && x < a + w && y >= b && y < b + h; }) || null; }
+function updLine() {
+  const v = VERBS.find(([id]) => id === verb)[1];
+  const tgt = hover ? hover.n : hoverInv ? iname(hoverInv) : '';
+  $('line').textContent = item ? `Usar ${iname(item)} con ${tgt}` : `${v} ${tgt}`;
+}
+function toCanvas(e) { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * W, (e.clientY - b.top) / b.height * H]; }
+$('screen').addEventListener('mousemove', e => { const [x, y] = toCanvas(e); const h = hit(x, y); if (h !== hover) { hover = h; updLine(); } });
+$('screen').addEventListener('mouseleave', () => { hover = null; updLine(); });
+$('screen').addEventListener('click', e => {
+  if (S.won && !queue.length) return;
+  if (queue.length || sayT > 0) { next(); return; }
+  if (talking) return;
+  const [x, y] = toCanvas(e);
+  const s = hit(x, y);
+  const [x0, y0, x1, y1] = val(SC[S.scene].walk);
+  const v = verb, it = item;
+  if (!s) { walkTo(Math.min(x1, Math.max(x0, x)), Math.min(y1, Math.max(y0, y))); if (v !== 'usar' || it) setVerb('ir'); return; }
+  const at = val(s.at);
+  const go = () => act(s, v, it);
+  if (at && (v !== 'mirar' || s.exit)) walkTo(at[0], at[1], go); else { if (at) face(at[0]); go(); }
+  setVerb('ir');
+});
+function face(x) { S.dir = x < S.px ? -1 : 1; }
+function walkTo(x, y, then) { walk = { x, y, then }; }
+function act(s, v, it) {
+  if (v === 'ir' && s.ir) return say(s.ir());
+  if (v === 'ir' || (v === 'abrir' && s.exit && !s.do?.abrir)) {
+    if (s.exit) { const l = s.lock && s.lock(); if (l) return say(l); return enter(...s.exit); }
+    return;
+  }
+  if (v === 'mirar') return say(val(s.look));
+  const fn = s.do && s.do[v];
+  const r = fn ? fn(it) : null;
+  say(r || (v === 'usar' && it ? 'No veo para qué serviría eso ahí.' : DEF[v]));
+  save();
+}
+function enter(scene, x, y) { S.scene = scene; S.px = x; S.py = y; hover = null; walk = null; save(); updLine(); const m = SC[scene].onEnter?.(); if (m) say(m); }
+
+$('hint').addEventListener('click', () => {
+  const f = S.f;
+  if (S.lvl === 2) return say('Pista: ' + (
+    !f.marga ? 'Sube al carguero por el bote salvavidas y habla con la capitana.'
+    : !f.gav2 ? 'La gaviota está en la barandilla del barco. Seguro que sabe algo.'
+    : !f.farol ? 'La cueva está a oscuras. Coge el farol del mástil.'
+    : !f.aceitera ? 'Encima de la caja de cubierta hay una aceitera.'
+    : !f.aceite ? 'Usa la aceitera con el farol.'
+    : !f.farolOn ? 'Usa las cerillas con el farol.'
+    : !f.cubo ? 'En cubierta hay un cubo. Cógelo.'
+    : !f.atrapado ? 'Usa el cubo con el cangrejo de la playa.'
+    : !f.llave2 ? 'Coge la llave que guardaba el cangrejo.'
+    : !f.engrasado ? 'Esa llave y ese candado están oxidados. La aceitera ayudará.'
+    : !f.cofre ? 'Usa la llave con el cofre de la cueva.'
+    : !f.brujula ? 'Coge la brújula del cofre.'
+    : 'Lleva la brújula a la capitana.'));
+  const h = !f.gaviota && !f.sardinas ? 'Quizá la gaviota del embarcadero sepa algo. Habla con ella.'
+    : !f.sardinas ? 'Registra el bote: algo brilla debajo del banco.'
+    : !f.gato ? 'Bigotes duerme sobre el cajón de la casa. Usa algo de comer con él.'
+    : !f.llave ? 'Abre el cajón de la mesa y coge la llave.'
+    : !f.secas ? 'Las cerillas están empapadas. La estufa de la casa sigue caliente.'
+    : !f.trapo ? 'En el perchero de la casa cuelga un trapo.'
+    : !f.puerta ? 'Usa la llave con la puerta del faro.'
+    : !f.bidon ? 'En la planta baja del faro hay un bidón de queroseno.'
+    : !f.deposito ? 'Sube y usa el bidón con el depósito de la lámpara.'
+    : !f.lente ? 'Usa el trapo con la lente.'
+    : 'Usa las cerillas con la lámpara.';
+  say('Pista: ' + h);
+});
+function startLevel(n) {
+  S = fresh(n); queue = []; sayT = 0; talking = null; walk = null; item = null; verb = 'ir'; hover = null;
+  $('case').classList.remove('talking'); $('fin').classList.remove('on'); $('say').textContent = '';
+  renderVerbs(); renderInv(); updLine(); setSub(); save(); intro();
+}
+const restart = () => startLevel(S.lvl || 1);
+$('reset').addEventListener('click', restart);
+$('again').addEventListener('click', () => startLevel(1));
+$('next').addEventListener('click', () => startLevel(2));
+function setSub() {
+  $('sub').textContent = S.lvl === 2 ? 'Capítulo 2: la brújula del Tuerto Gris. Amanece, y el carguero no puede zarpar.' : 'Capítulo 1: una noche de tormenta, un faro apagado y un barco que no ve las rocas.';
+}
+function intro() {
+  if (S.lvl === 2) return say([['p', 'Amanece. La tormenta se ha ido como vino.'], ['p', 'El carguero ha echado el ancla en la cala y ha dejado un bote salvavidas en la playa.'], ['p', 'Parece que quieren hablar conmigo.']]);
+  say([['p', 'Punta Gris. Una hora remando bajo la tormenta.'], ['p', 'El viejo Tomás está enfermo y nadie ha encendido el faro.'], ['p', 'Y ese barco va directo a los arrecifes. Tengo que darme prisa.']]);
+}
+
+// ---------- bucle ----------
+const drops = Array.from({ length: 110 }, () => ({ x: Math.random() * W, y: Math.random() * H, s: 3 + Math.random() * 3 }));
+let last = 0;
+function frame(ts) {
+  const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts;
+  S.t += dt;
+  if (sayT > 0) { sayT -= dt; if (sayT <= 0) next(); }
+  if (walk) {
+    const dx = walk.x - S.px, dy = walk.y - S.py, d = Math.hypot(dx, dy), sp = 70 * dt;
+    if (Math.abs(dx) > 0.5) S.dir = dx < 0 ? -1 : 1;
+    if (d <= sp) { S.px = walk.x; S.py = walk.y; const t = walk.then; walk = null; step = 0; if (t) t(); }
+    else { S.px += dx / d * sp; S.py += dy / d * sp; step += dt; }
+  }
+  draw();
+  requestAnimationFrame(frame);
+}
+function draw() {
+  const sc = S.scene, t = S.t;
+  g.drawImage(bg(sc), 0, 0);
+  const outside = sc === 'muelle' || sc === 'sendero';
+  if (sc === 'muelle') { ship(g, shipX(), 90, 1, S.won); gull(g, 151, 115, t); }
+  if (sc === 'sendero') ship(g, 140 + shipP() * 80, 104, 1, S.won);
+  if (sc === 'casa') {
+    if (!S.f.trapo) { poly(g, [[248, 58], [264, 58], [266, 92], [250, 94]], '#8a7b62'); R(g, 252, 66, 12, 1, '#6b5f4a'); R(g, 252, 76, 12, 1, '#6b5f4a'); }
+    R(g, 100, 102, 16, 6, '#e8dcc0'); R(g, 107, 102, 1, 6, '#9a8a6a');
+    if (S.f.cajon) { R(g, 114, 126, 32, 4, '#6b4428'); R(g, 116, 118, 28, 8, '#1a0f08'); if (!S.f.llave) R(g, 124, 119, 10, 3, '#8a949a'); }
+    if (S.f.gato) cat(g, 42, 140, false, t); else cat(g, 140, 108, true, t);
+  }
+  if (sc === 'baja' && !S.f.bidon) { R(g, 58, 118, 24, 26, '#b8352a'); R(g, 74, 118, 8, 26, '#7d241c'); R(g, 62, 114, 8, 4, '#3a3f47'); R(g, 58, 128, 24, 3, '#ffd27a'); }
+  if (sc === 'sala') {
+    ship(g, salaShipX(), 92, 3, S.won);
+    if (S.f.lampara) { const k = 0.5 + Math.sin(t * 9) * 0.08; ell(g, 160, 66, 24, 26, `rgba(255,190,80,${k * 0.6})`); ell(g, 160, 68, 5, 9, '#ffe28a'); ell(g, 160, 72, 3, 5, '#fff4c8'); }
+    for (let i = 0; i < 6; i++) { g.strokeStyle = '#8fb7cc'; g.lineWidth = 1; g.beginPath(); g.ellipse(160, 66, 8 + i * 6, 10 + i * 6, 0, 0, 7); g.stroke(); }
+    g.strokeStyle = '#c0d6e0'; g.beginPath(); g.ellipse(160, 66, 36, 36, 0, 0, 7); g.stroke();
+    if (!S.f.lente) ell(g, 160, 66, 35, 35, 'rgba(225,230,228,.72)');
+    if (S.won) {
+      const a = (reduce ? 0.6 : Math.sin((t - endT) * 0.9)) * 0.9;
+      g.fillStyle = 'rgba(255,215,120,.28)';
+      g.beginPath(); g.moveTo(160, 66); g.lineTo(160 + Math.cos(a - 0.12) * 400, 66 + Math.sin(a - 0.12) * 60); g.lineTo(160 + Math.cos(a + 0.12) * 400, 66 + Math.sin(a + 0.12) * 60); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(160, 66); g.lineTo(160 - Math.cos(a - 0.12) * 400, 66 - Math.sin(a - 0.12) * 60); g.lineTo(160 - Math.cos(a + 0.12) * 400, 66 - Math.sin(a + 0.12) * 60); g.closePath(); g.fill();
+    }
+  }
+  if (sc === 'playa') {
+    ship(g, 206, 104, 2, false);
+    if (!reduce) for (let i = 0; i < 6; i++) R(g, (i * 57 + t * 6) % W, 129 + (i % 3), 8, 1, '#eef3f2');
+    if (S.f.atrapado) {
+      if (!S.f.llave2) { R(g, 158, 156, 9, 2, '#9a5a2a'); ell(g, 157, 157, 3, 3, '#9a5a2a'); }
+      const j = reduce ? 0 : Math.round(Math.sin(t * 14) * (Math.sin(t * 1.3) > 0.6 ? 1 : 0));
+      poly(g, [[141 + j, 148], [157 + j, 148], [155 + j, 162], [143 + j, 162]], '#6a8aa8'); R(g, 140 + j, 147, 18, 2, '#8fb0cc');
+    } else { R(g, 156, 158, 3, 1, '#c98a4a'); crab(g, 150, 160, t); }
+  }
+  if (sc === 'cueva') {
+    R(g, 70, 132, 40, 16, '#6b4428'); R(g, 70, 136, 40, 2, '#3a2416'); R(g, 70, 144, 40, 2, '#3a2416'); R(g, 70, 132, 3, 16, '#8a949a'); R(g, 107, 132, 3, 16, '#8a949a');
+    if (S.f.cofre) {
+      R(g, 68, 114, 44, 9, '#7d5230'); R(g, 68, 121, 44, 2, '#5b3a22'); R(g, 72, 128, 36, 5, '#1a0f08');
+      if (!S.f.brujula) { ell(g, 84, 129, 4, 3, '#c9a54a'); ell(g, 84, 129, 2, 2, '#efe6cc'); }
+      if (!S.f.doblon) ell(g, 98, 130, 3, 2, '#ffd24a');
+    } else { R(g, 68, 124, 44, 9, '#7d5230'); R(g, 68, 124, 44, 2, '#9a6a40'); R(g, 87, 132, 6, 7, S.f.engrasado ? '#8a949a' : '#9a5a2a'); R(g, 89, 130, 2, 2, '#5f6870'); }
+  }
+  if (sc === 'cubierta') {
+    if (!S.f.farol) { R(g, 145, 72, 10, 3, '#3a3f47'); R(g, 144, 75, 12, 13, '#3a3f47'); R(g, 146, 77, 8, 9, '#6a7a84'); R(g, 143, 88, 14, 2, '#3a3f47'); }
+    if (!S.f.aceitera) { ell(g, 104, 121, 5, 4, '#b8a060'); ell(g, 103, 120, 2, 2, '#e0cc8a'); R(g, 108, 115, 2, 5, '#b8a060'); R(g, 109, 113, 4, 2, '#b8a060'); }
+    if (!S.f.cubo) { poly(g, [[123, 140], [137, 140], [135, 152], [125, 152]], '#6a8aa8'); R(g, 122, 139, 16, 2, '#8fb0cc'); }
+    captain(g, 200, 156);
+    gull(g, 291, 112, t);
+  }
+  player(g, S.px, S.py, S.dir, walk ? Math.floor(step * 8) % 2 : 0);
+  if (sc === 'cueva') {
+    const on = lit();
+    if (on) ell(g, S.px + S.dir * 8, S.py - 14, 2, 3, '#ffd27a');
+    mg.globalCompositeOperation = 'source-over'; mg.clearRect(0, 0, W, H);
+    mg.fillStyle = 'rgba(3,3,6,.94)'; mg.fillRect(0, 0, W, H);
+    mg.globalCompositeOperation = 'destination-out';
+    const lg = mg.createLinearGradient(215, 0, 282, 0); lg.addColorStop(0, 'rgba(0,0,0,0)'); lg.addColorStop(1, 'rgba(0,0,0,1)');
+    mg.fillStyle = lg; mg.fillRect(215, 0, W - 215, H);
+    if (on) {
+      const fl = reduce ? 0 : Math.sin(t * 11) * 3;
+      const rg = mg.createRadialGradient(S.px, S.py - 18, 8, S.px, S.py - 18, 105 + fl);
+      rg.addColorStop(0, 'rgba(0,0,0,1)'); rg.addColorStop(0.55, 'rgba(0,0,0,.8)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+      mg.fillStyle = rg; mg.fillRect(0, 0, W, H);
+    }
+    g.drawImage(MASK, 0, 0);
+    if (on) { g.fillStyle = 'rgba(255,170,80,.07)'; g.fillRect(0, 0, W, H); }
+  }
+  if ((outside || sc === 'sala') && !reduce) {
+    g.fillStyle = 'rgba(160,190,210,.45)';
+    for (const d of drops) { d.y += d.s; d.x -= d.s * 0.3; if (d.y > H) { d.y = -6; d.x = Math.random() * (W + 40); } g.fillRect(d.x | 0, d.y | 0, 1, 4); }
+    if (outside) { if (flash <= 0 && Math.random() < 0.002) flash = 0.18; if (flash > 0) { flash -= 1 / 60; g.fillStyle = 'rgba(220,235,255,.25)'; g.fillRect(0, 0, W, H); } }
+  }
+}
+
+// ---------- arranque ----------
+function start() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+  if (saved && saved.scene && SC[saved.scene]) S = Object.assign(fresh(), saved);
+  g.imageSmoothingEnabled = false;
+  renderVerbs(); renderInv(); updLine(); setSub();
+  if (S.won) showEnd(); else if (!saved) intro();
+  requestAnimationFrame(frame);
+}
+start();
+}
+</script>
+<script src="/catalogo/shared/pieza.js" data-pos="abajo-izquierda"></script>
+</body>
+</html>
