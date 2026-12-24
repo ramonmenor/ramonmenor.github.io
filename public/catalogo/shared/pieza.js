@@ -1,10 +1,11 @@
-// Barra común de las piezas del catálogo: volver, anterior y siguiente.
+// Barra común de las piezas del catálogo y de los juegos: volver, anterior y siguiente.
 // Va en un shadow DOM para que ni la pieza la estropee a ella ni ella a la pieza.
 // data-pos="abajo-izquierda | abajo-derecha | arriba-izquierda | arriba-derecha"
 (function () {
   if (window.self !== window.top || new URLSearchParams(location.search).has('limpio')) return;
   const pos = document.currentScript?.dataset.pos || 'abajo-izquierda';
-  const slug = location.pathname.split('/').filter(Boolean)[1];
+  const [seccion, slug] = location.pathname.split('/').filter(Boolean);
+  const nombre = seccion === 'juegos' ? 'Juegos' : 'Catálogo';
 
   const host = document.createElement('div');
   host.style.cssText = `position:fixed;z-index:2147483000;${pos.startsWith('arriba') ? 'top' : 'bottom'}:max(14px,env(safe-area-inset-${pos.startsWith('arriba') ? 'top' : 'bottom'}));${pos.endsWith('derecha') ? 'right' : 'left'}:14px`;
@@ -18,16 +19,16 @@
       a:focus-visible { outline: 2px solid #67e8f9; outline-offset: 2px; }
       @media print { nav { display: none; } }
     </style>
-    <nav aria-label="Catálogo"><a href="/catalogo/">Catálogo</a></nav>`;
+    <nav aria-label="${nombre}"><a href="/${seccion}/">${nombre}</a></nav>`;
   document.body.appendChild(host);
 
-  fetch('/catalogo/indice.json').then((r) => r.json()).then((piezas) => {
+  fetch(`/${seccion}/indice.json`).then((r) => r.json()).then((piezas) => {
     const i = piezas.findIndex((p) => p.slug === slug);
     if (i < 0) return;
     const link = (step, sign, label) => {
       const p = piezas[(i + step + piezas.length) % piezas.length];
       const a = document.createElement('a');
-      a.href = `/catalogo/${p.slug}/index.html`;
+      a.href = `/${seccion}/${p.slug}/index.html`;
       a.textContent = sign;
       a.title = `${label}: ${p.titulo}`;
       a.setAttribute('aria-label', a.title);
