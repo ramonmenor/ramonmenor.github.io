@@ -34,7 +34,7 @@
     "titulo": "Correo de las islas",
     "rato": "cafe",
     "genero": "Vuelo",
-    "dura": "5 minutos",
+    "dura": "4 minutos",
     "tecnicas": ["three.js"],
     "gesto": "Flechas o arrastrar",
     "desc": "Pilotas la avioneta del correo. Hay ocho paquetes, ocho islas y se hace de noche. Se dejan caer en paracaídas, así que calcula."
@@ -74,7 +74,7 @@
     "titulo": "El caso del roscón",
     "rato": "tarde",
     "genero": "Detectives",
-    "dura": "30 minutos",
+    "dura": "20 minutos",
     "tecnicas": ["Canvas"],
     "gesto": "Apuntar y hacer clic",
     "desc": "Noche de Reyes en la pastelería. Alguien se ha llevado el haba de oro del roscón y todos tienen algo que esconder. Reúne pistas y acusa, pero solo si puedes probarlo."

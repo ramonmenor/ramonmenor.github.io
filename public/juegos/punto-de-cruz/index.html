@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Punto de cruz</title>
+<meta name="description" content="Quince labores de lógica: los números dicen cuántas puntadas seguidas lleva cada fila y tú descubres qué se está bordando.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/catalogo/shared/pieza.css">
+<style>
+  @font-face { font-family: "Fredericka"; src: url("/catalogo/shared/fonts/sansita-swashed.woff2") format("woff2"); font-weight: 300 900; font-display: swap; }
+  @font-face { font-family: "Mulish"; src: url("/catalogo/shared/fonts/mulish.woff2") format("woff2"); font-weight: 200 1000; font-display: swap; }
+  :root { --lino: #dfe5ec; --hilo: #b3243c; --tinta: #2b2f48; --tela: #f7f9fb; --agujero: #b9c3d0; }
+  body { min-height: 100dvh; font: 500 17px/1.45 "Mulish", system-ui, sans-serif; color: var(--tinta); background: #8fa6c4 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M0 0h28v28H0zM28 28h28v28H28z' fill='%23fff' fill-opacity='.13'/%3E%3Cpath d='M28 0h28v28H28z' fill='%23fff' fill-opacity='.26'/%3E%3C/svg%3E"); padding: 26px 16px 90px; }
+  .taller { width: min(1120px, 100%); margin: 0 auto; }
+  h1, h2 { font-family: "Fredericka", Georgia, serif; font-weight: 700; line-height: 1; }
+  /* El costurero */
+  .costurero { padding: clamp(20px, 4vw, 44px); background: var(--tela); box-shadow: 0 0 0 9px #fff, 0 18px 40px rgba(30, 40, 80, .3); }
+  .costurero header { display: grid; gap: 12px 40px; grid-template-columns: auto minmax(0, 34em); align-items: end; justify-content: space-between; margin-bottom: 28px; }
+  h1 { font-size: clamp(48px, 8vw, 92px); color: var(--hilo); letter-spacing: -.02em; }
+  .nivel { display: grid; grid-template-columns: 130px 1fr; gap: 20px; padding: 18px 0; border-top: 2px dashed #b9c3d0; align-items: start; }
+  .nivel h2 { font-size: 27px; padding-top: 6px; }
+  .nivel ul { display: flex; flex-wrap: wrap; gap: 14px; }
+  .muestra { display: grid; justify-items: center; align-content: start; gap: 8px; width: 124px; padding: 8px 4px; background: none; border: 0; font-size: 15px; line-height: 1.2; font-weight: 700; }
+  .muestra svg { width: 100px; height: 100px; background: #fff; border-radius: 50%; box-shadow: 0 0 0 5px #c99b62, 0 0 0 7px #a87b45, 0 5px 10px rgba(40, 30, 10, .3); transition: transform .2s; }
+  .muestra:hover svg { transform: rotate(-6deg); }
+  .muestra small { display: block; font-weight: 500; font-size: 14px; color: #555b78; }
+  button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--hilo); outline-offset: 3px; }
+  /* La labor */
+  #labor { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 30px; align-items: start; }
+  [hidden] { display: none !important; }
+  .tela { padding: 14px; background: var(--tela); box-shadow: 0 0 0 9px #fff, 0 18px 40px rgba(30, 40, 80, .3); touch-action: none; user-select: none; -webkit-user-select: none; width: fit-content; max-width: 100%; margin: 9px auto; }
+  #malla { display: grid; width: fit-content; }
+  .pista { display: flex; gap: .35em; font-weight: 800; font-size: calc(var(--l) * .42); line-height: 1; font-variant-numeric: tabular-nums; color: var(--tinta); }
+  .pista.f { justify-content: flex-end; align-items: center; padding-right: .5em; height: var(--l); }
+  .pista.c { flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: .4em; gap: .22em; width: var(--l); }
+  .pista.hecha { color: #98a2b8; }
+  .pista.mira { color: var(--hilo); }
+  .punto { width: var(--l); height: var(--l); padding: 0; border: 0; border-radius: 0; background: radial-gradient(circle at 0 0, var(--agujero) 0 1.6px, transparent 2px), radial-gradient(circle at 100% 0, var(--agujero) 0 1.6px, transparent 2px), radial-gradient(circle at 0 100%, var(--agujero) 0 1.6px, transparent 2px), radial-gradient(circle at 100% 100%, var(--agujero) 0 1.6px, transparent 2px); cursor: crosshair; position: relative; box-shadow: inset 0 0 0 .5px #dbe2ea; }
+  .punto.d5 { border-right: 2px solid #9eabc0; } .punto.b5 { border-bottom: 2px solid #9eabc0; }
+  .punto:focus-visible { outline-offset: -3px; z-index: 2; }
+  .punto::before, .punto::after { content: ""; position: absolute; left: 50%; top: 50%; width: 118%; height: 27%; margin: -13.5% 0 0 -59%; border-radius: 99px; background: linear-gradient(rgba(255,255,255,.35), transparent 40%, rgba(0,0,0,.18)), var(--c, var(--hilo)); opacity: 0; }
+  .punto::before { transform: rotate(45deg) scaleX(0); } .punto::after { transform: rotate(-45deg) scaleX(0); }
+  .punto[data-v="1"]::before, .punto[data-v="1"]::after { opacity: 1; transition: transform .13s ease-out; }
+  .punto[data-v="1"]::before { transform: rotate(45deg); } .punto[data-v="1"]::after { transform: rotate(-45deg); transition-delay: .09s; }
+  .punto[data-v="2"]::before { opacity: 1; width: 24%; height: 24%; margin: -12% 0 0 -12%; background: #a9b4c6; transform: none; }
+  .punto.falla { background-color: #ffd54a; }
+  .acabada .punto { cursor: default; box-shadow: none; border-color: transparent; }
+  .acabada .punto[data-v="2"]::before { opacity: 0; }
+  .acabada .punto::before, .acabada .punto::after { transition: background-color .5s; }
+  .acabada .pista { visibility: hidden; }
+  aside { background: var(--tela); box-shadow: 0 0 0 9px #fff, 0 18px 40px rgba(30, 40, 80, .3); margin-top: 9px; padding: 20px; display: grid; gap: 14px; }
+  aside h2 { font-size: 32px; color: var(--hilo); }
+  .modos { display: grid; grid-template-columns: 1fr 1fr; }
+  .modos button, .util { min-height: 48px; padding: 8px 12px; font-weight: 800; background: #fff; border: 2px solid var(--tinta); }
+  .modos button + button { border-left: 0; }
+  .modos button[aria-pressed="true"] { background: var(--tinta); color: #fff; }
+  .util:hover { background: #e7edf5; }
+  .fila { display: flex; flex-wrap: wrap; gap: 8px; } .fila .util { flex: 1 1 auto; }
+  .lleno { background: var(--hilo); color: #fff; border-color: var(--hilo); } .lleno:hover { background: #95182e; }
+  #parte { min-height: 2.9em; }
+  #sonido { position: fixed; right: 14px; bottom: max(14px, env(safe-area-inset-bottom)); height: 42px; padding: 0 14px; font-size: 15px; font-weight: 800; color: #fff; background: var(--tinta); border: 0; }
+  @media (max-width: 900px) {
+    body { padding: 14px 10px 84px; }
+    .costurero header { grid-template-columns: 1fr; } .nivel { grid-template-columns: 1fr; gap: 10px; }
+    .nivel ul { gap: 8px; } .muestra { width: calc((100% - 16px) / 3); } .muestra svg { width: 84px; height: 84px; }
+    #labor { grid-template-columns: minmax(0, 1fr); gap: 18px; } .tela { padding: 8px 10px 10px 6px; box-shadow: 0 0 0 5px #fff; margin: 5px auto; } aside { padding: 14px; gap: 10px; box-shadow: 0 0 0 5px #fff; } aside h2 { font-size: 25px; }
+    #parte { font-size: 15px; min-height: 2.6em; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main class="taller">
+  <section class="costurero" id="costurero">
+    <header>
+      <h1>Punto de cruz</h1>
+      <p>Los números dicen cuántas puntadas seguidas lleva cada fila y cada columna, en orden. «3 1» son tres juntas, al menos un hueco y otra suelta. Con eso basta: nunca hay que adivinar.</p>
+    </header>
+    <div id="niveles"></div>
+  </section>
+  <section id="labor" hidden>
+    <div class="tela" id="tela"><div id="malla" role="group" aria-label="Tela"></div></div>
+    <aside>
+      <h2 id="titulo"></h2>
+      <p id="parte" role="status"></p>
+      <div class="modos" id="modos"><button type="button" data-modo="1" aria-pressed="true">Bordar</button><button type="button" data-modo="2" aria-pressed="false">Marcar hueco</button></div>
+      <div class="fila" id="utiles"><button class="util" id="deshacer" type="button">Deshacer</button><button class="util" id="revisar" type="button">Revisar</button><button class="util" id="descoser" type="button">Descoser</button></div>
+      <button class="util lleno" id="siguiente" type="button" hidden>Siguiente labor</button>
+      <button class="util" id="volver" type="button">Volver al costurero</button>
+    </aside>
+  </section>
+</main>
+<button id="sonido" type="button"></button>
+
+<script type="module">
+import { $, $$, lim, quieto, lee, guarda, marca, nota, acorde, botonSonido } from '../shared/juego.js';
+import { LABORES, pistas, plano } from './labores.js';
+
+const CLAVE = 'punto_de_cruz';
+let datos = lee(CLAVE, {}); // por labor: { v: '0120…', hecha: true }
+let L = null, S = null, N = 0, M = 0, v = [], pasos = [], modo = 1, acabada = false, celdas = [];
+const hechas = () => LABORES.filter((l) => datos[l.id]?.hecha).length;
+
+// ---------- Costurero ----------
+function dibujito(l) {
+  const f = l.dibujo.length, c = l.dibujo[0].length, k = Math.hypot(f, c) * 1.04, hecha = datos[l.id]?.hecha;
+  const x0 = (k - c) / 2, y0 = (k - f) / 2;
+  const cruz = (x, y, col) => `<path d="M${x + 0.12} ${y + 0.12}l.76 .76M${x + 0.88} ${y + 0.12}l-.76 .76" stroke="${col}" stroke-width=".34" stroke-linecap="round"/>`;
+  let s = '';
+  const g = datos[l.id]?.v;
+  l.dibujo.forEach((fila, j) => [...fila].forEach((q, i) => {
+    if (hecha ? q !== '.' : g?.[j * c + i] === '1') s += cruz(x0 + i, y0 + j, hecha ? l.hilos[q] : '#b3243c');
+  }));
+  if (!s) s = `<text x="${k / 2}" y="${k / 2}" dy=".35em" text-anchor="middle" font-size="${k * 0.42}" font-weight="700" fill="#b9c3d0" font-family="Fredericka">?</text>`;
+  return `<svg viewBox="0 0 ${k} ${k}" aria-hidden="true">${s}</svg>`;
+}
+function costurero() {
+  $('#niveles').innerHTML = ['Fácil', 'Media', 'Larga', 'De domingo'].map((n) => `<div class="nivel"><h2>${n}</h2><ul>${LABORES.filter((l) => l.nivel === n).map((l) => {
+    const d = datos[l.id], t = `${l.dibujo[0].length} por ${l.dibujo.length}`;
+    return `<li style="display:contents"><button class="muestra" type="button" data-id="${l.id}">${dibujito(l)}<span>${d?.hecha ? l.nombre : d?.v?.includes('1') ? 'Empezada' : 'Sin empezar'}<small>${t}</small></span></button></li>`;
+  }).join('')}</ul></div>`).join('');
+  $('#labor').hidden = true; $('#costurero').hidden = false; L = null;
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+}
+$('#niveles').addEventListener('click', (e) => { const b = e.target.closest('.muestra'); if (b) abre(b.dataset.id); });
+
+// ---------- Labor ----------
+function abre(id) {
+  L = LABORES.find((l) => l.id === id); S = plano(L); M = S.length; N = S[0].length; pasos = []; acabada = false; modo = 1;
+  const g = datos[id]?.hecha ? null : datos[id]?.v;
+  v = Array.from({ length: M * N }, (_, i) => Number(g?.[i] || 0));
+  const F = S.map(pistas), C = S[0].map((_, i) => pistas(S.map((f) => f[i]))), anchoF = Math.max(...F.map((p) => p.length)), altoC = Math.max(...C.map((p) => p.length));
+  const malla = $('#malla'); malla.dataset.f = anchoF; malla.dataset.c = altoC;
+  let h = '<span></span>' + C.map((p, i) => `<div class="pista c" data-c="${i}">${p.map((x) => `<span>${x}</span>`).join('')}</div>`).join('');
+  for (let j = 0; j < M; j++) {
+    h += `<div class="pista f" data-f="${j}">${F[j].map((x) => `<span>${x}</span>`).join('')}</div>`;
+    for (let i = 0; i < N; i++) h += `<button type="button" class="punto${i % 5 === 4 && i < N - 1 ? ' d5' : ''}${j % 5 === 4 && j < M - 1 ? ' b5' : ''}" tabindex="${i + j ? -1 : 0}" data-i="${j * N + i}"></button>`;
+  }
+  malla.innerHTML = h; celdas = $$('.punto', malla);
+  $('#tela').classList.remove('acabada'); $('#costurero').hidden = true; $('#labor').hidden = false;
+  $('#titulo').textContent = `Labor de ${N} por ${M}`; $('#siguiente').hidden = true; $('#utiles').hidden = $('#modos').hidden = false;
+  ponModo(1); mide(); celdas.forEach((_, i) => pinta(i)); for (let j = 0; j < M; j++) compruebaFila(j); for (let i = 0; i < N; i++) compruebaCol(i);
+  parte(L.nivel === 'Fácil' ? 'Empieza por los números más grandes: son los que más sitio ocupan.' : 'Borda lo seguro y marca los huecos que ya sepas.');
+  history.replaceState(null, '', `#${id}`); scrollTo({ top: 0 }); celdas[0].focus({ preventScroll: true });
+}
+function mide() {
+  if (!L) return;
+  const malla = $('#malla'), pf = +malla.dataset.f, pc = +malla.dataset.c, tactil = innerWidth <= 900;
+  const ancho = Math.min(innerWidth - (tactil ? 36 : 60), tactil ? 900 : 1120 - 330), alto = innerHeight - (tactil ? 330 : 90);
+  // Cada número de pista ocupa algo más de media casilla
+  const l = Math.floor(lim(Math.min(ancho / (N + pf * 0.62 + 0.4), Math.max(alto, 260) / (M + pc * 0.62 + 0.3)), 19, 50));
+  const l2 = tactil ? Math.floor(Math.min(44, ancho / (N + pf * 0.62 + 0.4))) : l;
+  malla.style.setProperty('--l', `${l2}px`); malla.style.gridTemplateColumns = `auto repeat(${N}, ${l2}px)`;
+}
+addEventListener('resize', mide);
+const parte = (t) => { $('#parte').textContent = t; };
+function pinta(i) {
+  const c = celdas[i]; c.dataset.v = v[i];
+  c.setAttribute('aria-label', `Fila ${Math.floor(i / N) + 1}, columna ${i % N + 1}: ${['vacía', 'bordada', 'hueco marcado'][v[i]]}`);
+}
+const igual = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+function compruebaFila(j) { const f = v.slice(j * N, j * N + N).map((x) => (x === 1 ? 1 : 0)); $(`.pista[data-f="${j}"]`).classList.toggle('hecha', igual(pistas(f), pistas(S[j]))); }
+function compruebaCol(i) { const c = S.map((_, j) => (v[j * N + i] === 1 ? 1 : 0)); $(`.pista[data-c="${i}"]`).classList.toggle('hecha', igual(pistas(c), pistas(S.map((f) => f[i])))); }
+function pon(i, x) {
+  if (v[i] === x || acabada) return;
+  pasos.at(-1)?.push([i, v[i]]); v[i] = x; celdas[i].classList.remove('falla'); pinta(i);
+  compruebaFila(Math.floor(i / N)); compruebaCol(i % N);
+  if (x === 1) nota(520 + (i % N) * 22, { d: 0.05, vol: 0.05 }); else nota(300, { d: 0.04, vol: 0.03 });
+}
+function guardaLabor() { datos[L.id] = { v: v.join(''), hecha: datos[L.id]?.hecha || acabada }; guarda(CLAVE, datos); }
+function remata() {
+  // Vale cualquier bordado que cumpla los números, aunque ninguna labor tiene más de uno
+  if (acabada || S.some((f, j) => f.some((x, i) => (v[j * N + i] === 1 ? 1 : 0) !== x))) return;
+  acabada = true; guardaLabor(); marca('punto-de-cruz', `${hechas()} de ${LABORES.length} labores`);
+  $('#tela').classList.add('acabada'); $('#titulo').textContent = L.nombre;
+  L.dibujo.forEach((f, j) => [...f].forEach((q, i) => { if (q !== '.') { const c = celdas[j * N + i]; c.style.setProperty('--c', L.hilos[q]); c.style.setProperty('transition-delay', quieto ? '0s' : `${(i + j) * 25}ms`); } }));
+  acorde([523, 659, 784, 1047, 1319], { d: 0.3, vol: 0.1, paso: 0.09 });
+  const n = hechas(); parte(n === LABORES.length ? 'Terminada. Y con esta, las quince: el costurero está completo.' : `Terminada. Llevas ${n} de ${LABORES.length}, y esta ya está enmarcada en el costurero.`);
+  $('#utiles').hidden = $('#modos').hidden = true; $('#siguiente').hidden = n === LABORES.length; ($('#siguiente').hidden ? $('#volver') : $('#siguiente')).focus({ preventScroll: true });
+}
+
+// Pintar arrastrando: el primer punto decide si se borda, se marca o se quita
+let trazo = null;
+const malla = $('#malla');
+malla.addEventListener('pointerdown', (e) => {
+  const c = e.target.closest('.punto'); if (!c || acabada) return;
+  e.preventDefault(); const i = +c.dataset.i, m = e.button === 2 ? 2 : modo;
+  trazo = { x: v[i] === m ? 0 : m, solo: v[i], id: e.pointerId, eje: null, i0: i }; pasos.push([]); pon(i, trazo.x); enfoca(i);
+  malla.setPointerCapture(e.pointerId);
+});
+malla.addEventListener('pointermove', (e) => {
+  const c = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.punto');
+  mira(c ? +c.dataset.i : null);
+  if (!trazo || !c) return;
+  let i = +c.dataset.i; if (i === trazo.i0 && !trazo.eje) return;
+  // El trazo sigue recto: se fija en la fila o la columna en que empieza
+  const j0 = Math.floor(trazo.i0 / N), c0 = trazo.i0 % N; trazo.eje ??= Math.abs(i % N - c0) >= Math.abs(Math.floor(i / N) - j0) ? 'f' : 'c';
+  const a = trazo.eje === 'f' ? i % N : Math.floor(i / N), b = trazo.eje === 'f' ? c0 : j0;
+  for (let k = Math.min(a, b); k <= Math.max(a, b); k++) { const q = trazo.eje === 'f' ? j0 * N + k : k * N + c0; if (v[q] === trazo.solo) pon(q, trazo.x); }
+});
+const fin = () => { if (!trazo) return; trazo = null; if (!pasos.at(-1)?.length) pasos.pop(); guardaLabor(); remata(); };
+malla.addEventListener('pointerup', fin); malla.addEventListener('pointercancel', fin);
+malla.addEventListener('pointerleave', () => mira(null));
+malla.addEventListener('contextmenu', (e) => e.preventDefault());
+function mira(i) { $$('.pista.mira').forEach((p) => p.classList.remove('mira')); if (i === null || acabada) return; $(`.pista[data-f="${Math.floor(i / N)}"]`).classList.add('mira'); $(`.pista[data-c="${i % N}"]`).classList.add('mira'); }
+function enfoca(i) { celdas.forEach((c) => { c.tabIndex = -1; }); celdas[i].tabIndex = 0; celdas[i].focus({ preventScroll: true }); mira(i); }
+malla.addEventListener('keydown', (e) => {
+  const c = e.target.closest('.punto'); if (!c) return;
+  const i = +c.dataset.i, x = i % N, y = Math.floor(i / N), a = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (a) { e.preventDefault(); return enfoca(lim(y + a[1], 0, M - 1) * N + lim(x + a[0], 0, N - 1)); }
+  const m = e.key === ' ' || e.key === 'Enter' ? modo : e.key.toLowerCase() === 'x' ? 2 : 0; if (!m) return;
+  e.preventDefault(); pasos.push([]); pon(i, v[i] === m ? 0 : m); guardaLabor(); remata();
+});
+function ponModo(m) { modo = m; $$('#modos button').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.modo === m))); }
+$('#modos').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) ponModo(+b.dataset.modo); });
+$('#deshacer').addEventListener('click', () => { const p = pasos.pop(); if (!p) return parte('No hay nada que deshacer.'); for (const [i, x] of p.reverse()) { v[i] = x; pinta(i); compruebaFila(Math.floor(i / N)); compruebaCol(i % N); } guardaLabor(); });
+$('#revisar').addEventListener('click', () => {
+  const mal = v.map((x, i) => [x, S[Math.floor(i / N)][i % N], i]).filter(([x, s]) => (x === 1 && !s) || (x === 2 && s)).map(([, , i]) => i);
+  celdas.forEach((c, i) => c.classList.toggle('falla', mal.includes(i)));
+  parte(mal.length ? `Hay ${mal.length} ${mal.length === 1 ? 'casilla equivocada, marcada' : 'casillas equivocadas, marcadas'} en amarillo.` : v.includes(1) ? 'Todo lo que llevas está bien.' : 'La tela aún está en blanco.');
+});
+$('#descoser').addEventListener('click', () => { pasos.push([]); v.forEach((x, i) => { if (x) pon(i, 0); }); if (!pasos.at(-1).length) pasos.pop(); guardaLabor(); parte('Tela limpia. Si ha sido sin querer, pulsa Deshacer.'); });
+$('#volver').addEventListener('click', () => { const id = L.id; costurero(); $(`.muestra[data-id="${id}"]`)?.focus(); });
+$('#siguiente').addEventListener('click', () => { const i = LABORES.indexOf(L); abre([...LABORES.slice(i + 1), ...LABORES.slice(0, i)].find((l) => !datos[l.id]?.hecha).id); });
+botonSonido($('#sonido'));
+
+const directa = LABORES.find((l) => l.id === location.hash.slice(1));
+if (directa) abre(directa.id); else costurero();
+</script>
+<script src="/catalogo/shared/pieza.js" data-pos="abajo-izquierda"></script>
+</body>
+</html>

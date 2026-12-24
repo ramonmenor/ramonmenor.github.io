@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Brisca</title>
+<meta name="description" content="Brisca a dos con baraja española contra Fermina, que lleva cuarenta años jugando en la misma mesa.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/catalogo/shared/pieza.css">
+<style>
+  @font-face { font-family: "Chonburi"; src: url("/catalogo/shared/fonts/chonburi.woff2") format("woff2"); font-display: swap; }
+  @font-face { font-family: "Asap Condensed"; src: url("/catalogo/shared/fonts/asap-condensed.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+  @font-face { font-family: "Asap Condensed"; src: url("/catalogo/shared/fonts/asap-condensed-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+  :root { --tapete: #1d6b4a; --madera: #6b3420; --hueso: #fbf6e6; --vino: #8f1d2c; --tinta: #2a1c14; }
+  html, body { height: 100%; overflow: hidden; }
+  body { font: 400 18px/1.35 "Asap Condensed", "Arial Narrow", sans-serif; color: var(--hueso); background: var(--madera) repeating-linear-gradient(91deg, rgba(0,0,0,.09) 0 2px, transparent 2px 9px, rgba(255,200,150,.05) 9px 11px, transparent 11px 23px); user-select: none; -webkit-user-select: none; }
+  #mesa { position: fixed; inset: 0; overflow: hidden; }
+  /* El tapete, con su ribete y el anuncio de la casa de anís que lo regaló */
+  #tapete { position: absolute; inset: 14px 14px 70px; border-radius: 22px; background: radial-gradient(circle at 50% 45%, rgba(255,255,255,.1), transparent 62%), var(--tapete); box-shadow: inset 0 0 0 7px #17573c, inset 0 0 0 9px #e2b84a, 0 10px 26px rgba(0,0,0,.5); display: grid; place-items: center; }
+  #anuncio { text-align: center; color: rgba(255, 236, 170, .3); font: 400 clamp(30px, 7vmin, 74px)/.95 "Chonburi", Georgia, serif; }
+  #anuncio small { display: block; font: 700 .3em/1.5 "Asap Condensed", sans-serif; }
+  .carta { position: absolute; left: 0; top: 0; width: var(--cw); height: calc(var(--cw) * 1.54); padding: 0; border: 0; background: none; transition: transform .42s cubic-bezier(.3, .8, .3, 1); cursor: default; transform-style: preserve-3d; }
+  .carta .cuerpo { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .42s; }
+  .carta svg { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 7%/4.6%; background: #fffdf6; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.45); }
+  .carta .dorso { transform: rotateY(180deg); }
+  .carta.tapada .cuerpo { transform: rotateY(180deg); }
+  .carta.mia { cursor: pointer; }
+  .carta.mia:hover .cuerpo, .carta.mia:focus-visible .cuerpo { transform: translateY(-9%); }
+  .carta:focus-visible { outline: none; } .carta:focus-visible svg { box-shadow: 0 0 0 4px #ffd95a, 0 1px 3px rgba(0,0,0,.45); }
+  .carta.gana svg { box-shadow: 0 0 0 4px #ffd95a, 0 0 26px rgba(255, 217, 90, .7); }
+  #fermina { position: absolute; z-index: 80; display: flex; align-items: flex-start; gap: 6px; left: clamp(26px, 5vw, 70px); top: 30px; pointer-events: none; }
+  #fermina > svg { width: clamp(88px, 17vmin, 168px); height: auto; flex: none; filter: drop-shadow(0 6px 5px rgba(0,0,0,.35)); }
+  #dice { position: relative; margin-top: 10px; max-width: 220px; padding: 10px 14px; color: var(--tinta); background: var(--hueso); border-radius: 14px; line-height: 1.2; }
+  #dice::before { content: ""; position: absolute; left: -9px; top: 18px; border: 6px solid transparent; border-right-color: var(--hueso); border-left: 0; border-width: 7px 10px 7px 0; }
+  #dice:empty { display: none; }
+  .cuenta { position: absolute; z-index: 60; text-align: center; font-size: 17px; line-height: 1.1; }
+  .cuenta b { display: block; font: 400 36px/1 "Chonburi", serif; font-variant-numeric: lining-nums; }
+  #turno { position: absolute; z-index: 70; left: 50%; transform: translateX(-50%); width: max-content; max-width: 90vw; padding: 4px 14px; border-radius: 99px; background: rgba(13, 50, 34, .82); font-weight: 700; font-size: 19px; pointer-events: none; }
+  #turno:empty { display: none; }
+  .boton { padding: 13px 22px; font-weight: 700; font-size: 19px; color: var(--hueso); background: var(--vino); border: 0; border-radius: 8px; }
+  .boton:hover { background: #ab2738; } .boton.claro { color: var(--tinta); background: #ffd95a; }
+  button:focus-visible { outline: 3px solid #ffd95a; outline-offset: 3px; }
+  #cambiar { position: absolute; z-index: 90; padding: 10px 14px; font-size: 17px; }
+  .cartel { position: absolute; z-index: 200; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 100px); overflow: auto; padding: 32px 34px 30px; color: var(--tinta); background: var(--hueso); border-radius: 14px; box-shadow: 0 0 0 6px var(--vino), 0 20px 60px rgba(0,0,0,.6); }
+  [hidden] { display: none !important; }
+  h1, h2 { font: 400 72px/.95 "Chonburi", Georgia, serif; color: var(--vino); margin-bottom: 14px; } h2 { font-size: 46px; }
+  .cartel p, .cartel details { margin-bottom: 14px; }
+  summary { cursor: pointer; font-weight: 700; } details ul { padding: 8px 0 0 18px; list-style: disc; display: grid; gap: 4px; }
+  .nivel { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-bottom: 20px; } .nivel label { display: flex; gap: 8px; align-items: center; min-height: 34px; cursor: pointer; } .nivel input { width: 20px; height: 20px; accent-color: var(--vino); } legend { font-weight: 700; padding: 0; }
+  #sonido { position: fixed; right: 14px; bottom: max(14px, env(safe-area-inset-bottom)); height: 42px; padding: 0 14px; font-size: 16px; font-weight: 700; color: var(--hueso); background: var(--tinta); border: 0; border-radius: 8px; z-index: 100; }
+  @media (max-width: 700px) { #tapete { inset: 8px 8px 66px; border-radius: 16px; } #fermina { left: 18px; top: 18px; } #dice { max-width: calc(100vw - 150px); font-size: 16px; padding: 8px 12px; } .cartel { padding: 24px 22px; } h1 { font-size: 56px; } h2 { font-size: 36px; } .cuenta b { font-size: 28px; } .cuenta { font-size: 15px; } }
+  @media (prefers-reduced-motion: reduce) { .carta, .carta .cuerpo { transition-duration: .01s; } }
+</style>
+</head>
+<body>
+<div id="mesa">
+  <div id="tapete"><div id="anuncio" aria-hidden="true">Anís La Pava<small>El que se bebe sin prisa</small></div></div>
+  <div id="fermina"><svg viewBox="0 0 120 126" role="img" aria-label="Fermina">
+    <path d="M14 126q2-31 46-33 44 2 46 33z" fill="#8f1d2c"/><path d="M44 92h32l-4 16q-12 8-24 0z" fill="#eebf98"/><path d="M36 99q24 24 48 0" fill="none" stroke="#fff6de" stroke-width="4" stroke-dasharray="1 6.500" stroke-linecap="round"/>
+    <g fill="#d9d6dc"><circle cx="30" cy="46" r="17"/><circle cx="90" cy="46" r="17"/><circle cx="38" cy="25" r="17"/><circle cx="82" cy="25" r="17"/><circle cx="60" cy="17" r="17"/><circle cx="31" cy="66" r="12"/><circle cx="89" cy="66" r="12"/></g>
+    <path d="M32 54q0-30 28-30t28 30q0 42-28 44-28-2-28-44z" fill="#f3cba6"/><path d="M34 40q12-16 26-13 14-3 26 13-10-6-26-6t-26 6z" fill="#e6e3e8"/>
+    <circle cx="30" cy="76" r="4" fill="#e2b84a"/><circle cx="90" cy="76" r="4" fill="#e2b84a"/>
+    <g id="cejas" stroke="#8b8790" stroke-width="3" stroke-linecap="round" fill="none"><path d="M39 47q7-5 14-1M67 46q7-4 14 1"/></g>
+    <circle cx="46" cy="58" r="11.500" fill="#fff" fill-opacity=".5" stroke="#7a1f3a" stroke-width="3"/><circle cx="74" cy="58" r="11.500" fill="#fff" fill-opacity=".5" stroke="#7a1f3a" stroke-width="3"/><path d="M57.500 57q2.500-2 5 0" stroke="#7a1f3a" stroke-width="3" fill="none"/>
+    <g id="ojos" fill="#2a1c14"><circle cx="46" cy="59" r="3.200"/><circle cx="74" cy="59" r="3.200"/></g>
+    <path d="M60 62q-5 9-1 11h4" stroke="#c98f66" stroke-width="2.500" fill="none" stroke-linecap="round"/><path id="boca" d="M49 83q11 5 22 0" stroke="#a3243a" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <circle cx="39" cy="74" r="5.500" fill="#e79a86" opacity=".6"/><circle cx="81" cy="74" r="5.500" fill="#e79a86" opacity=".6"/>
+  </svg><div id="dice"></div></div>
+  <div class="cuenta" id="suyos" hidden><b>0</b>Fermina</div>
+  <div class="cuenta" id="mios" hidden><b>0</b>Tú</div>
+  <div id="turno" role="status"></div>
+  <button class="boton claro" id="cambiar" type="button" hidden></button>
+  <section class="cartel" id="cartel">
+    <h1 id="titulo">Brisca</h1>
+    <p id="texto">Fermina baraja y corta. Hay 120 puntos en juego: con 61 ganas.</p>
+    <details id="reglas"><summary>Cómo se juega</summary><ul>
+      <li>Gana la baza la carta más alta del palo que ha salido, o el triunfo más alto.</li>
+      <li>El triunfo es el palo de la carta que queda boca arriba bajo el mazo.</li>
+      <li>De más a menos: as (11 puntos), tres (10), rey (4), caballo (3), sota (2). El 7, 6, 5, 4 y 2 no puntúan.</li>
+      <li>No es obligatorio seguir el palo.</li>
+      <li>Con el siete de triunfo te puedes llevar la carta de la muestra si es una figura, un tres o el as.</li></ul></details>
+    <fieldset class="nivel"><legend>Fermina juega</legend><label><input type="radio" name="nivel" value="charla">de charla</label><label><input type="radio" name="nivel" value="serio" checked>en serio</label></fieldset>
+    <button class="boton" id="repartir" type="button">Repartir</button>
+  </section>
+</div>
+<button id="sonido" type="button"></button>
+
+<script type="module">
+import { $, lim, quieto, lee, guarda, marca, nota, acorde, ruido, botonSonido } from '../shared/juego.js';
+import { PALOS, NUMEROS, SIMBOLOS, REVES, dibuja, nombre } from './baraja.js';
+import { vale, gana2, cambiable, piensa } from './reglas.js';
+
+document.body.insertAdjacentHTML('afterbegin', SIMBOLOS);
+const mesa = $('#mesa'), espera = (ms) => new Promise((ok) => setTimeout(ok, quieto ? Math.min(ms, 500) : ms));
+const cartas = PALOS.flatMap((palo) => NUMEROS.map((n) => {
+  const c = { palo, n }, el = document.createElement('button');
+  el.type = 'button'; el.className = 'carta tapada'; el.innerHTML = `<span class="cuerpo">${dibuja(c)}${REVES.replace('<svg', '<svg class="dorso"')}</span>`;
+  el.addEventListener('click', () => echa(c)); c.el = el; mesa.append(el); return c;
+}));
+let mazo = [], mias = [], suyas = [], jugadas = [], ganMias = [], ganSuyas = [], muestra = null, triunfo = null, sale = 'yo', turno = null, vistas = [], ronda = 0, serio = true;
+let tanteo = lee('brisca_tanteo', { yo: 0, ella: 0 });
+
+// ---------- Cada carta sabe dónde va según en qué montón está ----------
+function coloca() {
+  const W = innerWidth, H = innerHeight, movil = W < 700, alto = H - 66, cw = lim(Math.min(W * (movil ? 0.235 : 0.13), alto * 0.185), 52, 150), ch = cw * 1.54;
+  mesa.style.setProperty('--cw', `${cw}px`);
+  const pon = (c, x, y, z, { giro = 0, esc = 1, tapada = false } = {}) => { c.el.style.transform = `translate(${x - cw / 2}px, ${y - ch / 2}px) rotate(${giro}deg) scale(${esc})`; c.el.style.zIndex = z; c.el.classList.toggle('tapada', tapada); };
+  const my = alto * (movil ? 0.5 : 0.49), mx = movil ? cw * 0.95 + 14 : W / 2 - cw * 2.7;
+  mazo.forEach((c, i) => { const abajo = mazo.length - 1 - i; if (c === muestra) pon(c, mx + cw * (movil ? 0.42 : 0.62), my, 1, { giro: 90, esc: movil ? 0.86 : 1 }); else pon(c, mx - Math.min(abajo, 30) * 0.18, my - Math.min(abajo, 30) * 0.3, 2 + abajo, { tapada: true, esc: movil ? 0.86 : 1 }); });
+  const cx = movil ? W * 0.68 : W / 2 + cw * 0.5;
+  jugadas.forEach(({ c, de }, i) => pon(c, cx + (de === 'yo' ? cw * 0.2 : -cw * 0.2), my + (de === 'yo' ? ch * 0.2 : -ch * 0.2), 45 + i, { giro: de === 'yo' ? 5 : -6 }));
+  $('#anuncio').style.transform = `translateX(${cx - W / 2}px)`;
+  const ab = (n, i, paso) => (i - (n - 1) / 2) * paso;
+  mias.forEach((c, i) => pon(c, W / 2 + ab(mias.length, i, cw * (movil ? 1.1 : 1.02)), alto - ch * 0.56 - 8 + Math.abs(ab(mias.length, i, 1)) * ch * 0.04, 50 + i, { giro: ab(mias.length, i, movil ? 3 : 6), esc: movil ? 1.06 : 1.08 }));
+  suyas.forEach((c, i) => pon(c, (movil ? W * 0.62 : W / 2) + ab(suyas.length, i, cw * 0.62), movil ? alto * 0.23 : ch * 0.52, 20 + i, { giro: -ab(suyas.length, i, 7), tapada: true, esc: movil ? 0.66 : 0.78 }));
+  const gx = movil ? W - cw * 0.5 : W - Math.max(cw * 1.1, W * 0.1), mon = (l, y) => l.forEach((c, i) => pon(c, gx - i * 0.15, y - i * 0.25, i + 1, { tapada: true, esc: movil ? 0.42 : 0.62, giro: (c.n * 7) % 9 - 4 }));
+  mon(ganMias, alto - ch * (movil ? 1.55 : 0.55)); mon(ganSuyas, movil ? alto * 0.23 + ch * 0.1 : ch * 0.55);
+  const cu = (id, y) => { const e = $(id); e.style.left = `${gx - 40}px`; e.style.width = '80px'; e.style.top = `${y}px`; };
+  cu('#mios', alto - ch * (movil ? 1.55 : 0.55) - ch * (movil ? 0.24 : 0.34) - 52); cu('#suyos', movil ? alto * 0.23 + ch * 0.35 : ch * 0.92);
+  $('#turno').style.top = `${alto - ch * 1.13 - (movil ? 50 : 44)}px`;
+  const b = $('#cambiar'); b.style.left = `${Math.max(16, mx - cw * 0.5)}px`; b.style.top = `${my + ch * 0.62}px`;
+}
+function manosActivas() {
+  const listo = turno === 'yo';
+  for (const c of cartas) { const m = mias.includes(c); c.el.classList.toggle('mia', m && listo); c.el.tabIndex = m ? 0 : -1; c.el.setAttribute('aria-hidden', String(!m)); c.el.setAttribute('aria-disabled', String(!listo)); c.el.setAttribute('aria-label', m || c === muestra ? nombre(c) : 'Carta tapada'); }
+  $('#cambiar').hidden = !(listo && jugadas.length === 0 && mazo.length && cambiable(mias, muestra));
+  if (muestra) $('#cambiar').textContent = `Cambiar el siete por ${muestra.n === 10 ? 'la sota' : `el ${nombre(muestra).split(' ')[0].toLowerCase()}`}`;
+}
+const suma = (l) => l.reduce((s, c) => s + vale(c), 0);
+function pinta() { coloca(); manosActivas(); $('#mios b').textContent = suma(ganMias); $('#suyos b').textContent = suma(ganSuyas); }
+
+// ---------- Fermina ----------
+const FRASES = {
+  empieza: ['Corta tú, que yo ya corté bastante.', 'A ver esas cartas. Sin mirar las mías.', 'Hoy vengo con buena mano.'],
+  roba: ['Ven aquí, bonita.', 'Esto para la hucha.', 'Gracias, hijo, qué detalle.', 'Las briscas, conmigo.'],
+  pierde: ['Anda, que ya te vale.', '¿Tú no decías que no sabías?', 'Eso me ha dolido.', 'Disfrútala, que es prestada.'],
+  poco: ['Para ti la calderilla.', 'Eso, llévatelo.', 'Hum.'],
+  gana: ['Poca cosa, pero suma.', 'Grano a grano.', 'Mía.'],
+  cambia: ['Mira qué bien me viene el siete.', 'Con permiso, me llevo la muestra.'],
+  cambias: ['El siete. Lo tenías escondido, ¿eh?', 'Qué vista tienes.'],
+  ultimas: ['Se acabó el mazo. Ahora se juega de memoria.', 'Tres cartas. Yo ya sé las tuyas.'],
+};
+const CARAS = { normal: ['M49 83q11 5 22 0', 'M39 47q7-5 14-1M67 46q7-4 14 1'], bien: ['M46 80q14 14 28 0', 'M39 44q7-6 14-2M67 42q7-4 14 2'], mal: ['M49 86q11-7 22 0', 'M39 45q8-1 14 4M67 49q6-5 14-4'] };
+let callaT;
+function habla(k, cara = 'normal', siempre = false) {
+  $('#boca').setAttribute('d', CARAS[cara][0]); $('#cejas path').setAttribute('d', CARAS[cara][1]);
+  if (!siempre && Math.random() < 0.35) return;
+  const l = FRASES[k]; $('#dice').textContent = l ? l[Math.floor(Math.random() * l.length)] : k;
+  clearTimeout(callaT); callaT = setTimeout(() => { $('#dice').textContent = ''; }, 3600);
+}
+const turnoTxt = (t) => { $('#turno').textContent = t; };
+// Lo que ve cualquiera de los dos: las bazas jugadas, la mesa y la muestra
+const situacion = () => ({ mesa: jugadas[0]?.c, triunfo, vistas: [...vistas, ...jugadas.map((j) => j.c), ...(mazo.length ? [muestra] : [])], quedan: mazo.length });
+const golpeCarta = () => ruido({ d: 0.07, f: 1500, vol: 0.22, q: 0.6 });
+
+// ---------- La partida ----------
+async function reparte() {
+  const r = ++ronda; serio = $('input[name=nivel]:checked').value === 'serio'; guarda('brisca_nivel', serio ? 'serio' : 'charla');
+  $('#cartel').hidden = true; $('#mios').hidden = $('#suyos').hidden = false; turnoTxt('');
+  mazo = cartas.slice(); for (let i = mazo.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [mazo[i], mazo[j]] = [mazo[j], mazo[i]]; }
+  mias = []; suyas = []; jugadas = []; ganMias = []; ganSuyas = []; vistas = []; muestra = null; turno = null; pinta();
+  habla('empieza', 'bien', true); await espera(500); if (r !== ronda) return;
+  for (let i = 0; i < 3; i++) { for (const m of sale === 'yo' ? [mias, suyas] : [suyas, mias]) { m.push(mazo.shift()); golpeCarta(); pinta(); await espera(150); if (r !== ronda) return; } }
+  muestra = mazo.at(-1); triunfo = muestra.palo; pinta(); turnoTxt(`Triunfan ${triunfo}`); await espera(1100); if (r !== ronda) return;
+  if (sale === 'yo') teToca(); else juegaElla(r);
+}
+function teToca() { turno = 'yo'; pinta(); turnoTxt(jugadas.length ? 'Te toca contestar' : 'Sales tú'); }
+function echa(c) {
+  if (turno !== 'yo' || !mias.includes(c)) return;
+  turno = null; const conTeclado = document.activeElement === c.el && c.el.matches(':focus-visible'), i = mias.indexOf(c);
+  mias.splice(i, 1); jugadas.push({ c, de: 'yo' }); golpeCarta(); pinta(); turnoTxt('');
+  if (conTeclado) mias[Math.min(i, mias.length - 1)]?.el.focus({ preventScroll: true });
+  if (jugadas.length === 2) recoge(ronda); else juegaElla(ronda);
+}
+async function juegaElla(r) {
+  await espera(750); if (r !== ronda) return;
+  if (!jugadas.length && mazo.length && cambiable(suyas, muestra)) { const s = suyas.find((c) => c.palo === triunfo && c.n === 7); cambia(suyas, s); habla('cambia', 'bien', true); await espera(1200); if (r !== ronda) return; }
+  const c = piensa({ ...situacion(), mano: suyas, seria: serio });
+  suyas.splice(suyas.indexOf(c), 1); jugadas.push({ c, de: 'ella' }); golpeCarta(); pinta();
+  if (jugadas.length === 2) recoge(r); else { teToca(); turnoTxt(`Fermina echa ${nombre(c).toLowerCase()}. Te toca`); }
+}
+function cambia(mano, siete) { const m = muestra; mano[mano.indexOf(siete)] = m; mazo[mazo.length - 1] = siete; muestra = siete; golpeCarta(); pinta(); }
+async function recoge(r) {
+  const [a, b] = jugadas, g = gana2(a.c, b.c, triunfo) ? b : a, p = vale(a.c) + vale(b.c); g.c.el.classList.add('gana');
+  await espera(350); if (r !== ronda) return g.c.el.classList.remove('gana');
+  if (g.de === 'yo') { if (p) acorde(p >= 10 ? [523, 659, 784] : [523, 659], { d: 0.16, vol: 0.08 }); habla(p >= 10 ? 'pierde' : 'poco', p >= 10 ? 'mal' : 'normal', p >= 10); turnoTxt(p ? `Te llevas ${p} ${p === 1 ? 'punto' : 'puntos'}` : 'Baza tuya, sin puntos'); }
+  else { if (p) nota(300, { d: 0.2, a: 220, vol: 0.09 }); habla(p >= 10 ? 'roba' : 'gana', p >= 10 ? 'bien' : 'normal', p >= 10); turnoTxt(p ? `Fermina se lleva ${p}` : 'Baza de Fermina, sin puntos'); }
+  await espera(1150); g.c.el.classList.remove('gana'); if (r !== ronda) return;
+  vistas.push(a.c, b.c); (g.de === 'yo' ? ganMias : ganSuyas).push(a.c, b.c); jugadas = []; sale = g.de; pinta(); await espera(420); if (r !== ronda) return;
+  if (mazo.length) {
+    for (const m of g.de === 'yo' ? [mias, suyas] : [suyas, mias]) { m.push(mazo.shift()); golpeCarta(); pinta(); await espera(260); if (r !== ronda) return; }
+    if (!mazo.length) { muestra = null; habla('ultimas', 'bien', true); await espera(700); if (r !== ronda) return; }
+  }
+  if (!mias.length && !suyas.length) return acaba();
+  if (sale === 'yo') teToca(); else juegaElla(r);
+}
+function acaba() {
+  const y = suma(ganMias), e = suma(ganSuyas); turno = null; turnoTxt(''); manosActivas();
+  if (y > e) tanteo.yo++; else if (e > y) tanteo.ella++;
+  guarda('brisca_tanteo', tanteo); marca('brisca', `Tú ${tanteo.yo}, Fermina ${tanteo.ella}`);
+  if (y > e) acorde([523, 659, 784, 1047], { d: 0.3, vol: 0.1 }); else acorde([392, 330, 262], { d: 0.3, vol: 0.08, paso: 0.14 });
+  habla(y > e ? 'Barajo yo. Y esta vez en serio.' : y === e ? 'Sesenta a sesenta. Esto hay que desempatarlo.' : 'Otra, que esta no te la cuento a nadie.', y > e ? 'mal' : 'bien', true);
+  $('#titulo').textContent = y > e ? (y >= 90 ? 'Paliza a Fermina' : 'Has ganado') : y === e ? 'Empate' : e >= 90 ? 'Te ha barrido' : 'Gana Fermina';
+  $('#texto').textContent = `${y} a ${e}. En total vais ${tanteo.yo} a ${tanteo.ella}${tanteo.yo > tanteo.ella ? ', y ella lleva la cuenta.' : tanteo.yo === tanteo.ella ? ', empatados.' : ' para ella.'}`;
+  $('#reglas').open = false; $('#repartir').textContent = 'Otra partida'; sale = Math.random() < 0.5 ? 'yo' : 'ella';
+  setTimeout(() => { $('#cartel').hidden = false; $('#repartir').focus({ preventScroll: true }); }, 900);
+}
+$('#cambiar').addEventListener('click', () => { if (turno !== 'yo') return; const s = mias.find((c) => c.palo === triunfo && c.n === 7); if (!s) return; cambia(mias, s); habla('cambias', 'mal', true); acorde([440, 554], { d: 0.14, vol: 0.08 }); });
+$('#repartir').addEventListener('click', reparte);
+botonSonido($('#sonido')); addEventListener('resize', coloca);
+if (lee('brisca_nivel') === 'charla') $('input[value=charla]').checked = true;
+if (tanteo.yo + tanteo.ella) $('#texto').textContent += ` De momento vais ${tanteo.yo} a ${tanteo.ella}.`;
+// De fondo, detrás del cartel, unas cartas ya en la mesa
+mias = [cartas[9], cartas[21], cartas[38]]; suyas = cartas.slice(0, 3); mazo = cartas.filter((c) => !mias.includes(c) && !suyas.includes(c)); muestra = mazo.at(-1); pinta();
+window.juego = { get estado() { return { turno, mias, suyas, mazo: mazo.length, muestra, triunfo, puntos: [suma(ganMias), suma(ganSuyas)] }; }, piensa: () => piensa({ ...situacion(), mano: mias, seria: true }) };
+</script>
+<script src="/catalogo/shared/pieza.js" data-pos="abajo-izquierda"></script>
+</body>
+</html>

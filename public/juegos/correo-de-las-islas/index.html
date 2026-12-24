@@ -82,7 +82,7 @@
 import { THREE, escena, tirar } from '../shared/escena.js';
 import { $, lim, mezcla, quieto, lee, guarda, marca, dado, nota, acorde, ruido, botonSonido, contexto } from '../shared/juego.js';
 
-const DURA = 260, LEJOS = 520;
+const DURA = 210, LEJOS = 520;
 const lienzo = $('#cielo');
 const { mundo, camara, bucle, alMedir } = escena(lienzo);
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -141,7 +141,7 @@ function terreno(is) {
   for (let i = 0; i < p.count; i += 3) {
     const h = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3, ny = g.attributes.normal.getY(i), x = p.getX(i), z = p.getZ(i), s = (relieve(x * 0.2, z * 0.2) - 0.5) * 5;
     if (h < 0.7) k.copy(COL.mojada); else if (h < 2.7) k.copy(COL.arena);
-    else if (is.cosa === 'nieve' && h > 24 + s) k.copy(ny > 0.5 ? COL.nieve : COL.roca);
+    else if (is.cosa === 'nieve' && h > 24 + s) k.copy(ny > 0.36 ? COL.nieve : COL.roca);
     else if (is.cosa === 'volcan' && h > 8 + s) k.copy(Math.hypot(x + 8, z + 8) < 7 ? COL.lava : h > 24 + s ? COL.oscura : COL.tierra);
     else if (ny < 0.74) k.copy(COL.roca); else k.copy(h > 9 + s ? COL.prado : COL.hierba);
     k.offsetHSL(0, 0, (punto(i, 7) - 0.5) * 0.035);
@@ -224,7 +224,7 @@ for (const is of TODAS) {
   if (is.diana) {
     const [x, z] = is.diana, d = new THREE.Group(); d.position.set(x, 3.5, z); g.add(d); is.pos = V(is.x + x, 3.5, is.z + z);
     [[8, '#d23b2f'], [5.6, '#ffffff'], [3.2, '#d23b2f']].forEach(([r, c], i) => { const o = malla(new THREE.CircleGeometry(r, 32), new THREE.MeshBasicMaterial({ color: c }), 0, i * 0.06, 0, d); o.rotation.x = -Math.PI / 2; o.castShadow = false; });
-    const luz = malla(new THREE.CylinderGeometry(7, 7, 170, 24, 1, true), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { c: { value: new THREE.Color('#ffe06a') } }, vertexShader: 'varying float h; void main(){ h = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying float h; uniform vec3 c; void main(){ gl_FragColor = vec4(c, .5 * pow(1. - h, 1.6)); }' }), 0, 85, 0, d);
+    const luz = malla(new THREE.CylinderGeometry(7, 7, 170, 24, 1, true), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { c: { value: new THREE.Color('#ffe06a') }, a: { value: 1 } }, vertexShader: 'varying float h; void main(){ h = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying float h; uniform vec3 c; uniform float a; void main(){ gl_FragColor = vec4(c, .5 * a * pow(1. - h, 1.6)); }' }), 0, 85, 0, d);
     luz.castShadow = false; is.luz = luz; luz.visible = false;
   }
 }
@@ -234,12 +234,12 @@ const uMar = { t: { value: 0 } };
 const marMat = new THREE.MeshLambertMaterial({ color: '#2f9fc4', flatShading: true });
 marMat.onBeforeCompile = (s) => {
   s.uniforms.t = uMar.t;
-  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float t;').replace('#include <begin_vertex>', 'vec3 transformed = position; vec2 q = (modelMatrix * vec4(position, 1.)).xz; transformed.y += sin(q.x * .09 + t) * .35 + sin(q.y * .13 + t * 1.3 + q.x * .05) * .35;');
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float t;').replace('#include <begin_vertex>', 'vec3 transformed = position; vec2 q = (modelMatrix * vec4(position, 1.)).xz; transformed.y += sin(q.x * .09 + t) * .5 + sin(q.y * .13 + t * 1.3 + q.x * .05) * .5 - 1.;');
 };
 const marG = new THREE.PlaneGeometry(1500, 1500, 120, 120); marG.rotateX(-Math.PI / 2);
 const mar = new THREE.Mesh(marG, marMat); mar.receiveShadow = true; mundo.add(mar);
 const nubes = Array.from({ length: 34 }, () => {
-  const g = new THREE.Group(), m = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#99aabb', emissiveIntensity: 0.35, flatShading: true });
+  const g = new THREE.Group(), m = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#b8c4d4', emissiveIntensity: 0.55, flatShading: true });
   for (let i = 0; i < 5; i++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(6 + azar() * 7, 1), m); b.position.set(i * 9 - 18, azar() * 4, azar() * 8); b.scale.y = 0.55; g.add(b); }
   g.position.set((azar() - 0.5) * 1100, 78 + azar() * 45, (azar() - 0.5) * 1000); mundo.add(g); return g;
 });
@@ -311,7 +311,7 @@ function caida() {
   for (let i = 0; i < 400; i++) { frena(v, 0.05); p.addScaledVector(v, 0.05); if (p.y <= Math.max(0, suelo(p.x, p.z))) break; }
   return p;
 }
-function frena(v, dt) { const k = Math.exp(-1.5 * dt); v.x *= k; v.z *= k; v.y = Math.max(-13, v.y - 20 * dt); }
+function frena(v, dt) { const k = Math.exp(-0.85 * dt); v.x *= k; v.z *= k; v.y = Math.max(-13, v.y - 20 * dt); }
 function suelta() {
   if (modo !== 'vuela' || uso > 0) return;
   uso = 1.1;
@@ -367,8 +367,10 @@ if (matchMedia('(pointer: coarse)').matches) $('#teclas').innerHTML = '<dt>Arras
 // El motor: dos osciladores que siguen la velocidad
 let motor = null;
 function ruge() {
-  const c = contexto(); const on = modo === 'vuela' || modo === 'despega';
-  if (!c || (!on && !motor)) return;
+  const on = modo === 'vuela' || modo === 'despega';
+  if (!on && !motor) return; // antes del primer clic el navegador no deja sonar
+  const c = contexto();
+  if (!c) return;
   if (!motor) { const g = c.createGain(), f = c.createBiquadFilter(), o = c.createOscillator(), q = c.createOscillator(); g.gain.value = 0; f.type = 'lowpass'; f.frequency.value = 420; o.type = 'sawtooth'; q.type = 'square'; o.connect(f); q.connect(f); f.connect(g).connect(c.destination); o.start(); q.start(); motor = { g, o, q }; }
   const f = 52 + vel * 1.1; motor.o.frequency.setTargetAtTime(f, c.currentTime, 0.1); motor.q.frequency.setTargetAtTime(f * 0.503, c.currentTime, 0.1); motor.g.gain.setTargetAtTime(on ? 0.028 : 0, c.currentTime, 0.2);
 }
@@ -415,7 +417,9 @@ bucle((dt, t) => {
   // Cámara de persecución
   const k = 1 - Math.exp(-(quieto ? 12 : 4.2) * dt);
   if (modo === 'inicio') { const a = quieto ? 0.6 : 0.6 + Math.sin(t * 0.1) * 0.35; const lado = vertical ? 0 : -9; q.set(x + Math.sin(a) * 30, 15, z + Math.cos(a) * 30); cam.lerp(q, k); mira.lerp(pr.set(x + lado * Math.cos(a), vertical ? -4 : 5, z - 4 + lado * -Math.sin(a)), k); }
-  else { const at = vertical ? 21 : 17; q.set(x + Math.sin(rumbo) * at, y + 6.5 - cabeceo * 7, z + Math.cos(rumbo) * at); q.y = Math.max(q.y, suelo(q.x, q.z) + 3, 2.5); cam.lerp(q, k); mira.lerp(pr.set(x - Math.sin(rumbo) * 14, y + 1.5 + cabeceo * 10, z - Math.cos(rumbo) * 14), 1 - Math.exp(-7 * dt)); }
+  else { const at = vertical ? 21 : 17; q.set(x + Math.sin(rumbo) * at, y + 6.5 - cabeceo * 7, z + Math.cos(rumbo) * at); q.y = Math.max(q.y, suelo(q.x, q.z) + 3, 2.5); cam.lerp(q, k);     // Cerca de la diana la vista baja, para ver dónde caerá el paquete
+    const meta = orden[actual]?.pos, baja = meta && !vertical ? suave(170, 70, Math.hypot(x - meta.x, z - meta.z)) * 9 : 0;
+    mira.lerp(pr.set(x - Math.sin(rumbo) * 14, y + 1.5 + cabeceo * 10 - baja, z - Math.cos(rumbo) * 14), 1 - Math.exp(-(baja ? 3 : 7) * dt)); }
   camara.position.copy(cam); camara.up.set(0, 1, 0); camara.lookAt(mira); if (!quieto && modo !== 'inicio') camara.rotateZ(-alabeo * 0.12);
   disco.position.copy(cam).addScaledVector(dirSol, 500); disco.lookAt(cam); sol.position.set(x, 0, z).addScaledVector(q.copy(dirSol).setY(Math.max(0.3, dirSol.y)), 200); sol.target.position.set(x - Math.sin(rumbo) * 40, 0, z - Math.cos(rumbo) * 40);
 
@@ -427,9 +431,10 @@ bucle((dt, t) => {
     // Flecha en el borde cuando la isla no se ve
     pr.copy(is.pos).setY(20).project(camara); const f = $('#flecha'), detras = pr.z > 1, fuera = detras || Math.abs(pr.x) > 0.86 || Math.abs(pr.y) > 0.9; f.toggleAttribute('hidden', !fuera);
     if (fuera) { let px = detras ? -pr.x : pr.x, py = detras ? -Math.abs(pr.y) : pr.y; const m = Math.max(Math.abs(px) / 0.8, Math.abs(py) / 0.5, 0.001); px /= m; py /= m; f.style.transform = `translate(${(px + 1) / 2 * innerWidth}px, ${(1 - py) / 2 * innerHeight}px) rotate(${Math.atan2(px * innerWidth, py * innerHeight)}rad)`; }
-    is.luz.material.uniforms.c.value.set(ya ? '#5affa8' : '#ffe06a');
+    // La columna se apaga al acercarse, para no teñir toda la vista cuando se pasa por dentro
+    is.luz.material.uniforms.c.value.set(ya ? '#5affa8' : '#ffe06a'); is.luz.material.uniforms.a.value = suave(22, 80, Math.hypot(cam.x - is.pos.x, cam.z - is.pos.z));
   }
-  if (!$('#hora').hidden) { const a = Math.PI * (1 - lim(u * 0.94 + 0.03, 0, 1)); $('#solecito').setAttribute('cx', 75 + Math.cos(a) * 67); $('#solecito').setAttribute('cy', 56 - Math.sin(a) * 50); }
+  if (!$('#hora').hidden) { const a = Math.PI * (1 - lim(u * 0.65 + 0.33, 0, 1)); $('#solecito').setAttribute('cx', 75 + Math.cos(a) * 67); $('#solecito').setAttribute('cy', 56 - Math.sin(a) * 50); }
   ruge();
 });
 window.juego = { suelta, mando, get estado() { const is = orden[actual]; return { modo, x, y, z, rumbo, vel, tiempo, actual, hechas: hechas.length, meta: is && { x: is.pos.x, z: is.pos.z, n: is.n }, caida: modo === 'vuela' ? caida() : null }; }, pon(s) { if ('tiempo' in s) tiempo = s.tiempo; if ('x' in s) { x = s.x; y = s.y; z = s.z; rumbo = s.rumbo; } }, teclas };
