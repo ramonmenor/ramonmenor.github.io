@@ -31,6 +31,7 @@
     .btn:hover { border-color: var(--coral); background: rgba(255,94,91,.16); }
     .btn[aria-pressed="true"] { background: var(--coral); border-color: var(--coral); color: #120f15; font-weight: 700; }
     @media (max-width: 520px) {
+      .shelf { width: 100vw; margin-inline: calc(50% - 50vw); overflow-x: clip; }
       .shelf { height: 248px; }
       .record { width: 186px; height: 186px; }
       .disc { width: 170px; height: 170px; }
