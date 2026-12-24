@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>El maletero</title>
+<meta name="description" content="Una acera llena de bultos y un maletero que no es tan grande. Gira, encaja y cierra. Doce viajes, de una noche fuera a las vacaciones de verdad.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/catalogo/shared/pieza.css">
+<style>
+  @font-face { font-family: "Readex Pro"; src: url("/catalogo/shared/fonts/readex-pro.woff2") format("woff2"); font-weight: 160 700; font-display: swap; }
+  :root { --senal: #0b57a4; --tinta: #1d2530; --coche: #4fb3a2; }
+  html, body { height: 100%; overflow: hidden; }
+  body { font: 400 17px/1.4 "Readex Pro", system-ui, sans-serif; color: var(--tinta); background: #c5cad0; user-select: none; -webkit-user-select: none; }
+  #calle { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .bulto { cursor: grab; outline: none; transition: transform .22s cubic-bezier(.3, 1.3, .5, 1); } .bulto.lleva { cursor: grabbing; transition: none; filter: drop-shadow(0 14px 10px rgba(20, 26, 36, .4)); } .bulto.gira { transition: transform .16s; }
+  .bulto:focus-visible .foco, .bulto.lleva.tecla .foco { opacity: 1; } .foco { opacity: 0; fill: none; stroke: #ffd400; stroke-width: 9; stroke-linejoin: round; }
+  .bulto.no { animation: no .28s; } @keyframes no { 25% { translate: -9px 0; } 60% { translate: 8px 0; } }
+  #tapa { transition: transform .5s cubic-bezier(.5, 0, .8, .6); }
+  /* Todo lo que se lee va en una señal de autovía */
+  .senal { color: #fff; background: var(--senal); border: 3px solid #fff; outline: 5px solid var(--senal); border-radius: 12px; box-shadow: 0 8px 26px rgba(20, 30, 50, .3); }
+  h1, h2 { font-weight: 700; line-height: 1.02; letter-spacing: -.025em; }
+  #mando { position: fixed; left: 26px; top: 26px; width: 258px; display: grid; gap: 20px; } #mando .senal { padding: 16px 18px 18px; } #mando h2 { font-size: 27px; } #mando p { margin-top: 8px; font-size: 16px; color: #d6e6f7; }
+  .fila { display: flex; flex-wrap: wrap; gap: 9px; }
+  .boton { min-height: 44px; padding: 9px 17px 10px; font-weight: 600; color: #fff; background: var(--tinta); border: 0; border-radius: 9px; } .boton:hover { background: #3a4657; } .boton.claro { color: var(--senal); background: #fff; } .boton.claro:hover { background: #ffe98a; }
+  button:focus-visible { outline: 3px solid #ffd400; outline-offset: 3px; }
+  .cartel { position: fixed; z-index: 5; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(500px, calc(100vw - 36px)); padding: 30px 32px 32px; } .cartel h1 { font-size: 66px; } .cartel h2 { font-size: 38px; } .cartel p { margin: 14px 0 0; font-size: 18px; } .cartel .fila { margin-top: 24px; }
+  dialog { width: min(640px, calc(100vw - 28px)); max-height: calc(100dvh - 28px); margin: auto; padding: 26px 28px; overflow: auto; } dialog::backdrop { background: rgba(20, 26, 36, .55); }
+  dialog header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; } dialog h2 { font-size: 34px; }
+  #lista button { display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: baseline; width: 100%; padding: 11px 8px 12px; text-align: left; font-weight: 600; font-size: 18px; color: #fff; background: none; border: 0; border-top: 2px solid #ffffff55; } #lista button:hover { background: #1c6bbd; } #lista span { font-weight: 400; font-size: 15px; color: #d6e6f7; }
+  #sonido { position: fixed; right: 14px; bottom: max(14px, env(safe-area-inset-bottom)); min-height: 42px; padding: 6px 15px 7px; font-size: 15px; }
+  [hidden] { display: none !important; }
+  @media (orientation: portrait) { #mando { left: 17px; right: 17px; top: 17px; width: auto; gap: 14px; } #mando .senal { padding: 9px 14px 11px; } #mando h2 { font-size: 21px; } #mando p { display: none; } #mando .boton { min-height: 42px; padding: 7px 14px 8px; } .cartel h1 { font-size: 52px; } .cartel h2 { font-size: 31px; } .cartel { padding: 24px; } }
+  @media (max-height: 520px) { #mando { width: 220px; gap: 14px; top: 16px; } #mando h2 { font-size: 21px; } #mando p { display: none; } .cartel { padding: 18px 26px; } .cartel h1 { font-size: 42px; } .cartel p { font-size: 16px; margin-top: 8px; } .cartel .fila { margin-top: 14px; } }
+</style>
+</head>
+<body>
+<svg id="calle" role="group" aria-label="La acera, con los bultos, y el coche con el maletero abierto"></svg>
+<div id="mando" hidden><div class="senal"><h2 id="titulo"></h2><p id="dice"></p></div><div class="fila"><button class="boton" id="girar" type="button">Girar</button><button class="boton" id="ayuda" type="button">Ayuda</button><button class="boton" id="viajes" type="button">Viajes</button></div></div>
+<section class="cartel senal" id="inicio"><h1>El maletero</h1><p>Hay que meterlo todo y tiene que cerrar. Arrastra cada bulto a su sitio y tócalo para girarlo.</p><p>Con teclado: tabulador para elegir, Intro para coger y soltar, flechas para mover y R para girar.</p><div class="fila"><button class="boton claro" id="empezar" type="button">Cargar el coche</button></div></section>
+<section class="cartel senal" id="final" hidden><h2 id="ftitulo">Ha cerrado</h2><p id="ftexto"></p><div class="fila"><button class="boton claro" id="siguiente" type="button">Siguiente viaje</button><button class="boton" id="otra" type="button">Vaciarlo y repetir</button></div></section>
+<dialog class="senal" id="hoja" aria-labelledby="tviajes"><header><h2 id="tviajes">Viajes</h2><button class="boton claro" id="cerrar" type="button">Cerrar</button></header><div id="lista"></div></dialog>
+<div id="voz" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
+<button class="boton" id="sonido" type="button"></button>
+
+<script type="module">
+import { $, lim, quieto, lee, guarda, marca, dado, nota, acorde, ruido, botonSonido } from '../shared/juego.js';
+import { BULTOS, VIAJES, gira, medida, suelo, cabe, encaja } from './bultos.js';
+
+// ---------- Los dibujos: cada casilla son 100 x 100 ----------
+const r = (x, y, w, h, q, f, extra = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${q}" fill="${f}" ${extra}/>`, c = (x, y, q, f, e = '') => `<circle cx="${x}" cy="${y}" r="${q}" fill="${f}" ${e}/>`, p = (d, f = 'none', e = '') => `<path d="${d}" fill="${f}" ${e}/>`, t = (co, w) => `stroke="${co}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
+const estrias = (x0, x1, y0, y1, n, co) => Array.from({ length: n }, (_, i) => { const x = x0 + (x1 - x0) * (i + 0.5) / n; return p(`M${x} ${y0}V${y1}`, 'none', t(co, 7)); }).join('');
+const ARTE = {
+  maleta: () => r(72, 2, 56, 20, 8, '#39414e') + r(7, 12, 186, 280, 24, '#c33d2e') + estrias(24, 176, 40, 264, 6, '#a22d20') + r(7, 12, 38, 38, 20, '#8e2419') + r(155, 12, 38, 38, 20, '#8e2419') + r(7, 254, 38, 38, 20, '#8e2419') + r(155, 254, 38, 38, 20, '#8e2419') + r(64, 128, 72, 48, 6, '#fff3d6') + p('M76 146h48M76 160h30', 'none', t('#8e2419', 5)),
+  trolley: () => r(66, 3, 68, 18, 8, '#39414e') + r(7, 13, 186, 180, 24, '#2f6fb7') + estrias(22, 178, 36, 172, 5, '#23588f') + c(138, 140, 25, '#ffd23f') + p('M128 141l8 8 13-16', 'none', t('#23588f', 6)),
+  neceser: () => r(9, 9, 82, 182, 22, '#ef7fa3') + [38, 70, 102, 134, 166].map((y) => p(`M12 ${y}H88`, 'none', t('#ffd6e2', 9))).join('') + p('M50 16V184', 'none', t('#7a2c48', 5)) + r(41, 22, 18, 32, 6, '#7a2c48'),
+  sombrilla: () => p('M50 8V492', 'none', t('#59616e', 15)) + p('M50 46L88 420Q50 452 12 420Z', '#f3f0e6') + p('M50 46L63 172 37 172Z', '#e2492f') + p('M37 172L63 172 72 262 28 262Z', '#f3f0e6') + p('M28 262L72 262 81 350 19 350Z', '#e2492f') + p('M15 390L85 390 88 420Q50 452 12 420Z', '#e2492f') + p('M22 318Q50 336 78 318', 'none', t('#7d2415', 9)) + p('M50 60V438', 'none', t('#0002', 5)),
+  silla: () => r(12, 10, 76, 280, 20, 'none', t('#59616e', 13)) + [34, 66, 98, 130, 162, 194, 226, 258].map((y, i) => r(17, y - 9, 66, 21, 4, i % 2 ? '#fff' : '#2fa05a')).join('') + [34, 50, 66].map((x) => p(`M${x} 26V270`, 'none', t('#1f7a42', 4))).join(''),
+  balon: () => c(50, 50, 43, '#fff') + p('M50 50L50 7A43 43 0 0 1 87 28Z', '#e2492f') + p('M50 50L87 72A43 43 0 0 1 50 93Z', '#2f6fb7') + p('M50 50L13 72A43 43 0 0 1 13 28Z', '#ffc629') + c(50, 50, 8, '#fff'),
+  guitarra: () => p('M126 14Q150 2 174 14L176 196Q196 214 190 250 184 272 192 300 200 392 100 392 0 392 9 300 16 270 26 248 44 200 124 204Z', '#8a4a2c') + p('M126 14Q150 2 174 14L176 196Q196 214 190 250 184 272 192 300 200 392 100 392 0 392 9 300 16 270 26 248 44 200 124 204Z', 'none', `${t('#d9a87e', 6)} transform="translate(8 14) scale(.93)" stroke-dasharray="1 13"`) + c(96, 312, 31, '#e8b02e') + p('M82 312l10 11 20-24', 'none', t('#8a4a2c', 7)) + r(134, 74, 32, 72, 9, '#6b351c'),
+  pato: () => c(102, 198, 91, '#ffcf24') + c(102, 198, 91, 'none', t('#e6ab00', 5)) + c(108, 200, 37, 'var(--fondo)') + c(108, 200, 37, 'none', t('#e6ab00', 5)) + c(54, 58, 44, '#ffcf24') + p('M38 100Q60 118 84 108L88 128 30 136Z', '#ffcf24') + p('M12 62Q-2 74 14 82 34 84 40 70Z', '#f07a1c') + c(48, 46, 8, '#1d2530') + p('M150 142Q178 170 172 214', 'none', t('#fff2ad', 11)),
+  planta: () => [['M150 106Q90 108 14 62 60 14 150 88Z', '#2f8f4e'], ['M150 106Q210 108 286 62 240 14 150 88Z', '#2f8f4e'], ['M150 100Q70 70 72 10 136 14 156 92Z', '#46ab63'], ['M150 100Q230 70 228 10 164 14 144 92Z', '#46ab63'], ['M150 100Q112 42 150 6 188 42 150 100Z', '#6cc97e']].map(([d, f]) => p(d, f, t('#20703a', 4))).join('') + p('M108 112H192L182 190H118Z', '#c8643a') + r(102, 102, 96, 24, 7, '#dd7a4c'),
+  ventilador: () => [0, 90, 180, 270].map((a) => p('M136 124L126 22Q150 -2 174 22L164 124Z', '#e8dcc3', `${t('#a88a5a', 5)} transform="rotate(${a} 150 150)"`) + p('M150 34V108', 'none', `${t('#cdb88f', 5)} transform="rotate(${a} 150 150)"`)).join('') + c(150, 150, 44, '#b98a3e') + c(150, 150, 27, '#fff6d8') + c(150, 150, 27, 'none', t('#8a6426', 4)),
+  cojin: () => p('M50 9Q92 9 92 52V92Q94 108 110 108H190Q206 108 208 92V52Q208 9 250 9 291 9 291 54V122Q291 191 220 191H80Q9 191 9 122V54Q9 9 50 9Z', '#7d62b8') + p('M50 24Q78 24 78 52V96Q82 122 110 122H190Q218 122 222 96V52Q222 24 250 24', 'none', `${t('#b7a3e0', 6)} stroke-dasharray="2 14"`) + r(138, 150, 24, 30, 4, '#fff'),
+  botas: () => p('M12 14H90V84Q96 106 134 108 192 112 192 152V190H12Z', '#f0b41c') + r(8, 8, 86, 25, 8, '#c98d00') + p('M12 172H192V192H12Z', '#5a3d10') + p('M30 50V150', 'none', t('#ffd968', 10)),
+  palo: () => p('M50 10V96', 'none', t('#2c2a33', 25)) + p('M50 96V352', 'none', t('#59616e', 17)) + p('M50 96V352', 'none', t('#eef1f4', 8)) + p('M36 326Q36 392 86 392H172Q194 390 188 366 176 334 118 336 72 338 66 318Z', '#6b7482') + p('M92 356H166M92 372H172', 'none', t('#98a2b0', 5)) + [24, 42, 60, 78].map((y) => p(`M40 ${y}l20 8`, 'none', t('#5d586b', 4))).join(''),
+  manguera: () => p('M44 150H112Q150 150 150 112V88Q150 50 188 50H256', 'none', t('#e0567d', 76)) + p('M44 134H108Q134 132 134 108V86Q136 34 188 34H256', 'none', t('#f58fac', 11)) + c(28, 150, 17, '#b43a5f') + c(272, 50, 17, '#b43a5f'),
+  nevera: () => r(8, 26, 284, 166, 18, '#2a86c8') + r(6, 10, 288, 62, 18, '#f4f7fa') + r(100, 20, 100, 24, 12, '#c3cbd4') + r(116, 100, 68, 52, 8, '#fff') + p('M150 108v36M134 117l32 18M166 117l-32 18', 'none', t('#2a86c8', 6)),
+};
+// Contorno del bulto, para el foco del teclado
+const contorno = (cs) => cs.map(([x, y]) => `M${x * 100 + 3} ${y * 100 + 3}h94v94h-94z`).join('');
+
+// ---------- Estado ----------
+const svg = $('#calle'), COCHES = ['#4fb3a2', '#e0a526', '#d8574a', '#6b8fc9', '#8aa84a', '#c76b98']; let guardado = lee('maletero', { hechos: {}, ultimo: 0 }), n = 0, v = VIAJES[0], libres = new Set(), bultos = [], U = 60, ox = 0, oy = 0, modo = 'inicio', mano = null, elegido = null, ayudas = 0, cerrado = false;
+const celdas = (b, x = b.x, y = b.y) => gira(BULTOS[b.id].c, b.g).map(([a, d]) => [a + x, d + y]), forma = (b) => gira(BULTOS[b.id].c, b.g), ocupado = (menos) => new Set(bultos.filter((b) => b.dentro && b !== menos).flatMap((b) => celdas(b).map(String)));
+function pon(b) { const [w, h] = medida(BULTOS[b.id].c), [gw, gh] = medida(forma(b)); b.el.style.transform = `translate(${(b.x + gw / 2) * 100}px, ${(b.y + gh / 2) * 100}px) rotate(${b.ang}deg) translate(${-w * 50}px, ${-h * 50}px)`; b.el.setAttribute('aria-label', `${BULTOS[b.id].nombre}, ${b.dentro ? 'en el maletero' : 'en la acera'}`); }
+
+// ---------- Colocar el coche y los bultos según la pantalla ----------
+function reparte() {
+  const W = innerWidth, H = innerHeight, alto = W < H, pw = v.plano[0].length, ph = v.plano.length, M = { l: 0.75, r: 0.75, t: 1.35, b: 0.95 }, fuera = bultos.filter((b) => !b.dentro), todos = bultos;
+  const zona = alto ? [12, 128, W - 12, H - 68] : [306, 14, W - 14, H - 14];
+  const estantes = (ancho, lista) => { let x = 0, y = 0, fila = 0; const s = []; for (const b of lista) { const [w, h] = medida(forma(b)); if (x + w > ancho && x > 0) { x = 0; y += fila + 0.22; fila = 0; } s.push([b, x, y]); x += w + 0.22; fila = Math.max(fila, h); } return { s, h: y + fila }; };
+  let mejor = null; for (let u = alto ? 74 : 92; u > 18; u -= 1) { const zw = (zona[2] - zona[0]) / u, zh = (zona[3] - zona[1]) / u, cw = pw + M.l + M.r, ch = ph + M.t + M.b, hueco = alto ? zw : zw - cw - 0.6; if (hueco < 3 || cw > zw || ch > zh) continue; const orden = [...todos].sort((a, b) => medida(forma(b))[1] - medida(forma(a))[1]), e = estantes(hueco, orden); if (alto ? ch + 0.35 + e.h <= zh : e.h <= zh - (W < 900 ? 0 : 0.8)) { mejor = { u, zw, zh, cw, ch, hueco, e }; break; } }
+  if (!mejor) return; U = mejor.u; ox = zona[0] + (alto ? (mejor.zw - pw) / 2 : M.l) * U; oy = alto ? zona[1] + M.t * U : (H - ph * U) / 2 + 0.2 * U;
+  const lado = alto ? [-(mejor.zw - pw) / 2 + 0.1, ph + M.b + 0.35] : [pw + M.r + 0.6, zona[1] / U - oy / U + Math.max(0, (mejor.zh - mejor.e.h) / 2) - 0.1], usado = Math.max(...mejor.e.s.map(([b, x]) => x + medida(forma(b))[0])), centra = (mejor.hueco - usado) / 2;
+  for (const [b, x, y] of mejor.e.s) { b.casa = [x + lado[0] + centra, y + lado[1]]; if (!b.dentro) { [b.x, b.y] = b.casa; pon(b); } } svg.querySelector('#todo')?.setAttribute('transform', `translate(${ox} ${oy}) scale(${U / 100})`);
+}
+function coche() {
+  const w = v.plano[0].length * 100, h = v.plano.length * 100, co = COCHES[n % COCHES.length], L = -62, R = w + 62, cub = suelo(v.plano), no = v.plano.flatMap((l, y) => [...l].map((q, x) => (q === '#' ? [x, y] : null)).filter(Boolean)), pelo = [['#5a3820', 34], ['#e2b04a', 34], ['#2a2220', 40]];
+  const somb = (hex, f) => { const k = parseInt(hex.slice(1), 16); return `rgb(${[16, 8, 0].map((s) => Math.round(lim(((k >> s) & 255) * f, 0, 255)))})`; };
+  // Asiento de atrás con gente que mira, bandeja, costados, pilotos y parachoques
+  return r(L - 10, -900, R - L + 20, h + 900 + 80, 60, 'rgba(20,26,36,.22)', 'transform="translate(16 20)"') + r(L, -900, R - L, h + 966, 56, co) + r(L + 26, -900, R - L - 52, 860, 40, '#39465a') + [0.2, 0.5, 0.8].slice(0, w < 500 ? 2 : 3).map((q, i, l) => { const x = l.length === 2 ? w * (0.25 + i * 0.5) : w * q; return r(x - 62, -122, 124, 90, 30, '#7c8798') + c(x, -84, pelo[i][1], pelo[i][0]) + c(x - 12, -52, 5, '#fff') + c(x + 12, -52, 5, '#fff') + c(x - 12, -50, 2.500, '#111') + c(x + 12, -50, 2.500, '#111'); }).join('') + r(-26, -32, w + 52, h + 58, 26, somb(co, 0.72))
+    + cub.map(([x, y]) => r(x * 100 - 1, y * 100 - 1, 102, 102, 0, '#3a3f4b')).join('') + no.map(([x, y]) => r(x * 100 + (x ? 4 : -14), y * 100 - 10, 110, 120, 26, somb(co, 0.6)) + r(x * 100 + (x ? 14 : -14), y * 100 + 4, 100, 92, 22, somb(co, 0.82))).join('') + cub.map(([x, y]) => r(x * 100 + 8, y * 100 + 8, 84, 84, 12, '#444a57')).join('')
+    + r(L - 4, h + 30, R - L + 8, 44, 22, somb(co, 0.85)) + r(L + 6, h - 40, 34, 66, 12, '#d9271c') + r(R - 40, h - 40, 34, 66, 12, '#d9271c') + r(L + 12, h - 6, 22, 24, 6, '#ffb13b') + r(R - 34, h - 6, 22, 24, 6, '#ffb13b') + r(w / 2 - 88, h + 34, 176, 38, 6, '#fff') + `<text x="${w / 2}" y="${h + 63}" text-anchor="middle" font-size="30" font-weight="700" letter-spacing="3" fill="#1d2530">${1204 + n * 731} CBR</text>`
+    + '<g id="marca"></g>';
+}
+const tapa = () => { const w = v.plano[0].length * 100, h = v.plano.length * 100, co = COCHES[n % COCHES.length]; return `<g id="tapa" clip-path="url(#corte)"><g id="chapa" style="transform:translateY(${-h - 60}px);transition:transform .5s cubic-bezier(.5,0,.8,.6)">${r(-46, -36, w + 92, h + 68, 34, co) + r(-20, -14, w + 40, h * 0.42, 24, '#2c3646') + p(`M${w * 0.12} ${h * 0.34}L${w * 0.3} 4M${w * 0.22} ${h * 0.34}L${w * 0.4} 4`, 'none', t('#ffffff30', 14)) + r(w / 2 - 60, h * 0.72, 120, 20, 10, '#ffffff66')}</g></g><clipPath id="corte"><rect x="-70" y="-40" width="${w + 140}" height="${h + 90}"/></clipPath>`; };
+function monta(i) {
+  n = i; v = VIAJES[i]; libres = new Set(suelo(v.plano).map(String)); elegido = null; mano = null; cerrado = false; ayudas = 0; const az = dado(i * 13 + 4);
+  svg.innerHTML = `<defs><pattern id="acera" width="120" height="120" patternUnits="userSpaceOnUse"><rect width="120" height="120" fill="#c5cad0"/><path d="M0 0H120V120H0Z" fill="none" stroke="#b2b8c0" stroke-width="5"/>${[0, 1, 2, 3].flatMap((a) => [0, 1, 2, 3].map((b) => c(15 + a * 30, 15 + b * 30, 7, '#bbc1c8'))).join('')}</pattern></defs><g id="todo"><rect x="-6000" y="-6000" width="12000" height="12000" fill="url(#acera)"/>${coche()}<g id="bultos"></g>${tapa()}</g>`;
+  bultos = v.ids.map((id) => { const el = document.createElementNS('http://www.w3.org/2000/svg', 'g'), g = Math.floor(az() * 4), b = { id, g, ang: g * 90, x: 0, y: 0, dentro: false, el }; el.setAttribute('class', 'bulto'); el.setAttribute('tabindex', '0'); el.setAttribute('role', 'button'); el.innerHTML = `<g style="--fondo:#c5cad0">${ARTE[id]()}</g><path class="foco" d="${contorno(BULTOS[id].c)}"/><path d="${contorno(BULTOS[id].c)}" fill="transparent"/>`; $('#bultos').append(el); el.addEventListener('focus', () => { elegido = b; }); return b; });
+  $('#titulo').textContent = v.titulo; $('#dice').textContent = v.dice; reparte();
+}
+
+// ---------- Mover ----------
+function senala(b, x, y, bien) { $('#marca').innerHTML = b ? forma(b).map(([a, d]) => [a + x, d + y]).filter((q) => libres.has(String(q))).map(([a, d]) => r(a * 100 + 4, d * 100 + 4, 92, 92, 12, bien ? '#7fd18a' : '#e2574a', 'opacity=".75"')).join('') : ''; }
+// La casilla válida más cercana a donde lo sueltas
+function hueco(b, x, y, radio = 0.8) { const oc = ocupado(b), f = forma(b); let mejor = null, d = radio; for (let a = Math.floor(x - 1); a <= x + 1.01; a++) for (let e = Math.floor(y - 1); e <= y + 1.01; e++) { const q = Math.hypot(a - x, e - y); if (q < d && cabe(f, a, e, libres, oc)) { d = q; mejor = [a, e]; } } return mejor; }
+const sobre = (b, x, y) => forma(b).some(([a, d]) => libres.has(`${Math.round(a + x)},${Math.round(d + y)}`));
+function aCasa(b) { b.dentro = false; [b.x, b.y] = b.casa; pon(b); }
+function suelta(b, x, y) { const h = hueco(b, x, y); if (h) { [b.x, b.y] = h; b.dentro = true; pon(b); ruido({ d: 0.08, f: 210, vol: 0.4, q: 1 }); nota(150, { d: 0.09, vol: 0.12 }); mira(); } else { if (sobre(b, x, y)) ruido({ d: 0.12, f: 130, vol: 0.35 }); else ruido({ d: 0.05, f: 500, vol: 0.12 }); aCasa(b); } senala(null); }
+function giraB(b, s = 1) {
+  if (!b || cerrado || modo !== 'juego') return; const [w, h] = medida(forma(b)), cx = b.x + w / 2, cy = b.y + h / 2, antes = [b.g, b.ang, b.x, b.y]; b.g = (b.g + s + 4) % 4; b.ang += s * 90; const [w2, h2] = medida(forma(b)); b.x = cx - w2 / 2; b.y = cy - h2 / 2;
+  if (b.dentro && mano?.b !== b) { const q = hueco(b, b.x, b.y, 1.2); if (!q) { [b.g, b.ang, b.x, b.y] = antes; b.el.classList.remove('no'); void b.el.getBBox(); b.el.classList.add('no'); ruido({ d: 0.1, f: 130, vol: 0.3 }); return; } [b.x, b.y] = q; }
+  if (mano?.b === b) { mano.dx = w2 / 2; mano.dy = h2 / 2; } if (!b.dentro && mano?.b !== b) b.casa = [b.x, b.y]; ruido({ d: 0.05, f: 900, vol: 0.12 }); pon(b); if (mano?.b === b) sigue();
+}
+const lugar = (e) => [(e.clientX - ox) / U, (e.clientY - oy) / U];
+function sigue() { const b = mano.b, h = hueco(b, b.x, b.y); if (h) senala(b, h[0], h[1], true); else if (sobre(b, b.x, b.y)) senala(b, Math.round(b.x), Math.round(b.y), false); else senala(null); }
+svg.addEventListener('pointerdown', (e) => {
+  if (modo !== 'juego' || cerrado) return; if (mano) { if (!mano.tecla) giraB(mano.b); return; } const el = e.target.closest?.('.bulto'), b = bultos.find((q) => q.el === el); if (!b) return; e.preventDefault(); if (e.button === 2) return giraB(b);
+  b.el.focus({ preventScroll: true }); elegido = b; const [x, y] = lugar(e); mano = { b, id: e.pointerId, dx: x - b.x, dy: y - b.y, de: [b.x, b.y, b.dentro], x0: e.clientX, y0: e.clientY, movido: false }; svg.setPointerCapture(e.pointerId);
+});
+svg.addEventListener('pointermove', (e) => { if (!mano || mano.tecla || e.pointerId !== mano.id) return; if (!mano.movido) { if (Math.hypot(e.clientX - mano.x0, e.clientY - mano.y0) < 6) return; mano.movido = true; mano.b.dentro = false; mano.b.el.classList.add('lleva'); $('#bultos').append(mano.b.el); ruido({ d: 0.05, f: 600, vol: 0.1 }); } const [x, y] = lugar(e); mano.b.x = x - mano.dx; mano.b.y = y - mano.dy; pon(mano.b); sigue(); });
+const fin = (e) => { if (!mano || mano.tecla || e.pointerId !== mano.id) return; const { b, movido } = mano; mano = null; b.el.classList.remove('lleva'); if (movido) suelta(b, b.x, b.y); else giraB(b); }; svg.addEventListener('pointerup', fin); svg.addEventListener('pointercancel', fin); svg.addEventListener('contextmenu', (e) => e.preventDefault());
+svg.addEventListener('wheel', (e) => { if (mano && !mano.tecla && Date.now() - (mano.rueda || 0) > 180) { mano.rueda = Date.now(); giraB(mano.b, e.deltaY > 0 ? 1 : -1); } }, { passive: true });
+addEventListener('keydown', (e) => {
+  if (modo !== 'juego' || cerrado || $('#hoja').open) return; if (e.key === 'r' || e.key === 'R') return giraB(mano?.b || elegido); const b = bultos.find((q) => q.el === document.activeElement); if (!b) return;
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (mano?.tecla) { mano = null; b.el.classList.remove('lleva', 'tecla'); suelta(b, b.x, b.y); $('#voz').textContent = `${BULTOS[b.id].nombre}: ${b.dentro ? 'colocado' : 'no cabe ahí'}`; } else if (!mano) { mano = { b, tecla: true }; b.el.classList.add('lleva', 'tecla'); if (!b.dentro) { b.x = 0; b.y = 0; } b.dentro = false; pon(b); sigue(); } }
+  if (e.key === 'Escape' && mano?.tecla) { mano = null; b.el.classList.remove('lleva', 'tecla'); aCasa(b); senala(null); }
+  const D = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (D && mano?.tecla) { e.preventDefault(); const [w, h] = medida(forma(b)); b.x = lim(Math.round(b.x) + D[0], 0, v.plano[0].length - w); b.y = lim(Math.round(b.y) + D[1], 0, v.plano.length - h); pon(b); sigue(); }
+});
+svg.addEventListener('focusout', () => { if (mano?.tecla) { const b = mano.b; mano = null; b.el.classList.remove('lleva', 'tecla'); suelta(b, b.x, b.y); } });
+
+// Ayuda: coloca bien un bulto. Si con lo que ya hay puesto queda solución, respeta lo tuyo; si no, saca lo que estorba
+function ayuda() {
+  if (modo !== 'juego' || cerrado) return; const resto = bultos.filter((b) => !b.dentro), oc = ocupado(), plano = v.plano.map((l, y) => [...l].map((q, x) => (oc.has(`${x},${y}`) ? '#' : q)).join('')); let s = resto.length ? encaja(plano, resto.map((b) => b.id), 1, 60000).primera : null; const limpio = !s; if (!s) s = encaja(v.plano, v.ids, 1).primera;
+  const bien = (b, [i, g, x, y]) => b.id === i && b.dentro && String(celdas(b).map(String).sort()) === String(gira(BULTOS[i].c, g).map(([a, d]) => `${a + x},${d + y}`).sort()), falta = s.filter((q) => !bultos.some((b) => bien(b, q))); if (!falta.length) return; falta.sort((a, b) => BULTOS[b[0]].c.length - BULTOS[a[0]].c.length); const [id, g, x, y] = falta[0], b = bultos.find((q) => q.id === id && !q.dentro) || bultos.find((q) => q.id === id && !s.some((z) => bien(q, z))); if (!b) return;
+  const quiero = new Set(gira(BULTOS[id].c, g).map(([a, d]) => `${a + x},${d + y}`)); if (limpio) for (const q of bultos) if (q !== b && q.dentro && celdas(q).some((z) => quiero.has(String(z)))) aCasa(q);
+  ayudas++; b.ang += ((g - b.g + 4) % 4) * 90; b.g = g; b.x = x; b.y = y; b.dentro = true; pon(b); nota(660, { d: 0.12, vol: 0.08 }); $('#voz').textContent = `${BULTOS[id].nombre}, colocado`; mira();
+}
+function mira() {
+  if (cerrado || !bultos.every((b) => b.dentro)) return; cerrado = true; const antes = guardado.hechos[n]; guardado.hechos[n] = antes === 1 || !ayudas ? 1 : 2; guarda('maletero', guardado); const h = Object.keys(guardado.hechos).length; marca('el-maletero', `${h} de ${VIAJES.length} viajes`);
+  setTimeout(() => { $('#chapa').style.transform = 'none'; setTimeout(() => { ruido({ d: 0.25, f: 110, vol: 0.8, q: 0.7 }); ruido({ d: 0.06, f: 1400, vol: 0.2, en: 0.05 }); acorde([392, 523, 659], { d: 0.2, vol: 0.08, en: 0.35 }); }, quieto ? 0 : 430); }, quieto ? 0 : 350);
+  $('#ftexto').textContent = `${v.fin}${ayudas ? ` Con ${ayudas === 1 ? 'una ayuda' : `${ayudas} ayudas`}.` : ''}`; $('#siguiente').hidden = n === VIAJES.length - 1; setTimeout(() => { if (!cerrado) return; modo = 'final'; $('#final').hidden = false; ($('#siguiente').hidden ? $('#otra') : $('#siguiente')).focus({ preventScroll: true }); }, quieto ? 400 : 1700);
+}
+function juega(i) { modo = 'juego'; $('#inicio').hidden = $('#final').hidden = true; $('#mando').hidden = false; guardado.ultimo = i; guarda('maletero', guardado); monta(i); }
+$('#empezar').addEventListener('click', () => juega(guardado.hechos[guardado.ultimo] ? Math.min(guardado.ultimo + 1, VIAJES.length - 1) : guardado.ultimo)); $('#siguiente').addEventListener('click', () => juega(n + 1)); $('#otra').addEventListener('click', () => juega(n)); $('#girar').addEventListener('click', () => giraB(elegido || bultos.find((b) => !b.dentro))); $('#ayuda').addEventListener('click', ayuda);
+$('#viajes').addEventListener('click', () => { $('#lista').replaceChildren(...VIAJES.map((q, i) => { const b = document.createElement('button'), s = document.createElement('span'); b.type = 'button'; b.textContent = q.titulo; s.textContent = { 1: 'Cerrado', 2: 'Cerrado con ayuda' }[guardado.hechos[i]] || `${q.ids.length} bultos`; b.append(s); b.addEventListener('click', () => { $('#hoja').close(); juega(i); }); return b; })); $('#hoja').showModal(); $('#hoja').scrollTop = 0; });
+$('#cerrar').addEventListener('click', () => $('#hoja').close()); botonSonido($('#sonido')); addEventListener('resize', reparte); monta(4);
+window.juego = { juega, ayuda, solucion: () => encaja(v.plano, v.ids, 1).primera, get estado() { return { modo, n, cerrado, U, ox, oy, bultos: bultos.map((b) => ({ id: b.id, g: b.g, x: b.x, y: b.y, dentro: b.dentro })) }; } };
+</script>
+<script src="/catalogo/shared/pieza.js" data-pos="abajo-izquierda"></script>
+</body>
+</html>

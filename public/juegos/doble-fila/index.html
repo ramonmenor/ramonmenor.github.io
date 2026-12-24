@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Doble fila</title>
+<meta name="description" content="Tu coche está encajonado y nadie ha puesto el freno de mano. Empuja los demás hasta que puedas salir. Veinte calles, en 3D.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/catalogo/shared/pieza.css">
+<style>
+  @font-face { font-family: "Yeseva One"; src: url("/catalogo/shared/fonts/yeseva-one.woff2") format("woff2"); font-display: swap; }
+  @font-face { font-family: "Barlow Condensed"; src: url("/catalogo/shared/fonts/barlow-condensed-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+  @font-face { font-family: "Barlow Condensed"; src: url("/catalogo/shared/fonts/barlow-condensed-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+  :root { --azul: #1d4aa6; --loza: #fdfcf5; --tinta: #16203a; --cielo: #cfe6ee; }
+  html, body { height: 100%; overflow: hidden; }
+  body { font: 500 21px/1.3 "Barlow Condensed", "Arial Narrow", sans-serif; color: var(--tinta); background: var(--cielo); user-select: none; -webkit-user-select: none; }
+  #calle { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+  /* La placa de la calle, de azulejo */
+  .placa { color: var(--azul); background: linear-gradient(115deg, #fff 30%, #eef1f2 48%, #fff 60%), var(--loza); border: 3px solid var(--azul); outline: 5px solid var(--loza); box-shadow: 0 0 0 7px rgba(22, 32, 58, .28); font: 400 30px/1.02 "Yeseva One", Georgia, serif; }
+  #mando { position: fixed; left: max(24px, env(safe-area-inset-left)); top: 24px; display: grid; gap: 18px; justify-items: start; }
+  #nombre { padding: 12px 20px 14px; max-width: 270px; }
+  /* Los movimientos, en una matrícula */
+  .matricula { display: inline-flex; align-items: stretch; background: #fff; border: 2px solid #10131c; border-radius: 6px; overflow: hidden; font: 700 32px/1 "Barlow Condensed", sans-serif; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+  .matricula i { font: 700 15px/1 "Barlow Condensed", sans-serif; display: grid; align-items: end; padding: 0 6px 6px; color: #fff; background: #1c3fa0; }
+  .matricula span { padding: 7px 12px 8px; }
+  .fila { display: flex; flex-wrap: wrap; gap: 8px; }
+  .boton { min-height: 44px; padding: 8px 16px 10px; font-weight: 700; color: #fff; background: var(--tinta); border: 0; border-radius: 6px; }
+  .boton:hover { background: #2c3c68; } .boton:disabled { color: #c3cad9; background: #7f8aa3; cursor: default; }
+  .boton.rojo { background: #d2322d; font-size: 25px; padding: 12px 24px 14px; } .boton.rojo:hover { background: #e4453f; }
+  button:focus-visible { outline: 3px solid #ffcf33; outline-offset: 3px; }
+  .cartel { position: fixed; z-index: 5; left: clamp(20px, 5vw, 80px); top: 50%; transform: translateY(-50%); width: min(430px, calc(100vw - 40px)); padding: 30px 32px 28px; background: var(--loza); border-radius: 6px; box-shadow: 0 16px 50px rgba(10, 16, 34, .4); }
+  .cartel h1 { display: inline-block; margin: 5px 5px 24px; padding: 12px 24px 18px; font-size: 62px; line-height: .92; }
+  .cartel h2 { display: inline-block; margin: 5px 5px 22px; padding: 10px 20px 13px; font-size: 38px; }
+  .cartel p { margin-bottom: 18px; }
+  [hidden] { display: none !important; }
+  dialog { width: min(880px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: auto; padding: 28px; border: 0; border-radius: 6px; color: var(--tinta); background: #b9542f linear-gradient(rgba(255,255,255,.08) 2px, transparent 2px) 0 0 / 100% 26px; overflow: auto; }
+  dialog::backdrop { background: rgba(10, 16, 34, .6); }
+  dialog header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 26px; color: #fff; } dialog h2 { font: 400 38px/1 "Yeseva One", Georgia, serif; }
+  #lista { display: flex; flex-wrap: wrap; gap: 24px 26px; }
+  #lista button { padding: 9px 16px 12px; font-size: 21px; text-align: left; } #lista small { display: block; margin-top: 5px; font: 500 17px/1.1 "Barlow Condensed", sans-serif; color: #44506e; }
+  #lista button:hover { background: #fff2bf; } #lista .perfecta { background: #ffe58a; }
+  #sonido { position: fixed; right: 14px; bottom: max(14px, env(safe-area-inset-bottom)); height: 42px; min-height: 0; padding: 0 14px 2px; font-size: 18px; }
+  @media (max-width: 700px), (orientation: portrait) {
+    #mando { left: 14px; right: 14px; top: 16px; grid-template-columns: 1fr auto; align-items: center; gap: 14px 10px; } #nombre { font-size: 21px; padding: 8px 13px 10px; margin-left: 6px; justify-self: start; } #mando .fila { grid-column: 1 / 3; } #mando .boton { padding: 6px 13px 8px; }
+    .cartel { top: auto; transform: none; bottom: 74px; left: 14px; right: 14px; width: auto; padding: 24px 22px; } .cartel h1 { font-size: 50px; }
+  }
+  @media (max-height: 520px) and (orientation: landscape) { .cartel { padding: 18px 22px; } .cartel h1 { font-size: 38px; margin-bottom: 12px; } .cartel p { margin-bottom: 10px; font-size: 18px; } #mando { gap: 10px; top: 12px; } #nombre { font-size: 22px; } }
+</style>
+</head>
+<body>
+<canvas id="calle" tabindex="0" role="application" aria-label="Calle con coches. Las flechas eligen un coche y lo empujan."></canvas>
+<div id="mando" hidden>
+  <h2 class="placa" id="nombre"></h2>
+  <div class="matricula" role="status"><i aria-hidden="true">E</i><span id="cuenta" aria-label="Movimientos: 0">0000</span></div>
+  <div class="fila"><button class="boton" id="deshacer" type="button">Deshacer</button><button class="boton" id="repetir" type="button">Repetir</button><button class="boton" id="pista" type="button">Pista</button><button class="boton" id="mapa" type="button">Calles</button></div>
+</div>
+<section class="cartel" id="inicio">
+  <h1 class="placa">Doble fila</h1>
+  <p>Tu coche es el rojo y está encajonado. Los demás han aparcado como han podido, pero son buena gente: han dejado el freno de mano quitado.</p>
+  <p>Arrastra cada coche hacia delante o hacia atrás hasta que puedas salir por la derecha.</p>
+  <button class="boton rojo" id="empezar" type="button">Bajar a la calle</button>
+</section>
+<section class="cartel" id="final" hidden>
+  <h2 class="placa" id="ftitulo"></h2>
+  <p id="ftexto" role="status"></p>
+  <div class="fila"><button class="boton rojo" id="siguiente" type="button">Siguiente calle</button><button class="boton" id="otra" type="button">Repetirla</button></div>
+</section>
+<dialog id="callejero" aria-labelledby="tcalles"><header><h2 id="tcalles">Callejero</h2><button class="boton" id="cerrar" type="button">Cerrar</button></header><div id="lista"></div></dialog>
+<button class="boton" id="sonido" type="button"></button>
+
+<script type="module">
+import { THREE, escena, tirar } from '../shared/escena.js';
+import { $, lim, mezcla, quieto, lee as leeDe, guarda, marca, dado, nota, acorde, ruido, botonSonido } from '../shared/juego.js';
+import { N, SALIDA, CALLES, lee, posiciones, margen, fuera, resuelve } from './calles.js';
+
+const C = 2, lienzo = $('#calle'), { mundo, camara, bucle, alMedir, render } = escena(lienzo, { fondo: 0xcfe6ee });
+const centro = (v, p) => (v.h ? [(p + v.largo / 2) * C - N, (v.y + 0.5) * C - N] : [(v.x + 0.5) * C - N, (p + v.largo / 2) * C - N]);
+const mat = (color, op = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...op });
+const malla = (g, m, x = 0, y = 0, z = 0, padre = mundo) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; padre.add(o); return o; };
+const caja = (w, h, d, m, x, y, z, padre) => malla(new THREE.BoxGeometry(w, h, d), m, x, y, z, padre);
+
+// ---------- Luz: cada cinco calles es otra hora del día ----------
+const HORAS = [
+  { cielo: '#cfe6ee', sol: '#fff1d2', i: 2.7, p: [-9, 15, 6], hemi: 1.25, noche: 0 }, { cielo: '#b9e2f2', sol: '#ffffff', i: 3, p: [4, 18, 7], hemi: 1.35, noche: 0 },
+  { cielo: '#f7c39a', sol: '#ffb06a', i: 2.9, p: [-15, 8, 7], hemi: 0.95, noche: 0.35 }, { cielo: '#1a2348', sol: '#9db4ff', i: 0.95, p: [7, 16, 8], hemi: 0.55, noche: 1 },
+];
+const sol = new THREE.DirectionalLight(), hemi = new THREE.HemisphereLight(0xffffff, 0x9a8a78, 1);
+sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); Object.assign(sol.shadow.camera, { left: -16, right: 16, top: 15, bottom: -15, near: 1, far: 50 }); sol.shadow.normalBias = 0.04; sol.shadow.bias = -0.0005;
+mundo.add(sol, hemi); const lucesFarola = [], ventanas = [];
+
+// ---------- La calle ----------
+const azar = dado(7);
+function suelo() {
+  const k = document.createElement('canvas'); k.width = k.height = 1024; const c = k.getContext('2d'), u = 1024 / 12;
+  c.fillStyle = '#6d7383'; c.fillRect(0, 0, 1024, 1024);
+  for (let i = 0; i < 9000; i++) { c.fillStyle = azar() < 0.5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.07)'; c.fillRect(azar() * 1024, azar() * 1024, 3, 3); }
+  c.fillStyle = 'rgba(20,22,34,.22)'; for (const [x, y, r] of [[300, 700, 40], [760, 240, 56], [540, 880, 30]]) { c.beginPath(); c.ellipse(x, y, r, r * 0.6, 0.4, 0, 7); c.fill(); }
+  c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 7; for (let i = 1; i < 6; i++) for (let j = 1; j < 6; j++) { const x = i * u * 2, y = j * u * 2; c.beginPath(); c.moveTo(x - 15, y); c.lineTo(x + 15, y); c.moveTo(x, y - 15); c.lineTo(x, y + 15); c.stroke(); }
+  // La salida, pintada en el asfalto
+  c.fillStyle = 'rgba(255,214,60,.92)'; for (let i = 0; i < 6; i++) { c.save(); c.beginPath(); c.rect(1000, 4 * u, 24, 2 * u); c.clip(); c.translate(990, 4 * u + i * 34 - 10); c.rotate(-0.6); c.fillRect(-20, 0, 80, 15); c.restore(); }
+  const t = new THREE.CanvasTexture(k); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const p = malla(new THREE.PlaneGeometry(12, 12), new THREE.MeshStandardMaterial({ map: t, roughness: 0.95 })); p.rotation.x = -Math.PI / 2; p.castShadow = false;
+  // Acera con bordillo: un marco con el hueco de la salida
+  const acera = mat('#dccfb8'), bordillo = mat('#f3ede0'), g = 0.26, z0 = SALIDA * C - N, z1 = z0 + C;
+  const losa = (x0, x1, a, b) => { caja(x1 - x0, g, b - a, acera, (x0 + x1) / 2, g / 2, (a + b) / 2); };
+  losa(-40, 40, -40, -6.25); losa(-40, 40, 6.25, 40); losa(-40, -6.25, -6.25, 6.25); losa(6.25, 40, -6.25, z0 - 0.35); losa(6.25, 40, z1 + 0.35, 6.25);
+  for (const [w, d, x, z] of [[12.5, 0.25, 0, -6.12], [12.5, 0.25, 0, 6.12], [0.25, 12, -6.12, 0], [0.25, z0 - 0.22 + 6.1, 6.12, (z0 - 0.22 - 6.1) / 2], [0.25, 6.1 - z1 - 0.22, 6.12, (z1 + 0.22 + 6.1) / 2], [34, 0.25, 23.2, z0 - 0.24], [34, 0.25, 23.2, z1 + 0.24]]) caja(w, g + 0.05, d, bordillo, x, (g + 0.05) / 2, z);
+  const via = malla(new THREE.PlaneGeometry(34, 2.7), mat('#666c7c'), 23, 0.012, (z0 + z1) / 2); via.rotation.x = -Math.PI / 2; via.castShadow = false;
+  for (let i = 0; i < 7; i++) { const r = malla(new THREE.PlaneGeometry(1.5, 0.14), mat('#ffffff'), 9 + i * 3.4, 0.03, (z0 + z1) / 2); r.rotation.x = -Math.PI / 2; r.castShadow = false; }
+}
+suelo();
+// Casas al fondo, con sus balcones
+function casa(x, z, w, h, color, toldo) {
+  const k = document.createElement('canvas'), l = document.createElement('canvas'), U = 48; k.width = l.width = w * U; k.height = l.height = h * U; const c = k.getContext('2d'), e = l.getContext('2d');
+  c.fillStyle = color; c.fillRect(0, 0, k.width, k.height); e.fillStyle = '#000'; e.fillRect(0, 0, k.width, k.height); c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(0, k.height - 60, k.width, 60);
+  const n = Math.floor(w / 1.7), an = 44; for (let j = 0; j * 3.1 + 3 < h; j++) for (let i = 0; i < n; i++) {
+    const px = (i + 0.5) * k.width / n - an / 2, py = 34 + j * 3.1 * U, al = 84, pers = ['#2f6d5a', '#3f5f8a', '#8a4a36'][Math.floor(x + 40) % 3];
+    c.fillStyle = 'rgba(255,255,255,.8)'; c.fillRect(px - 6, py - 6, an + 12, al + 10); c.fillStyle = '#31435c'; c.fillRect(px, py, an, al); c.fillStyle = pers; const b = azar() < 0.4 ? azar() * 60 : 12; c.fillRect(px, py, an, b); if (azar() < 0.55) { e.fillStyle = '#ffd689'; e.fillRect(px, py + b, an, al - b); }
+    c.fillStyle = '#262c3d'; c.fillRect(px - 12, py + al - 26, an + 24, 3); for (let q = 0; q < 9; q++) c.fillRect(px - 12 + q * 8.3, py + al - 26, 2, 28); c.fillStyle = '#efe7d8'; c.fillRect(px - 14, py + al + 1, an + 28, 6);
+    if (azar() < 0.45) for (let q = 0; q < 4; q++) { c.fillStyle = '#3f8a4a'; c.fillRect(px - 8 + q * 16, py + al - 34, 12, 9); c.fillStyle = ['#e8405a', '#ff8ab0'][q % 2]; c.fillRect(px - 6 + q * 16, py + al - 38, 7, 6); }
+  }
+  const T = (q) => { const t = new THREE.CanvasTexture(q); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }, m = new THREE.MeshStandardMaterial({ map: T(k), emissiveMap: T(l), emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.9 }), lado = mat(color); ventanas.push(m);
+  malla(new THREE.BoxGeometry(w, h, 4), [lado, lado, lado, lado, m, lado], x, h / 2 + 0.26, z - 2); caja(w + 0.3, 0.3, 4.3, mat('#c06a48'), x, h + 0.4, z - 2);
+  if (toldo) { const t = new THREE.Group(); for (let i = 0; i < 8; i++) { const f = caja(w * 0.8 / 8, 0.06, 1.5, mat(i % 2 ? '#fffaf0' : toldo), (i - 3.5) * w * 0.8 / 8, 0, 0, t); f.receiveShadow = false; } t.position.set(x, 2.5, z + 0.65); t.rotation.x = 0.35; mundo.add(t); caja(w * 0.74, 2, 0.1, mat('#3a2f3a'), x, 1.26, z + 0.03); }
+}
+casa(-12.5, -9.6, 7, 9, '#f0c987', '#c8372d'); casa(-5.2, -9.6, 7, 11, '#e89b7c'); casa(2, -9.6, 7, 8, '#f6e6c8', '#2f7a5a'); casa(9.2, -9.6, 7, 10, '#9fc4bd'); casa(16.4, -9.6, 7, 9, '#eab4a0'); casa(-19.7, -9.6, 7, 10, '#c9d3c0');
+// Naranjos y farolas
+function naranjo(x, z) { const g = new THREE.Group(); malla(new THREE.CylinderGeometry(0.11, 0.16, 1.5, 7), mat('#7a5438'), 0, 1, 0, g); const h = mat('#3f8748', { flatShading: true }); malla(new THREE.IcosahedronGeometry(0.98, 1), h, 0, 2.3, 0, g); malla(new THREE.IcosahedronGeometry(0.62, 1), h, 0.55, 1.95, 0.25, g); const n = mat('#ff9a2a'); for (let i = 0; i < 11; i++) { const a = azar() * 6.28, b = azar() * 1.5 - 0.35; malla(new THREE.SphereGeometry(0.12, 7, 6), n, Math.cos(a) * Math.cos(b) * 0.97, 2.3 + Math.sin(b) * 0.97, Math.sin(a) * Math.cos(b) * 0.97, g); } caja(1.2, 0.05, 1.2, mat('#8a6a4a'), 0, 0.28, 0, g); g.position.set(x, 0, z); g.rotation.y = azar() * 6; mundo.add(g); }
+for (const [x, z] of [[-7.6, -4], [-7.6, 3.8], [8, 3.6], [-4, 7.7], [4.2, 7.7], [-3.4, -7.8], [5.4, -7.8], [13, 4.4], [13, -4.8]]) naranjo(x, z);
+function farola(x, z) { const g = new THREE.Group(), m = mat('#2b3550'); malla(new THREE.CylinderGeometry(0.07, 0.12, 3.4, 8), m, 0, 1.9, 0, g); malla(new THREE.CylinderGeometry(0.3, 0.16, 0.5, 6), new THREE.MeshStandardMaterial({ color: '#fff4d0', emissive: '#ffcf7a', emissiveIntensity: 0 }), 0, 3.8, 0, g).castShadow = false; malla(new THREE.ConeGeometry(0.4, 0.28, 6), m, 0, 4.18, 0, g); g.position.set(x, 0.2, z); mundo.add(g); const l = new THREE.PointLight('#ffc36a', 0, 13, 1.6); l.position.set(x, 3.7, z); mundo.add(l); lucesFarola.push([l, g.children[1].material]); }
+farola(-7.4, -6.9); farola(7.6, -6.9); farola(-7.4, 7.2); farola(7.6, 7.2);
+// Señal azul de aparcamiento
+{ const k = document.createElement('canvas'); k.width = k.height = 128; const c = k.getContext('2d'); c.fillStyle = '#1c4fc0'; c.fillRect(0, 0, 128, 128); c.strokeStyle = '#fff'; c.lineWidth = 7; c.strokeRect(8, 8, 112, 112); c.fillStyle = '#fff'; c.font = '700 104px "Barlow Condensed", Arial'; c.textAlign = 'center'; c.fillText('P', 64, 100); const t = new THREE.CanvasTexture(k); t.colorSpace = THREE.SRGBColorSpace; malla(new THREE.CylinderGeometry(0.05, 0.05, 2.6, 6), mat('#8a93a5'), 7.3, 1.5, 1.4); malla(new THREE.BoxGeometry(1, 1, 0.06), [0, 1, 2, 3, 4, 5].map((i) => (i === 4 ? new THREE.MeshStandardMaterial({ map: t }) : mat('#8a93a5'))), 7.3, 2.9, 1.42); }
+
+// ---------- Vehículos ----------
+const PINTURA = ['#3f7fb8', '#e9b03a', '#4f9a78', '#f2efe6', '#7d6bb0', '#5f6b80', '#e38a4a', '#8fc3d8', '#b8c24a', '#d98aa8', '#33506e', '#c9b79a'];
+function silueta(pts, ancho, m, padre, bisel = 0.09) { const s = new THREE.Shape(); pts.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y))); const g = new THREE.ExtrudeGeometry(s, { depth: ancho - bisel * 2, bevelEnabled: true, bevelSize: bisel, bevelThickness: bisel, bevelSegments: 2, steps: 1 }); g.translate(0, 0, -(ancho - bisel * 2) / 2); return malla(g, m, 0, 0, 0, padre); }
+function letrero(texto, w, h, fondo, tinta, fuente = '700 80px "Barlow Condensed", Arial') { const k = document.createElement('canvas'); k.width = 512; k.height = Math.round(512 * h / w); const c = k.getContext('2d'); c.fillStyle = fondo; c.fillRect(0, 0, k.width, k.height); c.fillStyle = tinta; c.font = fuente; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(texto, 256, k.height / 2 + 4, 480); const t = new THREE.CanvasTexture(k); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, roughness: 0.7 })); }
+function vehiculo(v, i, r) {
+  const g = new THREE.Group(), mio = v.id === 'A', L = v.largo * C - 0.42, W = 1.52, x = L / 2, color = mio ? '#d9322b' : PINTURA[(i * 5 + Math.floor(r() * 3)) % PINTURA.length];
+  const p = mat(color, { roughness: 0.38, metalness: 0.08 }), vidrio = mat('#26364c', { roughness: 0.15, metalness: 0.3 }), negro = mat('#1c2028'), faro = new THREE.MeshStandardMaterial({ color: '#fff6d8', emissive: '#ffe9a8', emissiveIntensity: 0 }), piloto = new THREE.MeshStandardMaterial({ color: '#b3201c', emissive: '#ff2a1a', emissiveIntensity: 0 });
+  g.userData = { faro, piloto };
+  const rueda = (q) => { for (const s of [-1, 1]) { const o = malla(new THREE.CylinderGeometry(0.3, 0.3, 0.2, 16), negro, q, 0.3, s * (W / 2 - 0.05), g); o.rotation.x = Math.PI / 2; const b = malla(new THREE.CylinderGeometry(0.15, 0.15, 0.22, 10), mat('#cfd6de', { metalness: 0.5, roughness: 0.3 }), q, 0.3, s * (W / 2 - 0.04), g); b.rotation.x = Math.PI / 2; } };
+  if (v.largo === 2) {
+    const tipo = mio ? 'mio' : ['compacto', 'berlina', 'ranchera', 'taxi', 'descapotable'][Math.floor(r() * 5)], base = tipo === 'taxi' ? mat('#f7f6f0', { roughness: 0.35 }) : p;
+    silueta(mio ? [[-x + 0.1, 0.3], [x - 0.1, 0.3], [x - 0.08, 0.62], [x - 0.32, 0.78], [-x + 0.3, 0.84], [-x + 0.08, 0.62]] : [[-x + 0.09, 0.3], [x - 0.09, 0.3], [x - 0.09, 0.66], [x - 0.5, 0.78], [-x + 0.09, 0.8]], W, base, g);
+    const techo = { mio: [-0.9, 0.62], compacto: [-1.42, 0.5], berlina: [-1.0, 0.45], ranchera: [-1.55, 0.45], taxi: [-1.0, 0.45] }[tipo];
+    if (techo) { const [a, b] = techo; silueta([[a - 0.12, 0.8], [b + 0.42, 0.8], [b, 1.24], [a + 0.12, 1.24]], W - 0.14, vidrio, g, 0.05); silueta([[a + 0.06, 1.25], [b + 0.03, 1.25], [b - 0.06, 1.33], [a + 0.16, 1.33]], W - 0.1, base, g, 0.05); for (const s of [-1, 1]) caja(0.09, 0.46, 0.03, base, (a + b) / 2 + 0.1, 1.02, s * (W / 2 - 0.045), g); }
+    else { silueta([[0.3, 0.8], [0.42, 0.8], [0.2, 1.18], [0.12, 1.18]], W - 0.2, vidrio, g, 0.03); for (const s of [-1, 1]) caja(0.5, 0.36, 0.5, mat('#e9dcc4'), -0.5, 0.92, s * 0.34, g); caja(1.3, 0.05, 1.2, mat('#3a2a26'), -0.35, 0.82, 0, g); }
+    if (tipo === 'taxi') { caja(0.24, 0.17, 0.5, new THREE.MeshStandardMaterial({ color: '#4fe08a', emissive: '#2fd070', emissiveIntensity: 0.5 }), -0.2, 1.46, 0, g); for (const s of [-1, 1]) { const f = caja(0.34, 0.44, 0.03, mat('#d2322d'), -0.25, 0.58, s * (W / 2 + 0.002), g); f.rotation.z = -0.4; } }
+    if (tipo === 'ranchera') { caja(1.3, 0.05, 1.1, negro, -0.55, 1.42, 0, g); caja(0.7, 0.34, 0.5, mat('#8a5a36'), -0.75, 1.6, -0.2, g); caja(0.5, 0.26, 0.6, mat('#4a7a8a'), -0.15, 1.56, 0.1, g); }
+    if (mio) { caja(0.95, 0.05, 1, mat('#cfd6de'), -0.15, 1.42, 0, g); caja(0.62, 0.3, 0.72, mat('#f0c24a'), -0.15, 1.6, 0, g); caja(0.1, 0.32, 0.74, mat('#6b3a22'), -0.15, 1.6, 0, g); }
+    rueda(-x + 0.68); rueda(x - 0.68);
+  } else {
+    const tipo = ['pan', 'bus', 'butano', 'mudanza'][Math.floor(r() * 4)];
+    if (tipo === 'bus') {
+      silueta([[-x + 0.09, 0.3], [x - 0.09, 0.3], [x - 0.09, 1.7], [x - 0.22, 1.86], [-x + 0.09, 1.86]], W, mat('#e9edf0', { roughness: 0.4 }), g); caja(L - 0.1, 0.36, W + 0.02, mat('#2f7ac0'), 0, 0.55, 0, g);
+      for (const s of [-1, 1]) for (let q = 0; q < 5; q++) caja(0.86, 0.58, 0.03, vidrio, -x + 0.72 + q * 0.98, 1.27, s * (W / 2 + 0.002), g); caja(0.03, 0.8, W - 0.2, vidrio, x + 0.005, 1.2, 0, g); const t = letrero('25 Hospital', 1.2, 0.2, '#14161c', '#ffb02a'); t.position.set(x + 0.012, 1.73, 0); t.rotation.y = Math.PI / 2; g.add(t); caja(1.1, 0.16, 0.8, mat('#cfd6de'), -0.8, 1.98, 0, g);
+    } else {
+      const cab = mat({ pan: '#f6e8cc', butano: '#ef7a22', mudanza: '#3d5f8a' }[tipo], { roughness: 0.4 });
+      silueta([[x - 1.5, 0.3], [x - 0.09, 0.3], [x - 0.09, 0.84], [x - 0.42, 1.5], [x - 1.5, 1.5]], W, cab, g); silueta([[x - 0.95, 0.92], [x - 0.13, 0.92], [x - 0.42, 1.44], [x - 0.95, 1.44]], W + 0.02, vidrio, g, 0.03);
+      if (tipo === 'butano') { caja(L - 1.62, 0.12, W, mat('#4a4f5c'), -0.78, 0.55, 0, g); const b = mat('#ff8426', { roughness: 0.45 }); for (let a = 0; a < 7; a++) for (const s of [-1, 0, 1]) { malla(new THREE.CylinderGeometry(0.2, 0.2, 0.55, 10), b, -x + 0.36 + a * 0.5, 0.9, s * 0.46, g); malla(new THREE.CylinderGeometry(0.08, 0.13, 0.14, 8), mat('#c9ced6'), -x + 0.36 + a * 0.5, 1.23, s * 0.46, g); } for (const s of [-1, 1]) for (const h of [0.86, 1.2]) caja(L - 1.62, 0.04, 0.04, mat('#4a4f5c'), -0.78, h, s * (W / 2 - 0.03), g); }
+      else { const kj = mat(tipo === 'pan' ? '#fff7e6' : '#e9edf0'); caja(L - 1.6, 1.56, W, kj, -0.78, 1.2, 0, g); for (const s of [-1, 1]) { const t = tipo === 'pan' ? letrero('Pan de pueblo', 3, 0.8, '#fff7e6', '#a3472a', '400 82px "Yeseva One", Georgia') : letrero('Mudanzas Sin Prisa', 3.2, 0.8, '#e9edf0', '#3d5f8a'); t.position.set(-0.78, 1.25, s * (W / 2 + 0.012)); if (s < 0) t.rotation.y = Math.PI; g.add(t); } const te = letrero(tipo === 'pan' ? 'Pan' : 'Sin Prisa', 2.4, 1, tipo === 'pan' ? '#fff7e6' : '#e9edf0', tipo === 'pan' ? '#a3472a' : '#3d5f8a', '400 150px "Yeseva One", Georgia'); te.rotation.x = -Math.PI / 2; te.position.set(-0.78, 1.99, 0); g.add(te); g.userData.techo = te; }
+    }
+    rueda(-x + 0.75); rueda(x - 0.75);
+  }
+  for (const s of [-1, 1]) { caja(0.06, 0.18, 0.3, faro, x + 0.005, 0.6, s * 0.5, g).castShadow = false; caja(0.06, 0.18, 0.26, piloto, -x - 0.005, 0.62, s * 0.52, g).castShadow = false; }
+  const pl = letrero(mio ? 'TÚ' : `${1000 + Math.floor(r() * 8999)} ${'BCDFGHJKLM'[i % 10]}${'RSTVWXYZ'[i % 8]}K`, 0.62, 0.16, '#fff', '#111'); pl.position.set(-x - 0.04, 0.42, 0); pl.rotation.y = -Math.PI / 2; g.add(pl);
+  g.traverse((o) => { o.userData.i = i; }); if (!v.h) g.rotation.y = (r() < 0.5 && !mio ? 1 : -1) * Math.PI / 2; else if (!mio && r() < 0.5) { g.rotation.y = Math.PI; if (g.userData.techo) g.userData.techo.rotation.z = Math.PI; }
+  return g;
+}
+
+// ---------- Estado ----------
+let guardado = leeDe('doble_fila', { mejor: {}, ultima: 0 }), nivel = 0, vs = [], pos = [], coches = [], pasos = [], elegido = 0, modo = 'inicio', arrastre = null, sale = 0;
+const marco = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), new THREE.LineBasicMaterial({ color: '#ffd23a' })); marco.visible = false; mundo.add(marco);
+const huella = malla(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: '#ffd23a', transparent: true, opacity: 0.55 }), 0, 0.03, 0); huella.rotation.x = -Math.PI / 2; huella.visible = huella.castShadow = false;
+function monta(n) {
+  nivel = n; coches.forEach(tirar); vs = lee(CALLES[n][1]); pos = posiciones(vs); pasos = []; elegido = 0; sale = 0; arrastre = null; huella.visible = false; const r = dado(n * 31 + 5);
+  coches = vs.map((v, i) => { const g = vehiculo(v, i, r), [x, z] = centro(v, pos[i]); g.position.set(x, 0, z); mundo.add(g); return g; });
+  const h = HORAS[Math.floor(n / 5)]; render.setClearColor(h.cielo); document.documentElement.style.setProperty('--cielo', h.cielo); sol.color.set(h.sol); sol.intensity = h.i; sol.position.set(...h.p); hemi.intensity = h.hemi; hemi.color.set(h.noche === 1 ? '#8fa4e8' : '#ffffff');
+  ventanas.forEach((m) => { m.emissiveIntensity = h.noche * 0.9; }); lucesFarola.forEach(([l, m]) => { l.intensity = h.noche * 42; m.emissiveIntensity = h.noche * 2.2; }); coches.forEach((g, i) => { g.userData.faro.emissiveIntensity = h.noche * (i ? 0.25 : 2); g.userData.piloto.emissiveIntensity = h.noche * 0.8; });
+  $('#nombre').textContent = CALLES[n][0]; pinta();
+}
+function pinta() { const n = pasos.length; $('#cuenta').textContent = String(n).padStart(4, '0'); $('#cuenta').setAttribute('aria-label', `Movimientos: ${n}`); $('#deshacer').disabled = $('#repetir').disabled = !n; }
+const nombreCoche = (i) => (i === 0 ? 'Tu coche' : vs[i].largo === 3 ? 'Vehículo largo' : 'Coche');
+function pon(i, p, { cuenta = true } = {}) {
+  if (p === pos[i]) return false;
+  if (cuenta) pasos.push([i, pos[i]]); pos[i] = p; huella.visible = false; pinta(); ruido({ d: 0.09, f: 190, vol: 0.3, q: 1 });
+  if (fuera(vs, pos)) gana(); return true;
+}
+function gana() {
+  modo = 'sale'; sale = 0.001; marco.visible = false; nota(440, { d: 0.12, tipo: 'square', vol: 0.05 }); nota(440, { d: 0.2, tipo: 'square', vol: 0.05, en: 0.18 }); acorde([523, 659, 784, 1047], { d: 0.25, vol: 0.09, en: 0.5 });
+  const n = pasos.length, m = CALLES[nivel][2], antes = guardado.mejor[nivel]; guardado.mejor[nivel] = Math.min(n, antes ?? n); guarda('doble_fila', guardado); const h = Object.keys(guardado.mejor).length; marca('doble-fila', `${h} de ${CALLES.length} calles`);
+  $('#ftitulo').textContent = n <= m ? 'Impecable' : n <= m * 1.5 ? 'Ya estás fuera' : 'Has salido, que no es poco';
+  $('#ftexto').textContent = `${n} ${n === 1 ? 'movimiento' : 'movimientos'}. ${n <= m ? 'No se puede hacer en menos.' : `El mínimo son ${m}.`}${nivel === CALLES.length - 1 ? ' Era la última calle: ya puedes conducir por cualquier centro histórico.' : ''}`;
+  $('#siguiente').hidden = nivel === CALLES.length - 1; setTimeout(() => { if (modo !== 'sale') return; modo = 'final'; $('#final').hidden = false; ($('#siguiente').hidden ? $('#otra') : $('#siguiente')).focus({ preventScroll: true }); }, quieto ? 300 : 1500);
+}
+function juega(n) { $('#inicio').hidden = $('#final').hidden = true; $('#mando').hidden = false; modo = 'juego'; guardado.ultima = n; guarda('doble_fila', guardado); monta(n); lienzo.focus({ preventScroll: true }); }
+
+// ---------- Arrastrar ----------
+const rayo = new THREE.Raycaster(), raton = new THREE.Vector2(), plano = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.5), punto = new THREE.Vector3();
+const apunta = (e) => { const r = lienzo.getBoundingClientRect(); raton.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); rayo.setFromCamera(raton, camara); };
+const bajoRaton = () => { const t = rayo.intersectObjects(coches, true)[0]; if (t) return t.object.userData.i; rayo.ray.intersectPlane(plano, punto); return vs.findIndex((v, i) => { const [x, z] = centro(v, pos[i]), a = v.h ? v.largo : 1, b = v.h ? 1 : v.largo; return Math.abs(punto.x - x) < a && Math.abs(punto.z - z) < b; }); };
+lienzo.addEventListener('pointerdown', (e) => {
+  if (modo !== 'juego' || arrastre) return; apunta(e); const i = bajoRaton(); if (i < 0) return;
+  lienzo.setPointerCapture(e.pointerId); elegido = i; marco.visible = false; huella.visible = false; rayo.ray.intersectPlane(plano, punto); const [a, b] = margen(vs, pos, i); arrastre = { i, a, b, en: vs[i].h ? punto.x : punto.z, de: pos[i], p: pos[i], tope: false }; lienzo.style.cursor = 'grabbing'; ruido({ d: 0.05, f: 700, vol: 0.08 });
+});
+lienzo.addEventListener('pointermove', (e) => {
+  apunta(e); if (!arrastre) { if (modo === 'juego' && e.pointerType === 'mouse') lienzo.style.cursor = bajoRaton() >= 0 ? 'grab' : ''; return; }
+  rayo.ray.intersectPlane(plano, punto); const q = arrastre, quiere = q.de + ((vs[q.i].h ? punto.x : punto.z) - q.en) / C; q.p = lim(quiere, q.a, q.b); const t = quiere < q.a - 0.12 || quiere > q.b + 0.12; if (t && !q.tope) ruido({ d: 0.1, f: 120, vol: 0.4, q: 0.7 }); q.tope = t;
+});
+const suelta = () => { if (!arrastre) return; const q = arrastre; arrastre = null; lienzo.style.cursor = ''; if (modo === 'juego') pon(q.i, Math.round(q.p)); };
+lienzo.addEventListener('pointerup', suelta); lienzo.addEventListener('pointercancel', suelta);
+
+// ---------- Teclado: en la dirección del coche lo empuja; de través, salta al coche de al lado ----------
+lienzo.addEventListener('keydown', (e) => {
+  const D = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (modo !== 'juego') return;
+  if (e.key === 'z' || e.key === 'Backspace') return $('#deshacer').click(); if (!D) return; e.preventDefault(); marco.visible = true; const v = vs[elegido];
+  if (!!D[0] === v.h) { const d = D[0] + D[1], [a, b] = margen(vs, pos, elegido), p = lim(pos[elegido] + d, a, b); if (p === pos[elegido]) return ruido({ d: 0.1, f: 120, vol: 0.4 }); const u = pasos.at(-1); if (u && u[0] === elegido && u.tecla) { pos[elegido] = p; if (p === u[1]) pasos.pop(); pinta(); ruido({ d: 0.07, f: 190, vol: 0.25 }); if (fuera(vs, pos)) gana(); } else if (pon(elegido, p) && pasos.length) pasos.at(-1).tecla = true; return; }
+  const [x, z] = centro(v, pos[elegido]); let mejor = -1, d = 1e9; vs.forEach((w, i) => { if (i === elegido) return; const [a, b] = centro(w, pos[i]), al = (a - x) * D[0] + (b - z) * D[1], tr = Math.abs((a - x) * D[1]) + Math.abs((b - z) * D[0]); if (al > 0.4 && al + tr * 1.6 < d) { d = al + tr * 1.6; mejor = i; } }); if (mejor >= 0) { elegido = mejor; nota(520, { d: 0.05, vol: 0.05 }); lienzo.setAttribute('aria-label', `${nombreCoche(elegido)}, ${vs[elegido].h ? 'se mueve a izquierda y derecha' : 'se mueve arriba y abajo'}`); }
+});
+lienzo.addEventListener('blur', () => { marco.visible = false; });
+
+// ---------- Botones ----------
+$('#empezar').addEventListener('click', () => juega(lim(guardado.ultima in guardado.mejor ? guardado.ultima + 1 : guardado.ultima, 0, CALLES.length - 1)));
+$('#siguiente').addEventListener('click', () => juega(nivel + 1)); $('#otra').addEventListener('click', () => juega(nivel)); $('#repetir').addEventListener('click', () => { if (modo === 'juego') { while (pasos.length) { const [i, p] = pasos.pop(); pos[i] = p; } pinta(); ruido({ d: 0.15, f: 260, vol: 0.2 }); } });
+$('#deshacer').addEventListener('click', () => { const u = modo === 'juego' && pasos.pop(); if (!u) return; pos[u[0]] = u[1]; elegido = u[0]; pinta(); ruido({ d: 0.08, f: 260, vol: 0.2 }); });
+function pista() { const s = resuelve(vs, pos)?.[0]; if (!s) return null; const [i, p] = s, v = vs[i], [x, z] = centro(v, p); elegido = i; marco.visible = true; huella.position.set(x, 0.03, z); huella.scale.set(v.h ? v.largo * C - 0.2 : C - 0.3, v.h ? C - 0.3 : v.largo * C - 0.2, 1); huella.visible = true; nota(700, { d: 0.1, vol: 0.07 }); return s; }
+$('#pista').addEventListener('click', () => { if (modo === 'juego') pista(); });
+$('#mapa').addEventListener('click', () => {
+  $('#lista').replaceChildren(...CALLES.map(([n, , m], i) => { const b = document.createElement('button'), s = document.createElement('small'), r = guardado.mejor[i]; b.type = 'button'; b.className = `placa${r && r <= m ? ' perfecta' : ''}`; b.textContent = n; s.textContent = r ? `Saliste en ${r}, el mínimo es ${m}` : `Mínimo ${m} movimientos`; b.append(s); b.addEventListener('click', () => { $('#callejero').close(); juega(i); }); return b; })); $('#callejero').showModal(); $('#callejero').scrollTop = 0;
+});
+$('#cerrar').addEventListener('click', () => $('#callejero').close()); botonSonido($('#sonido'));
+
+// ---------- Cámara y bucle ----------
+camara.fov = 32; let mira = new THREE.Vector3();
+function encuadra(w, h) {
+  const ancha = w > h * 1.05, dir = new THREE.Vector3(ancha ? 0.1 : 0, 0.86, ancha ? 0.6 : 0.5).normalize(), tv = Math.tan(camara.fov * Math.PI / 360), th = tv * w / h;
+  const d = Math.max(ancha ? 15.2 / 2 / tv : 0, (ancha ? 21 : 14.4) / 2 / th, 15.4 / 2 / tv); mira.set(ancha ? -2.1 : 0, 0, ancha ? 0.5 : -1.2); camara.position.copy(mira).addScaledVector(dir, d + 1.5); camara.lookAt(mira);
+}
+alMedir.push(encuadra); encuadra(lienzo.clientWidth, lienzo.clientHeight);
+bucle((dt, t) => {
+  coches.forEach((g, i) => {
+    const v = vs[i], p = arrastre?.i === i ? arrastre.p : pos[i], [x, z] = centro(v, p), k = quieto ? 1 : 1 - Math.exp(-dt * (arrastre?.i === i ? 40 : 16));
+    if (i === 0 && sale) { sale += dt; g.position.x += dt * (3 + sale * 16); g.visible = g.position.x < 34; return; }
+    const ax = g.position.x, az = g.position.z; g.position.x = mezcla(ax, x, k); g.position.z = mezcla(az, z, k); const vel = v.h ? g.position.x - ax : g.position.z - az;
+    // Se inclina un poco al empujarlo
+    if (!quieto) { const giro = Math.cos(g.rotation.y) + (v.h ? 0 : -Math.sin(g.rotation.y)); g.rotation.z = mezcla(g.rotation.z, lim(vel * 0.25, -0.05, 0.05) * Math.sign(giro || 1), 0.2); }
+  });
+  if (marco.visible && coches[elegido]) { const v = vs[elegido], g = coches[elegido]; marco.position.set(g.position.x, 1, g.position.z); marco.scale.set(v.h ? v.largo * C - 0.24 : C - 0.2, 2.1, v.h ? C - 0.2 : v.largo * C - 0.24); }
+  if (huella.visible) huella.material.opacity = quieto ? 0.55 : 0.4 + Math.sin(t * 6) * 0.2;
+});
+monta(3); if (Object.keys(guardado.mejor).length) $('#empezar').textContent = 'Seguir aparcando mal';
+const enPantalla = (i, p) => { const [x, z] = centro(vs[i], p), q = new THREE.Vector3(x, 0.5, z).project(camara); return [(q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight]; };
+window.juego = { juega, pista, enPantalla, mueve: (i, p) => modo === 'juego' && pon(i, p), get estado() { return { modo, nivel, pos: pos.slice(), pasos: pasos.length, vs }; } };
+</script>
+<script src="/catalogo/shared/pieza.js" data-pos="abajo-izquierda"></script>
+</body>
+</html>

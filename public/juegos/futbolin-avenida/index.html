@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Futbolín Avenida</title>
+<meta name="description" content="Un futbolín de bar en 3D, con las piernas separadas. Partidos a cinco goles contra el sobrino, el del bar o la del tercero.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/catalogo/shared/pieza.css">
+<style>
+  @font-face { font-family: "Bowlby One"; src: url("/catalogo/shared/fonts/bowlby-one.woff2") format("woff2"); font-display: swap; }
+  @font-face { font-family: "Commissioner"; src: url("/catalogo/shared/fonts/commissioner.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+  :root { --azul: #173f8f; --amarillo: #ffc629; --tinta: #14203c; --chapa: #d7dce2; }
+  html, body { height: 100%; overflow: hidden; }
+  body { font: 500 18px/1.4 "Commissioner", system-ui, sans-serif; color: var(--tinta); background: #cfc8bd; user-select: none; -webkit-user-select: none; }
+  #bar { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+  h1, h2 { font: 400 62px/.95 "Bowlby One", Impact, sans-serif; letter-spacing: -.02em; color: var(--azul); }
+  /* La chapa del monedero */
+  .cartel { position: fixed; z-index: 4; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100vw - 28px)); max-height: calc(100dvh - 28px); overflow: auto; padding: 34px 38px 32px; background: repeating-linear-gradient(90deg, #fff3 0 1px, #0000 1px 3px), linear-gradient(170deg, #eef1f4, #c3cad3 60%, #dde2e7); border-radius: 10px; box-shadow: 0 0 0 2px #8d97a5, 0 22px 60px rgba(20, 24, 40, .5); }
+  .cartel::before, .cartel::after { content: ""; position: absolute; top: 12px; width: 13px; height: 13px; border-radius: 50%; background: linear-gradient(40deg, #7d8794 44%, #39414e 45% 55%, #aab3bf 56%); } .cartel::before { left: 12px; } .cartel::after { right: 12px; }
+  .cartel p { margin: 12px 0 20px; max-width: 30em; }
+  #rivales { display: grid; gap: 10px; }
+  .rival { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 18px; padding: 12px 18px 13px; text-align: left; color: #fff; background: var(--azul); border: 0; border-radius: 6px; }
+  .rival b { font-weight: 800; font-size: 20px; } .rival span { grid-column: 1; font-size: 16px; color: #d5e0f8; } .rival i { grid-area: 1 / 2 / 3 / 3; width: 10px; height: 44px; border-radius: 5px; background: #0a1838; box-shadow: 0 0 0 5px var(--amarillo); }
+  .rival:hover { background: #2055b8; }
+  button:focus-visible { outline: 3px solid #e0331f; outline-offset: 3px; }
+  #tanteo { position: fixed; left: 50%; top: max(12px, env(safe-area-inset-top)); transform: translateX(-50%); display: flex; align-items: center; gap: 16px; padding: 6px 20px 8px; color: #fff; background: var(--tinta); border-radius: 8px; font-weight: 700; white-space: nowrap; }
+  #tanteo strong { font: 400 38px/1 "Bowlby One", Impact, sans-serif; color: var(--amarillo); } #tanteo #suyo { color: #8fb4ff; }
+  #dicho { position: fixed; left: 50%; bottom: 74px; transform: translateX(-50%); width: max-content; max-width: min(520px, calc(100vw - 32px)); padding: 10px 20px 12px; font-size: 20px; font-weight: 600; text-align: center; color: var(--tinta); background: #fff; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; } #dicho.ve { opacity: 1; }
+  .fila { display: flex; flex-wrap: wrap; gap: 10px; }
+  .boton { min-height: 44px; padding: 9px 18px 10px; font-weight: 700; color: #fff; background: var(--tinta); border: 0; border-radius: 6px; } .boton:hover { background: #2b3c69; } .boton.fuerte { color: var(--tinta); background: var(--amarillo); } .boton.fuerte:hover { background: #ffd65e; }
+  #salir { position: fixed; right: 14px; top: 14px; } #sonido { position: fixed; right: 14px; bottom: max(14px, env(safe-area-inset-bottom)); min-height: 42px; padding: 6px 14px 7px; font-size: 16px; }
+  #chutar { position: fixed; right: 18px; bottom: 76px; width: 104px; height: 104px; font: 400 18px/1 "Bowlby One", Impact, sans-serif; color: var(--tinta); background: var(--amarillo); border: 0; border-radius: 50%; box-shadow: 0 6px 0 #b27f00; touch-action: none; -webkit-tap-highlight-color: transparent; } #chutar:active { transform: translateY(5px); box-shadow: 0 1px 0 #b27f00; }
+  [hidden] { display: none !important; }
+  @media (hover: hover) and (pointer: fine) { #chutar { display: none; } }
+  @media (orientation: portrait) { #tanteo { left: 14px; transform: none; gap: 11px; padding: 6px 14px 8px; font-size: 16px; } #tanteo strong { font-size: 30px; } #dicho { bottom: 190px; } .cartel { padding: 32px 24px 26px; } h1, h2 { font-size: 48px; } }
+  @media (max-height: 520px) { h1, h2 { font-size: 36px; } .cartel { padding: 20px 30px; } .cartel p { margin: 6px 0 10px; font-size: 16px; } .rival { padding: 6px 16px; } .rival i { height: 28px; } }
+</style>
+</head>
+<body>
+<canvas id="bar" tabindex="0" role="application" aria-label="Futbolín. Flechas para mover las barras, espacio para chutar."></canvas>
+<div id="tanteo" role="status" hidden><span>Tú</span><strong id="mio">0</strong><strong id="suyo">0</strong><span id="quien"></span></div>
+<div id="dicho" role="status"></div>
+<button class="boton" id="salir" type="button" hidden>Dejarlo</button>
+<button id="chutar" type="button" hidden>Chutar</button>
+<section class="cartel" id="inicio"><h1>Futbolín Avenida</h1><p id="como">Llevas a los amarillos y atacas hacia la derecha. Mueve el ratón arriba y abajo para correr las barras y haz clic para chutar. Gana quien meta cinco. Hacer la ruleta es de cobardes, así que no se puede.</p><div id="rivales"></div></section>
+<section class="cartel" id="final" hidden><h2 id="ftitulo"></h2><p id="ftexto"></p><div class="fila"><button class="boton fuerte" id="otra" type="button">La revancha</button><button class="boton" id="cambiar" type="button">Cambiar de rival</button></div></section>
+<button class="boton" id="sonido" type="button"></button>
+
+<script type="module">
+import { THREE, escena } from '../shared/escena.js';
+import { $, lim, quieto, lee, guarda, marca, dado, nota, acorde, ruido, botonSonido } from '../shared/juego.js';
+import { mesa, saca, paso, piensa, chuta, muneco, sentido, RIVALES, L, A, GOL, BOLA, PATA } from './mesa.js';
+
+const lienzo = $('#bar'), { mundo, camara, bucle, alMedir } = escena(lienzo, { fondo: 0xcfc8bd }), azar = dado(12);
+const mat = (color, op = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, ...op });
+const malla = (g, m, x = 0, y = 0, z = 0, padre = mundo) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; padre.add(o); return o; };
+const caja = (w, h, d, m, x, y, z, padre) => malla(new THREE.BoxGeometry(w, h, d), m, x, y, z, padre);
+const tela = (w, h, f) => { const k = document.createElement('canvas'); k.width = w; k.height = h; f(k.getContext('2d')); const t = new THREE.CanvasTexture(k); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+
+const sol = new THREE.DirectionalLight('#fff3dc', 2.6); sol.position.set(-5, 15, 5); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); Object.assign(sol.shadow.camera, { left: -13, right: 13, top: 11, bottom: -11, near: 1, far: 40 }); sol.shadow.normalBias = 0.03; sol.shadow.bias = -0.0005; mundo.add(sol, new THREE.HemisphereLight('#ffffff', '#9c8f80', 1.5));
+
+// ---------- El bar: terrazo y lo que cae al suelo ----------
+const SUELO = -5;
+{ const t = tela(512, 512, (c) => { c.fillStyle = '#d9d2c6'; c.fillRect(0, 0, 512, 512); for (let i = 0; i < 1500; i++) { c.fillStyle = ['#a89c8c', '#8a5a48', '#f4efe6', '#6f7a78', '#c0a27c'][Math.floor(azar() * 5)]; c.save(); c.translate(azar() * 512, azar() * 512); c.rotate(azar() * 6); c.beginPath(); c.ellipse(0, 0, 2 + azar() * 6, 1.5 + azar() * 4, 0, 0, 7); c.fill(); c.restore(); } c.strokeStyle = '#a39a8c'; c.lineWidth = 3; c.strokeRect(0, 0, 512, 512); }); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(12, 12); const p = malla(new THREE.PlaneGeometry(70, 70), new THREE.MeshStandardMaterial({ map: t, roughness: 0.55 }), 0, SUELO, 0); p.rotation.x = -Math.PI / 2; }
+for (let i = 0; i < 46; i++) { const a = azar() * 6.28, r = 9 + azar() * 7, x = Math.cos(a) * r, z = Math.sin(a) * r * 0.75, q = azar(); if (q < 0.5) { const s = malla(new THREE.PlaneGeometry(0.9, 0.9), mat('#ffffff', { side: 2 }), x, SUELO + 0.06, z); s.rotation.set(-1.5 + azar() * 0.3, azar() * 0.3, azar() * 6); } else if (q < 0.8) { const s = malla(new THREE.CylinderGeometry(0.02, 0.02, 0.8, 5), mat('#c99a5b'), x, SUELO + 0.03, z); s.rotation.set(Math.PI / 2, 0, azar() * 6); } else malla(new THREE.SphereGeometry(0.1, 8, 6), mat('#8a7a2a'), x, SUELO + 0.1, z); }
+// Un taburete
+for (const [x, z] of [[-10.4, -3.4], [10.6, 3.8]]) { malla(new THREE.CylinderGeometry(1.1, 1.1, 0.3, 24), mat('#b3261e', { roughness: 0.4 }), x, -1.6, z); malla(new THREE.CylinderGeometry(0.12, 0.12, 3.2, 10), mat('#c7ced6', { metalness: 0.7, roughness: 0.3 }), x, -3.3, z); malla(new THREE.CylinderGeometry(0.9, 1, 0.14, 24), mat('#c7ced6', { metalness: 0.7, roughness: 0.3 }), x, SUELO + 0.08, z); }
+
+// ---------- La mesa ----------
+const madera = tela(512, 128, (c) => { c.fillStyle = '#c98a45'; c.fillRect(0, 0, 512, 128); for (let i = 0; i < 70; i++) { c.strokeStyle = `rgba(${azar() < 0.5 ? '110,60,20' : '240,190,120'},${0.1 + azar() * 0.22})`; c.lineWidth = 1 + azar() * 2; const y = azar() * 128; c.beginPath(); c.moveTo(0, y); c.bezierCurveTo(170, y + azar() * 14 - 7, 340, y + azar() * 14 - 7, 512, y); c.stroke(); } }), mMad = new THREE.MeshStandardMaterial({ map: madera, roughness: 0.45 }), mAzul = mat('#173f8f', { roughness: 0.4 }), cromo = mat('#e2e7ec', { metalness: 0.75, roughness: 0.22 });
+{ const f = tela(1536, 870, (c) => { // El campo
+    const u = 1536 / (L * 2); for (let i = 0; i < 12; i++) { c.fillStyle = i % 2 ? '#2f9455' : '#2a894d'; c.fillRect(i * 128, 0, 128, 870); } c.strokeStyle = '#f5fbf2'; c.lineWidth = 7; const Z = (z) => 435 + z * u; c.strokeRect(14, 14, 1508, 842); c.beginPath(); c.moveTo(768, 14); c.lineTo(768, 856); c.moveTo(768 + u * 1.1, 435); c.arc(768, 435, u * 1.1, 0, 7); c.stroke(); for (const s of [0, 1]) { const x = s ? 1522 - u * 1.9 : 14, y = s ? 1522 - u * 0.8 : 14; c.strokeRect(x, Z(-2.1), u * 1.9, u * 4.2); c.strokeRect(y, Z(-1.4), u * 0.8, u * 2.8); } c.fillStyle = '#f5fbf2'; for (const x of [768, 14 + u * 1.4, 1522 - u * 1.4]) { c.beginPath(); c.arc(x, 435, 10, 0, 7); c.fill(); }
+    // Desgaste, de muchos años de monedas
+    for (let i = 0; i < 260; i++) { c.strokeStyle = 'rgba(255,255,255,.06)'; c.lineWidth = 2; const x = azar() * 1536, y = azar() * 870; c.beginPath(); c.moveTo(x, y); c.lineTo(x + azar() * 120 - 60, y + azar() * 40 - 20); c.stroke(); } });
+  const p = malla(new THREE.PlaneGeometry(L * 2, A * 2), new THREE.MeshStandardMaterial({ map: f, roughness: 0.6 })); p.rotation.x = -Math.PI / 2; p.castShadow = false; }
+const G = 0.45, ALTO = 1.05; for (const s of [-1, 1]) {
+  caja(L * 2 + G * 2 + 1.1, ALTO + 0.6, G, mMad, 0, (ALTO - 0.6) / 2, s * (A + G / 2)); caja(L * 2 + G * 2 + 1.14, 1.9, G + 0.04, mAzul, 0, -1.45, s * (A + G / 2));
+  const d = A - GOL; for (const q of [-1, 1]) caja(0.5, ALTO + 0.1, d, mMad, s * (L + 0.25), ALTO / 2 - 0.05, q * (GOL + d / 2)); caja(0.5, 0.42, GOL * 2, mMad, s * (L + 0.25), ALTO - 0.21, 0); caja(0.55, 2.5, A * 2, mAzul, s * (L + 0.78), -1.15, 0); caja(0.6, 0.16, A * 2, mMad, s * (L + 0.78), ALTO - 0.08, 0); caja(0.5, 0.04, GOL * 2, mat('#10131c'), s * (L + 0.25), -0.02, 0);
+  for (const q of [-1, 1]) caja(0.5, 2.7, 0.5, mAzul, s * (L + 0.6), SUELO + 1.35, q * (A + 0.1));
+}
+caja(L * 2 + 1.5, 0.1, A * 2 + 0.6, mat('#10131c'), 0, -2.4, 0);
+{ const t = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 1.5), new THREE.MeshStandardMaterial({ transparent: true, map: tela(1024, 240, (c) => { c.fillStyle = '#ffc629'; c.font = '400 150px "Bowlby One", Impact'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Bar Avenida', 512, 126, 980); }) })); t.position.set(0, -1.4, A + G + 0.03); mundo.add(t); document.fonts.load('400 150px "Bowlby One"').then(() => { const c = t.material.map.image.getContext('2d'); c.clearRect(0, 0, 1024, 240); c.fillText('Bar Avenida', 512, 126, 980); t.material.map.needsUpdate = true; }); }
+// Una caña y unas aceitunas, en la esquina de siempre
+{ const g = new THREE.Group(); malla(new THREE.CylinderGeometry(0.24, 0.19, 0.75, 20), mat('#f3b32c', { transparent: true, opacity: 0.88, roughness: 0.1 }), 0, 0.4, 0, g); malla(new THREE.CylinderGeometry(0.25, 0.24, 0.16, 20), mat('#fffdf4'), 0, 0.85, 0, g); g.position.set(L + 0.78, ALTO, -A + 0.6); mundo.add(g); const p = malla(new THREE.CylinderGeometry(0.42, 0.3, 0.1, 24), mat('#ffffff', { roughness: 0.3 }), L + 0.78, ALTO + 0.05, -A + 1.7); for (let i = 0; i < 7; i++) malla(new THREE.SphereGeometry(0.09, 10, 8), mat('#7f8f2c', { roughness: 0.35 }), p.position.x + Math.cos(i) * 0.2 * (i ? 1 : 0), ALTO + 0.17, p.position.z + Math.sin(i * 1.7) * 0.2); }
+// El marcador de cuentas, una varilla por equipo
+const cuentas = [0, 1].map((e) => { const x = e ? L + 0.78 : -L - 0.78, v = malla(new THREE.CylinderGeometry(0.03, 0.03, 2.6, 8), cromo, x, ALTO + 0.24, 1.2); v.rotation.x = Math.PI / 2; for (const q of [-0.1, 2.5]) caja(0.08, 0.3, 0.08, cromo, x, ALTO + 0.12, q); return Array.from({ length: 5 }, () => { const b = malla(new THREE.SphereGeometry(0.15, 14, 10), mat(e ? '#2c5fd0' : '#ffc629', { roughness: 0.35 }), x, ALTO + 0.24, 0); return b; }); });
+
+// ---------- Muñecos: cabeza, cuerpo y las dos piernas por separado ----------
+const COL = [['#ffc629', '#1c2540'], ['#2c5fd0', '#f4f4f0']], barras3 = [];
+function hombre(e, padre, z, i) {
+  const g = new THREE.Group(), cam = mat(COL[e][0], { roughness: 0.38 }), pan = mat(COL[e][1], { roughness: 0.4 }), piel = mat('#e2a06f', { roughness: 0.5 }), s = e ? -1 : 1; g.position.z = z; padre.add(g);
+  const t = malla(new THREE.CapsuleGeometry(0.19, 0.24, 4, 12), cam, 0, 0.14, 0, g); t.scale.set(0.8, 1, 1.15); malla(new THREE.SphereGeometry(0.155, 16, 12), piel, 0, 0.56, 0, g); const p = malla(new THREE.SphereGeometry(0.165, 16, 10, 0, 6.3, 0, 1.5), mat(['#3a2418', '#1a1614', '#8a5a2a', '#c9c4ba'][(i * 7 + e) % 4]), -s * 0.02, 0.58, 0, g); p.rotation.z = s * 0.35;
+  for (const q of [-1, 1]) { const b = malla(new THREE.CapsuleGeometry(0.055, 0.26, 3, 8), cam, 0, 0.12, q * 0.25, g); b.rotation.x = q * 0.12; }
+  caja(0.24, 0.17, 0.36, pan, 0, -0.14, 0, g); for (const q of [-1, 1]) { malla(new THREE.CylinderGeometry(0.075, 0.06, 0.34, 10), piel, 0, -0.35, q * 0.1, g); malla(new THREE.CylinderGeometry(0.075, 0.075, 0.12, 10), cam, 0, -0.48, q * 0.1, g); const b = caja(0.26, 0.13, 0.16, mat('#15171f', { roughness: 0.3 }), s * 0.045, -PATA + 0.005, q * 0.1, g); b.castShadow = true; }
+  for (const q of [-1, 1]) malla(new THREE.CylinderGeometry(0.1, 0.1, 0.06, 12), mat('#22262f'), 0, 0, q * 0.31, g).rotation.x = Math.PI / 2;
+}
+let m = mesa(); for (const b of m.b) {
+  const g = new THREE.Group(), v = malla(new THREE.CylinderGeometry(0.055, 0.055, A * 2 + 5.2, 12), cromo, 0, 0, 0, g); v.rotation.x = Math.PI / 2; const lado = b.eq === 0 ? 1 : -1, k = malla(new THREE.CylinderGeometry(0.17, 0.17, 0.95, 14), mat(b.eq === 0 ? '#ffc629' : '#1c3f96', { roughness: 0.4 }), 0, 0, lado * (A + 2.7), g); k.rotation.x = Math.PI / 2; malla(new THREE.SphereGeometry(0.12, 10, 8), mat('#22262f'), 0, 0, -lado * (A + 2.6), g);
+  for (let i = 0; i < b.n; i++) hombre(b.eq, g, (i - (b.n - 1) / 2) * b.sep, i + barras3.length); g.position.set(b.x, PATA + 0.09, 0); mundo.add(g); barras3.push(g); for (const s of [-1, 1]) { const c = malla(new THREE.CylinderGeometry(0.13, 0.13, G + 0.08, 14), mat('#22262f'), b.x, PATA + 0.09, s * (A + G / 2)); c.rotation.x = Math.PI / 2; }
+}
+const bola = malla(new THREE.SphereGeometry(BOLA, 24, 16), new THREE.MeshStandardMaterial({ roughness: 0.4, map: tela(128, 64, (c) => { c.fillStyle = '#fffdf6'; c.fillRect(0, 0, 128, 64); c.fillStyle = '#d8352a'; c.fillRect(0, 26, 128, 12); c.fillRect(20, 0, 10, 64); c.fillRect(84, 0, 10, 64); }) }));
+
+// ---------- Partido ----------
+const DICE = {
+  nico: { suyo: ['¡Toma ya!', '¡Has visto eso!', 'Tito, espabila.'], tuyo: ['Esa no vale.', 'Estaba atándome el zapato.', 'Se lo digo a mi madre.'], gana: 'Nico se lo va a contar a toda la clase. Con nombres.', pierde: 'Has ganado a un niño de nueve años. Enhorabuena, supongo.' },
+  manolo: { suyo: ['Y sin dejar de secar.', '¿Te pongo otra?', 'Eso va a la cuenta.'], tuyo: ['Me han pedido un café, no miraba.', 'Suerte. Se dice suerte.', 'Bueno, bueno.'], gana: 'Manolo no lo celebra. Ha vuelto a la barra, que es peor.', pierde: 'Manolo dice que invita la casa. A una aceituna.' },
+  puri: { suyo: ['Siguiente.', 'Las muñecas, cariño. Las muñecas.', 'Uy, perdona.'], tuyo: ['Mira tú qué bien.', 'Eso ha sido el suelo, que cae.', 'Vale. Me quito el abrigo.'], gana: 'Puri recoge el bolso y se va a hacer la cena. Ni ha sudado.', pierde: 'Se ha callado el bar entero. Puri te da la mano. Esto se va a contar.' },
+};
+let modo = 'inicio', rival = RIVALES[0], memo = [{}, {}], pausa = 0, saque = 0, mando = 0, teclas = {}, piloto = null, tDicho, guardado = lee('futbolin_avenida', {}), temblor = 0;
+const tactil = matchMedia('(pointer: coarse)').matches, demo = mesa(); let memoD = [{}, {}];
+function di(t, ms = 1900) { $('#dicho').textContent = t; $('#dicho').classList.add('ve'); clearTimeout(tDicho); tDicho = setTimeout(() => $('#dicho').classList.remove('ve'), ms); }
+function empieza(r) { rival = r; m = mesa(); memo = [{}, {}]; modo = 'juego'; pausa = 0.7; saque = 0; mando = 0; $('#inicio').hidden = $('#final').hidden = true; $('#tanteo').hidden = $('#salir').hidden = $('#chutar').hidden = false; $('#quien').textContent = r.nombre.split(',')[0]; tantea(); lienzo.focus({ preventScroll: true }); }
+function tantea() { $('#mio').textContent = m.goles[0]; $('#suyo').textContent = m.goles[1]; }
+function gol(de) {
+  tantea(); temblor = quieto ? 0 : 0.35; ruido({ d: 0.5, f: 260, vol: 0.5, q: 0.8 }); ruido({ d: 0.7, f: 900, vol: 0.12, en: 0.2 }); if (de === 0) acorde([392, 494, 587, 784], { d: 0.16, vol: 0.1, en: 0.1, paso: 0.09 }); else nota(170, { d: 0.35, tipo: 'sawtooth', vol: 0.06, en: 0.15, a: 90 });
+  const d = DICE[rival.id][de ? 'suyo' : 'tuyo']; if (Math.max(...m.goles) >= 5) return acaba(); di(`«${d[(m.goles[0] + m.goles[1]) % d.length]}»`); pausa = 1.5; saque = de ? -1 : 1;
+}
+function acaba() {
+  modo = 'final'; const g = m.goles[0] > m.goles[1]; if (g) { guardado[rival.id] = (guardado[rival.id] || 0) + 1; guarda('futbolin_avenida', guardado); } const mejor = [...RIVALES].reverse().find((r) => guardado[r.id]); if (mejor) marca('futbolin-avenida', `Has ganado a ${mejor.nombre.split(',')[0]}`);
+  $('#ftitulo').textContent = `${m.goles[0]} a ${m.goles[1]}`; $('#ftexto').textContent = DICE[rival.id][g ? 'pierde' : 'gana']; $('#salir').hidden = $('#chutar').hidden = true; setTimeout(() => { if (modo === 'final') { $('#final').hidden = false; $('#otra').focus({ preventScroll: true }); } }, 900);
+}
+function menu() { modo = 'inicio'; $('#final').hidden = $('#tanteo').hidden = $('#salir').hidden = $('#chutar').hidden = true; $('#inicio').hidden = false; $('#dicho').classList.remove('ve'); $('#rivales').replaceChildren(...RIVALES.map((r) => { const b = document.createElement('button'), n = document.createElement('b'), s = document.createElement('span'); b.className = 'rival'; b.type = 'button'; b.dataset.id = r.id; n.textContent = r.nombre; s.textContent = r.dice + (guardado[r.id] ? ` Le has ganado ${guardado[r.id] === 1 ? 'una vez' : `${guardado[r.id]} veces`}.` : ''); b.append(n, s, document.createElement('i')); b.addEventListener('click', () => empieza(r)); return b; })); }
+const disparo = () => { if (modo !== 'juego') return; m.b.forEach((b, i) => { if (b.eq === 0) chuta(m, i); }); ruido({ d: 0.05, f: 500, vol: 0.12 }); };
+
+// ---------- Mandos ----------
+let vertical = false, dedo = null; const eje = (e) => { const r = lienzo.getBoundingClientRect(); return vertical ? (e.clientX - r.left) / r.width * 2 - 1 : (e.clientY - r.top) / r.height * 2 - 1; };
+lienzo.addEventListener('pointermove', (e) => { if (modo !== 'juego') return; if (e.pointerType === 'mouse') mando = lim(eje(e) * 1.7, -1, 1); else if (dedo?.id === e.pointerId) { const q = eje(e); mando = lim(mando + (q - dedo.e) * (vertical ? 1.9 : 2.6), -1, 1); dedo.e = q; dedo.m += Math.abs(e.movementX) + Math.abs(e.movementY); } });
+lienzo.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') return disparo(); if (dedo) return disparo(); dedo = { id: e.pointerId, e: eje(e), m: 0, t: e.timeStamp }; lienzo.setPointerCapture(e.pointerId); });
+const levanta = (e) => { if (dedo?.id !== e.pointerId) return; if (e.timeStamp - dedo.t < 200 && dedo.m < 8) disparo(); dedo = null; }; lienzo.addEventListener('pointerup', levanta); lienzo.addEventListener('pointercancel', () => { dedo = null; });
+$('#chutar').addEventListener('pointerdown', (e) => { e.preventDefault(); disparo(); }); $('#chutar').addEventListener('click', (e) => { if (e.detail === 0) disparo(); });
+addEventListener('keydown', (e) => { if (modo !== 'juego') return; if (e.key === 'Escape') return menu(); if (e.key === ' ') { if (e.target.tagName === 'BUTTON') return; e.preventDefault(); if (!e.repeat) disparo(); } if (e.key.startsWith('Arrow')) { e.preventDefault(); teclas[e.key] = true; } }); addEventListener('keyup', (e) => { delete teclas[e.key]; }); addEventListener('blur', () => { teclas = {}; });
+$('#salir').addEventListener('click', menu); $('#cambiar').addEventListener('click', menu); $('#otra').addEventListener('click', () => empieza(rival)); botonSonido($('#sonido'));
+if (tactil) $('#como').textContent = 'Llevas a los amarillos. Desliza un dedo para correr las barras y toca «Chutar» con el otro. Gana quien meta cinco. Hacer la ruleta es de cobardes, así que no se puede.';
+
+// ---------- Cámara: el campo entero, tumbado o de pie según la pantalla ----------
+camara.fov = 30; const base = new THREE.Vector3(), v3 = new THREE.Vector3();
+function encuadra(w, h) {
+  vertical = w < h; const X = L + 1.2, Z = A + (vertical ? 0.55 : 1.1), pts = [-1, 1].flatMap((a) => [-1, 1].map((b) => [a * X, 0.8, b * Z])), dir = vertical ? new THREE.Vector3(-0.42, 1, 0).normalize() : new THREE.Vector3(0, 1, 0.62).normalize(), mira = new THREE.Vector3(), arriba = vertical ? 0.8 : 0.82, abajo = vertical ? -0.64 : -0.8; let a = 5, b = 90;
+  const cabe = (d) => { camara.position.copy(dir).multiplyScalar(d).add(mira); camara.lookAt(mira); camara.updateMatrixWorld(); return pts.every((p) => { v3.set(...p).project(camara); return Math.abs(v3.x) < 0.97 && v3.y < arriba && v3.y > abajo; }); };
+  for (let i = 0; i < 24; i++) { const c = (a + b) / 2; if (cabe(c)) b = c; else a = c; } cabe(b); base.copy(camara.position);
+}
+alMedir.push(encuadra); encuadra(lienzo.clientWidth, lienzo.clientHeight);
+
+function suena(q) { for (const [t, f] of q.golpes.splice(0).slice(0, 3)) { const v = lim(f / 16, 0.04, 0.5); if (t === 'pie') { ruido({ d: 0.04, f: 2300, vol: v, q: 1.5 }); nota(620, { d: 0.05, tipo: 'triangle', vol: v * 0.16 }); } else ruido({ d: 0.07, f: 420, vol: v * 0.8, q: 1 }); } }
+bucle((dt) => {
+  const q = modo === 'inicio' ? demo : m;
+  if (modo === 'inicio') { if (!quieto) { piensa(demo, 0, RIVALES[1], memoD[0], dt); piensa(demo, 1, RIVALES[1], memoD[1], dt); const r = paso(demo, dt); if (r?.[0] === 'gol' || !demo.viva) { if (Math.max(...demo.goles) >= 5) demo.goles = [0, 0]; saca(demo); } demo.golpes.length = 0; } }
+  else if (modo === 'juego') {
+    const d = vertical ? (teclas.ArrowRight ? 1 : 0) - (teclas.ArrowLeft ? 1 : 0) : (teclas.ArrowDown ? 1 : 0) - (teclas.ArrowUp ? 1 : 0); if (d) mando = lim(mando + d * dt * 3.2, -1, 1);
+    m.b.forEach((b, i) => { if (b.eq === 0) { m.quiere[i] = mando * b.tope; m.alza[i] = m.x < b.x - 0.45 && m.vx > 0.5 && b.n > 1; } }); if (piloto) piensa(m, 0, piloto, memo[0], dt); piensa(m, 1, rival, memo[1], dt);
+    if (pausa > 0) { pausa -= dt; if (pausa <= 0 && !m.viva) { saca(m, saque); ruido({ d: 0.12, f: 700, vol: 0.2 }); } }
+    const r = paso(m, dt); suena(m); if (r?.[0] === 'gol') gol(r[1]); else if (r?.[0] === 'soplo') { ruido({ d: 0.4, f: 1200, vol: 0.15 }); di('Alguien ha soplado la bola.', 1200); }
+  }
+  q.b.forEach((b, i) => { barras3[i].position.z = b.z; barras3[i].rotation.z = b.a; });
+  bola.visible = q.viva || (modo === 'inicio' && quieto); if (q.viva) { bola.position.set(q.x, BOLA, q.z); bola.rotation.z -= q.vx * dt / BOLA; bola.rotation.x += q.vz * dt / BOLA; } else if (modo === 'inicio') bola.position.set(0, BOLA, 0);
+  cuentas.forEach((l, e) => l.forEach((b, i) => { const z = i < q.goles[e] ? 2.3 - i * 0.3 : 0.1 + (4 - i) * 0.3; b.position.z += (z - b.position.z) * Math.min(1, dt * 9); }));
+  temblor = Math.max(0, temblor - dt); camara.position.copy(base); if (temblor) { camara.position.x += Math.sin(temblor * 90) * temblor * 0.3; camara.position.z += Math.cos(temblor * 70) * temblor * 0.2; }
+});
+menu();
+window.juego = { empieza: (id) => empieza(RIVALES.find((r) => r.id === id)), chuta: disparo, pilota: (id) => { piloto = id ? RIVALES.find((r) => r.id === id) : null; }, get estado() { return { modo, goles: m.goles.slice(), mando, x: m.x, z: m.z, viva: m.viva, barra: m.b[1].z, gesto: m.b[1].gesto }; } };
+</script>
+<script src="/catalogo/shared/pieza.js" data-pos="abajo-izquierda"></script>
+</body>
+</html>

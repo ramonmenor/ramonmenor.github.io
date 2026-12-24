@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Parchís</title>
+<meta name="description" content="Parchís de los de casa: sales con un cinco, comer cuenta veinte y tres seises te mandan a casa. Contra Encarna, Julián y Kike, que no perdonan.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/catalogo/shared/pieza.css">
+<style>
+  @font-face { font-family: "Titan One"; src: url("/catalogo/shared/fonts/titan-one.woff2") format("woff2"); font-display: swap; }
+  @font-face { font-family: "Baloo 2"; src: url("/catalogo/shared/fonts/baloo-2.woff2") format("woff2"); font-weight: 400 800; font-display: swap; }
+  :root { --am: #f9c80e; --az: #1f63c4; --ro: #dd2d2b; --ve: #1f9a4d; --tinta: #19222e; --lado: min(calc(100dvh - 48px), calc(100vw - 380px)); }
+  html, body { height: 100%; overflow: hidden; }
+  body { font: 500 19px/1.3 "Baloo 2", system-ui, sans-serif; color: var(--tinta); user-select: none; -webkit-user-select: none; background-color: #dff1f0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='192' height='192'%3E%3Cg transform='translate(48 48) rotate(-28)'%3E%3Cpath d='M-26 0C-26-15-12-20 0-20 14-20 22-14 26-5 32-4 33 3 27 6 22 15 13 20 0 20-13 20-26 14-26 0Z' fill='%23ffd52e'/%3E%3Cpath d='M-14-9C-9-13-3-14 3-14' stroke='%23fff3b0' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3Cpath d='M-25-3C-39-20-52-13-54-4-45 4-34 5-25-3Z' fill='%23308a4e'/%3E%3C/g%3E%3Cg transform='translate(144 144) rotate(35)'%3E%3Cpath d='M-26 0C-26-15-12-20 0-20 14-20 22-14 26-5 32-4 33 3 27 6 22 15 13 20 0 20-13 20-26 14-26 0Z' fill='%23ffd52e'/%3E%3Cpath d='M-14-9C-9-13-3-14 3-14' stroke='%23fff3b0' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3Cpath d='M-25-3C-39-20-52-13-54-4-45 4-34 5-25-3Z' fill='%23308a4e'/%3E%3C/g%3E%3C/svg%3E"), linear-gradient(90deg, #7cc4c26b 50%, #0000 0), linear-gradient(#7cc4c26b 50%, #0000 0); background-size: 192px 192px, 32px 32px, 32px 32px; }
+  #mesa { position: fixed; inset: 0; display: grid; grid-template-columns: 1fr var(--lado) 1fr; align-items: center; gap: 24px; padding: 24px; }
+  #tablero { grid-column: 2; position: relative; width: var(--lado); aspect-ratio: 1; } #tablero > svg { width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(0 12px 16px #19222e59); }
+  .ficha { cursor: default; } .ficha.puede { cursor: pointer; } .ficha .aro { opacity: 0; } .ficha.puede .aro { opacity: 1; animation: late .8s infinite alternate ease-in-out; transform-box: fill-box; transform-origin: center; } @keyframes late { to { transform: scale(1.28); } } .ficha:focus { outline: none; } .ficha:focus-visible .foco { opacity: 1; } .foco { opacity: 0; }
+  /* El dado vive en la casa de quien tira */
+  #dado { position: absolute; width: 12.5%; aspect-ratio: 1; padding: 0; background: none; border: 0; transform: translate(-50%, -50%); filter: drop-shadow(0 4px 4px #19222e66); } #dado svg { width: 100%; height: 100%; display: block; } #dado.tuyo { cursor: pointer; } #dado.tuyo svg { animation: bota .7s infinite alternate ease-in-out; } @keyframes bota { to { transform: translateY(-9%) rotate(5deg); } } #dado.rueda svg { animation: rueda .16s infinite linear; } @keyframes rueda { 50% { transform: rotate(180deg) scale(.82); } to { transform: rotate(360deg); } }
+  #dado:focus-visible { outline: 4px solid var(--tinta); outline-offset: 3px; border-radius: 10px; }
+  .bocadillo { position: absolute; z-index: 4; width: max-content; max-width: 42%; padding: 9px 16px 8px; font-size: 18px; line-height: 1.15; font-weight: 600; background: #fff; border-radius: 16px; box-shadow: 0 5px 16px #19222e4d; opacity: 0; transition: opacity .18s; pointer-events: none; } .bocadillo.ve { opacity: 1; } .b1 { right: 2%; top: 35%; } .b2 { left: 2%; top: 35%; } .b3 { left: 2%; bottom: 35%; }
+  #lado { grid-column: 1; align-self: start; justify-self: end; width: min(100%, 250px); padding-top: 6px; }
+  h1, h2 { font: 400 54px/1 "Titan One", Impact, sans-serif; color: var(--ro); } #lado h2 { font-size: 40px; } .tinte i { font-style: normal; } .tinte i:nth-child(4n+1) { color: var(--ro); } .tinte i:nth-child(4n+2) { color: var(--az); } .tinte i:nth-child(4n+3) { color: var(--ve); } .tinte i:nth-child(4n+4) { color: #e0a800; }
+  #aviso { margin: 14px 0 18px; padding: 13px 18px 12px; min-height: 76px; background: #fff; border-radius: 14px; font-weight: 600; } #aviso:empty { visibility: hidden; } .fila { display: flex; flex-wrap: wrap; gap: 9px; }
+  .boton { min-height: 44px; padding: 8px 18px; font-weight: 700; color: #fff; background: var(--tinta); border: 0; border-radius: 99px; } .boton:hover { background: #3c4a5d; } .boton.fuerte { background: var(--ro); } .boton.fuerte:hover { background: #f1504e; } button:focus-visible { outline: 3px solid var(--az); outline-offset: 3px; }
+  .cartel { position: fixed; z-index: 6; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100vw - 28px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 34px 38px; background: #fff; border-radius: 26px; box-shadow: 0 0 0 9px var(--am), 0 0 0 18px var(--ro), 0 30px 70px #19222e80; } .cartel h1 { font-size: 88px; letter-spacing: -.01em; } .cartel p { margin: 12px 0 18px; } .cartel h2 { font-size: 44px; }
+  #sonido { position: fixed; z-index: 5; right: 14px; bottom: max(14px, env(safe-area-inset-bottom)); min-height: 42px; padding: 5px 16px; font-size: 16px; } [hidden] { display: none !important; }
+  @media (orientation: portrait) { :root { --lado: min(calc(100vw - 16px), calc(100dvh - 270px)); } #mesa { grid-template: auto auto 1fr / 1fr; justify-items: center; align-items: start; gap: 14px; padding: 12px 8px 70px; } #lado { grid-row: 1; justify-self: stretch; width: auto; padding: 0 6px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; } #lado h2 { font-size: 31px; } #aviso { grid-column: 1 / 3; grid-row: 2; margin: 0; min-height: 66px; padding: 9px 16px; } #tablero { grid-column: 1; grid-row: 2; } #lado .boton { min-height: 42px; padding: 6px 14px; font-size: 16px; } .cartel { padding: 26px 24px; width: calc(100vw - 50px); } .cartel h1 { font-size: 64px; } .bocadillo { font-size: 16px; max-width: 47%; } }
+  @media (max-width: 1000px) and (orientation: landscape) { :root { --lado: min(calc(100dvh - 24px), calc(100vw - 250px)); } #mesa { grid-template-columns: 200px var(--lado); padding: 12px; } #lado h2 { font-size: 28px; } #aviso { font-size: 16px; margin: 8px 0; padding: 8px 12px; min-height: 60px; } .cartel h1 { font-size: 54px; } .cartel { padding: 18px 28px; } .cartel p { font-size: 17px; margin: 6px 0 12px; } }
+  @media (prefers-reduced-motion: reduce) { .ficha.puede .aro, #dado.tuyo svg, #dado.rueda svg { animation: none; } }
+</style>
+</head>
+<body>
+<div id="mesa">
+  <div id="lado"><h2 class="letras">Parchís</h2><div class="fila"><button class="boton" id="prisa" type="button" aria-pressed="false">Más deprisa</button><button class="boton" id="salir" type="button">Dejarlo</button></div><div id="aviso" role="status"></div></div>
+  <div id="tablero"><svg viewBox="-2 -2 104 104" role="group" aria-label="Tablero de parchís"></svg><button id="dado" type="button" aria-label="Tirar el dado"></button><div class="bocadillo b1"></div><div class="bocadillo b2"></div><div class="bocadillo b3"></div></div>
+</div>
+<section class="cartel" id="inicio"><h1 class="letras">Parchís</h1><p>Llevas las amarillas. Se sale con un cinco, con un seis repites y al tercer seis te vas a casa. Comer cuenta veinte y llegar a la meta, diez. Encarna va a por ti, Julián no se mueve de los seguros y Kike corre.</p><div class="fila"><button class="boton fuerte" id="seguir" type="button" hidden>Seguir la partida</button><button class="boton fuerte" id="larga" type="button">Con cuatro fichas</button><button class="boton" id="corta" type="button">Con dos, que es tarde</button></div></section>
+<section class="cartel" id="final" hidden><h2 id="ftitulo"></h2><p id="ftexto"></p><div class="fila"><button class="boton fuerte" id="otra" type="button">Otra partida</button></div></section>
+<button class="boton" id="sonido" type="button"></button>
+
+<script type="module">
+import { $, $$, quieto, lee, guarda, marca, nota, acorde, ruido, botonSonido } from '../shared/juego.js';
+import { nueva, jugadas, mueve, tresSeises, pasa, elige, vale, casilla, en, META, SEGUROS, MESA } from './reglas.js';
+
+document.querySelectorAll('.letras').forEach((e) => { const t = e.textContent; e.setAttribute('aria-label', t); e.innerHTML = `<span class="tinte" aria-hidden="true">${[...t].map((l) => `<i>${l}</i>`).join('')}</span>`; });
+// ---------- Geometría: un brazo dibujado abajo y girado cuatro veces ----------
+const COL = ['#f9c80e', '#1f63c4', '#dd2d2b', '#1f9a4d'], OSC = ['#c79a00', '#123f85', '#9c1715', '#0f6a31'], A = 35, H = A / 8, W = 10, svg = $('#tablero svg');
+const gira = (x, y, r) => { let dx = x - 50, dy = y - 50; for (let i = 0; i < r; i++) [dx, dy] = [dy, -dx]; return [50 + dx, 50 + dy]; };
+const local = (brazo, col, k, a = 0) => gira(50 + col * W + a, 100 - (k + 0.5) * H, brazo % 4);
+function sitio(s) { const r = Math.floor((s - 1) / 17), b = s - r * 17; return b <= 8 ? [r, 1, b - 1] : b <= 16 ? [r + 1, -1, 16 - b] : [r + 1, 0, 0]; }
+// Dónde va la ficha i del color c; si comparte casilla, se ponen de lado
+function lugar(c, i, p = E.f[c][i]) {
+  if (p === 0) { const h = gira(82.5, 82.5, c), n = E.f[c].length; return n === 2 ? [h[0] + (i ? 9.8 : -9.8), h[1]] : [h[0] + (i % 2 ? 7.6 : -7.6), h[1] + (i < 2 ? -7.6 : 7.6)]; }
+  if (p === META) { const n = E.f[c].slice(0, i).filter((q) => q === META).length; return gira(50 + [0, -4.6, 4.6, 0][n], 61.4 - [0, 0, 0, -0.1][n] - (n === 3 ? 4.6 : 0), c); }
+  if (p > 64) { const j = E.f[c].map((q, k) => (q === p ? k : -1)).filter((k) => k >= 0); return local(c, 0, p - 64, j.length > 1 ? (j.indexOf(i) ? 2.45 : -2.45) : 0); }
+  const s = casilla(c, p), l = en(E, s), [r, col, k] = sitio(s), q = l.findIndex(([a, b]) => a === c && b === i); return local(r, col, k, l.length > 1 ? (q ? 2.45 : -2.45) : 0);
+}
+function tablero() {
+  const poli = (pts, f, e = '') => `<polygon points="${pts.map((q) => q.map((v) => v.toFixed(2)).join()).join(' ')}" fill="${f}" ${e}/>`, linea = 'stroke="#19222e" stroke-width=".35" stroke-linejoin="round"', celda = (r, col, k, f) => { const x = 50 + (col - 0.5) * W, y = 100 - (k + 1) * H; return poli([[x, y], [x + W, y], [x + W, y + H], [x, y + H]].map(([a, b]) => gira(a, b, r % 4)), f, linea); };
+  let o = '<rect x="-2" y="-2" width="104" height="104" rx="3" fill="#7a4a26"/><rect x="-.6" y="-.6" width="101.2" height="101.2" rx="1" fill="#fff"/>';
+  for (let c = 0; c < 4; c++) { const [x, y] = gira(82.5, 82.5, c); o += `<rect x="${x - 17.5}" y="${y - 17.5}" width="35" height="35" fill="${COL[c]}" ${linea}/><circle cx="${x}" cy="${y}" r="13.8" fill="#fff" ${linea}/>`; for (let k = 1; k < 8; k++) o += celda(c, 0, k, COL[c]); o += poli([gira(35, 65, c), gira(65, 65, c), [50, 50]], COL[c], linea); }
+  for (let s = 1; s <= 68; s++) { const [r, col, k] = sitio(s), sal = [5, 22, 39, 56].indexOf(s), ent = [68, 17, 34, 51].indexOf(s); o += celda(r, col, k, sal >= 0 ? COL[sal] : ent >= 0 ? COL[ent] : '#fff'); const [x, y] = local(r, col, k); if (SEGUROS.has(s)) o += `<circle cx="${x}" cy="${y}" r="1.7" fill="${sal >= 0 || ent >= 0 ? '#ffffff66' : '#d3dae2'}" stroke="#19222e55" stroke-width=".2"/>`; else { const [a, b] = local(r, col, k, col ? col * 3.7 : 0); o += `<text x="${a}" y="${b + 0.65}" font-size="1.8" text-anchor="middle" fill="#6b7787" font-weight="600">${s}</text>`; } }
+  o += [1, 2, 3].map((c) => { const [x, y] = gira(82.5, 82.5, c); return `<text x="${x}" y="${c === 3 ? y + 16.7 : y - 14.5}" text-anchor="middle" font-family="Titan One" font-size="2.900" fill="#fff">${MESA[c].nombre}</text>`; }).join('') + '<text x="82.5" y="99.2" text-anchor="middle" font-family="Titan One" font-size="2.900" fill="#19222e">Tú</text>';
+  svg.innerHTML = `${o}<g id="fichas"></g>`;
+}
+let E = nueva(), fichas = [], modo = 'inicio', rapido = lee('parchis_rapido', false), turnoId = 0, espera = null, conPremio = 0;
+function reparte() { $('#fichas').innerHTML = E.f.map((l, c) => l.map((_, i) => `<g class="ficha" data-c="${c}" data-i="${i}"><circle r="4.300" fill="transparent" class="toca"/><circle class="aro" r="2.900" fill="none" stroke="#19222e" stroke-width=".7"/><circle class="foco" r="3.800" fill="none" stroke="#ff2fd0" stroke-width=".8"/><ellipse cy=".7" rx="2.250" ry="2.100" fill="#19222e55"/><circle r="2.200" fill="${OSC[c]}"/><circle r="2.200" cy="-.45" fill="${COL[c]}" stroke="${OSC[c]}" stroke-width=".25"/><circle r="1.350" cy="-.45" fill="none" stroke="${c ? '#ffffff88' : '#fff'}" stroke-width=".4"/></g>`).join('')).join(''); fichas = E.f.map((l, c) => l.map((_, i) => svg.querySelector(`[data-c="${c}"][data-i="${i}"]`))); coloca(); }
+const pon = (c, i, [x, y]) => { fichas[c][i].setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)})`); fichas[c][i].pos = [x, y]; };
+function coloca() { E.f.forEach((l, c) => l.forEach((_, i) => pon(c, i, lugar(c, i)))); }
+
+// ---------- Dado ----------
+const PUNTOS = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] };
+const cara = (n) => { $('#dado').innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20" fill="#fff" stroke="#c9d1da" stroke-width="3"/>${PUNTOS[n].map(([x, y]) => `<circle cx="${50 + x * 25}" cy="${50 + y * 25}" r="${n === 1 ? 13 : 9.500}" fill="${n === 1 ? '#dd2d2b' : '#19222e'}"/>`).join('')}</svg>`; };
+function dadoEn(c) { const [x, y] = gira(82.5, 82.5, c); $('#dado').style.left = `${(x + 2) / 1.04}%`; $('#dado').style.top = `${(y + 2) / 1.04}%`; $('#dado').classList.toggle('tuyo', c === 0 && modo === 'tira'); $('#dado').disabled = !(c === 0 && modo === 'tira'); }
+let azar = Math.random; const tirada = () => 1 + Math.floor(azar() * 6), v = () => (rapido || quieto ? 0.35 : 1), duerme = (ms) => new Promise((ok) => { setTimeout(ok, ms * v()); });
+async function rueda(c) { modo = 'rodando'; dadoEn(c); const n = tirada(); $('#dado').classList.add('rueda'); for (let i = 0; i < 4; i++) { cara(1 + Math.floor(Math.random() * 6)); ruido({ d: 0.03, f: 1700 + i * 200, vol: 0.13, q: 2 }); await duerme(85); } $('#dado').classList.remove('rueda'); cara(n); ruido({ d: 0.06, f: 900, vol: 0.25 }); $('#dado').setAttribute('aria-label', `Ha salido un ${n}`); return n; }
+
+// ---------- Mover, casilla a casilla ----------
+async function anda(c, j) {
+  const f = fichas[c][j.i]; $('#fichas').append(f); const paso = quieto ? 0 : rapido ? 38 : 85, ruta = j.sale ? [1] : Array.from({ length: j.a - j.de }, (_, k) => j.de + k + 1);
+  for (const p of ruta) { const de = f.pos, a = p <= 64 ? local(...sitio(casilla(c, p))) : p < META ? local(c, 0, p - 64) : gira(50, 61, c); if (paso) await new Promise((ok) => { const t0 = performance.now(), fr = (t) => { const k = Math.min(1, (t - t0) / paso); pon(c, j.i, [de[0] + (a[0] - de[0]) * k, de[1] + (a[1] - de[1]) * k - Math.sin(k * 3.14) * 1.6]); if (k < 1) requestAnimationFrame(fr); else ok(); }; requestAnimationFrame(fr); }); nota(c ? 420 : 560, { d: 0.035, tipo: 'triangle', vol: 0.05 }); }
+}
+async function vuelve(c, i) { const f = fichas[c][i], de = f.pos, a = lugar(c, i, 0); $('#fichas').append(f); nota(500, { d: 0.35, tipo: 'sawtooth', vol: 0.05, a: 120 }); if (quieto) return pon(c, i, a); await new Promise((ok) => { const t0 = performance.now(), ms = rapido ? 200 : 420, fr = (t) => { const k = Math.min(1, (t - t0) / ms); pon(c, i, [de[0] + (a[0] - de[0]) * k, de[1] + (a[1] - de[1]) * k - Math.sin(k * 3.14) * 14]); if (k < 1) requestAnimationFrame(fr); else ok(); }; requestAnimationFrame(fr); }); }
+
+// ---------- Lo que dicen ----------
+const DICE = {
+  1: { come: ['Una menos.', 'A casita, cariño.', 'Te lo tenía dicho.'], comen: ['Esa me la guardo.', 'Muy bonito. Muy bonito.'], barrera: ['Por aquí no pasa nadie.'], trio: ['Este dado está cojo.'], meta: ['Y van contando.'], sale: ['Ya estoy yo aquí.'] },
+  2: { come: ['Lo siento, estaba ahí.', 'No me ha quedado otra.'], comen: ['Pero si iba por la sombra.', 'Ya me iba yo a acostar.'], barrera: ['Aquí se está muy bien.', 'De aquí no me muevo.'], trio: ['Sabía yo que tanto seis no era bueno.'], meta: ['Despacito.'], sale: ['Voy con cuidado.'] },
+  3: { come: ['¡Paso!', '¡Quita, quita!', 'Ni lo he visto.'], comen: ['¡Pero si ya llegaba!', 'Bah, salgo ahora mismo.'], barrera: ['¿Y ahora quién me abre?'], trio: ['¡Otro seis! Ah. No.'], meta: ['¡Toma!'], sale: ['¡Arreando!'] },
+};
+const tBoc = {}; function habla(c, que, p = 1) { if (!c || !DICE[c][que] || Math.random() > p) return; const l = DICE[c][que], b = $(`.b${c}`); b.textContent = l[Math.floor(Math.random() * l.length)]; b.classList.add('ve'); clearTimeout(tBoc[c]); tBoc[c] = setTimeout(() => b.classList.remove('ve'), rapido ? 1300 : 2300); }
+const di = (t) => { $('#aviso').textContent = t; }, QUIEN = ['Tú', 'Encarna', 'Julián', 'Kike'];
+
+// ---------- Turnos ----------
+const guardaPartida = () => guarda('parchis_partida', { f: E.f, turno: E.turno });
+async function juega(c, dado, premio = false) {
+  const js = jugadas(E, c, dado, premio); if (!js.length) { di(c ? `${QUIEN[c]} ${premio ? `no puede contar ${dado}` : `saca un ${dado} y no puede mover`}.` : premio ? `No hay ficha que pueda contar ${dado}.` : `Un ${dado}. No puedes mover.`); await duerme(c ? 420 : 900); return; }
+  let j; if (c) { di(premio ? `${QUIEN[c]} cuenta ${dado}.` : `${QUIEN[c]} saca un ${dado}${vale(E, c, dado) === 7 && dado === 6 ? ' y cuenta siete' : ''}.`); await duerme(230); j = elige(E, c, js, MESA[c]); } else j = await escoge(js, dado, premio); if (!j || modo === 'inicio') return;
+  modo = 'anda'; await anda(c, j); const pr = mueve(E, c, j); if (j.come) { const [d, i] = j.come; ruido({ d: 0.12, f: 260, vol: 0.5 }); habla(c, 'come'); habla(d, 'comen', 0.8); di(d === 0 ? `${QUIEN[c]} te ha comido una ficha.` : c ? `${QUIEN[c]} se come a ${QUIEN[d]}.` : `Te comes una de ${QUIEN[d]}. Cuentas veinte.`); await vuelve(d, i); } else if (j.a === META) { acorde([659, 784, 988], { d: 0.15, vol: 0.07, paso: 0.07 }); habla(c, 'meta'); if (!c) di('Una en casa. Cuentas diez.'); } else if (j.sale) habla(c, 'sale', 0.4); else if (casilla(c, j.a) && en(E, casilla(c, j.a)).filter(([d]) => d === c).length === 2) habla(c, 'barrera', 0.5);
+  coloca(); await duerme(140); if (E.gana !== null) return; if (pr) await juega(c, pr, true);
+}
+function escoge(js, dado, premio) {
+  const n = premio ? dado : vale(E, 0, dado), limpia = () => $$('.ficha.puede').forEach((f) => { f.classList.remove('puede'); f.removeAttribute('tabindex'); f.removeAttribute('role'); f.removeAttribute('aria-label'); }); if (js.length === 1) { di(js[0].sale ? 'Un cinco: sale una ficha.' : `${premio ? 'Cuentas' : 'Te toca un'} ${n}. Solo puede mover una.`); return duerme(js[0].sale ? 350 : 520).then(() => js[0]); }
+  modo = 'elige'; di(`${premio ? 'Cuentas' : dado === 6 && n === 7 ? 'Un seis, que vale' : 'Has sacado un'} ${n}. ¿Qué ficha mueves?`); return new Promise((ok) => { const da = (j) => { limpia(); espera = null; ok(j); }; espera = { js, da }; js.forEach((j, k) => { const f = fichas[0][j.i]; $('#fichas').append(f); f.classList.add('puede'); f.setAttribute('tabindex', '0'); f.setAttribute('role', 'button'); f.setAttribute('aria-label', `Ficha ${k + 1}: ${j.a === META ? 'llega a la meta' : j.a > 64 ? 'entra en el pasillo' : `va a la casilla ${casilla(0, j.a)}`}${j.come ? ` y se come una de ${QUIEN[j.come[0]]}` : ''}`); }); if (document.activeElement === document.body || document.activeElement === $('#dado')) fichas[0][js[0].i].focus({ preventScroll: true }); });
+}
+async function bucle(id) {
+  while (id === turnoId && E.gana === null) {
+    const c = E.turno; let n; guardaPartida();
+    if (c === 0) { modo = 'tira'; dadoEn(0); di(E.seises ? 'Seis: vuelves a tirar.' : 'Te toca. Toca el dado.'); $('#dado').setAttribute('aria-label', 'Tirar el dado'); if (document.activeElement === document.body) $('#dado').focus({ preventScroll: true }); await new Promise((ok) => { espera = { tira: ok }; }); espera = null; } else { dadoEn(c); await duerme(120); }
+    if (id !== turnoId) return; n = await rueda(c); if (id !== turnoId) return; await duerme(130);
+    if (n === 6 && ++E.seises === 3) { const i = tresSeises(E, c); di(c ? `Tercer seis de ${QUIEN[c]}: a casa.` : i === null ? 'Tercer seis. Pierdes el turno.' : 'Tercer seis: la última ficha que has movido vuelve a casa.'); habla(c, 'trio'); if (i !== null) await vuelve(c, i); coloca(); await duerme(700); pasa(E); continue; }
+    await juega(c, n); if (id !== turnoId) return; if (n !== 6) pasa(E);
+  }
+  if (id === turnoId) acaba();
+}
+function acaba() {
+  modo = 'final'; localStorage.removeItem('parchis_partida'); const g = E.gana, hechas = lee('parchis_ganadas', 0) + (g ? 0 : 1); if (!g) { guarda('parchis_ganadas', hechas); marca('parchis', `${hechas} ${hechas === 1 ? 'partida ganada' : 'partidas ganadas'}`); acorde([523, 659, 784, 1047], { d: 0.25, vol: 0.1 }); }
+  $('#ftitulo').textContent = g ? `Gana ${QUIEN[g]}` : 'Has ganado'; $('#ftexto').textContent = ['Encarna dice que otra, que esta no contaba. Julián te da la enhorabuena. Kike ya está recogiendo.', 'Encarna no lo celebra. Está contando las fichas que te ha comido, en voz alta.', 'Julián ha tardado lo suyo, pero mira. Ahora explica cómo lo ha hecho, casilla por casilla.', 'Kike ha llegado el primero y no sabe muy bien cómo. Los demás tampoco.'][g]; $('#final').hidden = false; $('#otra').focus({ preventScroll: true });
+}
+function empieza(n, previa) { turnoId++; E = nueva(n, 0); if (previa) { E.f = previa.f; E.turno = previa.turno; } $('#inicio').hidden = $('#final').hidden = true; modo = 'espera'; tablero(); reparte(); cara(5); document.activeElement?.blur(); bucle(turnoId); }
+function menu() { turnoId++; espera = null; modo = 'inicio'; const g = lee('parchis_partida', null); $('#seguir').hidden = !g; $('#larga').classList.toggle('fuerte', !g); $('#final').hidden = true; $('#inicio').hidden = false; di(''); }
+$('#dado').addEventListener('click', () => { if (modo === 'tira') espera?.tira?.(); });
+svg.addEventListener('click', (e) => { if (!espera?.js) return; const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 104 - 2, y = (e.clientY - r.top) / r.height * 104 - 2; let mejor = null, d = 6; for (const j of espera.js) { const [a, b] = fichas[0][j.i].pos, q = Math.hypot(a - x, b - y); if (q < d) { d = q; mejor = j; } } if (mejor) espera.da(mejor); });
+svg.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && espera?.js) { const j = espera.js.find((q) => fichas[0][q.i] === document.activeElement); if (j) { e.preventDefault(); espera.da(j); } } });
+addEventListener('keydown', (e) => { if (e.key === ' ' && modo === 'tira' && e.target.tagName !== 'BUTTON') { e.preventDefault(); espera?.tira?.(); } });
+$('#larga').addEventListener('click', () => empieza(4)); $('#corta').addEventListener('click', () => empieza(2)); $('#seguir').addEventListener('click', () => { const g = lee('parchis_partida', null); empieza(g?.f?.[0]?.length || 4, g); }); $('#otra').addEventListener('click', menu); $('#salir').addEventListener('click', menu);
+const pr = () => { $('#prisa').setAttribute('aria-pressed', rapido); $('#prisa').textContent = rapido ? 'Más despacio' : 'Más deprisa'; }; $('#prisa').addEventListener('click', () => { rapido = !rapido; guarda('parchis_rapido', rapido); pr(); }); pr(); botonSonido($('#sonido'));
+// De fondo, una partida a medias
+E.f = [[0, 12, 40, 70], [1, 0, 33, 20], [0, 58, 58, 5], [72, 22, 0, 47]]; tablero(); reparte(); cara(6); dadoEn(0); menu(); document.fonts.ready.then(() => {});
+window.juego = { empieza, amana: (s) => { azar = s; }, pon: (f, turno = 0) => empieza(f[0].length, { f, turno }), tira: () => modo === 'tira' && $('#dado').click(), escoge: (k = 0) => espera?.js && espera.da(espera.js[k] || espera.js[0]), auto: () => espera?.js && espera.da(elige(E, 0, espera.js, MESA[1])), get estado() { return { modo, f: E.f.map((l) => l.slice()), turno: E.turno, gana: E.gana, opciones: espera?.js || null }; } };
+</script>
+<script src="/catalogo/shared/pieza.js" data-pos="abajo-izquierda"></script>
+</body>
+</html>

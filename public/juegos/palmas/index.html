@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Palmas</title>
+<meta name="description" content="Toca las palmas en su sitio. Seis palos flamencos, de tangos a bulerías, y una falda que hace de reloj.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/catalogo/shared/pieza.css">
+<style>
+  @font-face { font-family: "Shrikhand"; src: url("/catalogo/shared/fonts/shrikhand.woff2") format("woff2"); font-display: swap; }
+  @font-face { font-family: "Jost"; src: url("/catalogo/shared/fonts/jost.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+  :root { --tela: #d3202f; --lunar: #fff; --tinta: #1a0d12; }
+  html, body { height: 100%; }
+  body { font: 500 20px/1.35 "Jost", "Century Gothic", sans-serif; color: #fff; background: #1a0d12; user-select: none; -webkit-user-select: none; }
+  /* El tablao: tablas del suelo vistas desde arriba, con el foco en el centro */
+  #tablao { position: fixed; inset: 0; background: radial-gradient(circle at var(--cx, 50%) var(--cy, 50%), rgba(255, 214, 150, .55), rgba(255, 190, 120, .1) 45%, rgba(26, 13, 18, .82) 85%), repeating-linear-gradient(90deg, #8c4f2b 0 78px, #6d3a1f 78px 81px, #965631 81px 158px, #6d3a1f 158px 161px, #824826 161px 240px, #6d3a1f 240px 243px); }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
+  #menu { position: relative; min-height: 100%; padding: clamp(24px, 5vh, 60px) clamp(20px, 6vw, 90px) 90px; background: var(--tela) radial-gradient(circle, var(--lunar) 0 13px, transparent 14px) 0 0 / 74px 74px; }
+  #menu::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle, var(--lunar) 0 13px, transparent 14px) 37px 37px / 74px 74px; }
+  .volante { position: relative; max-width: 1080px; margin: 0 auto; padding: clamp(26px, 4vw, 54px); color: var(--tinta); background: #fff; border-radius: 34px; }
+  h1, h2 { font: 400 clamp(72px, 11vw, 132px)/.86 "Shrikhand", Georgia, serif; color: #d3202f; }
+  .volante > p { max-width: 34em; margin: 16px 0 30px; font-size: 21px; }
+  #palos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px 28px; }
+  .palo { display: grid; grid-template-columns: 86px 1fr; gap: 16px; align-items: center; padding: 0; text-align: left; color: var(--tinta); background: none; border: 0; }
+  .palo .falda { width: 86px; height: 86px; border-radius: 50%; background: radial-gradient(circle, #1a0d12 0 10px, transparent 11px), radial-gradient(circle, var(--l) 0 4.500px, transparent 5px) 0 0 / 19px 19px, var(--c); transition: transform .5s; }
+  .palo:hover .falda, .palo:focus-visible .falda { transform: rotate(70deg) scale(1.08); }
+  .palo b { display: block; font: 400 31px/1 "Shrikhand", Georgia, serif; color: var(--c); } .palo span span { display: block; font-size: 17px; line-height: 1.25; margin-top: 5px; } .palo em { font-style: normal; font-weight: 700; }
+  button:focus-visible { outline: 3px solid #ffce3a; outline-offset: 5px; border-radius: 8px; }
+  #marcador { position: fixed; left: clamp(20px, 4vw, 60px); top: clamp(16px, 4vh, 40px); pointer-events: none; }
+  #marcador h2 { font-size: clamp(44px, 6vw, 84px); color: #fff; } #compas { font-size: 22px; font-weight: 600; }
+  #grito { position: fixed; left: clamp(20px, 4vw, 60px); top: 44%; width: 22vw; font: 400 clamp(38px, 4.4vw, 64px)/1 "Shrikhand", Georgia, serif; color: #ffce3a; pointer-events: none; }
+  .cartel { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(480px, calc(100vw - 28px)); padding: 38px 38px 32px; color: var(--tinta); background: #fff; border-radius: 34px; box-shadow: 0 0 0 12px var(--tela), 0 20px 60px #000a; }
+  .cartel h2 { font-size: 58px; color: var(--tela); margin-bottom: 14px; } .cartel p { margin-bottom: 20px; }
+  .fila { display: flex; flex-wrap: wrap; gap: 10px; }
+  .boton { min-height: 46px; padding: 9px 20px 11px; font-weight: 700; color: #fff; background: #1a0d12; border: 0; border-radius: 99px; } .boton:hover { background: #47222e; } .boton.fuerte { background: var(--tela); }
+  #salir { position: fixed; right: clamp(14px, 4vw, 60px); top: clamp(16px, 4vh, 40px); }
+  #sonido { position: fixed; right: 14px; bottom: max(14px, env(safe-area-inset-bottom)); min-height: 42px; padding: 6px 16px 8px; font-size: 17px; box-shadow: 0 0 0 2px #fff3; }
+  [hidden] { display: none !important; }
+  @media (orientation: portrait) { #grito { left: 0; right: 0; width: auto; top: auto; bottom: 96px; font-size: 38px; text-align: center; } }
+  @media (max-width: 900px) { #palos { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 620px) { #palos { grid-template-columns: 1fr; gap: 18px; } .palo { grid-template-columns: 70px 1fr; } .palo .falda { width: 70px; height: 70px; } #menu { padding: 16px 14px 84px; } .volante { padding: 26px 22px 28px; border-radius: 26px; } h1 { font-size: 82px; } .volante > p { margin: 12px 0 22px; font-size: 19px; } }
+</style>
+</head>
+<body>
+<div id="tablao"></div><canvas id="falda" role="img" aria-label="Una bailaora vista desde arriba. Su falda gira y los lunares grandes marcan las palmas."></canvas>
+<main id="menu"><div class="volante"><h1>Palmas</h1><p>La falda da una vuelta por cada compás. Cuando un lunar grande pase por arriba, da una palma: toca la pantalla o pulsa la barra espaciadora. Mejor con sonido.</p><div id="palos"></div></div></main>
+<div id="marcador" hidden><h2 id="palo"></h2><div id="compas"></div></div>
+<div id="grito" role="status"></div>
+<button class="boton" id="salir" type="button" hidden>Dejarlo</button>
+<section class="cartel" id="final" hidden><h2 id="ftitulo"></h2><p id="ftexto"></p><div class="fila"><button class="boton fuerte" id="otra" type="button">Otra vez</button><button class="boton" id="cambiar" type="button">Cambiar de palo</button></div></section>
+<button class="boton" id="sonido" type="button"></button>
+
+<script type="module">
+import { $, lim, quieto, lee, guarda, marca, dado, ruido, nota as pitido, haySonido, contexto, botonSonido } from '../shared/juego.js';
+import { PALOS, ACORDES, seg, palmas, callada, juzga, nota } from './compas.js';
+
+const lienzo = $('#falda'), c = lienzo.getContext('2d'); let W, H, R, cx, cy, dpr;
+let guardado = lee('palmas_record', {}), palo = PALOS[0], modo = 'menu', t0 = 0, lista = [], hechas = [], sobran = 0, racha = 0, tocado = -1, golpe = 0, petalos = [], sonado = 0, brillo = {};
+const ahora = () => performance.now() / 1000;
+
+// ---------- Sonido: guitarra de cuerda pulsada, palmas y tacón, todo calculado ----------
+const cuerdas = new Map();
+function cuerda(ctx, f) {
+  if (cuerdas.has(f)) return cuerdas.get(f);
+  const sr = ctx.sampleRate, n = Math.floor(sr * 1.5), b = ctx.createBuffer(1, n, sr), d = b.getChannelData(0), N = Math.round(sr / f), an = new Float32Array(N); let y = 0;
+  for (let i = 0; i < N; i++) { y = y * 0.35 + (Math.random() * 2 - 1) * 0.65; an[i] = y; }
+  for (let i = 0; i < n; i++) { const k = i % N, s = an[k]; d[i] = s * Math.min(1, (n - i) / 4000); an[k] = (s + an[(k + 1) % N]) * 0.4975; } cuerdas.set(f, b); return b;
+}
+let salida = null;
+function mesa(ctx) { if (salida?.ctx === ctx) return salida.g; const g = ctx.createGain(), k = ctx.createBiquadFilter(), z = ctx.createDynamicsCompressor(); g.gain.value = 0.8; k.type = 'peaking'; k.frequency.value = 240; k.gain.value = 4; g.connect(k).connect(z).connect(ctx.destination); salida = { ctx, g }; return g; }
+function pulsa(ctx, f, t, vol) { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = cuerda(ctx, f); g.gain.value = vol; s.connect(g).connect(mesa(ctx)); s.start(t); vivos.push(s); }
+let vivos = [];
+function toca(ctx, t, acorde, forma, k) {
+  const a = ACORDES[acorde]; if (forma === 'r') { const l = k % 2 ? [...a].reverse() : a; l.forEach((f, i) => pulsa(ctx, f, t + i * 0.011, 0.26)); if (k % 3 === 0) l.forEach((f, i) => pulsa(ctx, f, t + 0.075 + i * 0.008, 0.12)); }
+  else if (forma === 'b') pulsa(ctx, a[0], t, 0.55); else pulsa(ctx, a[2 + k % 3] * (k % 5 === 4 ? 2 : 1), t, 0.3);
+}
+const palmada = (vol = 0.5, en = 0) => { ruido({ d: 0.05, f: 1500, vol, en, q: 0.9 }); ruido({ d: 0.09, f: 950, vol: vol * 0.7, en: en + 0.007, q: 1.2 }); };
+// Se programa el sonido un poco por delante, para que no dependa de los cuadros por segundo
+function programa() {
+  const ctx = haySonido() && contexto(), t = ahora() - t0, s = seg(palo), hasta = Math.floor((t + 0.28) / s);
+  for (; sonado <= hasta && sonado <= (palo.vueltas + 1) * palo.n; sonado++) {
+    if (!ctx) continue; const v = Math.floor(sonado / palo.n), p = sonado % palo.n, en = Math.max(0, sonado * s - t), fin = v > palo.vueltas;
+    if (fin) { if (p === 0) toca(ctx, ctx.currentTime + en, palo.toque[0].at(-1)[1], 'r', 0); continue; }
+    if (!callada(palo, v)) for (const [q, a, f] of palo.toque[v % palo.toque.length]) if (q === p) toca(ctx, ctx.currentTime + en, a, f, sonado);
+    if (p % 2 === 0 || palo.n === 12) ruido({ d: 0.06, f: p === 0 ? 95 : 150, vol: p === 0 ? 0.5 : 0.16, en, q: 0.6 });
+    if (v === 0 && palo.fuertes.includes(p)) palmada(0.42, en);
+  }
+}
+
+// ---------- La falda, pintada una vez y girada en cada cuadro ----------
+let falda = null, cuerpo = null;
+const capa = (r) => { const k = document.createElement('canvas'); k.width = k.height = Math.ceil(r * 2 * dpr); const q = k.getContext('2d'); q.scale(dpr, dpr); q.translate(r, r); return [k, q]; };
+const tono = (hex, f) => { const n = parseInt(hex.slice(1), 16); return `rgb(${[16, 8, 0].map((s) => Math.round(lim(((n >> s) & 255) * f, 0, 255))).join(',')})`; };
+function cose() {
+  const M = R * 1.2, [k, q] = capa(M), az = dado(3), onda = (r, n, a, f = 0) => { q.beginPath(); for (let i = 0; i <= 360; i++) { const g = i / 360 * 6.28319, rr = r + Math.sin(g * n + f) * a + Math.sin(g * n * 2.3 + 1) * a * 0.3; q[i ? 'lineTo' : 'moveTo'](Math.cos(g) * rr, Math.sin(g) * rr); } q.closePath(); };
+  q.shadowColor = 'rgba(20,5,10,.55)'; q.shadowBlur = 26 * dpr; q.shadowOffsetY = 12 * dpr; q.fillStyle = tono(palo.color, 0.55); onda(R * 1.06, 30, R * 0.022); q.fill(); q.shadowColor = 'transparent';
+  for (const [r, n, f, l] of [[1.0, 30, 0, 0.82], [0.72, 24, 2, 0.95], [0.5, 18, 4, 1.1]]) {
+    q.fillStyle = tono(palo.color, l * 0.7); onda(R * r + R * 0.028, n, R * 0.02, f); q.fill(); q.fillStyle = tono(palo.color, l); onda(R * r, n, R * 0.02, f); q.fill();
+    q.strokeStyle = palo.luz; q.lineWidth = R * 0.008; onda(R * r - R * 0.014, n, R * 0.02, f); q.stroke();
+    q.strokeStyle = 'rgba(0,0,0,.13)'; q.lineWidth = R * 0.012; for (let i = 0; i < n * 2; i++) { const a = i / n / 2 * 6.283 + f; q.beginPath(); q.moveTo(Math.cos(a) * R * (r - 0.2), Math.sin(a) * R * (r - 0.2)); q.lineTo(Math.cos(a + 0.03) * R * (r - 0.02), Math.sin(a + 0.03) * R * (r - 0.02)); q.stroke(); }
+  }
+  q.fillStyle = palo.luz; q.globalAlpha = 0.85; for (const [r, n, t] of [[0.6, 26, 0.02], [0.4, 18, 0.017], [0.3, 13, 0.013]]) for (let i = 0; i < n; i++) { const a = (i + (az() - 0.5) * 0.3) / n * 6.283; q.beginPath(); q.arc(Math.cos(a) * R * r, Math.sin(a) * R * r, R * t, 0, 7); q.fill(); } q.globalAlpha = 1; falda = k;
+  // Ella: hombros, moño con peineta y flor, brazos
+  const [b, d] = capa(R * 0.75); d.lineCap = 'round'; d.shadowColor = 'rgba(20,5,10,.5)'; d.shadowBlur = 10 * dpr; d.shadowOffsetY = 6 * dpr;
+  for (const s of [-1, 1]) { d.strokeStyle = '#d99a6c'; d.lineWidth = R * 0.052; d.beginPath(); d.moveTo(s * R * 0.12, 0); d.quadraticCurveTo(s * R * 0.42, -R * 0.02, s * R * 0.38, -R * 0.34 * s); d.stroke(); d.fillStyle = '#d99a6c'; d.beginPath(); d.arc(s * R * 0.38, -R * 0.36 * s, R * 0.036, 0, 7); d.fill(); d.fillStyle = palo.color; d.beginPath(); d.arc(s * R * 0.2, 0, R * 0.065, 0, 7); d.fill(); }
+  d.fillStyle = tono(palo.color, 0.75); d.beginPath(); d.ellipse(0, 0, R * 0.19, R * 0.1, 0, 0, 7); d.fill(); d.fillStyle = '#1d1216'; d.beginPath(); d.arc(0, 0, R * 0.088, 0, 7); d.fill(); d.beginPath(); d.arc(0, R * 0.075, R * 0.052, 0, 7); d.fill(); d.shadowColor = 'transparent';
+  d.strokeStyle = '#ffce3a'; d.lineWidth = R * 0.016; d.beginPath(); d.arc(0, R * 0.02, R * 0.07, 0.6, 2.54); d.stroke(); d.fillStyle = '#ff3a4a'; for (let i = 0; i < 6; i++) { d.beginPath(); d.arc(R * 0.058 + Math.cos(i) * R * 0.02, -R * 0.03 + Math.sin(i) * R * 0.02, R * 0.018, 0, 7); d.fill(); } d.fillStyle = '#ffd0b0'; d.beginPath(); d.arc(R * 0.058, -R * 0.03, R * 0.01, 0, 7); d.fill(); cuerpo = b;
+}
+function mide() {
+  dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; lienzo.width = W * dpr; lienzo.height = H * dpr; const movil = W < H; R = Math.min(W * (movil ? 0.42 : 0.3), H * (movil ? 0.3 : 0.335)); cx = movil ? W / 2 : W * 0.54; cy = movil ? H * 0.53 : H * 0.6;
+  const st = document.documentElement.style; st.setProperty('--cx', `${cx}px`); st.setProperty('--cy', `${cy}px`); cose();
+}
+function manos(junta) { // Dos manos de perfil que se cierran al dar la palma
+  // Vienen de los lados, con su manga de volantes; los dedos miran hacia dentro y hacia arriba
+  const s = R * 0.0031, y = cy - R * 1.33; for (const l of [-1, 1]) { c.save(); c.translate(cx + l * (3 + (1 - junta) * 34) * s, y); c.scale(l * s, s); c.rotate(-0.62 + (1 - junta) * 0.16); c.strokeStyle = '#6e3a20'; c.lineWidth = 2.4; c.lineJoin = c.lineCap = 'round';
+    c.fillStyle = tono(palo.color, 0.7); c.beginPath(); c.moveTo(60, -9); c.lineTo(112, -17); c.lineTo(112, 31); c.lineTo(60, 23); c.closePath(); c.fill(); c.fillStyle = palo.color; c.beginPath(); c.moveTo(56, -15); for (let i = 0; i < 5; i++) c.quadraticCurveTo(46, -15 + i * 9 + 4.500, 56, -15 + (i + 1) * 9); c.lineTo(74, 24); c.lineTo(74, -10); c.closePath(); c.fill(); c.strokeStyle = palo.luz; c.stroke(); c.fillStyle = palo.luz; for (const [a, b] of [[84, 0], [84, 16], [97, 7], [106, -6], [106, 20]]) { c.beginPath(); c.arc(a, b, 3.2, 0, 7); c.fill(); }
+    c.strokeStyle = '#6e3a20'; c.fillStyle = '#e8ab7c'; for (const [q, w, g] of [[-10, -13, 0.1], [-1, -20, 0.03], [8, -18, -0.03], [16.500, -9, -0.1]]) { c.save(); c.translate(22, q); c.rotate(g); c.beginPath(); c.roundRect(w, -5, 26 - w, 10, 5); c.fill(); c.stroke(); c.restore(); }
+    c.beginPath(); c.moveTo(20, -14); c.quadraticCurveTo(38, -18, 54, -8); c.lineTo(54, 18); c.quadraticCurveTo(38, 27, 20, 21); c.closePath(); c.fill(); c.beginPath(); c.moveTo(20, -14); c.quadraticCurveTo(38, -18, 54, -8); c.moveTo(54, 18); c.quadraticCurveTo(38, 27, 20, 21); c.stroke(); c.save(); c.translate(42, -9); c.rotate(0.55); c.beginPath(); c.roundRect(-27, -6, 32, 11, 5.500); c.fill(); c.stroke(); c.restore(); c.fillRect(34, -6, 14, 14); c.restore(); }
+}
+function pinta(dt) {
+  c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H); if (modo === 'menu') return;
+  const t = modo === 'juego' ? ahora() - t0 : 0, s = seg(palo), fase = t / s, giro = -fase / palo.n * 6.28319, v = Math.floor(fase / palo.n); golpe = Math.max(0, golpe - dt * 6);
+  const bota = quieto ? 0 : Math.max(0, 1 - (fase % 1) * 2.5) * 0.012, M = R * 1.2;
+  c.save(); c.translate(cx, cy); c.scale(1 + bota, 1 + bota); c.rotate(giro); c.drawImage(falda, -M, -M, M * 2, M * 2);
+  // Lunares del borde: grandes donde va la palma
+  for (let i = 0; i < palo.n; i++) { const a = i / palo.n * 6.28319 - Math.PI / 2, f = palo.fuertes.includes(i), b = brillo[i] || 0, r = R * (f ? 0.082 + b * 0.05 : 0.022); c.fillStyle = b > 0.05 && f ? `rgb(255,${Math.round(206 + (1 - b) * 49)},${Math.round(58 + (1 - b) * 197)})` : palo.luz; c.beginPath(); c.arc(Math.cos(a) * R * 0.87, Math.sin(a) * R * 0.87, r, 0, 7); c.fill(); if (f) { c.strokeStyle = 'rgba(0,0,0,.18)'; c.lineWidth = 2; c.stroke(); } brillo[i] = Math.max(0, b - dt * 3); }
+  c.restore();
+  c.save(); c.translate(cx, cy); const B = R * 0.75; c.rotate(quieto ? 0 : Math.sin(fase / palo.n * 6.283) * 0.5 + (Math.floor(fase) % 2 ? 0.1 : -0.1) * (1 - bota * 40)); c.drawImage(cuerpo, -B, -B, B * 2, B * 2); c.restore();
+  // La marca de arriba y las manos
+  c.fillStyle = '#ffce3a'; c.beginPath(); c.moveTo(cx - R * 0.05, cy - R * 1.12); c.lineTo(cx + R * 0.05, cy - R * 1.12); c.lineTo(cx, cy - R * 1.03); c.fill();
+  const demo = modo === 'juego' && v === 0 && palo.fuertes.includes(Math.floor(fase) % palo.n) ? Math.max(0, 1 - (fase % 1) * 2.2) : 0; manos(Math.max(golpe, demo));
+  for (const p of petalos) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 420 * dt; p.a += p.g * dt; p.v -= dt; c.save(); c.translate(p.x, p.y); c.rotate(p.a); c.globalAlpha = lim(p.v * 2, 0, 1); c.fillStyle = p.c; c.beginPath(); c.ellipse(0, 0, 9, 5, 0, 0, 7); c.fill(); c.restore(); } petalos = petalos.filter((p) => p.v > 0);
+}
+
+// ---------- Jugar ----------
+const GRITOS = { ole: ['¡Ole!', '¡Eso es!', '¡Agua!', '¡Vamos ya!'], bien: ['Bien', 'Ahí', 'Sigue'], casi: ['Por los pelos', 'Casi'], falla: ['Se ha escapado una', '¡Que se nos va!'], sobra: ['Esa sobraba', 'A contratiempo'] };
+let gritoT; function grita(k, solo) { const l = GRITOS[k]; $('#grito').textContent = solo || l[Math.floor(Math.random() * l.length)]; clearTimeout(gritoT); gritoT = setTimeout(() => { $('#grito').textContent = ''; }, 900); }
+function empieza(p) {
+  palo = p; lista = palmas(p).map((x) => ({ ...x, r: null })); hechas = []; sobran = racha = 0; sonado = 0; brillo = {}; petalos = []; modo = 'juego'; const st = document.documentElement.style; st.setProperty('--tela', p.color); st.setProperty('--lunar', p.luz);
+  $('#menu').hidden = $('#final').hidden = true; $('#marcador').hidden = $('#salir').hidden = false; $('#palo').textContent = p.nombre; cose(); const ctx = haySonido() && contexto(); if (ctx) for (const v of p.toque) for (const [, a] of v) ACORDES[a].forEach((f) => cuerda(ctx, f)); t0 = ahora() + 0.6; grita('', 'Escucha una vuelta'); document.activeElement?.blur(); cuenta();
+}
+function cuenta() { const v = Math.floor((ahora() - t0) / seg(palo) / palo.n); const t = v < 1 ? 'Escucha una vuelta' : callada(palo, v) ? 'La guitarra calla: aguanta tú' : racha > 4 ? `${racha} seguidas` : `Vuelta ${Math.min(v, palo.vueltas)} de ${palo.vueltas}`; if ($('#compas').textContent !== t) $('#compas').textContent = t; }
+function palma() {
+  if (modo !== 'juego') return; golpe = 1; palmada(); const ctx = haySonido() && contexto(), t = ahora() - t0 - (ctx?.outputLatency || 0) * 0.5; if (t < palo.n * seg(palo) - 0.2) return;
+  let m = null; for (const x of lista) if (!x.r && (!m || Math.abs(t - x.t) < Math.abs(t - m.t))) m = x; const q = m && juzga(t - m.t);
+  if (!q) { sobran++; racha = 0; grita('sobra'); return; }
+  m.r = q; hechas.push(q); racha++; brillo[m.f] = 1; if (q === 'ole' || racha % 5 === 0 || q === 'casi') grita(q);
+  if (!quieto) for (let i = 0; i < (q === 'ole' ? 12 : 5); i++) petalos.push({ x: cx, y: cy - R * 0.9, vx: (Math.random() - 0.5) * 420, vy: -Math.random() * 330, a: Math.random() * 6, g: (Math.random() - 0.5) * 9, v: 0.9, c: ['#ff3a4a', palo.color, palo.luz, '#ffce3a'][i % 4] });
+}
+function acaba() {
+  modo = 'final'; const n = nota(hechas, sobran, lista.length), r = guardado[palo.id] ?? 0; guardado[palo.id] = Math.max(n, r); guarda('palmas_record', guardado); const b = PALOS.reduce((a, p) => ((guardado[p.id] ?? 0) >= (guardado[a.id] ?? 0) ? p : a)); marca('palmas', `${b.nombre} al ${guardado[b.id]} %`);
+  $('#ftitulo').textContent = n >= 95 ? '¡Ole tú!' : n >= 80 ? 'Con arte' : n >= 55 ? 'Vas cogiéndolo' : 'Suave, suave';
+  $('#ftexto').textContent = `${n} % de compás en ${palo.nombre.toLowerCase()}. ${n >= 95 ? 'La bailaora ha preguntado quién eras.' : n >= 80 ? 'Te guardan silla para mañana.' : n >= 55 ? 'Cuenta en voz baja y no mires tanto las manos.' : 'Escucha dos vueltas sin tocar nada y vuelve a entrar.'}${n > r && r ? ' Es tu mejor marca.' : ''}`;
+  $('#grito').textContent = ''; $('#salir').hidden = true; setTimeout(() => { if (modo === 'final') { $('#final').hidden = false; $('#otra').focus({ preventScroll: true }); } }, 700);
+}
+function menu() {
+  modo = 'menu'; vivos.forEach((s) => { try { s.stop(); } catch { /* ya había acabado */ } }); vivos = []; $('#final').hidden = $('#marcador').hidden = $('#salir').hidden = true; $('#menu').hidden = false; $('#grito').textContent = '';
+  $('#palos').replaceChildren(...PALOS.map((p) => { const b = document.createElement('button'), f = document.createElement('span'), t = document.createElement('span'), n = document.createElement('b'), d = document.createElement('span'); b.type = 'button'; b.className = 'palo'; b.dataset.id = p.id; b.style.setProperty('--c', p.color); b.style.setProperty('--l', p.luz); f.className = 'falda'; n.textContent = p.nombre; d.textContent = p.dice; if (guardado[p.id]) { const e = document.createElement('em'); e.textContent = ` Tu mejor marca, ${guardado[p.id]} %.`; d.append(e); } t.append(n, d); b.append(f, t); b.addEventListener('click', () => empieza(p)); return b; }));
+}
+lienzo.addEventListener('pointerdown', palma);
+addEventListener('keydown', (e) => { if (modo !== 'juego' || e.repeat) return; if (e.key === 'Escape') return menu(); if (e.key === ' ' || e.key === 'Enter') { if (document.activeElement?.tagName === 'BUTTON') return; e.preventDefault(); palma(); } });
+$('#salir').addEventListener('click', menu); $('#cambiar').addEventListener('click', menu); $('#otra').addEventListener('click', () => empieza(palo)); botonSonido($('#sonido'));
+document.addEventListener('visibilitychange', () => { if (document.hidden && modo === 'juego') menu(); });
+let antes = performance.now();
+function cuadro(q) {
+  const dt = lim((q - antes) / 1000, 0, 0.05); antes = q;
+  if (modo === 'juego') { programa(); cuenta(); const t = ahora() - t0; for (const x of lista) if (!x.r && t > x.t + 0.16) { x.r = 'falla'; racha = 0; grita('falla'); } if (t > (palo.vueltas + 1) * palo.n * seg(palo) + 0.8) acaba(); }
+  pinta(dt); requestAnimationFrame(cuadro);
+}
+addEventListener('resize', mide); mide(); menu(); requestAnimationFrame(cuadro);
+window.juego = { palma, empieza: (id) => empieza(PALOS.find((p) => p.id === id)), adelanta(s) { t0 -= s; lista.forEach((x) => { if (!x.r && ahora() - t0 > x.t - 0.05) { x.r = 'ole'; hechas.push('ole'); } }); sonado = Math.floor((ahora() - t0) / seg(palo)); }, get estado() { return { modo, t: ahora() - t0, lista, hechas: hechas.slice(), sobran, palo: palo.id }; } };
+</script>
+<script src="/catalogo/shared/pieza.js" data-pos="abajo-izquierda"></script>
+</body>
+</html>

@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Una nube</title>
+<meta name="description" content="Sirve cafés como se piden en Málaga: solo, largo, mitad, corto, sombra, nube. Mantén pulsado para echar y suelta a tiempo.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/catalogo/shared/pieza.css">
+<style>
+  @font-face { font-family: "Calistoga"; src: url("/catalogo/shared/fonts/calistoga.woff2") format("woff2"); font-display: swap; }
+  @font-face { font-family: "Albert Sans"; src: url("/catalogo/shared/fonts/albert-sans.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+  :root { --cobalto: #1c4a9c; --ocre: #e7a81f; --cafe: #2b1409; --leche: #fffaf0; --verde: #1f7a5a; }
+  html, body { height: 100%; overflow: hidden; }
+  body { font: 500 18px/1.35 "Albert Sans", system-ui, sans-serif; color: #17203a; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation;
+    background: linear-gradient(#0000 0 calc(100% - 4px), #0001 0) 0 0 / 100% 74px, linear-gradient(90deg, #fff8 0 3px, #0000 3px calc(100% - 3px), #1230 0) 0 0 / 74px 74px, linear-gradient(90deg, #c4d3da 2px, #0000 2px) 0 0 / 74px 74px, linear-gradient(#c4d3da 2px, #0000 2px) 0 0 / 74px 74px, #e6eff2; }
+  #bar { position: fixed; inset: 0; display: grid; grid-template: "carta vaso cliente" 1fr "botones botones botones" auto / minmax(300px, 33vw) 1fr minmax(290px, 32vw); }
+  #barra { grid-area: 1 / 1 / 3 / 4; align-self: end; height: calc(var(--pie, 190px) + 8vh); background: linear-gradient(#f7f9fa 0 5px, #aab7c0 5px 9px, #0000 9px), linear-gradient(100deg, #cfd8dd, #eef2f4 30%, #c6d0d6 55%, #e8edf0 80%, #c9d2d8); box-shadow: 0 -10px 30px #17203a26; }
+  #carta { grid-area: carta; align-self: center; justify-self: center; width: min(88%, 380px); margin: 78px 0 6vh; position: relative; } #carta > svg { width: 100%; display: block; filter: drop-shadow(0 4px 6px #17203a40); }
+  #calendario { position: absolute; inset: -5% 2% -4% 3%; transform: rotate(-1.6deg); background: #fff; box-shadow: 0 8px 22px #17203a55; display: grid; grid-template-rows: 1fr auto; } #calendario svg { width: 100%; height: 100%; } #calendario b { padding: 10px 16px 13px; font: 400 27px/1.05 "Calistoga", Georgia, serif; color: #c22f2a; } #calendario small { display: block; font: 500 16px/1.2 "Albert Sans", sans-serif; color: #17203a; margin-top: 4px; }
+  #vaso { grid-area: vaso; align-self: end; justify-self: center; height: min(74vh, 620px); max-width: 100%; margin-bottom: 1.5vh; overflow: visible; }
+  #cliente { grid-area: cliente; align-self: end; justify-self: center; width: min(92%, 370px); margin-bottom: 8vh; position: relative; z-index: 0; transition: transform .35s cubic-bezier(.3, 1.2, .5, 1), opacity .25s; } #cliente.fuera { transform: translateX(60%); opacity: 0; } #cliente svg { width: 100%; display: block; }
+  #barra { z-index: 1; } #vaso, #botones, #carta { z-index: 2; }
+  #dice { position: relative; min-height: 78px; display: grid; align-items: center; margin-bottom: 16px; padding: 14px 22px 16px; font: 400 27px/1.1 "Calistoga", Georgia, serif; background: #fff; border-radius: 18px; } #dice::after { content: ""; position: absolute; left: 44%; bottom: -17px; border: 18px solid #0000; border-top-color: #fff; border-bottom: 0; border-left-width: 6px; }
+  #prisa { position: absolute; left: 20px; right: 20px; bottom: 7px; height: 5px; border-radius: 3px; background: #dfe6ea; overflow: hidden; } #prisa i { display: block; height: 100%; background: var(--verde); transform-origin: left; } #prisa.corre i { background: #d43a2f; }
+  #botones { grid-area: botones; display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; width: min(720px, calc(100% - 330px)); margin: 0 auto; padding: 0 0 max(24px, env(safe-area-inset-bottom)); }
+  .echa { min-height: 92px; font: 400 30px/1 "Calistoga", Georgia, serif; border: 0; border-radius: 20px; touch-action: none; box-shadow: 0 7px 0 var(--b); -webkit-tap-highlight-color: transparent; } .echa small { display: block; margin-top: 7px; font: 500 15px/1 "Albert Sans", sans-serif; opacity: .85; } #cafe { color: #fff; background: #4a2512; --b: #250f05; } #leche { color: #2b1409; background: var(--leche); --b: #cfc4ae; } .echa.pulsa { transform: translateY(6px); box-shadow: 0 1px 0 var(--b); }
+  #servir { color: #17203a; background: var(--ocre); --b: #a97405; padding: 0 30px; }
+  button:focus-visible { outline: 4px solid var(--cobalto); outline-offset: 4px; }
+  #turno { position: fixed; z-index: 3; left: 22px; top: 18px; display: flex; align-items: baseline; gap: 18px; padding: 8px 18px 9px; color: #fff; background: var(--cobalto); border-radius: 12px; font-weight: 700; } #turno b { font: 400 27px/1 "Calistoga", Georgia, serif; color: #ffd76b; }
+  .boton { min-height: 44px; padding: 9px 18px 10px; font-weight: 700; color: #fff; background: #17203a; border: 0; border-radius: 12px; } .boton:hover { background: #33416b; } .boton.ocre { color: #17203a; background: var(--ocre); } .boton.ocre:hover { background: #f5bf46; }
+  #salir { position: fixed; z-index: 3; right: 22px; top: 18px; } #sonido { position: fixed; z-index: 3; right: 14px; bottom: max(14px, env(safe-area-inset-bottom)); min-height: 42px; padding: 6px 14px 7px; font-size: 16px; }
+  .cartel { position: fixed; z-index: 6; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(640px, calc(100vw - 28px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 38px 42px 36px; background: #fff; border: 12px solid #fff; outline: 0; box-shadow: inset 0 0 0 5px var(--cobalto), inset 0 0 0 9px #fff, inset 0 0 0 12px var(--ocre), 0 24px 70px #17203a66; }
+  h1, .cartel h2 { font: 400 76px/.9 "Calistoga", Georgia, serif; color: var(--cobalto); } .cartel h2 { font-size: 48px; } .cartel p { margin: 14px 0 22px; max-width: 32em; }
+  #turnos { display: grid; } #turnos button { display: grid; grid-template-columns: 190px 1fr; gap: 4px 18px; align-items: baseline; padding: 13px 6px 15px; text-align: left; color: inherit; background: none; border: 0; border-top: 2px solid #cfdae6; } #turnos button:hover { background: #fff3d2; } #turnos b { font: 400 25px/1 "Calistoga", Georgia, serif; color: #c22f2a; } #turnos span { font-size: 16.500px; }
+  .fila { display: flex; flex-wrap: wrap; gap: 10px; } [hidden] { display: none !important; }
+  @media (orientation: portrait) {
+    #bar { grid-template: "cliente" auto "carta" auto "vaso" 1fr "botones" auto / 100%; padding-top: 64px; } #barra { grid-area: 1 / 1 / 5 / 2; height: calc(var(--pie) + 30px); margin: 0; }
+    #cliente { width: calc(100% - 28px); display: grid; grid-template-columns: 1fr 128px; align-items: end; gap: 14px; margin: 0; } #dice { margin: 0 0 26px; font-size: 22px; min-height: 74px; padding: 10px 16px 18px; } #dice::after { left: auto; right: -13px; bottom: 22px; border: 10px solid #0000; border-left: 15px solid #fff; border-right: 0; }
+    #carta { width: calc(100% - 28px); margin: 0; } #vaso { height: 100%; min-height: 0; margin: 0; } #botones { width: calc(100% - 28px); gap: 10px; padding-bottom: 72px; } .echa { min-height: 84px; font-size: 25px; border-radius: 16px; } #servir { padding: 0 18px; } .echa small { display: none; } #turno { left: 14px; top: 12px; font-size: 16px; } #turno b { font-size: 23px; } #salir { right: 14px; top: 12px; }
+    #calendario { grid-template: 1fr / 34% 1fr; inset: -4% 1% -4% 1%; } .cartel { padding: 26px 24px; } h1 { font-size: 60px; } #turnos button { grid-template-columns: 1fr; }
+  }
+  @media (max-height: 560px) and (orientation: landscape) { #dice { font-size: 20px; min-height: 56px; padding: 8px 16px 14px; } #cliente { width: 220px; } .echa { min-height: 60px; font-size: 22px; } .echa small { display: none; } .cartel { padding: 20px 34px; } h1 { font-size: 46px; } .cartel p { margin: 8px 0 10px; font-size: 16px; } #turnos button { padding: 6px 4px 8px; } #carta { width: 250px; margin: 60px 0 0; } }
+</style>
+</head>
+<body>
+<div id="bar">
+  <div id="barra"></div>
+  <div id="carta"></div>
+  <svg id="vaso" viewBox="0 0 420 620" role="img" aria-label="El vaso"></svg>
+  <div id="cliente" class="fuera"><div id="dice" role="status"><span id="frase"></span><div id="prisa"><i></i></div></div><div id="cara"></div></div>
+  <div id="botones" hidden><button class="echa" id="cafe" type="button">Café<small>Flecha izquierda</small></button><button class="echa" id="servir" type="button">Servir<small>Espacio</small></button><button class="echa" id="leche" type="button">Leche<small>Flecha derecha</small></button></div>
+</div>
+<div id="turno" hidden><span id="cuantos"></span><b id="bote">0,00 €</b></div><button class="boton" id="salir" type="button" hidden>Dejarlo</button>
+<section class="cartel" id="inicio"><h1>Una nube</h1><p>En Málaga el café con leche tiene nueve nombres, según cuánto café lleve. Mantén pulsado «Café» o «Leche» para echar, suelta a tiempo y sirve. Los clientes esperan poco y opinan mucho.</p><div id="turnos"></div></section>
+<section class="cartel" id="final" hidden><h2 id="ftitulo"></h2><p id="ftexto"></p><div class="fila"><button class="boton ocre" id="otra" type="button">Otro turno igual</button><button class="boton" id="cambiar" type="button">Cambiar de turno</button></div></section>
+<button class="boton" id="sonido" type="button"></button>
+
+<script type="module">
+import { $, lim, quieto, lee, guarda, marca, nota, acorde, ruido, botonSonido } from '../shared/juego.js';
+import { CAFES, TURNOS, juzga } from './cafes.js';
+const r = (x, y, w, h, q, f, e = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${q}" fill="${f}" ${e}/>`, p = (d, f = 'none', e = '') => `<path d="${d}" fill="${f}" ${e}/>`, ci = (x, y, q, f, e = '') => `<circle cx="${x}" cy="${y}" r="${q}" fill="${f}" ${e}/>`, t = (co, w) => `stroke="${co}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
+const euros = (c) => `${Math.floor(c / 100)},${String(c % 100).padStart(2, '0')} €`;
+
+// ---------- El azulejo con los cafés ----------
+function carta() {
+  const alto = innerWidth < innerHeight, cols = alto ? 5 : 3, W = alto ? 88 : 120, H = alto ? 76 : 122, filas = Math.ceil(CAFES.length / cols), w = cols * W + 28, h = filas * H + 28 + (alto ? 0 : -26);
+  const vasito = (q, i) => { const s = alto ? 0.6 : 1, ult = i === 9 && !alto, x = 14 + (i % cols) * W + (W - 52 * s) / 2, y = 14 + Math.floor(i / cols) * H + (alto ? 8 : 12), g = 70 * s, a = 52 * s; if (ult) return `<text x="${w / 2}" y="${y + 36}" text-anchor="middle" font-family="Calistoga" font-size="23" fill="#1c4a9c">No me lo ponga: vacío</text>`; const m = 4 * s, H2 = g - 8 * s, hc = H2 * q.cafe, hl = H2 * (q.lleno - q.cafe); return r(x + m, y + m + H2 - hc, a - m * 2, hc, 2, '#3a1a0b') + r(x + m, y + m + H2 - hc - hl, a - m * 2, hl, 2, '#fff3dc') + p(`M${x} ${y}L${x + 3 * s} ${y + g}H${x + a - 3 * s}L${x + a} ${y}`, 'none', t('#1c4a9c', 3.4 * s + 0.6)) + `<text x="${14 + (i % cols) * W + W / 2}" y="${y + g + (alto ? 13 : 23)}" text-anchor="middle" font-family="Calistoga" font-size="${alto ? (q.nombre.length > 11 ? 10.500 : 13) : 19}" fill="#1c4a9c">${q.nombre}</text>`; };
+  const gato = (x, y, co, os) => p(`M${x - 30} ${y - 8}L${x - 27} ${y - 42} ${x - 8} ${y - 27}H${x + 8}L${x + 27} ${y - 42} ${x + 30} ${y - 8}Q${x + 32} ${y + 28} ${x} ${y + 30} ${x - 32} ${y + 28} ${x - 30} ${y - 8}Z`, co) + p(`M${x} ${y - 26}V${y - 14}M${x - 9} ${y - 25}V${y - 17}M${x + 9} ${y - 25}V${y - 17}`, 'none', t(os, 4)) + ci(x - 12, y - 1, 5, '#17203a') + ci(x + 12, y - 1, 5, '#17203a') + ci(x - 10, y - 3, 1.700, '#fff') + ci(x + 14, y - 3, 1.700, '#fff') + p(`M${x - 4} ${y + 8}H${x + 4}L${x} ${y + 12}Z`, '#e0567d') + p(`M${x} ${y + 12}Q${x - 4} ${y + 18} ${x - 8} ${y + 15}M${x} ${y + 12}Q${x + 4} ${y + 18} ${x + 8} ${y + 15}`, 'none', t('#17203a', 2));
+  let juntas = ''; for (let x = W; x < cols * W; x += W) juntas += p(`M${14 + x} 14V${alto ? h - 14 : 14 + H * 3}`, 'none', t('#dbe4ea', 1.500)); for (let y = H; y < h - 28; y += H) juntas += p(`M14 ${14 + y}H${w - 14}`, 'none', t('#dbe4ea', 1.500));
+  $('#carta').innerHTML = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Azulejo con las proporciones: ${CAFES.map((q) => `${q.nombre}, ${Math.round(q.cafe * 100)} por ciento de café`).join('; ')}">${r(0, 0, w, h, 0, '#1c4a9c') + r(5, 5, w - 10, h - 10, 0, '#e7a81f') + r(9, 9, w - 18, h - 18, 0, '#fffefa') + juntas + CAFES.map(vasito).join('')}</svg>`;
+  if (turno?.tapado && modo !== 'inicio') $('#carta').insertAdjacentHTML('beforeend', `<div id="calendario"><svg viewBox="0 0 300 190" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${r(0, 0, 300, 190, 0, '#8fc7d9') + r(0, 128, 300, 62, 0, '#6fae74') + gato(112, 88, '#e8923a', '#c26a1c') + gato(188, 92, '#8d949e', '#666d78') + p('M66 118H234L218 178Q150 190 82 178Z', '#b9793a') + [130, 146, 162].map((y) => p(`M${70 + (y - 118) * 0.27} ${y}H${230 - (y - 118) * 0.27}`, 'none', `${t('#8f5722', 5)} stroke-dasharray="13 9"`)).join('') + r(58, 110, 184, 15, 8, '#d3934f') + [40, 262].map((x) => ci(x, 160, 7, '#fff') + ci(x + 12, 172, 7, '#ffe07a')).join('')}</svg><b>Febrero de 2019<small>Talleres Hermanos Peláez. Chapa y pintura</small></b></div>`);
+}
+
+// ---------- El vaso y los caños ----------
+const V = { x: 100, w: 220, y: 236, h: 330 }; // hueco del vaso; por dentro es recto
+$('#vaso').innerHTML = `<defs><linearGradient id="gc" x1="0" x2="1"><stop offset="0" stop-color="#1d0c04"/><stop offset=".3" stop-color="#4a2512"/><stop offset="1" stop-color="#220f06"/></linearGradient><linearGradient id="gl" x1="0" x2="1"><stop offset="0" stop-color="#eadfca"/><stop offset=".3" stop-color="#fffaf0"/><stop offset="1" stop-color="#e6d9c0"/></linearGradient><linearGradient id="gm" x1="0" x2="1"><stop offset="0" stop-color="#8f9ba5"/><stop offset=".35" stop-color="#f3f6f8"/><stop offset="1" stop-color="#8a96a0"/></linearGradient><clipPath id="dentro"><path d="M${V.x} ${V.y - 6}H${V.x + V.w}L${V.x + V.w - 4} ${V.y + V.h - 14}Q${V.x + V.w - 4} ${V.y + V.h} ${V.x + V.w - 20} ${V.y + V.h}H${V.x + 20}Q${V.x + 4} ${V.y + V.h} ${V.x + 4} ${V.y + V.h - 14}Z"/></clipPath></defs>
+  <g id="maquina">${r(-40, 0, 220, 58, 14, 'url(#gm)') + r(96, 50, 84, 34, 8, '#2a3038') + r(-70, 58, 180, 24, 12, '#2a3038') + p('M128 84V104Q128 112 136 112H146V130', 'none', t('#9aa6b0', 13))}</g><g id="jarra" style="transition:transform .16s;transform-origin:330px 80px">${p('M262 70L286 58H392L402 176Q402 190 388 190H306Q292 190 292 176L288 92Z', 'url(#gm)') + p('M400 84Q446 84 442 128T398 158', 'none', t('#9aa6b0', 13)) + p('M286 58H392', 'none', t('#fff', 5))}</g>
+  <rect id="chc" x="140" width="12" y="128" height="0" fill="#3a1a0b"/><rect id="chl" x="262" width="14" y="80" height="0" rx="6" fill="#fffaf0"/>
+  <g id="copa"><ellipse cx="210" cy="${V.y + V.h + 16}" rx="150" ry="20" fill="#17203a22"/>${r(66, V.y + V.h + 4, 288, 16, 8, '#fff', t('#d3dce2', 2))}<g clip-path="url(#dentro)"><rect x="${V.x}" y="${V.y - 6}" width="${V.w}" height="${V.h + 6}" fill="#ffffff59"/><rect id="lc" x="${V.x}" width="${V.w}" fill="url(#gc)"/><rect id="ll" x="${V.x}" width="${V.w}" fill="url(#gl)"/><rect id="mz" x="${V.x}" width="${V.w}" height="16" fill="#b98550"/><rect id="cr" x="${V.x}" width="${V.w}" height="9" fill="#c98f50"/></g>${p(`M${V.x - 5} ${V.y - 6}L${V.x - 1} ${V.y + V.h - 12}Q${V.x} ${V.y + V.h + 5} ${V.x + 18} ${V.y + V.h + 5}H${V.x + V.w - 18}Q${V.x + V.w} ${V.y + V.h + 5} ${V.x + V.w + 1} ${V.y + V.h - 12}L${V.x + V.w + 5} ${V.y - 6}`, 'none', t('#7f9bab', 6)) + p(`M${V.x + 22} ${V.y + 26}V${V.y + V.h - 40}`, 'none', t('#ffffffb0', 10))}<g id="raya"></g><g id="charco"></g></g>`;
+function pintaVaso() {
+  const Y = (h) => V.y + V.h * (1 - h), a = Math.min(cafe, 1.03), b = Math.min(cafe + leche, 1.03), pos = (q, y0, y1) => { const e = $(q); e.setAttribute('y', y1); e.setAttribute('height', Math.max(0, y0 - y1)); }; pos('#lc', V.y + V.h, Y(a)); pos('#ll', Y(a), Y(b)); $('#mz').setAttribute('y', Y(a) - 8); $('#mz').setAttribute('opacity', cafe > 0.02 && leche > 0.02 ? 0.75 : 0); $('#cr').setAttribute('y', Y(a) - 1); $('#cr').setAttribute('opacity', cafe > 0.02 && leche < 0.02 ? 1 : 0);
+  const s = Y(b); for (const [q, on, y] of [['#chc', echando.cafe, 128], ['#chl', echando.leche, 86]]) { $(q).setAttribute('y', y); $(q).setAttribute('height', on ? Math.max(0, s - y) : 0); } $('#jarra').style.transform = echando.leche ? 'rotate(-24deg)' : ''; 
+}
+function raya(q) { const Y = (h) => V.y + V.h * (1 - h); $('#raya').innerHTML = q && q.lleno ? p(`M${V.x - 34} ${Y(q.cafe)}H${V.x + V.w + 34}`, 'none', `${t('#d43a2f', 5)} stroke-dasharray="2 12"`) + (q.lleno > q.cafe ? p(`M${V.x - 34} ${Y(1)}H${V.x + V.w + 34}`, 'none', `${t('#1c4a9c', 5)} stroke-dasharray="2 12"`) : '') : ''; }
+
+// ---------- Clientes ----------
+const GENTE = [
+  { piel: '#e9b48c', pelo: '#3a2418', ropa: '#1f7a5a', tipo: 'corto', bigote: 1 }, { piel: '#f2c7a3', pelo: '#b9b5ae', ropa: '#a13a6b', tipo: 'mono', gafas: 1 }, { piel: '#8a5a3c', pelo: '#1a1411', ropa: '#e7a81f', tipo: 'rizos' }, { piel: '#f0bf98', pelo: '#a8481f', ropa: '#1c4a9c', tipo: 'melena' },
+  { piel: '#e2a87c', pelo: '#6b6660', ropa: '#5a6572', tipo: 'calvo', bigote: 1, gafas: 1 }, { piel: '#c98d62', pelo: '#241a16', ropa: '#d4553a', tipo: 'melena', gafas: 1 }, { piel: '#f2c9a8', pelo: '#e0b45a', ropa: '#4a8fb0', tipo: 'corto' }, { piel: '#a87148', pelo: '#2a1c15', ropa: '#efeadc', tipo: 'gorra' },
+];
+function cara(g, humor) {
+  const o = '#1d1512', pelo = { corto: p('M104 118Q98 48 160 44 222 48 216 118 206 84 160 82 114 84 104 118Z', g.pelo), mono: ci(160, 34, 27, g.pelo) + p('M102 128Q94 50 160 48 226 50 218 128 206 88 160 84 114 88 102 128Z', g.pelo), rizos: [[108, 92], [118, 62], [146, 46], [176, 46], [204, 62], [213, 92], [160, 58]].map(([x, y]) => ci(x, y, 26, g.pelo)).join(''), melena: p('M94 216Q86 50 160 44 234 50 226 216L206 210Q214 110 190 88 150 96 116 88 108 110 114 210Z', g.pelo), calvo: p('M103 132Q98 106 106 92L114 130ZM217 132Q222 106 214 92L206 130Z', g.pelo), gorra: p('M102 92Q104 42 160 40 216 42 218 92Z', '#c22f2a') + p('M100 88H232Q236 100 222 102H102Z', '#9c211d') }[g.tipo], atras = g.tipo === 'melena' ? p('M90 226Q84 50 160 44 236 50 230 226Z', g.pelo) : '';
+  const ojos = humor === 2 ? p('M128 130Q138 118 148 130M172 130Q182 118 192 130', 'none', t(o, 5)) : ci(138, 130, 6, o) + ci(182, 130, 6, o) + (humor === 0 ? p('M124 112L150 120M196 112L170 120', 'none', t(o, 6)) : p('M126 113Q138 106 150 112M170 112Q182 106 194 113', 'none', t(o, 4.500))), boca = [p('M142 182Q160 168 178 182', 'none', t(o, 5)), p('M146 176H174', 'none', t(o, 5)), p('M134 168Q160 200 186 168Z', '#fff', t(o, 4))][humor];
+  return `<svg viewBox="30 0 260 300" aria-hidden="true">${atras + p('M50 310Q52 236 118 222H202Q268 236 270 310Z', g.ropa) + p('M136 196H184V226Q160 248 136 226Z', g.piel) + p('M136 206Q160 222 184 206V214Q160 232 136 214Z', '#0002') + ci(103, 138, 13, g.piel) + ci(217, 138, 13, g.piel) + p('M104 116Q104 70 160 70 216 70 216 116V146Q216 210 160 210 104 210 104 146Z', g.piel) + pelo + ojos + p('M160 134Q170 152 158 156', 'none', t('#0003', 5)) + boca + (g.bigote ? p('M130 168Q146 154 160 162 174 154 190 168 174 174 160 170 146 174 130 168Z', g.pelo) : '') + (g.gafas ? `<g fill="#ffffff30" ${t('#17203a', 4)}><circle cx="138" cy="130" r="19"/><circle cx="182" cy="130" r="19"/></g>` : '')}</svg>`;
+}
+
+// ---------- Turno ----------
+const PIDE = [(u) => `Ponme ${u}.`, (u) => `${u[0].toUpperCase()}${u.slice(1)}, por favor.`, (u) => `Yo, ${u}.`, (u) => `Para mí ${u}, que tengo prisa.`, (u) => `Lo de siempre. ${u[0].toUpperCase()}${u.slice(1)}.`, (u) => `¿Me pones ${u}?`];
+const BIEN = [['Perfecto. Ni en mi casa.', 'Así sí.', 'Esto es servir.'], ['Muy bien.', 'Está bueno.', 'Bien, bien.'], ['Bueno. Se deja beber.', 'Pasa por eso.', 'Lo he tomado peor.']];
+let modo = 'inicio', turno = null, cola = [], k = 0, q = null, cafe = 0, leche = 0, echando = { cafe: false, leche: false }, resta = 0, bote = 0, notas = [], espera = 0, guardado = lee('una_nube', {}), gota = 0, quien = 0;
+const elige = (l) => l[Math.floor(Math.random() * l.length)], baraja = (l) => l.map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map((v) => v[1]);
+function empieza(tu) {
+  turno = tu; modo = 'juego'; const con = CAFES.filter((c) => c.id !== 'nada'); cola = tu.id === 'primero' ? ['mitad', 'solo', 'nube', ...baraja(['sombra', 'largo', 'corto', 'solocorto']), 'nada'].map((i) => CAFES.find((c) => c.id === i)) : baraja([...con, CAFES[9], ...baraja(con)].slice(0, tu.clientes)); k = -1; bote = 0; notas = []; quien = Math.floor(Math.random() * 8);
+  $('#inicio').hidden = $('#final').hidden = true; $('#turno').hidden = $('#salir').hidden = $('#botones').hidden = false; pie(); carta(); document.activeElement?.blur(); pasa();
+}
+function pasa() { k++; if (k >= cola.length) return acaba(); q = cola[k]; quien = (quien + 1 + Math.floor(Math.random() * 3)) % 8; cafe = leche = 0; echando = { cafe: false, leche: false }; resta = turno.paciencia; modo = 'llega'; espera = 0.45; $('#cliente').classList.add('fuera'); $('#cuantos').textContent = `Cliente ${k + 1} de ${cola.length}`; $('#bote').textContent = euros(bote); raya(null); $('#copa').style.opacity = 1; pintaVaso(); }
+function pide() { modo = 'pide'; $('#frase').textContent = q.id === 'nada' ? 'No me lo ponga.' : elige(PIDE)(q.un); $('#cara').innerHTML = cara(GENTE[quien], 1); $('#cliente').classList.remove('fuera'); $('#prisa').hidden = false; if (k < turno.rayas) raya(q); nota(520, { d: 0.07, vol: 0.05 }); }
+function sirve() {
+  if (modo !== 'pide') return; echando = { cafe: false, leche: false }; pintaVaso(); const j = juzga(q, cafe, leche), pasado = cafe + leche > 1.03; notas.push(j.n); bote += j.propina; reac(j.n >= 2 ? 2 : j.n === 1 ? 1 : 0, j.n ? (q.id === 'nada' ? 'Eso es. Gracias, estoy dejándolo.' : elige(BIEN[3 - j.n])) : pasado ? 'Se te ha salido. Y era camisa limpia.' : cafe + leche < 0.04 ? '¿Y el café?' : j.es.id === 'nada' ? 'Esto está casi vacío.' : `Esto es ${j.es.un}. Te he pedido ${q.id === 'nada' ? 'que no me lo pongas' : q.un}.`); nota(1900, { d: 0.12, vol: 0.06 }); if (j.n === 3) acorde([784, 988, 1175], { d: 0.12, vol: 0.06, en: 0.12, paso: 0.07 }); else if (!j.n) nota(160, { d: 0.25, tipo: 'sawtooth', vol: 0.05, en: 0.1, a: 110 });
+}
+function reac(humor, frase) { modo = 'reacciona'; espera = humor === 0 ? 2.3 : 1.35; $('#frase').textContent = frase; $('#cara').innerHTML = cara(GENTE[quien], humor); $('#prisa').hidden = true; $('#bote').textContent = euros(bote); }
+function seva() { echando = { cafe: false, leche: false }; notas.push(0); reac(0, 'Mira, me voy al de enfrente.'); }
+function acaba() {
+  modo = 'final'; const b = notas.filter((x) => x >= 2).length, tot = cola.length, mejor = Math.max(guardado[turno.id] || 0, bote), rec = bote > (guardado[turno.id] || 0); guardado[turno.id] = mejor; guarda('una_nube', guardado); marca('una-nube', `Bote de ${euros(Math.max(...Object.values(guardado)))}`);
+  $('#ftitulo').textContent = b === tot ? 'Contratado' : b >= tot * 0.7 ? 'Buen turno' : b >= tot * 0.4 ? 'Se ha intentado' : 'Prueba con el té'; $('#ftexto').textContent = `${b} de ${tot} se han ido contentos y en el bote hay ${euros(bote)}. ${b === tot ? 'El jefe ha dicho «no está mal», que en su idioma es un abrazo.' : b >= tot * 0.7 ? 'Alguno ha dejado el periódico doblado, que es buena señal.' : 'El de enfrente te manda recuerdos y un ramo de flores.'}${rec && bote ? ' Es tu mejor bote.' : ''}`;
+  $('#cliente').classList.add('fuera'); $('#salir').hidden = $('#turno').hidden = $('#botones').hidden = true; $('#final').hidden = false; $('#otra').focus({ preventScroll: true });
+}
+function menu() { modo = 'inicio'; echando = { cafe: false, leche: false }; $('#final').hidden = $('#turno').hidden = $('#salir').hidden = $('#botones').hidden = true; $('#inicio').hidden = false; $('#cliente').classList.add('fuera'); raya(null); cafe = 0.1; leche = 0.9; pintaVaso(); carta(); $('#turnos').replaceChildren(...TURNOS.map((x) => { const b = document.createElement('button'), n = document.createElement('b'), s = document.createElement('span'); b.type = 'button'; b.dataset.id = x.id; n.textContent = x.nombre; s.textContent = x.dice + (guardado[x.id] ? ` Tu mejor bote, ${euros(guardado[x.id])}.` : ''); b.append(n, s); b.addEventListener('click', () => empieza(x)); return b; })); }
+
+// ---------- Mandos ----------
+const echa = (que, on) => { if (on && modo === 'reacciona' && espera < 1) { espera = 0; return; } if (on && modo !== 'pide') return; echando[que] = on; $(`#${que}`).classList.toggle('pulsa', on); };
+for (const que of ['cafe', 'leche']) { const b = $(`#${que}`); b.addEventListener('pointerdown', (e) => { b.setPointerCapture(e.pointerId); echa(que, true); }); for (const f of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(f, () => echa(que, false)); b.addEventListener('contextmenu', (e) => e.preventDefault()); b.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); e.stopPropagation(); echa(que, true); } }); b.addEventListener('keyup', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); echa(que, false); } }); b.addEventListener('blur', () => echa(que, false)); }
+$('#servir').addEventListener('click', sirve); const TEC = { ArrowLeft: 'cafe', a: 'cafe', ArrowRight: 'leche', d: 'leche' };
+addEventListener('keydown', (e) => { if (modo === 'inicio' || modo === 'final') return; if (e.key === 'Escape') return menu(); if (TEC[e.key]) { e.preventDefault(); if (!e.repeat) echa(TEC[e.key], true); } if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); if (!e.repeat) sirve(); } }); addEventListener('keyup', (e) => { if (TEC[e.key]) echa(TEC[e.key], false); }); addEventListener('blur', () => { echa('cafe', false); echa('leche', false); });
+$('#salir').addEventListener('click', menu); $('#cambiar').addEventListener('click', menu); $('#otra').addEventListener('click', () => empieza(turno)); botonSonido($('#sonido'));
+const pie = () => document.documentElement.style.setProperty('--pie', `${$('#botones').hidden ? 130 : $('#botones').offsetHeight}px`); addEventListener('resize', () => { pie(); carta(); });
+
+let antes = performance.now();
+function cuadro(z) {
+  const dt = lim((z - antes) / 1000, 0, 0.05); antes = z;
+  if (modo === 'llega' && (espera -= dt) <= 0) pide(); else if (modo === 'reacciona' && (espera -= dt) <= 0) pasa();
+  else if (modo === 'pide') {
+    resta -= dt; const f = lim(resta / turno.paciencia, 0, 1); $('#prisa i').style.transform = `scaleX(${f})`; $('#prisa').classList.toggle('corre', f < 0.3); if (resta <= 0) seva();
+    else if (echando.cafe || echando.leche) { if (echando.cafe) cafe += 0.34 * dt; if (echando.leche) leche += 0.4 * dt; if ((gota -= dt) <= 0) { gota = 0.055; ruido({ d: 0.09, f: 480 + 900 * (cafe + leche), vol: echando.cafe ? 0.13 : 0.1, q: 2.2 }); } if (cafe + leche > 1.05) { ruido({ d: 0.3, f: 300, vol: 0.4 }); sirve(); } pintaVaso(); } else if (+$('#chc').getAttribute('height') || +$('#chl').getAttribute('height')) pintaVaso();
+  }
+  requestAnimationFrame(cuadro);
+}
+document.fonts.ready.then(carta); menu(); pie(); requestAnimationFrame(cuadro);
+window.juego = { empieza: (id) => empieza(TURNOS.find((x) => x.id === id)), echa, sirve, get estado() { return { modo, k, cafe, leche, pide: q && { id: q.id, cafe: q.cafe, lleno: q.lleno }, notas: notas.slice(), bote, resta }; } };
+</script>
+<script src="/catalogo/shared/pieza.js" data-pos="abajo-izquierda"></script>
+</body>
+</html>
