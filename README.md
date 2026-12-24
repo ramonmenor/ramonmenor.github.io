@@ -55,8 +55,8 @@ Doscientas cuarenta piezas originales sin librerías: ciento setenta landings (c
 
 Juegos agrupados por el rato que piden:
 
-- **Un minuto**: Un piso más, Cercanías, Que se va el autobús, Palmas, Una nube, Pinball Verbena, Futbolín Avenida, La rana, Canicas, Diana de dardos, Chapas, Caída de dominó, Comba y Tirar latas.
-- **Un café**: Minigolf Benisol, Correo de las islas, Brisca, Punto de cruz, Doble fila, El maletero, Petanca, Bolos del pueblo, Futbolín y Regata.
+- **Un minuto**: Un piso más, Cercanías, Que se va el autobús, Palmas, Una nube, Pinball Verbena, Futbolín Avenida, La rana, Canicas, Diana de dardos, Chapas, Caída de dominó, Comba, Tirar latas, Tiro con arco y Puestos de patos.
+- **Un café**: Minigolf Benisol, Correo de las islas, Brisca, Punto de cruz, Doble fila, El maletero, Petanca, Bolos del pueblo, Futbolín, Regata, Torre de bloques y Teleférico.
 - **Una tarde**: Parchís y dos aventuras de apuntar y hacer clic, El faro de Punta Gris y El caso del roscón.
 
 Más de la mitad usan [three.js](https://threejs.org/). Los demás son canvas, SVG y HTML.
