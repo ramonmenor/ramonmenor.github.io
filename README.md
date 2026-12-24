@@ -43,11 +43,21 @@ El proyecto está diseñado bajo un modelo de **suite de herramientas desacoplad
 
 ## 🧺 Catálogo de Landings & Componentes (`/catalogo/`)
 
-Doscientas piezas originales sin librerías: ciento treinta landings (comercio, viajes, oficios, servicios, medios, construcción, salud, automoción, hostelería, profesionales, belleza, turismo y eventos) y setenta componentes interactivos (menús, tema, formularios, avisos, scroll, carruseles y fechas), con diez piezas por categoría.
+Doscientas diez piezas originales sin librerías: ciento cuarenta landings (comercio, viajes, oficios, servicios, medios, construcción, salud, automoción, hostelería, profesionales, belleza, turismo, eventos y educación) y setenta componentes interactivos (menús, tema, formularios, avisos, scroll, carruseles y fechas), con diez piezas por categoría.
 
 - **Piezas (`public/catalogo/<slug>/`)**: un `index.html` que solo comparte con las demás las fuentes y la barra del catálogo, con `previa.webp` y `previa.mp4` para la tarjeta. Con `?limpio` en la URL se oculta la barra del catálogo.
 - **Datos (`src/data/catalogo.json`)**: de aquí salen la página, el buscador rápido y la navegación entre piezas. Para añadir una pieza, crea su carpeta y su entrada en este archivo.
 - **Fuentes (`public/catalogo/shared/fonts/`)**: alojadas en el propio sitio, con sus licencias en `LICENCIAS.md`.
+
+---
+
+## 🎲 Juegos (`/juegos/`)
+
+Ocho juegos agrupados por el rato que piden: Un piso más y Cercanías (un minuto), Minigolf Benisol, Correo de las islas, Brisca y Punto de cruz (un café), y dos aventuras de apuntar y hacer clic, El faro de Punta Gris y El caso del roscón (una tarde). Un piso más, el minigolf y el correo usan [three.js](https://threejs.org/). Los demás son canvas, SVG y HTML.
+
+- **Juegos (`public/juegos/<slug>/`)**: un `index.html` por juego, con `previa.webp` y `previa.mp4` para la tarjeta. Las reglas que se pueden probar sin pantalla van aparte (`reglas.js`, `hoyos.js`, `labores.js`, `historia.js`). Con `?limpio` se oculta la barra.
+- **Compartido (`public/juegos/shared/`)**: `juego.js` (guardado, marcas y sonido sintetizado), `escena.js` (preparación de three.js) y `three.min.js` (versión 0.188 empaquetada, licencia MIT en `three.LICENSE.txt`).
+- **Datos (`src/data/juegos.json`)**: de aquí salen la página, el buscador rápido y la navegación entre juegos. Cada juego guarda su récord en el navegador y la página lo enseña en su tarjeta.
 
 ---
 
