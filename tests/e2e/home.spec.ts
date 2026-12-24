@@ -10,7 +10,7 @@ test.describe('Página Principal y Navegación', () => {
     await expect(page.getByRole('heading', { name: 'My apps' })).toBeVisible();
   });
 
-  for (const ruta of ['/myapps/', '/catalogo/', '/programar-con-ia/', '/cv/']) {
+  for (const ruta of ['/myapps/', '/catalogo/', '/juegos/', '/programar-con-ia/', '/cv/']) {
     test(`cerrar sistema desde ${ruta} muestra el apagado y acaba en el botón de activar`, async ({ page, isMobile }) => {
       await page.goto(ruta);
       if (isMobile) await page.locator('#menu-open').click();

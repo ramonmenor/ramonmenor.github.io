@@ -67,7 +67,9 @@
   .gente li { display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: start; } .gente canvas { width: 56px; height: 56px; }
   dialog .fila { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; } dialog .boton { color: #fffdf4; background: #23264a; box-shadow: none; } dialog .boton:hover { background: #3c4180; } dialog .boton.fuerte { background: var(--rojo); } dialog button:focus-visible { outline-color: var(--rojo); }
   @media (max-width: 700px) {
-    body { font-size: 23px; } #panel { padding: 24px 14px 70px; } #dicho { grid-template-columns: 60px minmax(0, 1fr); } #cara { width: 56px; height: 56px; } #texto { font-size: 25px; } #opciones { grid-column: 1 / 3; } h1 { font-size: 58px; }
+    body { font-size: 23px; } #panel { padding: 24px 14px 70px; } #dicho { grid-template-columns: 60px minmax(0, 1fr); } #cara { width: 56px; height: 56px; } #texto { font-size: 25px; } #opciones { grid-column: 1 / 3; } #opciones .sale { width: 100%; box-shadow: inset 0 0 0 2px #4d8078, 0 9px 0 var(--verde), 0 -7px 0 var(--verde); } h1 { font-size: 58px; }
+    /* Con muchas opciones, el panel sube sobre la escena para que se vean todas */
+    #panel.muchas { margin-top: -250px; z-index: 4; }
     #hojas { grid-template-columns: 1fr; } dialog { padding: 22px 18px; }
   }
   /* Móvil tumbado: la escena a un lado y el panel al otro */
@@ -139,13 +141,13 @@ async function di(lineas) {
   libre();
 }
 function elige(ops, frase) {
-  const [q, t] = frase || ['nina', '¿Qué le digo?']; quienHabla(q, t); $('#seguir').hidden = true;
+  const [q, t] = frase || ['nina', '¿Qué le digo?']; quienHabla(q, t); $('#seguir').hidden = true; $('#panel').classList.toggle('muchas', ops.length > 7);
   return new Promise((ok) => {
     ops.forEach((o, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = `boton${o.ya ? ' ya' : ''}${o.sale ? ' sale' : ''}`; b.textContent = o.t; b.addEventListener('click', (e) => { e.stopPropagation(); nota(440, { d: 0.05, vol: 0.05 }); libre(); ok(i); }); $('#opciones').append(b); });
     $('#opciones button').focus({ preventScroll: true });
   });
 }
-function libre() { $('#dicho').hidden = true; $('#libre').hidden = $('#pie').hidden = !!P.F.fin; $('#donde').textContent = SITIOS[sitio].nombre; $('#ambiente').textContent = SITIOS[sitio].ambiente; }
+function libre() { $('#panel').classList.remove('muchas'); $('#dicho').hidden = true; $('#libre').hidden = $('#pie').hidden = !!P.F.fin; $('#donde').textContent = SITIOS[sitio].nombre; $('#ambiente').textContent = SITIOS[sitio].ambiente; }
 $('#seguir').addEventListener('click', (e) => { e.stopPropagation(); sigue?.(); });
 $('#panel').addEventListener('click', () => sigue?.());
 escena.addEventListener('pointerdown', () => { if (sigue) sigue(); else if (meta) meta.prisa = true; });
@@ -177,7 +179,7 @@ $('#pista').addEventListener('click', async () => { if (ocupado) return; ocupado
 // ---------- Cosas que se tocan ----------
 let botones = [], encima = null;
 const caja = (c) => (typeof c.caja === 'function' ? c.caja(j) : c.caja);
-function rotula() { const t = encima && !ocupado && !enPortada ? encima.nombre : ''; $('#rotulo').textContent = elegido ? (t ? `Usar ${OBJETOS[elegido].toLowerCase()} con: ${t.toLowerCase()}` : `Usar ${OBJETOS[elegido].toLowerCase()} con…`) : t; }
+function rotula() { if (ocupado || enPortada) { $('#rotulo').textContent = ''; return; } const t = encima ? encima.nombre : ''; $('#rotulo').textContent = elegido ? (t ? `Usar ${OBJETOS[elegido].toLowerCase()} con: ${t.toLowerCase()}` : `Usar ${OBJETOS[elegido].toLowerCase()} con…`) : t; }
 function montaCosas() {
   botones.forEach((b) => b.el.remove()); encima = null;
   botones = enPortada ? [] : SITIOS[sitio].cosas.map((c) => {

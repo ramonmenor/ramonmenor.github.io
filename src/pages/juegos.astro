@@ -2,7 +2,7 @@
 import BaseHead from "../components/BaseHead.astro";
 import juegos from "../data/juegos.json";
 
-const descripcion = "Ocho juegos pequeños hechos para el navegador, sin anuncios ni librerías externas: desde un minuto hasta una tarde entera.";
+const descripcion = "Ocho juegos pequeños hechos para el navegador, sin anuncios ni rastreo: desde un minuto hasta una tarde entera.";
 const ratos = [
   { id: "minuto", titulo: "Para un minuto" },
   { id: "cafe", titulo: "Para un café" },
@@ -92,28 +92,32 @@ const claseFiltro = "filtro w-full flex justify-between gap-3 text-left px-3 py-
           {ratos.map((r) => (
             <section class="grupo mt-14" data-grupo={r.id} aria-labelledby={`h-${r.id}`}>
               <h2 id={`h-${r.id}`} class="text-xl font-black tracking-tight mb-5">{r.titulo}</h2>
-              <div class="grid gap-6 grid-cols-1 md:grid-cols-2">
+              <div class={`mesa mesa-${r.id}`}>
                 {r.juegos.map((j) => (
                   <article
-                    class="juego group relative flex flex-col justify-between p-6 border border-cyan-500/30 bg-cyan-400/[0.03] hover:border-cyan-300 focus-within:border-cyan-300 transition-colors"
+                    class="juego group relative border border-cyan-500/30 bg-cyan-400/[0.03] hover:border-cyan-300 focus-within:border-cyan-300 transition-colors"
                     data-rato={j.rato}
                     data-genero={j.genero}
                     data-slug={j.slug}
                     data-texto={[j.titulo, j.genero, j.dura, j.gesto, j.desc, ...j.tecnicas].join(" ")}
                   >
-                    <div>
-                      <div class="flex items-baseline justify-between gap-4">
+                    <div class="medio relative overflow-hidden bg-cyan-400/5">
+                      <img src={`/juegos/${j.slug}/previa.webp`} alt="" width="960" height="600" loading={r.id === "minuto" ? "eager" : "lazy"} decoding="async" class="absolute inset-0 w-full h-full object-cover" />
+                      <video data-src={`/juegos/${j.slug}/previa.mp4`} muted loop playsinline preload="none" tabindex="-1" aria-hidden="true" class="absolute inset-0 w-full h-full object-cover opacity-0"></video>
+                    </div>
+                    <div class="ficha flex flex-col p-5 sm:p-6">
+                      <div class="flex flex-wrap items-baseline justify-between gap-x-4">
                         <h3 class="text-2xl font-bold tracking-tight group-hover:text-cyan-300 transition-colors">
                           <a href={`/juegos/${j.slug}/index.html`} class="enlace">{j.titulo}</a>
                         </h3>
                         <span class="shrink-0 font-mono text-xs text-cyan-200/70">{j.dura}</span>
                       </div>
-                      <p class="mt-2 font-semibold text-cyan-300 text-sm">{j.genero} · {j.gesto}</p>
+                      <p class="mt-2 font-semibold text-cyan-300 text-sm">{j.genero}, {j.gesto.toLowerCase()}</p>
                       <p class="mt-3 text-[15px] text-cyan-100/75 leading-relaxed max-w-prose">{j.desc}</p>
-                    </div>
-                    <div class="mt-5 pt-3 border-t border-cyan-900/40 flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-cyan-200/70">
-                      <span>{j.tecnicas.join(", ")}</span>
-                      <span class="marca text-cyan-300 font-semibold" hidden></span>
+                      <div class="mt-auto pt-5 flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-cyan-200/70">
+                        <span>{j.tecnicas.join(", ")}</span>
+                        <span class="marca text-cyan-300 font-semibold" hidden></span>
+                      </div>
                     </div>
                   </article>
                 ))}
@@ -135,6 +139,25 @@ const claseFiltro = "filtro w-full flex justify-between gap-3 text-left px-3 py-
       .enlace::after { content: ""; position: absolute; inset: 0; z-index: 1; }
       .enlace:focus-visible { outline: none; }
       .juego:has(.enlace:focus-visible) { outline: 2px solid var(--rm-cyan); outline-offset: 6px; }
+      .juego video { transition: opacity 0.25s ease; }
+      .juego.en-marcha video { opacity: 1; }
+      /* Cuanto más rato pide un juego, más sitio ocupa */
+      .mesa { display: grid; gap: 1.5rem; }
+      .juego[hidden] { display: none !important; }
+      .medio { aspect-ratio: 16 / 10; }
+      @media (min-width: 768px) {
+        .mesa-cafe { grid-template-columns: 1fr 1fr; }
+        .mesa-cafe .juego { display: grid; grid-template-rows: auto 1fr; }
+        .mesa-tarde .juego { display: grid; grid-template-columns: 1.7fr 1fr; }
+        .mesa-tarde .juego:nth-child(even) { grid-template-columns: 1fr 1.7fr; }
+        .mesa-tarde .juego:nth-child(even) .medio { order: 1; }
+        .mesa-minuto .juego { display: grid; grid-template-columns: 1fr 1.4fr; }
+        .mesa-minuto .medio { aspect-ratio: auto; }
+      }
+      @media (min-width: 1280px) {
+        .mesa-minuto { grid-template-columns: 1fr 1fr; }
+        .mesa-minuto .juego { grid-template-columns: 1fr 1.1fr; }
+      }
     </style>
 
     <script>
@@ -162,8 +185,36 @@ const claseFiltro = "filtro w-full flex justify-between gap-3 text-left px-3 py-
         });
       } catch { /* sin almacenamiento */ }
 
-      // Filtros
+      // Vista previa: al pasar por encima, o la más centrada en pantallas táctiles, como en el catálogo
       const cards = [...document.querySelectorAll<HTMLElement>('.juego')];
+      const ahorro = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+      if (!ahorro && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        let activa: HTMLElement | null = null;
+        const poner = (c: HTMLElement | null) => {
+          if (c === activa) return;
+          activa?.classList.remove('en-marcha');
+          activa?.querySelector('video')?.pause();
+          activa = c;
+          const v = c?.querySelector('video');
+          if (!c || !v) return;
+          if (!v.src) v.src = v.dataset.src!;
+          v.currentTime = 0;
+          v.play().then(() => { if (activa === c) c.classList.add('en-marcha'); else v.pause(); }).catch(() => {});
+        };
+        const quitar = (c: HTMLElement) => { if (activa === c) poner(null); };
+        if (matchMedia('(hover: hover)').matches) {
+          cards.forEach((c) => { c.addEventListener('pointerenter', () => poner(c)); c.addEventListener('pointerleave', () => quitar(c)); });
+        } else {
+          const franja = new IntersectionObserver((es) => es.forEach((e) => {
+            const c = e.target.closest<HTMLElement>('.juego')!;
+            if (e.isIntersecting) poner(c); else quitar(c);
+          }), { rootMargin: '-42% 0px -42% 0px' });
+          cards.forEach((c) => franja.observe(c.querySelector('.medio')!));
+        }
+        cards.forEach((c) => { c.addEventListener('focusin', () => poner(c)); c.addEventListener('focusout', () => quitar(c)); });
+      }
+
+      // Filtros
       const grupos = [...document.querySelectorAll<HTMLElement>('.grupo')];
       const filtros = [...document.querySelectorAll<HTMLButtonElement>('.filtro')];
       const q = document.getElementById('q') as HTMLInputElement;

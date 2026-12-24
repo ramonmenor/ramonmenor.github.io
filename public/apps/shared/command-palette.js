@@ -1,4 +1,4 @@
-// Buscador rápido (⌘K / Ctrl+K o la tecla «/»): abre cualquier app o pieza del catálogo, resuelve cálculos y lanza acciones.
+// Buscador rápido (⌘K / Ctrl+K o la tecla «/»): abre cualquier app, pieza del catálogo o juego, resuelve cálculos y lanza acciones.
 // Necesita auth-guard.js (catálogo), quick-answers.js y app-icons.js.
 (function () {
   // La portada es solo la pantalla de activación
@@ -40,16 +40,23 @@
     }));
   }
 
-  // Las piezas del catálogo se piden una sola vez, al abrir el buscador, y solo salen al buscar
+  // Las piezas del catálogo y los juegos se piden una sola vez, al abrir el buscador, y solo salen al buscar
   let pieces = null;
   function loadPieces() {
     if (pieces) return;
     pieces = [];
-    fetch('/catalogo/indice.json').then((r) => (r.ok ? r.json() : [])).then((all) => {
-      pieces = all.map((p) => ({
-        title: p.titulo, hint: p.tipo, href: `/catalogo/${p.slug}/index.html`, piece: true,
-        words: `catalogo ${p.categoria} ${p.objeto} ${p.regla} ${p.desc}`,
-      }));
+    const pide = (url) => fetch(url).then((r) => (r.ok ? r.json() : []));
+    Promise.all([pide('/catalogo/indice.json'), pide('/juegos/indice.json')]).then(([all, juegos]) => {
+      pieces = [
+        ...all.map((p) => ({
+          title: p.titulo, hint: p.tipo, href: `/catalogo/${p.slug}/index.html`, piece: true,
+          words: `catalogo ${p.categoria} ${p.objeto} ${p.regla} ${p.desc}`,
+        })),
+        ...juegos.map((j) => ({
+          title: j.titulo, hint: 'Juego', href: `/juegos/${j.slug}/index.html`, piece: true,
+          words: `juegos ${j.genero} ${j.gesto} ${j.desc}`,
+        })),
+      ];
       if (!root.hidden && input.value) render();
     }).catch(() => { pieces = null; });
   }
