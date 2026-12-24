@@ -1,20 +1,10 @@
 ---
-import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-
 interface Props {
   title: string;
   description: string;
 }
 
 const { title, description } = Astro.props;
-
-// La caché guarda estos archivos 4 horas: con la huella del contenido en la
-// dirección, una página nueva nunca carga un script antiguo.
-const shared = (file: string) => {
-  const hash = createHash('sha1').update(readFileSync(`public/apps/shared/${file}`)).digest('hex').slice(0, 8);
-  return `/apps/shared/${file}?v=${hash}`;
-};
 ---
 
 <meta charset="utf-8" />
@@ -35,12 +25,12 @@ const shared = (file: string) => {
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 
 <!-- Paleta, modo claro/oscuro, catálogo de apps (y service worker) y buscador rápido: compartidos con /apps -->
-<link rel="stylesheet" href={shared('tokens.css')} />
-<script is:inline src={shared('theme.js')}></script>
-<script is:inline src={shared('app-icons.js')}></script>
-<script is:inline src={shared('auth-guard.js')}></script>
-<script is:inline src={shared('quick-answers.js')} defer></script>
-<script is:inline src={shared('command-palette.js')} defer></script>
+<link rel="stylesheet" href="/apps/shared/tokens.css" />
+<script is:inline src="/apps/shared/theme.js"></script>
+<script is:inline src="/apps/shared/app-icons.js"></script>
+<script is:inline src="/apps/shared/auth-guard.js"></script>
+<script is:inline src="/apps/shared/quick-answers.js" defer></script>
+<script is:inline src="/apps/shared/command-palette.js" defer></script>
 
 <!-- Primary Meta Tags -->
 <title>{title}</title>
