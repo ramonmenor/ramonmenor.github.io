@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pie Derecho, podología</title>
+<meta name="description" content="Podología en Badajoz: uñas, durezas, plantillas y estudio de la pisada. Dale la vuelta a tu zapato y te decimos cómo pisas.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root { --a: #ffc928; --t: #1a1712; --v: #1f7a5a; --nav: var(--a); --ag-on: var(--t); --ag-r: 14px; --foco: #1f7a5a; }
+  body { font: 500 19px/1.5 "Rubik", sans-serif; font-weight: 400; color: var(--t); background: var(--a); }
+  h1, h2, h3 { font-family: "Paytone One", sans-serif; font-weight: 400; line-height: 1; letter-spacing: -.02em; } h1 { font-size: clamp(52px, 9.4vw, 160px); } h2 { font-size: clamp(34px, 4.8vw, 72px); } h3 { font-size: 27px; }
+  .p { padding-inline: clamp(18px, 6vw, 96px); position: relative; } header { display: flex; justify-content: space-between; align-items: center; padding-block: 22px; } .logo { font: 400 25px "Paytone One", sans-serif; text-decoration: none; } .nav { display: flex; gap: 26px; font-weight: 500; }
+  .pasos { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; } .pasos > g { opacity: .1; transition: opacity .4s; } .pasos > g.ya { opacity: 1; }
+  .ini { padding-block: 5vh 90px; } .ini p { max-width: 24em; font-size: 22px; margin-top: 26px; }
+  .suela { background: #fff; border-radius: 50px; margin-inline: clamp(8px, 2vw, 30px); padding-block: 70px; } .suelas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 34px; } .suelas svg { width: 100%; height: 300px; } .suelas .radio > span { display: block; border-radius: 30px; padding: 20px; text-align: center; background: #f4f0e4; font-weight: 500; } .suelas input:checked + span { background: var(--v); color: #fff; } .dx { display: grid; grid-template-columns: 1fr 1.4fr; gap: 30px; margin-top: 34px; min-height: 130px; align-items: start; }
+  .carta { padding-block: 100px; } .carta ul { margin-top: 36px; } .carta li { display: grid; grid-template-columns: 1.1fr 1.5fr auto; gap: 26px; align-items: baseline; padding: 18px 0; border-top: 4px solid; } .carta li b { font: 400 34px "Paytone One", sans-serif; }
+  .zapa { background: var(--v); color: #fff; padding-block: 90px; } .zapa ul { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 30px; } .zapa li { background: #fff; color: var(--t); border-radius: 60px; padding: 14px 26px; font-size: 21px; } .zapa li.no { background: transparent; color: #fff; box-shadow: inset 0 0 0 3px #fff; text-decoration: line-through; text-decoration-thickness: 3px; }
+  .cita { padding-block: 100px; } .cita form { display: grid; gap: 20px; max-width: 760px; margin-top: 28px; } .cita .f { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; } .cita input:not([type=radio]) { display: block; width: 100%; padding: 15px; border: 4px solid var(--t); border-radius: 14px; background: #fff; margin-top: 4px; } .cita label:not(.radio) { font-weight: 500; } .boton { font: 400 23px "Paytone One", sans-serif; background: var(--t); color: var(--a); padding: 18px 30px; border-radius: 14px; justify-self: start; } .boton:hover { background: var(--v); color: #fff; }
+  footer { background: var(--t); color: #fff; padding-block: 28px; display: flex; flex-wrap: wrap; gap: 6px 40px; }
+  @media (max-width: 860px) { .suelas { gap: 8px; } .suelas svg { height: 170px; } .suelas .radio > span { padding: 12px 6px; font-size: 15px; border-radius: 18px; } .dx, .carta li, .cita .f { grid-template-columns: 1fr; gap: 8px; } .pasos { display: none; } .suela { border-radius: 30px; } }
+</style>
+</head>
+<body>
+<header class="p"><a class="logo" href="#">Pie Derecho</a><nav class="nav"><a href="#suela">Cómo pisas</a><a href="#carta">Precios</a><a href="#cita">Cita</a></nav></header>
+<main>
+  <section class="ini p"><svg class="pasos" id="pa" aria-hidden="true" viewBox="0 0 1280 620" preserveAspectRatio="none"></svg><h1>Llevas 30 años sin mirártelos</h1><p>Los pies dan unos 8.000 pasos al día y nadie les pregunta nada. Nosotros sí. Podología en Badajoz desde 1998.</p></section>
+  <section class="suela p" id="suela"><h2>Dale la vuelta a tu zapato</h2><p style="margin-top:12px">Coge el que más usas y busca dónde está gastado.</p><form id="f"><div class="suelas" id="su"></div></form><div class="dx" role="status"><h3 id="dt"></h3><p id="dp"></p></div></section>
+  <section class="carta p" id="carta"><h2>Lo que hacemos y lo que vale</h2><ul><li><h3>Quiropodia</h3><span>Uñas, durezas y callos. Sales andando de otra manera.</span><b>30 €</b></li><li><h3>Uña encarnada</h3><span>Se cura de verdad, con anestesia local y en veinte minutos.</span><b>160 €</b></li><li><h3>Papilomas</h3><span>Los de la piscina. De una a cuatro sesiones.</span><b>35 €</b></li><li><h3>Estudio de la pisada</h3><span>En cinta, con cámaras y descalzo. Te llevas el informe.</span><b>60 €</b></li><li><h3>Plantillas a medida</h3><span>En una semana. Revisión al mes incluida.</span><b>175 €</b></li><li><h3>Pie diabético</h3><span>Revisión cada tres meses. Aquí no se espera a que duela.</span><b>28 €</b></li></ul></section>
+  <section class="zapa p"><h2>Zapatos que aprobamos</h2><ul><li>El que dobla por los dedos, no por el medio</li><li>El que compras por la tarde</li><li>Un dedo de sobra delante</li><li class="no">«Ya cederá»</li><li class="no">Chanclas para todo agosto</li><li>Tacón de tres centímetros</li><li class="no">Los de la boda, estrenados en la boda</li></ul></section>
+  <section class="cita p" id="cita"><h2>Entra con buen pie</h2><form data-ok="Apuntado, {nombre}. Te vemos el {dia} a las {hora}. No hace falta que te pintes las uñas."><div id="ag"></div><div class="f"><label>Nombre<input name="nombre" required></label><label>Teléfono<input type="tel" name="tel" required pattern="[0-9 ]{9,13}"></label></div><button class="boton">Coger cita</button></form></section>
+</main>
+<footer class="p"><span>Clínica Pie Derecho. Avenida de Huelva, Badajoz</span><span>924 00 00 00</span><span>También vamos a residencias y domicilios</span></footer>
+<script src="../shared/web.js"></script>
+<script>
+  const { $, $$, calc, agenda, quieto } = W, pie = (l) => `<path transform="scale(${l} 1)" fill="#1a1712" d="M-6-46c20-4 30 14 26 40-3 18-8 24-7 42 2 24-8 34-19 34s-20-10-18-34c1-16-6-26-8-44-3-22 6-34 26-38z"/><g transform="scale(${l} 1)" fill="#1a1712"><circle cx="16" cy="-62" r="10"/><circle cx="-1" cy="-65" r="7"/><circle cx="-14" cy="-60" r="6"/><circle cx="-25" cy="-52" r="5"/><circle cx="-33" cy="-42" r="4.5"/></g>`;
+  $('#pa').setAttribute('preserveAspectRatio', 'xMaxYMid meet'); $('#pa').innerHTML = [0, 1, 2, 3, 4, 5].map((i) => `<g transform="translate(${830 + i * 82} ${600 - i * 62 + (i % 2 ? -70 : 20)}) rotate(48) scale(.72)">${pie(i % 2 ? 1 : -1)}</g>`).join(''); $$('#pa g[transform^=translate]').forEach((g, i) => setTimeout(() => g.classList.add('ya'), quieto ? 0 : 500 + i * 420));
+  const S = [['Gastado por dentro', 'Pisas hacia dentro', 'Pronador. El arco se hunde y la rodilla lo nota antes que tú. Muchas veces basta con ejercicios y buen calzado; si no, plantillas.', '#suela'], ['Gastado por igual', 'Pisas neutro', 'Enhorabuena. No necesitas plantillas, aunque te las hayan ofrecido en una feria. Ven solo si algo duele.'], ['Gastado por fuera', 'Pisas hacia fuera', 'Supinador. Son los de los esguinces y las durezas en el borde. Conviene un estudio, sobre todo si corres.']], g = ['M62 60q20 50 8 110q-6 40 0 80h28q6-60 2-100q0-60-6-100z', 'M40 56q34-26 68 0l-6 30q-28-10-56 0zM52 262q22-12 44 0v26q-22 16-44 0z', 'M34 70q-10 60 4 110q10 40 8 90h22q0-60-10-100q-10-50 2-100z'];
+  $('#su').innerHTML = S.map((s, i) => `<label class="radio"><input type="radio" name="s" value="${i}" ${i === 1 ? 'checked' : ''}><span><svg viewBox="0 0 150 320" aria-hidden="true"><path fill="#fff" stroke="#1a1712" stroke-width="5" d="M74 14c34 0 48 34 44 78-2 34-12 50-12 88 0 30 8 48 6 80-2 32-18 46-38 46s-36-14-38-46c-2-34 4-52 0-84C32 138 20 122 20 86c0-42 20-72 54-72z"/><path fill="#ff7a3c" d="${g[i]}"/><path stroke="#1a1712" stroke-width="3" d="M40 210h62M38 224h64M30 110h80M34 124h74"/></svg>${s[0]}</span></label>`).join('');
+  calc($('#f'), ({ s }) => { $('#dt').textContent = S[s][1]; $('#dp').textContent = S[s][2]; }); agenda($('#ag'), { dias: 6, cierra: [0, 6] });
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

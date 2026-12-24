@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Luz Ferrer, electricista</title>
+<meta name="description" content="Electricista autorizada en Alicante. Averías, boletines, cargadores de coche e iluminación, con los precios a la vista.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root { --caja: #e4e7ea; --negro: #15181c; --azul: #0b4fd1; --lampara: #ffd76a; --nav: #fff; --foco: #ff7a00; }
+  body { font: 400 18px/1.5 "Barlow Condensed", "Arial Narrow", sans-serif; font-weight: 500; font-size: 21px; color: var(--negro); background: #fff; transition: background .25s, color .25s; }
+  h1, h2, h3, b, strong { font-weight: 700; } h1 { font-size: clamp(52px, 7.8vw, 124px); line-height: .88; letter-spacing: -.02em; } h2 { font-size: clamp(40px, 5vw, 76px); line-height: .92; letter-spacing: -.01em; }
+  header, section, footer { padding-inline: clamp(18px, 5vw, 76px); } header { display: flex; justify-content: space-between; align-items: center; padding-block: 20px; } .logo { font-size: 28px; font-weight: 700; text-decoration: none; } .nav { display: flex; gap: 30px; } .nav a { text-decoration: none; border-bottom: 3px solid var(--lampara); }
+  .cuadro { padding-block: 20px 70px; } .cuadro > p { max-width: 32em; margin: 18px 0 34px; }
+  .caja { background: var(--caja); border-radius: 14px; padding: clamp(14px, 2.4vw, 34px); box-shadow: inset 0 0 0 2px #b9bfc6, inset 0 -8px 0 #cdd2d8; display: grid; grid-template-columns: 1.1fr 1fr; gap: 30px; }
+  .carril { display: flex; gap: 4px; padding: 26px 0; background: linear-gradient(#0000 calc(50% - 14px), #aab1b9 0 calc(50% + 14px), #0000 0); align-items: center; }
+  .iga { flex: 1; min-width: 0; background: #fbfbfa; border-radius: 5px; box-shadow: 0 2px 0 #9aa2ab, inset 0 0 0 1.5px #c2c8ce; padding: 12px 6px; display: grid; justify-items: center; gap: 14px; text-align: center; font-size: 17px; line-height: 1.05; }
+  .iga i { width: 34px; height: 74px; border-radius: 4px; background: #d5dade; position: relative; box-shadow: inset 0 2px 5px #7c858f; } .iga i::before { content: ""; position: absolute; inset: 5px 5px 38px; border-radius: 3px; background: var(--azul); box-shadow: 0 3px 0 #06327f; transition: transform .12s; } .iga[aria-pressed="false"] i::before { transform: translateY(31px); background: #59636e; box-shadow: 0 -3px 0 #363d45; } .iga.gen i::before { background: #d3202a; box-shadow: 0 3px 0 #7d0b12; }
+  .iga span { min-height: 2.2em; display: grid; align-content: center; } .iga:hover { background: #fff; }
+  .pantalla { background: var(--negro); color: #fff; border-radius: 8px; padding: 26px; min-height: 270px; display: grid; align-content: space-between; gap: 18px; transition: background .2s; } .pantalla h2 { font-size: clamp(34px, 3.4vw, 52px); color: var(--lampara); } .pantalla p:last-child { font-size: 26px; font-weight: 700; }
+  .apagado { background: #050607; color: #40474f; } .apagado .caja { filter: brightness(.35); } .apagado .iga.gen { filter: brightness(2.6); } .apagado .logo, .apagado .nav a { border-color: #333; } .apagado .linterna { opacity: 1; }
+  .linterna { position: fixed; inset: 0; pointer-events: none; opacity: 0; z-index: 5; background: radial-gradient(circle 190px at var(--x, 50%) var(--y, 40%), rgb(255 240 190 / .35), transparent); }
+  .tarifas { background: var(--lampara); padding-block: 80px; display: grid; grid-template-columns: 1fr 1.3fr; gap: 50px; } .apagado .tarifas, .apagado .boletin, .apagado .cita { background: #0a0b0d; } .tarifas dl > div { display: flex; justify-content: space-between; gap: 20px; border-top: 3px solid; padding: 13px 0; font-size: 25px; } .tarifas dd { font-weight: 700; white-space: nowrap; } .tarifas p { margin-top: 18px; max-width: 22em; }
+  .boletin { padding-block: 90px; display: grid; grid-template-columns: 1.2fr 1fr; gap: 60px; align-items: center; } .boletin ul { margin-top: 26px; } .boletin li { padding: 10px 0 10px 34px; position: relative; } .boletin li::before { content: ""; position: absolute; left: 0; top: 19px; width: 18px; height: 9px; border: solid var(--azul); border-width: 0 0 4px 4px; rotate: -45deg; }
+  .cita { background: var(--azul); color: #fff; padding-block: 80px; display: grid; grid-template-columns: 1fr 1fr; gap: 50px; --fallo: var(--lampara); } .cita form { display: grid; gap: 18px; } .cita input, .cita select { display: block; width: 100%; padding: 12px 14px; margin-top: 4px; border: 0; background: #fff; color: var(--negro); border-radius: 5px; } .boton { background: var(--lampara); color: var(--negro); font-weight: 700; font-size: 25px; padding: 14px 24px; border-radius: 5px; justify-self: start; } .boton:hover { background: #fff; }
+  footer { padding-block: 30px; display: flex; flex-wrap: wrap; gap: 8px 40px; }
+  @media (max-width: 860px) { .caja, .tarifas, .boletin, .cita { grid-template-columns: 1fr; } .carril { padding: 10px 0; } .iga { font-size: 14px; padding: 10px 2px; } .iga i { width: 28px; } }
+</style>
+</head>
+<body>
+<div class="linterna"></div>
+<header><a class="logo" href="#">Luz Ferrer</a><nav class="nav"><a href="#tarifas">Precios</a><a href="#boletin">Boletín eléctrico</a><a href="#cita">Que venga</a></nav></header>
+<main>
+  <section class="cuadro">
+    <h1>Me llamo Luz y soy electricista</h1>
+    <p>Lo del nombre fue antes que lo del oficio. Este es mi cuadro: sube un interruptor y te cuento qué hago y cuánto cobro.</p>
+    <div class="caja"><div class="carril" id="carril"></div><div class="pantalla" role="status"><h2 id="que"></h2><p id="cual"></p><p id="cuanto"></p></div></div>
+  </section>
+  <section class="tarifas" id="tarifas"><div><h2>Lo que cobro</h2><p>Con IVA. Si al llegar veo que es más, te lo digo antes de sacar el destornillador.</p></div>
+    <dl><div><dt>Venir y mirar, en Alicante ciudad</dt><dd>30 €</dd></div><div><dt>Hora de trabajo</dt><dd>38 €</dd></div><div><dt>Punto de luz o enchufe nuevo</dt><dd>45 €</dd></div><div><dt>Cambiar el cuadro entero</dt><dd>desde 390 €</dd></div><div><dt>Domingos y noches</dt><dd>+ 25 €</dd></div></dl></section>
+  <section class="boletin" id="boletin"><div><h2>¿Te piden el boletín?</h2><p style="margin-top:18px">Es el papel que dice que tu instalación es segura. Lo firma una instaladora autorizada, y yo lo soy. Lo necesitas si:</p><ul><li>Das de alta la luz en una casa que lleva tiempo sin ella</li><li>Quieres subir la potencia y tu boletín es viejo</li><li>La instalación tiene más de veinte años</li></ul><p style="margin-top:20px"><strong>120 € en un piso.</strong> Lo tienes en 48 horas, y la compañía lo acepta a la primera.</p></div>
+    <svg viewBox="0 0 400 380" role="img" aria-label="Un enchufe con cara de sorpresa"><rect x="60" y="40" width="280" height="280" rx="36" fill="#e4e7ea"/><rect x="60" y="40" width="280" height="280" rx="36" fill="none" stroke="#15181c" stroke-width="7"/><circle cx="200" cy="180" r="98" fill="#fff" stroke="#15181c" stroke-width="7"/><circle cx="162" cy="172" r="15" fill="#15181c"/><circle cx="238" cy="172" r="15" fill="#15181c"/><path d="M193 82h14v22h-14zM193 256h14v22h-14z" fill="#0b4fd1"/><path d="M182 226q18 18 36 0" fill="none" stroke="#15181c" stroke-width="7" stroke-linecap="round"/></svg></section>
+  <section class="cita" id="cita"><div><h2>Cuéntame qué falla y voy</h2><p style="margin-top:18px;max-width:24em">De lunes a viernes, de 8:00 a 19:00. Si huele a quemado, baja el general y llama: 965 00 00 00.</p></div>
+    <form data-ok="Apuntado, {nombre}. Te llamo hoy mismo para lo de «{asunto}»."><label>Tu nombre<input name="nombre" required autocomplete="name"></label><label>Teléfono<input name="tel" type="tel" required pattern="[0-9 ]{9,13}" autocomplete="tel"></label><label>Qué te pasa<select name="asunto" required><option value="">Elige</option><option>Saltan los plomos</option><option>Un enchufe no va</option><option>Necesito un boletín</option><option>Cargador para el coche</option><option>Otra cosa</option></select></label><button class="boton">Llámame</button></form></section>
+</main>
+<footer><span>Luz Ferrer Climent, instaladora autorizada</span><span>Alicante, San Vicente y Mutxamel</span></footer>
+<script src="../shared/web.js"></script>
+<script>
+  const { $, $$ } = W, S = [['General', '', '', ''], ['Averías', 'Averías', 'Saltan los plomos, un enchufe chispea o media casa a oscuras. Busco el fallo y lo dejo arreglado en la misma visita casi siempre.', '30 € la salida y 38 € la hora'], ['Obra nueva', 'Instalación nueva', 'Cables, cuadro, enchufes donde de verdad los vas a usar y un plano para que dentro de diez años alguien sepa qué hay detrás de la pared.', 'Desde 2.900 € un piso de 80 m²'], ['Coche', 'Cargador de coche', 'Lo pongo en tu plaza de garaje, aviso a la comunidad por escrito y te tramito la ayuda que haya en ese momento.', 'Desde 890 €, con el cargador'], ['Luces', 'Iluminación', 'Miro cómo usas cada habitación y pongo la luz donde haces cosas, no en el centro del techo por costumbre.', '45 € el punto de luz'], ['Boletín', 'Boletín eléctrico', 'Reviso, arreglo lo que no cumpla y firmo. Si no hay que tocar nada, no toco nada.', '120 € en un piso']];
+  let on = 1; const car = $('#carril'); car.innerHTML = S.map((s, i) => `<button type="button" class="iga ${i ? '' : 'gen'}" aria-pressed="${i < 2}"><span>${s[0]}</span><i></i></button>`).join('');
+  function pon() { const g = car.children[0].getAttribute('aria-pressed') === 'true'; document.body.classList.toggle('apagado', !g); $('#que').textContent = g ? S[on][1] : 'Has bajado el general'; $('#cual').textContent = g ? S[on][2] : 'Nadie ha salido herido. Súbelo cuando quieras, o llámame y lo subo yo.'; $('#cuanto').textContent = g ? S[on][3] : 'Subirlo tú: gratis'; }
+  car.addEventListener('click', (e) => { const b = e.target.closest('.iga'); if (!b) return; const i = [...car.children].indexOf(b); if (!i) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); else { on = i; [...car.children].forEach((c, k) => { if (k) c.setAttribute('aria-pressed', k === i); }); } pon(); });
+  addEventListener('pointermove', (e) => { $('.linterna').style.cssText = `--x:${e.clientX}px;--y:${e.clientY}px`; }); pon();
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sala de Estar, psicología</title>
+<meta name="description" content="Consulta de psicología en Granada y por videollamada. Empieza por la frase que más se parece a lo que te pasa.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root { --bruma: #dbe4e6; --t: #26383d; --luz: #f3e2b8; --teja: #a4512f; --nav: var(--bruma); --foco: #a4512f; }
+  body { font: 400 21px/1.65 "Literata", serif; color: var(--t); background: var(--bruma); transition: background 1.2s; }
+  h1, h2 { font-weight: 300; letter-spacing: -.03em; line-height: 1.1; } h1 { font-size: clamp(38px, 5.4vw, 78px); } h2 { font-size: clamp(30px, 3.4vw, 46px); }
+  .c { max-width: 780px; margin: auto; padding-inline: 24px; } header { max-width: 780px; margin: auto; padding: 34px 24px; display: flex; justify-content: space-between; align-items: baseline; } .logo { font-size: 23px; text-decoration: none; font-weight: 500; } .nav { display: flex; gap: 26px; font-size: 18px; } .nav a { text-underline-offset: 6px; text-decoration-thickness: 1px; }
+  .ini { padding-top: 7vh; } .ini > p { margin-top: 22px; max-width: 32em; }
+  .frases { margin: 44px 0 0; display: grid; } .frases span { display: block; padding: 17px 0; font-size: clamp(23px, 2.7vw, 34px); line-height: 1.25; letter-spacing: -.02em; border-bottom: 1px solid #9fb2b7; font-weight: 300; transition: padding .3s; } .frases .radio:hover span { padding-left: 14px; } .frases input:checked + span { font-weight: 500; padding-left: 14px; color: var(--teja); }
+  .resp { margin: 40px 0 0; min-height: 13em; } .resp p + p { margin-top: 18px; }
+  .ventana { margin: 90px auto; width: min(100%, 1100px); } .ventana svg { width: 100%; height: auto; }
+  .primera { padding-bottom: 90px; } .primera ol { margin-top: 26px; display: grid; gap: 22px; } .primera li { padding-left: 34px; position: relative; } .primera li::before { content: ""; position: absolute; left: 0; top: .72em; width: 16px; height: 1px; background: var(--t); }
+  .oscuro { background: var(--t); color: #eaf0f0; padding: 90px 0; } .gente { display: grid; gap: 34px; margin-top: 34px; } .gente h3 { font-weight: 500; font-size: 26px; letter-spacing: -.02em; } .gente p { opacity: .88; }
+  .pag { padding-block: 90px; } .pag dl { display: grid; grid-template-columns: 1fr auto; gap: 14px 24px; margin-top: 26px; } .pag dt, .pag dd { border-bottom: 1px solid #9fb2b7; padding-bottom: 14px; }
+  .esc { background: var(--luz); padding: 90px 0; } .esc form { margin-top: 26px; font-size: clamp(23px, 2.6vw, 33px); line-height: 1.9; font-weight: 300; letter-spacing: -.02em; } .esc input, .esc select { border: 0; border-bottom: 2px solid var(--t); background: transparent; padding: 0 6px; width: 9em; max-width: 100%; font-weight: 500; } .esc select { width: auto; } .esc button { background: var(--t); color: #fff; font-size: 20px; font-weight: 500; padding: 14px 28px; border-radius: 4px; line-height: 1.3; margin-top: 24px; display: block; } .esc label { display: inline; }
+  .aviso { background: var(--teja); color: #fff; padding: 26px 0; font-size: 19px; } footer { padding: 30px 0; font-size: 17px; }
+</style>
+</head>
+<body>
+<header><a class="logo" href="#">Sala de Estar</a><nav class="nav"><a href="#primera">La primera vez</a><a href="#gente">Quiénes somos</a><a href="#pag">Precio</a><a href="#esc">Escribirnos</a></nav></header>
+<main>
+  <section class="ini c"><h1>No hace falta que sepas explicarlo</h1><p>Mucha gente retrasa meses la primera cita porque no encuentra las palabras. Elige la frase que más se acerque. Con eso basta para empezar.</p>
+    <form id="f"><fieldset class="frases" id="fr"><legend class="oculto">Qué te pasa</legend></fieldset></form><div class="resp" role="status"><p id="r1"></p><p id="r2"></p></div></section>
+  <div class="ventana"><svg viewBox="0 0 1100 420" role="img" aria-label="Una sala con dos butacas, una lámpara y una ventana"><path fill="#c5d3d6" d="M0 330h1100v90H0z"/><path fill="#f3e2b8" d="M690 40h230v210H690z"/><path stroke="#26383d" stroke-width="5" fill="none" d="M690 40h230v210H690zM805 40v210M690 145h230"/><path fill="#fff" opacity=".45" d="M690 330 560 420h340l90-90z"/><g fill="#a4512f"><path d="M250 210q0-50 60-50t60 50v70H250z"/><path d="M226 250q0-20 22-20t22 20v50h80v-50q0-20 22-20t22 20v90H226z"/></g><path stroke="#26383d" stroke-width="6" d="M240 340v22M380 340v22M500 340v22M640 340v22"/><g fill="#5d7f78"><path d="M510 210q0-50 60-50t60 50v70H510z"/><path d="M486 250q0-20 22-20t22 20v50h80v-50q0-20 22-20t22 20v90H486z"/></g><path stroke="#26383d" stroke-width="5" d="M140 362V130M110 362h60"/><path fill="#f3e2b8" d="M100 130l18-60h44l18 60z"/><path stroke="#26383d" stroke-width="4" fill="none" d="M410 330h54M437 330v32"/><path fill="#fff" d="M426 312h20v18h-20z"/></svg></div>
+  <section class="primera c" id="primera"><h2>Cómo es la primera vez</h2><ol><li>Dura una hora. Hay dos butacas, agua y pañuelos que nadie mira raro.</li><li>Te preguntamos qué te trae y qué te gustaría que cambiara. Si no lo sabes, también es una respuesta.</li><li>Al final te decimos si podemos ayudarte, con quién y más o menos en cuánto tiempo. Si no somos la consulta adecuada, te damos el nombre de otra.</li><li>No tienes que decidir nada ese día.</li></ol></section>
+  <section class="oscuro" id="gente"><div class="c"><h2>Quiénes somos</h2><div class="gente"><div><h3>Carmen Ávila</h3><p>Ansiedad, sueño y duelo. Trabaja despacio y te pone deberes pequeños.</p></div><div><h3>Rafael Montes</h3><p>Parejas y familias. Antes fue maestro doce años, y se nota.</p></div><div><h3>Inés Roldán</h3><p>Adolescentes y primeros años de adulto. Atiende también por videollamada, en español e inglés.</p></div></div></div></section>
+  <section class="pag c" id="pag"><h2>Lo que cuesta</h2><dl><dt>Sesión individual, 55 minutos</dt><dd>60 €</dd><dt>Pareja o familia, 80 minutos</dt><dd>80 €</dd><dt>Menores de 25 años o en paro</dt><dd>45 €</dd></dl><p style="margin-top:20px">Si no puedes venir, avisa con un día y no se cobra. Hacemos factura para tu seguro.</p></section>
+  <section class="esc" id="esc"><div class="c"><h2>Escríbenos en una frase</h2><form data-ok="Gracias, {nombre}. Te contestará una persona, no un sistema, en menos de un día."><label>Me llamo <input name="nombre" required aria-label="Nombre"></label>, <label>prefiero <select name="modo" aria-label="Modo"><option>ir a la consulta</option><option>por videollamada</option></select></label> y me podéis escribir a <label><input type="email" name="correo" required aria-label="Correo" placeholder="tu correo"></label>.<button>Enviar</button></form></div></section>
+  <div class="aviso"><div class="c"><strong>Si estás en peligro o piensas en hacerte daño, no esperes a una cita.</strong> Llama al 024, gratis y a cualquier hora, o al 112.</div></div>
+</main>
+<footer><div class="c">Sala de Estar, centro sanitario. Cuesta de Gomérez, Granada. De lunes a viernes, de 9:00 a 21:00.</div></footer>
+<script src="../shared/web.js"></script>
+<script>
+  const { $, calc } = W, F = [['Me despierto a las cuatro y ya no me duermo', 'Suele ser la cabeza intentando resolver de noche lo que no cabe de día. Se trabaja bien y se nota en pocas semanas.', 'Empezarías con Carmen, los martes o jueves.', '#cfdbe4'], ['No me apetece nada, ni lo que me gustaba', 'No es pereza ni falta de voluntad. Si dura más de dos semanas, merece que alguien lo mire contigo.', 'Empezarías con Carmen o con Inés, según tu horario.', '#dbe4e6'], ['Discutimos siempre por lo mismo', 'Casi nunca es por eso. Se puede venir en pareja o de uno en uno, lo que os sea más fácil.', 'Empezaríais con Rafael, también a última hora de la tarde.', '#ead9d2'], ['Me falta el aire y dicen que no tengo nada', 'El corazón y los pulmones están bien, pero lo que sientes es real. La ansiedad tiene tratamiento y no es de por vida.', 'Empezarías con Carmen esta misma semana.', '#d6e4dc'], ['Se ha muerto alguien', 'No hay que superarlo ni pasar página. Hay que hacerle un sitio, y a veces ayuda tener dónde hablar de esa persona.', 'Empezarías con Carmen. Sin prisa.', '#d9d9e6'], ['Me preocupa mi hijo', 'Ven tú primero, sin que él lo sepa si hace falta. Muchas veces se avanza así.', 'Empezarías con Inés.', '#efe3c6'], ['No lo sé', 'Es la respuesta más frecuente. Ven y lo averiguamos.', 'Te atenderá quien tenga hueco antes, normalmente en cuatro días.', '#dbe4e6']];
+  $('#fr').insertAdjacentHTML('beforeend', F.map((x, i) => `<label class="radio"><input type="radio" name="q" value="${i}" ${i === 6 ? 'checked' : ''}><span>${x[0]}</span></label>`).join(''));
+  calc($('#f'), ({ q }) => { $('#r1').textContent = F[q][1]; $('#r2').textContent = F[q][2]; document.body.style.background = F[q][3]; });
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tabique, reformas integrales con precio cerrado</title>
+<meta name="description" content="Reformas integrales de pisos con precio cerrado y calendario por gremios. Calcula tu reforma tocando el plano.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="stylesheet" href="../shared/web.css">
+<style>
+  :root { --yeso: #e9ece8; --muro: #1d2722; --amarillo: #f5b90a; --gris: #56635b; --nav: var(--yeso); --ag-on: var(--muro); }
+  body { font: 400 18px/1.55 "Schibsted Grotesk", sans-serif; color: var(--muro); background: var(--yeso); }
+  .w { max-width: 1240px; margin: auto; padding-inline: clamp(20px, 4vw, 48px); }
+  header { display: flex; align-items: center; justify-content: space-between; padding-block: 22px; } .logo { font-weight: 900; font-size: 26px; letter-spacing: -.04em; text-decoration: none; border-left: 9px solid var(--amarillo); padding-left: 10px; line-height: 1; }
+  .nav { display: flex; gap: 28px; font-weight: 500; font-size: 16px; } .nav a { text-decoration: none; } .nav a:hover { text-decoration: underline; text-underline-offset: 5px; }
+  h1, h2 { font-weight: 800; letter-spacing: -.035em; line-height: 1.02; } h1 { font-size: clamp(40px, 5.2vw, 74px); } h2 { font-size: clamp(32px, 3.6vw, 52px); }
+  .inicio { display: grid; grid-template-columns: 5fr 7fr; gap: 40px 56px; padding-block: 34px 70px; align-items: start; }
+  .inicio p { max-width: 27em; margin: 20px 0; }
+  .total { background: var(--muro); color: #fff; padding: 24px; margin-top: 28px; } .total b { display: block; font-size: clamp(38px, 4.4vw, 60px); font-weight: 800; letter-spacing: -.04em; line-height: 1; } .total p { margin: 10px 0 18px; }
+  .boton { display: inline-block; background: var(--amarillo); color: var(--muro); font-weight: 700; padding: 14px 22px; text-decoration: none; } .boton:hover { background: #ffd04d; }
+  .calidad { display: flex; gap: 0; margin-top: 14px; } .calidad label { flex: 1; } .calidad span { display: block; padding: 11px 8px; text-align: center; font-weight: 600; border: 2px solid var(--muro); margin-left: -2px; } .calidad input:checked + span { background: var(--muro); color: #fff; }
+  .plano { background: #fff; padding: clamp(10px, 2vw, 26px); } .plano svg { width: 100%; height: auto; }
+  .hab { cursor: pointer; } .hab rect { fill: #fff; transition: fill .2s; } .hab:hover rect { fill: #fdf0c8; } .hab[aria-checked="true"] rect { fill: var(--amarillo); } .hab text { font-size: 17px; font-weight: 700; fill: var(--muro); } .hab .m { font-weight: 400; font-size: 14px; } .hab:focus-visible { outline: none; } .hab:focus-visible rect { stroke: #0a57d6; stroke-width: 6; }
+  .muros { stroke: var(--muro); stroke-width: 10; fill: none; stroke-linecap: square; } .fino { stroke: var(--muro); stroke-width: 1.5; fill: none; pointer-events: none; }
+  .obra { background: #fff; padding-block: 90px; } .obra > .w > p { max-width: 36em; margin-top: 16px; }
+  .gantt { margin-top: 44px; display: grid; gap: 6px; } .gantt li { display: grid; grid-template-columns: 170px 1fr; align-items: center; } .gantt div { display: grid; grid-template-columns: repeat(12, 1fr); background: repeating-linear-gradient(90deg, #d9deda 0 1px, transparent 1px calc(100% / 12)); } .gantt i { font-style: normal; background: var(--muro); color: #fff; padding: 9px 12px; font-size: 15px; line-height: 1.25; } .gantt li:nth-child(3n+2) i { background: var(--amarillo); color: var(--muro); } .gantt li:nth-child(3n) i { background: #8fa197; color: #10170f; }
+  .semanas { grid-template-columns: 170px 1fr; font-size: 14px; color: var(--gris); display: grid; } .semanas div { display: grid; grid-template-columns: repeat(12, 1fr); }
+  .hechas { padding-block: 90px; } .hechas table { width: 100%; margin-top: 36px; } .hechas th, .hechas td { text-align: left; padding: 18px 14px 18px 0; border-bottom: 1.5px solid var(--muro); vertical-align: baseline; } .hechas tbody th { font-size: clamp(20px, 2vw, 27px); font-weight: 700; letter-spacing: -.02em; } .hechas thead th { font-size: 15px; font-weight: 500; color: var(--gris); padding-block: 8px; }
+  .incluye { background: var(--amarillo); padding-block: 80px; } .incluye .w { display: grid; grid-template-columns: 1fr 1fr; gap: 50px; } .incluye li { padding: 11px 0; border-top: 1.5px solid var(--muro); } .incluye ul { margin-top: 24px; }
+  .visita { background: var(--muro); color: #fff; padding-block: 90px; --fallo: #ffd04d; --ag-on: var(--amarillo); --ag-txt: var(--muro); } .visita .w { display: grid; grid-template-columns: 1fr 1fr; gap: 50px; } .visita form { display: grid; gap: 20px; } .visita label:not(.radio) { font-weight: 600; } .visita input:not([type=radio]) { display: block; width: 100%; margin-top: 6px; padding: 13px; background: #fff; color: var(--muro); border: 0; } .visita p { max-width: 28em; margin-top: 18px; }
+  footer { padding-block: 34px; font-size: 16px; } footer .w { display: flex; flex-wrap: wrap; gap: 10px 40px; }
+  @media (max-width: 860px) { body { font-size: 17px; } .inicio, .incluye .w, .visita .w { grid-template-columns: 1fr; } .gantt li, .semanas { grid-template-columns: 1fr; } .gantt { gap: 12px; } .gantt i { font-size: 0; padding: 12px; } .semanas > span { display: none; } .hechas thead { display: none; } .hechas tr { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1.5px solid var(--muro); padding: 14px 0; } .hechas tbody th { grid-column: 1 / -1; } .hechas th, .hechas td { border: 0; padding: 3px 0; } }
+</style>
+</head>
+<body>
+<header class="w"><a class="logo" href="#">Tabique</a><nav class="nav"><a href="#obra">Cómo va una obra</a><a href="#hechas">Reformas hechas</a><a href="#incluye">Qué incluye</a><a href="#visita">Pedir visita</a></nav></header>
+<main>
+  <section class="inicio w">
+    <div>
+      <h1>El precio, antes de tirar un tabique</h1>
+      <p>Reformamos pisos completos en Zaragoza con precio cerrado por contrato. Marca en el plano lo que quieres cambiar y te damos una cifra ahora mismo.</p>
+      <form id="calculo"><fieldset><legend><b>Acabados</b></legend><div class="calidad"><label class="radio"><input type="radio" name="q" value="0.85"><span>Sencillos</span></label><label class="radio"><input type="radio" name="q" value="1" checked><span>Medios</span></label><label class="radio"><input type="radio" name="q" value="1.4"><span>Altos</span></label></div></fieldset></form>
+      <div class="total" role="status"><b id="precio"></b><p id="plazo"></p><a class="boton" href="#visita">Pedir visita para cerrarlo</a></div>
+    </div>
+    <div class="plano">
+      <svg viewBox="0 0 700 560" role="group" aria-label="Plano de un piso de 82 metros. Marca las estancias que quieres reformar">
+        <g id="habs"></g>
+        <path class="muros" d="M10 10H690V550H10ZM270 10V130M270 180V230M10 230H170M220 230H400M400 10V80M400 130V230M470 230H690M430 550V400M430 350V300H480M530 300H690M250 550V420M250 370V300M10 300H60M110 300H330M380 300H430"/>
+        <path class="fino" d="M30 30h90v40H30zM125 30h60v40h-60zM140 36h30v28h-30zM45 42a8 8 0 1 0 .1 0M70 42a8 8 0 1 0 .1 0M290 30h44v54h-44zM300 40h24v34h-24zM350 30h34v30h-34zM430 60h150v60H430zM440 60v60M600 110a30 30 0 1 0 .1 0M30 440h130v90H30zM30 440h34v90H30zM300 440h100v90H300zM300 495h100M520 420h140v110H520zM622 420v110M270 130a50 50 0 0 1 50 50M400 80a50 50 0 0 1-50 50M170 230a50 50 0 0 0 50-50"/>
+      </svg>
+    </div>
+  </section>
+  <section class="obra" id="obra"><div class="w">
+    <h2>Doce semanas, y sabes quién viene en cada una</h2>
+    <p>Así va una reforma completa de 80 m². Una sola persona coordina a todos los gremios y te llama los viernes con lo hecho y lo que toca.</p>
+    <ul class="gantt" id="gantt"></ul>
+    <div class="semanas" aria-hidden="true"><span></span><div id="sem"></div></div>
+  </div></section>
+  <section class="hechas w" id="hechas">
+    <h2>Lo que costaron las últimas cuatro</h2>
+    <table><thead><tr><th>Piso</th><th>Superficie</th><th>Presupuestado</th><th>Pagado al final</th><th>Tiempo</th></tr></thead><tbody>
+      <tr><th scope="row">Calle Delicias, de 1964</th><td>74 m²</td><td>48.300 €</td><td>48.300 €</td><td>11 semanas</td></tr>
+      <tr><th scope="row">Ático en Torrero</th><td>61 m²</td><td>52.900 €</td><td>52.900 €</td><td>13 semanas</td></tr>
+      <tr><th scope="row">Dos pisos unidos en Las Fuentes</th><td>128 m²</td><td>91.700 €</td><td>94.150 €, por una bajante rota que se añadió con tu firma</td><td>17 semanas</td></tr>
+      <tr><th scope="row">Baño y cocina en Actur</th><td>19 m²</td><td>21.400 €</td><td>21.400 €</td><td>5 semanas</td></tr>
+    </tbody></table>
+  </section>
+  <section class="incluye" id="incluye"><div class="w">
+    <div><h2>Va en el precio</h2><ul><li>Proyecto, licencia de obra y tasas</li><li>Escombros y contenedor</li><li>Protección del portal y del ascensor</li><li>Boletines de luz y agua</li><li>Limpieza final</li><li>Dos años de garantía, por escrito</li></ul></div>
+    <div><h2>No va, y te lo decimos ya</h2><ul><li>Muebles sueltos y cortinas</li><li>Electrodomésticos, si no los pides</li><li>Averías de la comunidad que aparezcan al abrir</li><li>Alquiler mientras dura la obra</li></ul></div>
+  </div></section>
+  <section class="visita" id="visita"><div class="w">
+    <div><h2>Vamos, medimos y te lo dejamos firmado</h2><p>La visita dura una hora y es gratis. En siete días tienes el presupuesto cerrado y el calendario con fechas.</p></div>
+    <form data-ok="Hecho, {nombre}. Vamos el {dia} a las {hora} a {calle}."><div id="agenda"></div><label>Nombre<input name="nombre" required autocomplete="name"></label><label>Dirección del piso<input name="calle" required autocomplete="street-address"></label><label>Teléfono<input name="tel" type="tel" required pattern="[0-9 ]{9,13}" autocomplete="tel"></label><button class="boton">Reservar la visita</button></form>
+  </div></section>
+</main>
+<footer><div class="w"><span>Tabique Reformas, S. L.</span><span>Camino de las Torres, Zaragoza</span><span>Lunes a viernes, de 8:00 a 18:00</span></div></footer>
+<script src="../shared/web.js"></script>
+<script>
+  const { $, $$, eur, calc, agenda } = W;
+  const H = [['Cocina', 12, 11800, 3, 10, 10, 260, 220, 1], ['Baño', 6, 6900, 2, 270, 10, 130, 220, 1], ['Salón', 26, 9600, 2, 400, 10, 290, 220, 1], ['Pasillo', 7, 2400, 1, 10, 230, 680, 70, 0], ['Dormitorio', 13, 4300, 1, 10, 300, 240, 250, 0], ['Estudio', 9, 3200, 1, 250, 300, 180, 250, 0], ['Dormitorio grande', 15, 5100, 1, 430, 300, 260, 250, 0]];
+  $('#habs').innerHTML = H.map(([n, m, , , x, y, w, h, s]) => `<g class="hab" role="checkbox" tabindex="0" aria-checked="${!!s}" aria-label="${n}, ${m} metros"><rect x="${x}" y="${y}" width="${w}" height="${h}"/><text x="${x + w / 2}" y="${y + h * (h > 220 ? .24 : h > 100 ? .8 : .45)}" text-anchor="middle">${n}<tspan class="m" x="${x + w / 2}" dy="21">${m} m²</tspan></text></g>`).join('');
+  const suma = calc($('#calculo'), ({ q }) => {
+    const L = $$('.hab').map((g, i) => g.getAttribute('aria-checked') === 'true' ? H[i] : null).filter(Boolean), t = L.reduce((a, h) => a + h[2], 0) * q * (L.length > 5 ? .93 : 1), s = Math.ceil(L.reduce((a, h) => a + h[3], 0) * .9 + (L.length ? 2 : 0));
+    $('#precio').textContent = L.length ? eur(Math.round(t / 100) * 100) : 'Marca algo'; $('#plazo').textContent = L.length ? `Unas ${s} semanas para ${L.reduce((a, h) => a + h[1], 0)} m². IVA aparte.${L.length > 5 ? ' Al ser casi todo el piso, baja un 7 %.' : ''}` : 'Toca una estancia del plano.';
+  });
+  $$('.hab').forEach((g) => { const va = () => { g.setAttribute('aria-checked', g.getAttribute('aria-checked') !== 'true'); suma(); }; g.onclick = va; g.onkeydown = (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); va(); } }; });
+  $('#gantt').innerHTML = [['Derribo', 1, 1, 'Cinco días de ruido'], ['Albañilería', 2, 3, 'Tabiques y rozas'], ['Fontanería', 3, 2, 'Agua y desagües'], ['Electricidad', 3, 3, 'Cuadro nuevo'], ['Alicatado y suelos', 6, 3, 'Se pisa el jueves'], ['Carpintería', 8, 2, 'Puertas y armarios'], ['Pintura', 10, 2, 'Dos manos'], ['Cocina y remates', 11, 2, 'Y te damos las llaves']].map(([n, a, d, t]) => `<li><b>${n}</b><div><i style="grid-column:${a} / span ${d}">${t}</i></div></li>`).join('');
+  $('#sem').innerHTML = Array.from({ length: 12 }, (_, i) => `<span>${i + 1}</span>`).join('');
+  agenda($('#agenda'), { dias: 5, cierra: [0, 6], horas: ['8:30', '10:00', '12:00', '16:00'] });
+</script>
+<script src="../shared/pieza.js"></script>
+</body>
+</html>
