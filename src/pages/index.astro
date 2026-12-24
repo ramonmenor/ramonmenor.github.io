@@ -14,6 +14,13 @@ const apagado = [
   "Apagando buscador rápido",
   "Sistema apagado",
 ];
+const presentacion = [
+  { valor: "19", etiqueta: "Apps propias" },
+  { valor: "210", etiqueta: "Piezas de catálogo" },
+  { valor: "9", etiqueta: "Juegos" },
+  { valor: "100%", etiqueta: "En tu navegador" },
+];
+const categorias = "Utilidades · Finanzas · Seguridad · Developer · Diseño · Productividad · DevOps";
 ---
 
 <!doctype html>
@@ -32,7 +39,7 @@ const apagado = [
       }
     </script>
   </head>
-  <body class="bg-void text-cyan-50 min-h-screen antialiased overflow-hidden">
+  <body class="bg-void text-cyan-50 min-h-screen antialiased">
 
     <!-- Fondo: campo de partículas en canvas que reacciona al ratón -->
     <canvas id="field" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
@@ -62,17 +69,52 @@ const apagado = [
       </div>
     </div>
 
-    <!-- Centro: botón de activación -->
-    <main id="page" class="relative z-10 min-h-screen flex flex-col items-center justify-center px-6 opacity-0">
-      <button
-        id="voice-btn"
-        type="button"
-        class="sfx group relative px-14 py-6 font-mono text-base md:text-lg font-black uppercase tracking-[0.3em] text-cyan-300 border border-cyan-400/60 bg-cyan-400/5 shadow-[0_0_40px_rgb(var(--c-cyan-400)/0.25),inset_0_0_30px_rgb(var(--c-cyan-400)/0.08)] hover:bg-cyan-400/15 hover:shadow-[0_0_60px_rgb(var(--c-cyan-400)/0.45),inset_0_0_40px_rgb(var(--c-cyan-400)/0.15)] transition-all duration-300"
-      >
-        <span class="absolute -top-px -left-px w-5 h-5 border-t-2 border-l-2 border-cyan-300"></span>
-        <span class="absolute -bottom-px -right-px w-5 h-5 border-b-2 border-r-2 border-cyan-300"></span>
-        <span id="voice-label">Activar sistema</span>
-      </button>
+    <!-- Centro: interfaz de presentación y botón de activación -->
+    <main id="page" class="relative z-10 min-h-screen flex flex-col items-center justify-center px-6 py-10 opacity-0">
+      <div class="w-full max-w-2xl flex flex-col items-center text-center">
+
+        <p class="presenta-item font-mono text-[10px] md:text-xs uppercase tracking-[0.3em] text-cyan-400" style="animation-delay:60ms">
+          ● Suite personal // ramonmenor.es
+        </p>
+
+        <h1 class="presenta-item mt-4 text-4xl sm:text-5xl md:text-6xl font-black tracking-tighter" style="animation-delay:140ms">
+          Ramón Menor
+        </h1>
+
+        <p class="presenta-item mt-4 max-w-lg text-sm md:text-base text-cyan-100/70 leading-relaxed" style="animation-delay:220ms">
+          Un taller personal de micro-aplicaciones que funcionan en tu navegador.
+          Sin servidores, sin cuentas y sin rastreo.
+        </p>
+
+        <div class="presenta-item mt-8 w-full grid grid-cols-2 sm:grid-cols-4 gap-px bg-cyan-900/40 border border-cyan-900/40" style="animation-delay:300ms">
+          {presentacion.map((dato) => (
+            <div class="bg-void/90 px-3 py-4 flex flex-col items-center gap-1">
+              <span class="text-2xl md:text-3xl font-black tracking-tight text-cyan-300 tabular-nums">{dato.valor}</span>
+              <span class="font-mono text-[9px] md:text-[10px] uppercase tracking-[0.2em] text-cyan-200/70">{dato.etiqueta}</span>
+            </div>
+          ))}
+        </div>
+
+        <p class="presenta-item mt-4 font-mono text-[9px] md:text-[10px] uppercase tracking-[0.2em] text-cyan-200/60" style="animation-delay:360ms">
+          {categorias}
+        </p>
+
+        <button
+          id="voice-btn"
+          type="button"
+          class="presenta-item sfx group relative mt-8 px-12 py-5 md:px-14 md:py-6 font-mono text-base md:text-lg font-black uppercase tracking-[0.3em] text-cyan-300 border border-cyan-400/60 bg-cyan-400/5 shadow-[0_0_40px_rgb(var(--c-cyan-400)/0.25),inset_0_0_30px_rgb(var(--c-cyan-400)/0.08)] hover:bg-cyan-400/15 hover:shadow-[0_0_60px_rgb(var(--c-cyan-400)/0.45),inset_0_0_40px_rgb(var(--c-cyan-400)/0.15)] transition-all duration-300"
+          style="animation-delay:440ms"
+        >
+          <span class="absolute -top-px -left-px w-5 h-5 border-t-2 border-l-2 border-cyan-300"></span>
+          <span class="absolute -bottom-px -right-px w-5 h-5 border-b-2 border-r-2 border-cyan-300"></span>
+          <span id="voice-label">Activar sistema</span>
+        </button>
+
+        <p class="presenta-item mt-5 font-mono text-[9px] md:text-[10px] uppercase tracking-[0.2em] text-cyan-200/60" style="animation-delay:520ms">
+          My apps · Catálogo · Juegos · Guía IA · CV
+        </p>
+
+      </div>
     </main>
 
     <!-- Secuencia de entrada: círculos que se abren y mensaje -->
@@ -95,6 +137,14 @@ const apagado = [
       :global(html[data-cerrando]) .al-cerrar { display: block; }
       :global(html[data-cerrando]) #loader-bar { background: var(--rm-danger); box-shadow: 0 0 12px var(--rm-danger-line); }
       @keyframes bootIn { to { opacity: 1; } }
+
+      /* Presentación: las piezas entran escalonadas al abrirse la portada */
+      .presenta-item { opacity: 0; animation: presentaIn 0.6s cubic-bezier(0.16,1,0.3,1) forwards; }
+      @keyframes presentaIn { to { opacity: 1; transform: translateY(0); } }
+      .presenta-item { transform: translateY(12px); }
+      @media (prefers-reduced-motion: reduce) {
+        .presenta-item { animation: none; opacity: 1; transform: none; }
+      }
 
       /* Secuencia de entrada: anillos que se expanden y mensaje */
       #entering { opacity: 0; transition: opacity 0.4s ease; clip-path: circle(0% at 50% 50%); }

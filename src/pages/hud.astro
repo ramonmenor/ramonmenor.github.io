@@ -63,8 +63,10 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
       </div>
     </div>
 
-    <!-- Fondo: retícula + scanlines -->
+    <!-- Fondo: retícula, scanlines, haz de barrido y halos -->
     <div class="hud-grid-bg" aria-hidden="true"></div>
+    <div class="hud-glow-orb" aria-hidden="true"></div>
+    <div class="hud-beam" aria-hidden="true"></div>
     <div class="hud-scanlines" aria-hidden="true"></div>
 
     <!-- Marco con esquinas -->
@@ -73,16 +75,23 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
       <header class="hud-top">
         <div class="hud-top-cell">
           <span class="hud-eyebrow">● HUD // RAMONMENOR</span>
-          <span id="hud-clock" class="hud-clock">--:--:--</span>
+          <div class="hud-clock-row">
+            <span id="hud-clock" class="hud-clock">--:--:--</span>
+            <span class="hud-live"><i></i> EN LÍNEA</span>
+          </div>
+          <span class="hud-eyebrow dim">UPTIME <b id="hud-uptime-head" class="hud-dim-val">00:00:00</b></span>
         </div>
         <div class="hud-top-cell">
           <span class="hud-eyebrow" id="hud-date">-- / -- / ----</span>
-          <span class="hud-eyebrow dim" id="hud-hex">OX00F1 3A42</span>
+          <span class="hud-hex" id="hud-hex">OX00F1 3A42</span>
+          <span class="hud-eyebrow dim">SESIÓN // LOCAL · SIN RASTREO</span>
         </div>
         <div class="hud-top-cell hud-top-right">
-          <span class="hud-eyebrow dim">MÓDULOS</span>
-          <span class="hud-big-n" id="hud-modcount">{APP_COUNT}</span>
-          <button type="button" class="hud-home" data-palette-open>BUSCAR</button>
+          <span class="hud-count">
+            <span class="hud-eyebrow dim">MÓDULOS</span>
+            <span class="hud-big-n" id="hud-modcount">{APP_COUNT}</span>
+          </span>
+          <button type="button" class="hud-home" data-palette-open>BUSCAR <span data-palette-key></span></button>
           <button type="button" class="hud-home" data-theme-toggle>◑ CLARO</button>
           <a href="/myapps/" class="hud-home">← MY APPS</a>
         </div>
@@ -90,19 +99,60 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
 
       <!-- Franja superior: pantallas de datos -->
       <section class="hud-screens" aria-hidden="true">
-        <div class="hscreen" data-screen="1"><div class="hscreen-data">001 · IONFIELD ARRAY</div><div class="hscreen-body"><span class="hbar"></span><span class="hbar short"></span><span class="hbar"></span><span class="hbar short"></span></div><div class="hscreen-tag">SCANNING</div></div>
-        <div class="hscreen" data-screen="2"><div class="hscreen-data">SIG · 99.7%</div><div class="hscreen-body"><span class="hdot"></span><span class="hdot d2"></span><span class="hdot d3"></span><span class="hdot"></span></div><div class="hscreen-tag">ACTIVE</div></div>
-        <div class="hscreen" data-screen="3"><div class="hscreen-data">CORE TEMP · 36.2°</div><div class="hscreen-body"><span class="hbar short"></span><span class="hbar"></span><span class="hbar short"></span></div><div class="hscreen-tag">NOMINAL</div></div>
-        <div class="hscreen" data-screen="4"><div class="hscreen-data">UPLINK · ESTABLE</div><div class="hscreen-body"><span class="heq"></span><span class="heq"></span><span class="heq"></span><span class="heq"></span></div><div class="hscreen-tag">ONLINE</div></div>
+        <div class="hscreen" data-screen="1">
+          <div class="hscreen-data">001 · IONFIELD ARRAY</div>
+          <div class="hscreen-body"><span class="hbar"></span><span class="hbar short"></span><span class="hbar"></span><span class="hbar short"></span></div>
+          <div class="hscreen-tag">SCANNING</div>
+        </div>
+        <div class="hscreen" data-screen="2">
+          <div class="hscreen-data">SIG · 99.7%</div>
+          <div class="hscreen-body hscreen-dots"><span class="hdot"></span><span class="hdot d2"></span><span class="hdot d3"></span><span class="hdot"></span></div>
+          <div class="hscreen-tag">ACTIVE</div>
+        </div>
+        <div class="hscreen" data-screen="3">
+          <div class="hscreen-data">CORE TEMP · 36.2°</div>
+          <div class="hscreen-body"><span class="hbar short"></span><span class="hbar"></span><span class="hbar short"></span></div>
+          <div class="hscreen-tag">NOMINAL</div>
+        </div>
+        <div class="hscreen" data-screen="4">
+          <div class="hscreen-data">UPLINK · ESTABLE</div>
+          <div class="hscreen-body hscreen-bars"><span class="hsig"></span><span class="hsig"></span><span class="hsig"></span><span class="hsig"></span></div>
+          <div class="hscreen-tag">ONLINE</div>
+        </div>
+        <div class="hscreen" data-screen="5">
+          <div class="hscreen-data">RENDER · FPS</div>
+          <div class="hscreen-body hscreen-metric"><b id="hud-fps">--</b><small>fps</small></div>
+          <div class="hscreen-tag">ESTABLE</div>
+        </div>
+        <div class="hscreen" data-screen="6">
+          <div class="hscreen-data">SESIÓN · ACTIVA</div>
+          <div class="hscreen-body hscreen-metric"><b id="hud-uptime-screen" class="hscreen-small">00:00:00</b></div>
+          <div class="hscreen-tag">LOCAL</div>
+        </div>
       </section>
 
-      <!-- Contenido: filtros + módulos + medidores -->
+      <!-- Osciloscopio: onda en vivo -->
+      <section class="hud-scope" aria-hidden="true">
+        <div class="scope-bar">
+          <span class="scope-title">▸ MONITOR DE SEÑAL // CANAL 01</span>
+          <span class="scope-readout">
+            FREC <b id="scope-freq">4.20</b> kHz
+            <span class="sep">/</span>
+            AMP <b id="scope-amp">87</b>%
+          </span>
+        </div>
+        <canvas id="scope"></canvas>
+      </section>
+
+      <!-- Contenido: filtros + módulos + instrumentación -->
       <section class="hud-body">
 
         <aside class="hud-rail">
           <p class="rail-title">MÓDULOS // FILTRO</p>
+          <input id="mod-search" class="hud-search" type="search" placeholder="Buscar módulo…" autocomplete="off" autofocus />
           <div class="rail-list" id="rail-list"></div>
           <p class="rail-showing">MOSTRANDO <span id="rail-count">{APP_COUNT}</span>/{APP_COUNT}</p>
+          <p id="rail-empty" class="rail-empty" hidden>Sin coincidencias</p>
         </aside>
 
         <div class="hud-modules">
@@ -111,6 +161,7 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
               <div class="mod-group-head">
                 <span class="mod-letter">{g.key}</span>
                 <span class="mod-group-name">{g.name}</span>
+                <span class="mod-count">{g.apps.length}</span>
                 <span class="mod-hex">{g.hex}</span>
               </div>
               <div class="mod-row">
@@ -142,10 +193,21 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
             </svg>
             <div class="big-gauge-core"><span id="gauge-pct">87</span><small>%</small></div>
           </div>
+
           <div class="eq" aria-hidden="true"></div>
           <p class="rail-title">CARGA // <span id="eq-val">32%</span></p>
 
-          <div class="planet-sys" aria-hidden="true">
+          <div class="radar">
+            <div class="radar-sweep"></div>
+            <i class="radar-blip b1"></i>
+            <i class="radar-blip b2"></i>
+            <i class="radar-blip b3"></i>
+            <i class="radar-blip b4"></i>
+            <i class="radar-blip b5"></i>
+          </div>
+          <p class="rail-title">ESCÁNER // SECTOR 7</p>
+
+          <div class="planet-sys">
             <div class="ps-orbit o1"><i class="ps-planet p1"></i></div>
             <div class="ps-orbit o2"><i class="ps-planet p2"></i></div>
             <div class="ps-orbit o3"><i class="ps-planet p3"></i></div>
@@ -153,13 +215,19 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
             <div class="ps-core"><i></i></div>
             <span class="ps-label">ANÁLISIS DE SISTEMAS</span>
           </div>
+
+          <div class="term">
+            <p class="rail-title">REGISTRO // EVENTOS</p>
+            <div class="term-body" id="term-body"></div>
+          </div>
         </aside>
       </section>
 
       <!-- Pie -->
       <footer class="hud-footer">
         <span>© {new Date().getFullYear()} RAMONMENOR.ES — LICENCIA LIBRE / CÓDIGO ABIERTO</span>
-        <span class="hud-footer-dim">PANEL PRIVADO · ACCESO CON PIN MAESTRO</span>
+        <span class="hud-footer-dim">CANAL SEGURO · ACCESO CON PIN MAESTRO</span>
+        <span class="hud-footer-dim">⌘K BUSCAR · FILTRAR MÓDULOS AL ESCRIBIR</span>
       </footer>
     </div>
 
@@ -187,7 +255,7 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
         overflow-x: hidden;
       }
 
-      /* Fondo: retícula y scanlines */
+      /* Fondo: retícula, scanlines, haz y halo */
       .hud-grid-bg {
         position: fixed; inset: 0; z-index: 0; pointer-events: none;
         background:
@@ -195,6 +263,29 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
           linear-gradient(90deg, var(--cyan-faint) 1px, transparent 1px);
         background-size: 52px 52px;
         opacity: 0.35;
+      }
+      .hud-glow-orb {
+        position: fixed; z-index: 0; pointer-events: none;
+        left: 50%; top: 38%; width: 70vw; height: 55vh;
+        transform: translate(-50%, -50%);
+        background: radial-gradient(ellipse at center, var(--rm-glow), transparent 68%);
+        opacity: 0.55;
+        animation: orbBreath 9s ease-in-out infinite;
+      }
+      @keyframes orbBreath {
+        0%, 100% { opacity: 0.35; }
+        50% { opacity: 0.7; }
+      }
+      .hud-beam {
+        position: fixed; left: 0; right: 0; top: -160px; height: 160px; z-index: 1;
+        pointer-events: none;
+        background: linear-gradient(180deg, transparent, var(--cyan-faint) 65%, var(--line));
+        opacity: 0.6;
+        animation: beamFall 9s linear infinite;
+      }
+      @keyframes beamFall {
+        from { transform: translateY(0); }
+        to { transform: translateY(calc(100vh + 160px)); }
       }
       .hud-scanlines {
         position: fixed; inset: 0; z-index: 1; pointer-events: none;
@@ -224,15 +315,37 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
         display: grid; grid-template-columns: 1fr 1fr auto;
         border-bottom: 1px solid var(--line);
       }
-      .hud-top-cell { padding: 14px 18px; border-right: 1px solid var(--line); }
-      .hud-top-cell:last-child { border-right: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+      .hud-top-cell {
+        padding: 14px 18px; border-right: 1px solid var(--line);
+        display: flex; flex-direction: column; gap: 6px;
+      }
+      .hud-top-cell:last-child { border-right: 0; }
+      .hud-top-cell.hud-top-right { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; }
       .hud-eyebrow {
         display: block; font-size: 10px; letter-spacing: 0.3em;
         text-transform: uppercase; color: var(--cyan);
       }
       .hud-eyebrow.dim { color: var(--muted); }
-      .hud-clock { font-size: 20px; font-weight: 800; letter-spacing: 0.12em; }
-      .hud-big-n { font-size: 26px; font-weight: 900; color: var(--cyan); line-height: 1; }
+      .hud-dim-val { color: var(--text); font-weight: 700; letter-spacing: 0.18em; }
+      .hud-clock-row { display: flex; align-items: center; gap: 12px; }
+      .hud-clock { font-size: 22px; font-weight: 800; letter-spacing: 0.12em; }
+      .hud-live {
+        display: inline-flex; align-items: center; gap: 6px;
+        font-size: 9px; letter-spacing: 0.2em; color: var(--cyan);
+        border: 1px solid var(--line); padding: 3px 7px;
+      }
+      .hud-live i {
+        width: 6px; height: 6px; background: var(--cyan); border-radius: 50%;
+        box-shadow: 0 0 8px var(--cyan);
+        animation: livePulse 1.6s ease-in-out infinite;
+      }
+      @keyframes livePulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.25; }
+      }
+      .hud-hex { font-size: 16px; font-weight: 700; letter-spacing: 0.22em; color: var(--cyan); }
+      .hud-count { display: flex; align-items: baseline; gap: 8px; }
+      .hud-big-n { font-size: 26px; font-weight: 900; color: var(--cyan); line-height: 1; font-variant-numeric: tabular-nums; }
       .hud-home {
         font-size: 10px; letter-spacing: 0.2em; color: var(--cyan);
         text-decoration: none; border: 1px solid var(--line);
@@ -241,24 +354,31 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
       }
       .hud-home:hover { background: var(--cyan-faint); }
 
-      /* Franja de pantallas */
+      /* Franja de pantallas de datos */
       .hud-screens {
-        display: grid; grid-template-columns: repeat(4, 1fr);
+        display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 1px; background: var(--line);
         border-bottom: 1px solid var(--line);
       }
-      .hscreen { padding: 12px 14px; border-right: 1px solid var(--line); position: relative; overflow: hidden; }
-      .hscreen:last-child { border-right: 0; }
+      .hscreen {
+        padding: 12px 14px; background: var(--rm-surface);
+        position: relative; overflow: hidden; min-width: 0;
+      }
       .hscreen::after {
         content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 40%;
         background: linear-gradient(90deg, transparent, var(--cyan-faint), transparent);
         animation: screenSweep 4.5s linear infinite;
       }
-      [data-screen="2"]::after { animation-delay: 1.2s; }
-      [data-screen="3"]::after { animation-delay: 2.4s; }
-      [data-screen="4"]::after { animation-delay: 3.6s; }
+      [data-screen="2"]::after { animation-delay: 1.1s; }
+      [data-screen="3"]::after { animation-delay: 2.2s; }
+      [data-screen="4"]::after { animation-delay: 3.3s; }
+      [data-screen="5"]::after { animation-delay: 4.4s; }
+      [data-screen="6"]::after { animation-delay: 5.5s; }
       @keyframes screenSweep { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
-      .hscreen-data { font-size: 10px; letter-spacing: 0.2em; color: var(--muted); }
+      .hscreen-data { font-size: 10px; letter-spacing: 0.2em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .hscreen-body { display: flex; align-items: flex-end; gap: 4px; height: 42px; margin: 8px 0; }
+      .hscreen-dots { align-items: center; gap: 7px; }
+      .hscreen-bars { align-items: flex-end; gap: 5px; }
       .hbar { width: 14%; height: 100%; background: var(--cyan-faint); border: 1px solid var(--line); position: relative; overflow: hidden; }
       .hbar.short { height: 55%; }
       .hbar::after {
@@ -273,15 +393,41 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
       .hdot.d2 { animation-delay: 0.5s; opacity: 0.4; }
       .hdot.d3 { animation-delay: 1s; }
       @keyframes dotBlink { 0%, 100% { opacity: 0.9; } 50% { opacity: 0.2; } }
-      .heq { flex: 1; height: 100%; background:
-        repeating-linear-gradient(90deg, var(--cyan) 0 3px, transparent 3px 8px);
-        opacity: 0.4; animation: eqSlide 2s linear infinite;
+      .hsig {
+        flex: 1; height: 100%; background: var(--cyan); opacity: 0.45;
+        transform-origin: bottom; transform: scaleY(0.5);
+        animation: sigPulse 0.9s ease-in-out infinite alternate;
       }
-      @keyframes eqSlide { to { transform: translateX(8px); } }
+      .hsig:nth-child(2) { animation-delay: 0.15s; opacity: 0.65; }
+      .hsig:nth-child(3) { animation-delay: 0.3s; opacity: 0.85; }
+      .hsig:nth-child(4) { animation-delay: 0.45s; }
+      @keyframes sigPulse {
+        from { transform: scaleY(0.25); }
+        to { transform: scaleY(1); }
+      }
+      .hscreen-metric { align-items: baseline; gap: 6px; }
+      .hscreen-metric b { font-size: 26px; font-weight: 900; color: var(--cyan); letter-spacing: 0.06em; line-height: 1; font-variant-numeric: tabular-nums; }
+      .hscreen-metric b.hscreen-small { font-size: 18px; letter-spacing: 0.12em; }
+      .hscreen-metric small { font-size: 9px; letter-spacing: 0.2em; color: var(--muted); }
       .hscreen-tag { font-size: 9px; letter-spacing: 0.25em; color: var(--cyan); }
 
+      /* Osciloscopio */
+      .hud-scope {
+        border-bottom: 1px solid var(--line);
+        padding: 10px 14px 8px;
+        background: var(--rm-field);
+      }
+      .scope-bar {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+        margin-bottom: 6px; font-size: 9px; letter-spacing: 0.22em;
+        text-transform: uppercase; color: var(--muted);
+      }
+      .scope-title { color: var(--cyan); }
+      .scope-readout b { color: var(--cyan); font-variant-numeric: tabular-nums; }
+      .scope-readout .sep { opacity: 0.4; margin: 0 5px; }
+      #scope { display: block; width: 100%; height: 84px; }
+
       /* Panel de análisis: sistema planetario */
-      .hud-title { position: relative; text-align: center; padding: 30px 18px; border-bottom: 1px solid var(--line); overflow: hidden; }
       .planet-sys {
         position: relative; width: 140px; height: 78px;
         margin: 22px auto 40px;
@@ -330,13 +476,22 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
 
       /* Cuerpo: raíles + módulos */
       .hud-body {
-        display: grid; grid-template-columns: 210px 1fr 170px;
+        display: grid; grid-template-columns: 220px 1fr 210px;
         flex: 1;
       }
       .hud-rail, .hud-rail-right { border-right: 1px solid var(--line); padding: 16px 14px; }
       .hud-rail-right { border-right: 0; border-left: 1px solid var(--line); text-align: center; }
       .rail-title { font-size: 9px; letter-spacing: 0.25em; color: var(--muted); text-transform: uppercase; margin: 0 0 12px; }
       .rail-showing { font-size: 9px; letter-spacing: 0.25em; color: var(--muted); margin: 14px 0 0; }
+      .rail-empty { font-size: 9px; letter-spacing: 0.2em; color: var(--orange); margin: 8px 0 0; }
+      .hud-search {
+        width: 100%; margin: 0 0 10px; padding: 7px 8px;
+        font: 10px/1.2 inherit; letter-spacing: 0.12em;
+        color: var(--text); background: var(--rm-field);
+        border: 1px solid var(--line); outline: none;
+      }
+      .hud-search::placeholder { color: var(--muted); text-transform: uppercase; letter-spacing: 0.16em; }
+      .hud-search:focus { border-color: var(--cyan); box-shadow: 0 0 16px var(--cyan-faint); }
       .rail-list { display: flex; flex-direction: column; gap: 6px; }
       /* Los crea el script, por eso van con :global */
       .rail-list :global(.rail-item) {
@@ -363,6 +518,10 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
         border: 1px solid var(--line);
       }
       .mod-group-name { font-size: 11px; font-weight: 800; letter-spacing: 0.25em; }
+      .mod-count {
+        font-size: 9px; letter-spacing: 0.15em; color: var(--muted);
+        border: 1px solid var(--line); padding: 2px 6px;
+      }
       .mod-hex { margin-left: auto; font-size: 9px; letter-spacing: 0.15em; color: var(--muted); }
       .mod-row { display: flex; gap: 1px; background: var(--line); }
       .mod {
@@ -374,7 +533,20 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
         position: relative;
         transition: background 0.25s;
       }
+      .mod[hidden] { display: none; }
+      .mod::after {
+        content: ""; position: absolute; inset: 0; pointer-events: none;
+        background: linear-gradient(180deg, transparent, var(--cyan-faint), transparent);
+        background-size: 100% 200%;
+        opacity: 0; transition: opacity 0.25s;
+        animation: cardSweep 2.4s linear infinite;
+      }
       .mod:hover { background: var(--rm-tint); }
+      .mod:hover::after { opacity: 0.9; }
+      @keyframes cardSweep {
+        from { background-position: 0 -100%; }
+        to { background-position: 0 100%; }
+      }
       .mod-lit { animation: modSweep 0.9s ease; }
       @keyframes modSweep {
         0% { box-shadow: inset 0 0 0 1px var(--cyan), 0 0 24px var(--rm-glow); }
@@ -420,6 +592,54 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
       .eq :global(i) { flex: 1; height: 55%; background: var(--cyan); opacity: 0.75; animation: eqBar 1s ease-in-out infinite alternate; }
       @keyframes eqBar { from { height: 18%; } to { height: 92%; } }
 
+      /* Radar / sonar */
+      .radar {
+        position: relative; width: 132px; height: 132px; margin: 6px auto 16px;
+        border: 1px solid var(--line); border-radius: 50%;
+        background:
+          repeating-radial-gradient(circle at 50% 50%, transparent 0 21px, var(--cyan-faint) 21px 22px),
+          var(--rm-field);
+        overflow: hidden;
+      }
+      .radar::before, .radar::after { content: ""; position: absolute; background: var(--line); }
+      .radar::before { left: 50%; top: 0; bottom: 0; width: 1px; }
+      .radar::after { top: 50%; left: 0; right: 0; height: 1px; }
+      .radar-sweep {
+        position: absolute; inset: 0; border-radius: 50%;
+        background: conic-gradient(from 0deg, transparent 0deg 300deg, var(--cyan-faint) 340deg, var(--cyan-dim) 355deg, var(--cyan) 360deg);
+        animation: radarSpin 4s linear infinite;
+      }
+      @keyframes radarSpin { to { transform: rotate(360deg); } }
+      .radar-blip {
+        position: absolute; width: 5px; height: 5px; border-radius: 50%;
+        background: var(--cyan); box-shadow: 0 0 8px var(--cyan);
+        animation: blipPulse 2.2s ease-in-out infinite;
+      }
+      .radar-blip.b1 { left: 62%; top: 28%; }
+      .radar-blip.b2 { left: 30%; top: 52%; animation-delay: 0.5s; }
+      .radar-blip.b3 { left: 72%; top: 66%; animation-delay: 1s; }
+      .radar-blip.b4 { left: 46%; top: 72%; animation-delay: 1.5s; }
+      .radar-blip.b5 { left: 24%; top: 30%; animation-delay: 1.9s; }
+      @keyframes blipPulse {
+        0%, 100% { opacity: 0.25; transform: scale(0.8); }
+        50% { opacity: 1; transform: scale(1.25); }
+      }
+
+      /* Registro de eventos */
+      .term { text-align: left; margin-top: 18px; }
+      .term-body {
+        border: 1px solid var(--line); background: var(--rm-field);
+        padding: 8px; height: 98px; overflow: hidden;
+        display: flex; flex-direction: column; gap: 3px; justify-content: flex-end;
+      }
+      .term-body :global(.term-line) {
+        font-size: 8px; line-height: 1.35; letter-spacing: 0.08em; color: var(--muted);
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        animation: logIn 0.3s ease forwards;
+      }
+      .term-body :global(.term-line b) { color: var(--cyan); font-weight: 700; }
+      @keyframes logIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
       /* Pie */
       .hud-footer {
         display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
@@ -456,27 +676,39 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
       .pin-back:hover { color: var(--cyan); }
 
       /* Responsive */
+      @media (max-width: 1180px) {
+        .hud-screens { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      }
       @media (max-width: 1023px) {
         .hud-body { grid-template-columns: 1fr; }
         .hud-rail, .hud-rail-right { border: 0; padding: 10px 14px; }
-        .hud-rail-right { border-top: 1px solid var(--line); }
+        .hud-rail-right {
+          border-top: 1px solid var(--line);
+          display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 10px 14px; align-items: start;
+        }
+        .hud-rail-right > .rail-title { margin: 0; }
+        .term { grid-column: 1 / -1; }
         .rail-list { flex-direction: row; flex-wrap: wrap; }
         .rail-list :global(.rail-item) { width: auto; border-color: var(--line); }
         .rail-list :global(.rail-state) { margin-left: 4px; }
-        .planet-sys { width: 260px; height: 142px; }
+        .planet-sys { width: 260px; height: 142px; margin: 12px auto 36px; }
       }
       @media (max-width: 640px) {
         .hud-frame { margin: 0; min-height: 100vh; border: 0; }
         .hud-top { grid-template-columns: 1fr; }
         .hud-top-cell { border-right: 0; border-bottom: 1px solid var(--line); }
         .hud-screens { grid-template-columns: 1fr 1fr; }
-        .hscreen { border-bottom: 1px solid var(--line); }
+        .hud-rail-right { grid-template-columns: 1fr; }
         .mod-row { flex-wrap: wrap; }
         .mod { flex: 1 1 40%; min-width: 40%; }
+        #scope { height: 62px; }
+        .planet-sys { width: 200px; height: 112px; }
       }
 
       @media (prefers-reduced-motion: reduce) {
-        .hscreen::after, .g-ticks, .bg-ticks, .hbar::after, .heq, .eq :global(i), .hdot, .ps-orbit, .ps-core, .ps-core i, .mod-lit { animation: none; }
+        .hscreen::after, .g-ticks, .bg-ticks, .hbar::after, .hsig, .eq :global(i), .hdot, .ps-orbit, .ps-core, .ps-core i, .mod-lit, .radar-sweep, .radar-blip, .hud-beam, .hud-glow-orb, .hud-live i, .mod::after { animation: none; }
+        .mod::after { opacity: 0; }
       }
     </style>
 
@@ -521,14 +753,25 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
         });
       }
 
-      // ---------- Reloj y fecha ----------
+      // ---------- Reloj, fecha y uptime ----------
       const clockEl = document.getElementById('hud-clock')!;
       const dateEl = document.getElementById('hud-date')!;
       const hexEl = document.getElementById('hud-hex')!;
+      const uptimeHead = document.getElementById('hud-uptime-head')!;
+      const uptimeScreen = document.getElementById('hud-uptime-screen')!;
+      const started = Date.now();
+
       function tickClock() {
         const now = new Date();
         clockEl.textContent = now.toLocaleTimeString('es-ES');
         dateEl.textContent = now.toLocaleDateString('es-ES');
+        const s = Math.floor((Date.now() - started) / 1000);
+        const hh = String(Math.floor(s / 3600)).padStart(2, '0');
+        const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+        const ss = String(s % 60).padStart(2, '0');
+        const uptime = `${hh}:${mm}:${ss}`;
+        uptimeHead.textContent = uptime;
+        uptimeScreen.textContent = uptime;
       }
       tickClock();
       setInterval(tickClock, 1000);
@@ -538,7 +781,7 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
       const hexTick = () => {
         let h = 'OX00';
         for (let i = 0; i < 8; i++) h += HEX_CHARS[Math.floor(Math.random() * 16)];
-        hexEl.textContent = h;
+        hexEl.textContent = `${h.slice(0, 6)} ${h.slice(6)}`;
       };
       hexTick();
       setInterval(hexTick, 2000);
@@ -546,20 +789,41 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
       // ---------- Iconos SVG compartidos ----------
       (window as any).RMIcons?.mount();
 
-      // ---------- Filtro de módulos: uno a la vez; pulsar el activo vuelve a mostrarlos todos ----------
+      // ---------- Filtro de módulos: raíl + búsqueda de texto ----------
       const groups = Array.from(document.querySelectorAll<HTMLElement>('.mod-group'));
       const rail = document.getElementById('rail-list')!;
       const railCount = document.getElementById('rail-count')!;
+      const modCountEl = document.getElementById('hud-modcount')!;
+      const searchInput = document.getElementById('mod-search') as HTMLInputElement | null;
+      const emptyEl = document.getElementById('rail-empty');
       let activeModule = '';
+      const railRefs = new Map<string, HTMLElement>();
+
       const applyFilter = () => {
+        const q = (searchInput?.value || '').trim().toLowerCase();
         let shown = 0;
         groups.forEach((g) => {
-          g.hidden = activeModule !== '' && g.dataset.module !== activeModule;
-          if (!g.hidden) shown += g.querySelectorAll('.mod').length;
+          const gName = (g.querySelector('.mod-group-name')?.textContent || '').toLowerCase();
+          const moduleMatch = activeModule === '' || g.dataset.module === activeModule;
+          const cards = Array.from(g.querySelectorAll<HTMLElement>('.mod'));
+          let groupShown = 0;
+          cards.forEach((card) => {
+            const hay = `${gName} ${card.textContent || ''} ${card.getAttribute('title') || ''}`.toLowerCase();
+            const visible = moduleMatch && (q === '' || hay.includes(q));
+            card.hidden = !visible;
+            if (visible) groupShown++;
+          });
+          g.hidden = groupShown === 0;
+          const state = railRefs.get(g.dataset.module!);
+          if (state) state.textContent = String(groupShown);
+          shown += groupShown;
         });
         railCount.textContent = String(shown);
+        modCountEl.textContent = String(shown);
         rail.querySelectorAll<HTMLElement>('.rail-item').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.module === activeModule)));
+        emptyEl?.toggleAttribute('hidden', shown !== 0);
       };
+
       groups.forEach((g) => {
         const item = document.createElement('button');
         item.type = 'button';
@@ -571,10 +835,12 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
           s.className = cls;
           return s;
         };
+        const state = cell(String(g.querySelectorAll('.mod').length), 'rail-state');
+        railRefs.set(g.dataset.module!, state);
         item.append(
           cell(g.dataset.module!),
           cell(g.querySelector('.mod-group-name')!.textContent!),
-          cell(String(g.querySelectorAll('.mod').length), 'rail-state'),
+          state,
         );
         item.addEventListener('click', () => {
           activeModule = activeModule === g.dataset.module ? '' : g.dataset.module!;
@@ -582,6 +848,8 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
         });
         rail.appendChild(item);
       });
+      searchInput?.addEventListener('input', applyFilter);
+      applyFilter();
 
       // ---------- Barras del equalizer ----------
       const eq = document.querySelector('.eq') as HTMLElement;
@@ -593,12 +861,16 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
       }
 
       // ---------- Barrido de módulos: ilumina uno a uno en bucle ----------
-      const mods = Array.from(document.querySelectorAll('.mod')) as HTMLElement[];
+      const allMods = Array.from(document.querySelectorAll('.mod')) as HTMLElement[];
       let modIdx = 0;
       const sweep = () => {
-        mods.forEach((m) => m.classList.remove('mod-lit'));
-        const target = mods[modIdx % mods.length];
-        target.classList.add('mod-lit');
+        const visible = allMods.filter((m) => {
+          const group = m.closest('.mod-group') as HTMLElement | null;
+          return !m.hidden && !group?.hidden;
+        });
+        allMods.forEach((m) => m.classList.remove('mod-lit'));
+        if (visible.length === 0) return;
+        visible[modIdx % visible.length].classList.add('mod-lit');
         modIdx++;
       };
       sweep();
@@ -616,6 +888,151 @@ const APP_COUNT = groups.reduce((n, g) => n + g.apps.length, 0);
       };
       jitterGauge();
       setInterval(jitterGauge, 3000);
+
+      // ---------- Registro de eventos ----------
+      const termBody = document.getElementById('term-body')!;
+      const eventos = [
+        'ESCANEO DE MÓDULOS · OK',
+        'ÍNDICES LOCALES AL DÍA',
+        'CANAL CIFRADO · ESTABLE',
+        'HEARTBEAT OK · 12 ms',
+        'CACHÉ LOCAL AL DÍA',
+        'ICONOS SVG MONTADOS',
+        'SESIÓN LOCAL ACTIVA',
+        'CATÁLOGO DISPONIBLE',
+        'PIN MAESTRO · SHA-256',
+        'SECTOR 7 DESPEJADO',
+      ];
+      let eventoIdx = 0;
+      const pushLog = () => {
+        const line = document.createElement('span');
+        line.className = 'term-line';
+        const time = document.createElement('b');
+        time.textContent = new Date().toLocaleTimeString('es-ES');
+        line.append(time, document.createTextNode(` › ${eventos[eventoIdx % eventos.length]}`));
+        eventoIdx++;
+        termBody.appendChild(line);
+        while (termBody.children.length > 6) termBody.firstElementChild?.remove();
+      };
+      pushLog();
+      pushLog();
+      setInterval(pushLog, 2100);
+
+      // ---------- Osciloscopio + FPS real ----------
+      const scope = document.getElementById('scope') as HTMLCanvasElement | null;
+      const sctx = scope?.getContext('2d');
+      const fpsEl = document.getElementById('hud-fps')!;
+      const freqEl = document.getElementById('scope-freq')!;
+      const ampEl = document.getElementById('scope-amp')!;
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let scW = 0, scH = 0, scColor = '#22d3ee';
+      let scopeFreq = 4.2, scopeAmp = 87;
+
+      const readScopeColor = () => {
+        const css = getComputedStyle(document.documentElement);
+        scColor = css.getPropertyValue('--rm-cyan').trim() || '#22d3ee';
+      };
+      readScopeColor();
+      window.addEventListener('rm_theme_changed', () => {
+        readScopeColor();
+        if (reduceMotion) drawScope(0);
+      });
+
+      function sizeScope() {
+        if (!scope) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = scope.getBoundingClientRect();
+        scW = Math.max(100, rect.width);
+        scH = Math.max(30, rect.height);
+        scope.width = Math.round(scW * dpr);
+        scope.height = Math.round(scH * dpr);
+        sctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (reduceMotion) drawScope(0);
+      }
+
+      function drawScope(t: number) {
+        if (!sctx) return;
+        const mid = scH / 2;
+        sctx.clearRect(0, 0, scW, scH);
+        sctx.save();
+
+        // Retícula
+        sctx.globalAlpha = 0.25;
+        sctx.strokeStyle = scColor;
+        sctx.lineWidth = 1;
+        sctx.beginPath();
+        sctx.moveTo(0, mid);
+        sctx.lineTo(scW, mid);
+        for (let x = 0; x <= scW; x += 40) {
+          sctx.moveTo(x, 0);
+          sctx.lineTo(x, scH);
+        }
+        sctx.stroke();
+
+        // Onda
+        const phase = t * 0.0018;
+        const amp = (scH * 0.38) * (scopeAmp / 100);
+        sctx.globalAlpha = 0.95;
+        sctx.strokeStyle = scColor;
+        sctx.lineWidth = 1.6;
+        sctx.shadowColor = scColor;
+        sctx.shadowBlur = 8;
+        sctx.beginPath();
+        const step = 3;
+        for (let x = 0; x <= scW; x += step) {
+          const n = x / Math.max(1, scW);
+          const base = Math.sin(n * scopeFreq * Math.PI * 2 + phase) * 0.62
+            + Math.sin(n * scopeFreq * 3.1 * Math.PI + phase * 1.7) * 0.22
+            + Math.sin(n * 23 + phase * 2.4) * 0.1;
+          const y = mid + base * amp;
+          if (x === 0) sctx.moveTo(x, y);
+          else sctx.lineTo(x, y);
+        }
+        sctx.stroke();
+
+        // Haz de barrido
+        const sweepX = scW * (0.5 + 0.5 * Math.sin(phase * 0.55));
+        sctx.shadowBlur = 12;
+        sctx.globalAlpha = 0.35;
+        sctx.beginPath();
+        sctx.moveTo(sweepX, 0);
+        sctx.lineTo(sweepX, scH);
+        sctx.stroke();
+
+        sctx.restore();
+      }
+
+      const scopeReadout = () => {
+        scopeFreq = 3.2 + Math.random() * 3.1;
+        scopeAmp = 58 + Math.round(Math.random() * 38);
+        freqEl.textContent = scopeFreq.toFixed(2);
+        ampEl.textContent = String(scopeAmp);
+      };
+      scopeReadout();
+      setInterval(scopeReadout, 2200);
+
+      sizeScope();
+      window.addEventListener('resize', sizeScope);
+
+      if (reduceMotion) {
+        fpsEl.textContent = '--';
+        drawScope(0);
+      } else {
+        let frames = 0;
+        let lastFpsTime = performance.now();
+        const loop = (t: number) => {
+          drawScope(t);
+          frames++;
+          const elapsed = t - lastFpsTime;
+          if (elapsed >= 500) {
+            fpsEl.textContent = String(Math.round((frames * 1000) / elapsed));
+            frames = 0;
+            lastFpsTime = t;
+          }
+          requestAnimationFrame(loop);
+        };
+        requestAnimationFrame(loop);
+      }
 
     </script>
 
