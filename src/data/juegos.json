@@ -5,7 +5,9 @@
     "rato": "minuto",
     "genero": "Reflejos",
     "dura": "1 minuto",
-    "tecnicas": ["three.js"],
+    "tecnicas": [
+      "three.js"
+    ],
     "gesto": "Un solo botón",
     "desc": "La grúa trae otra planta y tú decides cuándo soltarla. Lo que sobresale se cae a la calle. Empiezas al amanecer y, si aciertas, acabas entre estrellas."
   },
@@ -15,7 +17,9 @@
     "rato": "minuto",
     "genero": "Arcade",
     "dura": "2 minutos",
-    "tecnicas": ["Canvas"],
+    "tecnicas": [
+      "Canvas"
+    ],
     "gesto": "Flechas o deslizar",
     "desc": "La serpiente de toda la vida, pero es un tren. Cada viajero es un vagón más. Puedes dejarlos en la estación cuando quieras: cuantos más lleves, más vale cada uno."
   },
@@ -25,7 +29,9 @@
     "rato": "cafe",
     "genero": "Puntería",
     "dura": "10 minutos",
-    "tecnicas": ["three.js"],
+    "tecnicas": [
+      "three.js"
+    ],
     "gesto": "Tirar hacia atrás y soltar",
     "desc": "Nueve hoyos junto a la playa, con molino, tobogán, flotadores y una paella que se traga las bolas."
   },
@@ -35,9 +41,23 @@
     "rato": "cafe",
     "genero": "Vuelo",
     "dura": "4 minutos",
-    "tecnicas": ["three.js"],
+    "tecnicas": [
+      "three.js"
+    ],
     "gesto": "Flechas o arrastrar",
     "desc": "Pilotas la avioneta del correo. Hay ocho paquetes, ocho islas y se hace de noche. Se dejan caer en paracaídas, así que calcula."
+  },
+  {
+    "slug": "la-rana",
+    "titulo": "La rana",
+    "rato": "minuto",
+    "genero": "Puntería",
+    "dura": "2 minutos",
+    "tecnicas": [
+      "three.js"
+    ],
+    "gesto": "Arrastrar y soltar",
+    "desc": "Diez fichas de latón al mueble del patio. La boca de la rana vale cien, el molinillo cincuenta y los puentes cuarenta."
   },
   {
     "slug": "brisca",
@@ -45,7 +65,9 @@
     "rato": "cafe",
     "genero": "Cartas",
     "dura": "5 minutos",
-    "tecnicas": ["SVG"],
+    "tecnicas": [
+      "SVG"
+    ],
     "gesto": "Tocar una carta",
     "desc": "A dos, con baraja española, contra Fermina, que lleva cuarenta años jugando en la misma mesa y se le nota."
   },
@@ -55,7 +77,10 @@
     "rato": "cafe",
     "genero": "Lógica",
     "dura": "de 2 a 15 minutos",
-    "tecnicas": ["DOM", "SVG"],
+    "tecnicas": [
+      "DOM",
+      "SVG"
+    ],
     "gesto": "Tocar casillas",
     "desc": "Los números dicen cuántas puntadas seguidas lleva cada fila. Con eso basta para saber qué se está bordando. Quince labores, de la fácil a la de domingo."
   },
@@ -65,7 +90,9 @@
     "rato": "tarde",
     "genero": "Aventura gráfica",
     "dura": "40 minutos",
-    "tecnicas": ["Canvas"],
+    "tecnicas": [
+      "Canvas"
+    ],
     "gesto": "Apuntar y hacer clic",
     "desc": "Una noche de tormenta, un faro apagado y un barco que no ve las rocas. Verbos, inventario y una gaviota que sabe más de lo que dice, en dos capítulos."
   },
@@ -75,8 +102,130 @@
     "rato": "tarde",
     "genero": "Detectives",
     "dura": "20 minutos",
-    "tecnicas": ["Canvas"],
+    "tecnicas": [
+      "Canvas"
+    ],
     "gesto": "Apuntar y hacer clic",
     "desc": "Noche de Reyes en la pastelería. Alguien se ha llevado el haba de oro del roscón y todos tienen algo que esconder. Reúne pistas y acusa, pero solo si puedes probarlo."
+  },
+  {
+    "slug": "petanca",
+    "titulo": "Petanca",
+    "rato": "cafe",
+    "genero": "Puntería",
+    "dura": "5 minutos",
+    "tecnicas": [
+      "three.js"
+    ],
+    "gesto": "Arrastrar y soltar",
+    "desc": "Pista de albero al sol, tres bolas de acero por mano y un boliche de madera. Acerca tus bolas más que Paco y llega antes a 7 puntos."
+  },
+  {
+    "slug": "canicas",
+    "titulo": "Canicas",
+    "rato": "minuto",
+    "genero": "Puntería",
+    "dura": "3 minutos",
+    "tecnicas": [
+      "three.js"
+    ],
+    "gesto": "Arrastrar y soltar",
+    "desc": "Saca las nueve canicas de cristal del corro de tiza con tu bolón turquesa en la tierra batida del patio. Los ojos de gato dorados valen doble."
+  },
+  {
+    "slug": "bolo-palma",
+    "titulo": "Bolos del pueblo",
+    "rato": "cafe",
+    "genero": "Puntería",
+    "dura": "4 minutos",
+    "tecnicas": [
+      "three.js"
+    ],
+    "gesto": "Deslizar y soltar",
+    "desc": "Tira en la bolera de madera del pueblo al caer la tarde: nueve bolos torneados en rombo, el emboque rojo en el centro y cinco tiradas para batir tu récord."
+  },
+  {
+    "slug": "diana",
+    "titulo": "Diana de dardos",
+    "rato": "minuto",
+    "genero": "Puntería",
+    "dura": "3 minutos",
+    "tecnicas": [
+      "three.js"
+    ],
+    "gesto": "Apuntar y lanzar",
+    "desc": "Compensa el balanceo de la mano bajo el foco de la taberna y clava nueve dardos en una diana de pelo 3D buscando triples, dobles y el centro."
+  },
+  {
+    "slug": "chapas",
+    "titulo": "Chapas",
+    "rato": "minuto",
+    "genero": "Arcade",
+    "dura": "2 minutos",
+    "tecnicas": [
+      "three.js"
+    ],
+    "gesto": "Arrastrar y soltar",
+    "desc": "Recorre a base de toques un circuito de tiza dibujado sobre una mesa de terrazo al sol. Rebota en los listones de madera, esquiva los tacos y cruza la meta en los menos tiros posibles."
+  },
+  {
+    "slug": "domino-torre",
+    "titulo": "Caída de dominó",
+    "rato": "minuto",
+    "genero": "Lógica",
+    "dura": "3 minutos",
+    "tecnicas": [
+      "three.js"
+    ],
+    "gesto": "Rotar y empujar",
+    "desc": "Alinea las fichas de dominó sobre el tapete verde y empuja la primera para desatar la reacción en cadena hasta la campana dorada."
+  },
+  {
+    "slug": "saltos-comba",
+    "titulo": "Comba",
+    "rato": "minuto",
+    "genero": "Reflejos",
+    "dura": "2 minutos",
+    "tecnicas": [
+      "three.js"
+    ],
+    "gesto": "Un solo botón",
+    "desc": "Salta a la comba en el patio del cole justo cuando la cuerda a rayas barra el suelo. Cada diez saltos suena campanita y acelera el ritmo."
+  },
+  {
+    "slug": "futbolin",
+    "titulo": "Futbolín",
+    "rato": "cafe",
+    "genero": "Arcade",
+    "dura": "4 minutos",
+    "tecnicas": [
+      "three.js"
+    ],
+    "gesto": "Deslizar y chutar",
+    "desc": "Clásico futbolín de bar en 3D con roble oscuro, barras cromadas, bola de corcho y marcadores de latón. El primero en meter 5 goles gana."
+  },
+  {
+    "slug": "torre-vasos",
+    "titulo": "Tirar latas",
+    "rato": "minuto",
+    "genero": "Puntería",
+    "dura": "2 minutos",
+    "tecnicas": [
+      "three.js"
+    ],
+    "gesto": "Arrastrar y soltar",
+    "desc": "Caseta de feria en 3D con toldo de rayas y guirnalda de bombillas. Tienes cinco pelotas de trapo para barrer la pirámide de diez latas pintadas del estante y sumar un bonus dorado si haces pleno."
+  },
+  {
+    "slug": "velero-boya",
+    "titulo": "Regata",
+    "rato": "cafe",
+    "genero": "Vuelo",
+    "dura": "3 minutos",
+    "tecnicas": [
+      "three.js"
+    ],
+    "gesto": "Flechas o deslizar",
+    "desc": "Pilota un velero de madera y vela blanca por un mar Mediterráneo animado y rodea las 6 boyas numeradas en el menor tiempo posible."
   }
 ]

@@ -1,0 +1,1569 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tirar latas</title>
+<meta name="description" content="Caseta de feria en 3D: cinco pelotas de trapo para derribar la pirámide de diez latas pintadas del estante.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/catalogo/shared/pieza.css">
+<style>
+  @font-face { font-family: "Feria"; src: url("/catalogo/shared/fonts/alfa-slab-one.woff2") format("woff2"); font-display: swap; }
+  @font-face { font-family: "Rotulo"; src: url("/catalogo/shared/fonts/sofia-sans-condensed.woff2") format("woff2"); font-weight: 1 1000; font-display: swap; }
+  :root {
+    --cielo-arriba: #1d3152;
+    --cielo-medio: #c45f4a;
+    --cielo-abajo: #f6b868;
+    --tierra: #5b2c1d;
+    --madera: #2d180e;
+    --crema: #fff6e2;
+    --oro: #f2be42;
+    --oro-osc: #9e6a14;
+    --rojo: #c4362c;
+    --rojo-osc: #7b1d17;
+    --turquesa: #1e7f7c;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  body {
+    font: 600 18px/1.35 "Rotulo", "Arial Narrow", sans-serif;
+    color: var(--crema);
+    background: linear-gradient(180deg, var(--cielo-arriba) 0%, var(--cielo-medio) 48%, var(--cielo-abajo) 82%, var(--tierra) 100%);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #mesa {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+    cursor: grab;
+  }
+  #mesa:active { cursor: grabbing; }
+
+  /* HUD superior */
+  #hud {
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top));
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    pointer-events: none;
+    z-index: 4;
+  }
+  .placa {
+    background: rgba(34, 17, 11, 0.82);
+    border: 2px solid rgba(242, 190, 66, 0.72);
+    border-radius: 6px;
+    padding: 7px 14px;
+    backdrop-filter: blur(4px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    min-width: 112px;
+  }
+  .placa small {
+    display: block;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #f6d583;
+    line-height: 1.1;
+  }
+  .placa strong {
+    display: block;
+    font: 400 clamp(24px, 4.8vw, 38px)/1.05 "Feria", Georgia, serif;
+    color: var(--crema);
+    margin-top: 2px;
+  }
+  .placa-der { text-align: right; }
+  .hud-contadores {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 5px;
+  }
+  #pelotas {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    justify-content: flex-end;
+  }
+  .bola-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    position: relative;
+    background:
+      linear-gradient(90deg, transparent 44%, rgba(255,246,226,.75) 44% 56%, transparent 56%),
+      linear-gradient(0deg, transparent 44%, rgba(255,246,226,.75) 44% 56%, transparent 56%),
+      conic-gradient(var(--rojo) 0 90deg, #e7c258 90deg 180deg, var(--turquesa) 180deg 270deg, #f3e4c3 270deg);
+    border: 1.5px solid #2b150d;
+    box-shadow: 0 2px 3px rgba(0,0,0,.45), inset -2px -2px 4px rgba(0,0,0,.28);
+    transition: transform .2s ease, opacity .2s ease;
+  }
+  .bola-dot.gastada {
+    opacity: 0.22;
+    transform: scale(0.72);
+    filter: grayscale(0.8);
+  }
+  .latas-chip {
+    display: inline-block;
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    color: #ffe399;
+    margin-top: 3px;
+  }
+
+  /* Indicador flotante de tiro / combos */
+  #grito {
+    position: fixed;
+    top: 20%;
+    left: 12px;
+    right: 12px;
+    text-align: center;
+    font: 400 clamp(30px, 6.2vw, 58px)/1 "Feria", Georgia, serif;
+    color: #ffe89e;
+    text-shadow: 0 4px 0 rgba(56, 22, 12, 0.92), 0 10px 26px rgba(0, 0, 0, 0.48);
+    pointer-events: none;
+    opacity: 0;
+    transform: scale(0.68);
+    z-index: 5;
+  }
+  #grito.sale { animation: gritoPop 1.05s cubic-bezier(.18, 1.45, .32, 1) forwards; }
+  @keyframes gritoPop {
+    0% { opacity: 0; transform: translateY(14px) scale(0.68); }
+    18% { opacity: 1; transform: translateY(0) scale(1.06); }
+    72% { opacity: 1; transform: translateY(-6px) scale(1); }
+    100% { opacity: 0; transform: translateY(-20px) scale(0.95); }
+  }
+
+  /* Barra inferior */
+  #barra-abajo { padding-left: 164px;
+    position: fixed;
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    z-index: 6;
+    pointer-events: none;
+  }
+  .acciones {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    pointer-events: auto;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 14px;
+    background: rgba(34, 17, 11, 0.88);
+    border: 1.5px solid rgba(242, 190, 66, 0.72);
+    border-radius: 999px;
+    color: var(--crema);
+    font: 700 15px/1 "Rotulo", sans-serif;
+    letter-spacing: 0.04em;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  }
+  .pill:hover { background: var(--oro); color: var(--madera); }
+  .pill:focus-visible { outline: 3px solid #fff2b2; outline-offset: 2px; }
+  .pill[hidden] { display: none; }
+  #pill-lanzar {
+    background: var(--rojo);
+    border-color: #f6d583;
+    color: var(--crema);
+  }
+  #pill-lanzar:hover { background: #dc463a; color: var(--crema); }
+  #pista {
+    background: rgba(34, 17, 11, 0.75);
+    border: 1px solid rgba(255, 246, 226, 0.28);
+    border-radius: 999px;
+    padding: 8px 14px;
+    font-size: 14px;
+    color: #f9e9c8;
+  }
+
+  /* Carteles de inicio y fin */
+  .cartel {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: min(460px, calc(100vw - 28px));
+    max-height: calc(100dvh - 36px);
+    overflow-y: auto;
+    padding: 28px 24px 24px;
+    color: #2b180e;
+    background:
+      repeating-linear-gradient(90deg, rgba(196, 54, 44, 0.08) 0 18px, rgba(255, 246, 226, 0) 18px 36px),
+      #fff6e2;
+    border: 4px solid var(--madera);
+    border-radius: 10px;
+    box-shadow: 0 22px 50px rgba(0, 0, 0, 0.55), inset 0 0 0 4px var(--oro);
+    z-index: 10;
+    text-align: center;
+  }
+  .cartel[hidden] { display: none; }
+  .cartel-banda {
+    display: inline-block;
+    background: var(--rojo);
+    color: var(--crema);
+    font: 700 13px/1 "Rotulo", sans-serif;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    padding: 5px 12px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+    border: 1.5px solid var(--madera);
+  }
+  .cartel h1, .cartel h2 {
+    font: 400 clamp(38px, 8.5vw, 56px)/1 "Feria", Georgia, serif;
+    color: var(--rojo);
+    margin: 0 0 10px;
+    text-shadow: 0 3px 0 rgba(242, 190, 66, 0.45);
+  }
+  .cartel h2 { font-size: clamp(32px, 7vw, 46px); }
+  .cartel p {
+    font-size: 18px;
+    line-height: 1.38;
+    margin: 0 0 14px;
+    color: #3d2415;
+  }
+  .tabla-pts {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 14px 0 18px;
+    font-size: 14px;
+  }
+  .tabla-pts div {
+    background: rgba(242, 190, 66, 0.16);
+    border: 1.5px solid rgba(158, 106, 20, 0.35);
+    border-radius: 6px;
+    padding: 9px 6px;
+  }
+  .tabla-pts b {
+    display: block;
+    font: 400 22px/1.1 "Feria", Georgia, serif;
+    color: var(--rojo);
+  }
+  .boton {
+    display: inline-block;
+    width: 100%;
+    font: 400 22px/1 "Feria", Georgia, serif;
+    color: var(--crema);
+    background: var(--rojo);
+    border: 2.5px solid var(--madera);
+    border-radius: 8px;
+    padding: 15px 18px;
+    box-shadow: 0 5px 0 var(--rojo-osc);
+    cursor: pointer;
+    text-align: center;
+  }
+  .boton:hover { background: #d64236; }
+  .boton:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--rojo-osc); }
+  .boton:focus-visible { outline: 3px solid var(--oro); outline-offset: 3px; }
+  .record-linea {
+    font-size: 15px;
+    color: var(--oro-osc);
+    margin: 12px 0 0;
+  }
+
+  @media (max-width: 640px) {
+    #pista { display: none; }
+    .placa { padding: 6px 11px; min-width: 96px; }
+    .bola-dot { width: 14px; height: 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #grito.sale { animation: none; opacity: 1; transform: scale(1); }
+  }
+</style>
+</head>
+<body>
+<canvas id="mesa" aria-label="Caseta de feria en 3D con diez latas pintadas en un estante. Arrastra hacia atrás para apuntar y suelta para lanzar, o usa las flechas y Espacio."></canvas>
+
+<div id="hud" aria-live="polite">
+  <div class="placa">
+    <small>Puntos</small>
+    <strong id="puntos">0</strong>
+    <span class="latas-chip" id="latas-chip">0 / 10 latas</span>
+  </div>
+  <div class="placa placa-der">
+    <small>Pelotas · Récord <span id="record">0</span></small>
+    <div class="hud-contadores">
+      <div id="pelotas" aria-label="Pelotas de trapo restantes"></div>
+    </div>
+    <span class="latas-chip" id="fuerza-chip">Fuerza lista</span>
+  </div>
+</div>
+
+<div id="grito" role="status" aria-live="assertive"></div>
+
+<div id="barra-abajo">
+  <div class="acciones">
+    <button type="button" class="pill" id="sonido">Quitar sonido</button>
+    <button type="button" class="pill" id="pill-lanzar" hidden>Lanzar</button>
+  </div>
+  <div id="pista">Arrastra atrás y suelta · o ← → ↑ ↓ y Espacio</div>
+</div>
+
+<section class="cartel" id="inicio" aria-labelledby="tit-inicio">
+  <span class="cartel-banda">Caseta de feria</span>
+  <h1 id="tit-inicio">Tirar latas</h1>
+  <p>Tienes cinco pelotas de trapo para barrer la pirámide de diez latas pintadas fuera del estante de madera.</p>
+  <div class="tabla-pts">
+    <div><b>100</b>Por lata</div>
+    <div><b>+50</b>Por pelota libre</div>
+    <div><b>5</b>Pelotas</div>
+  </div>
+  <button type="button" class="boton" id="empezar">Empezar partida</button>
+  <p class="record-linea" id="inicio-record"></p>
+</section>
+
+<section class="cartel" id="fin" hidden aria-labelledby="tit-fin">
+  <span class="cartel-banda" id="fin-banda">Fin de ronda</span>
+  <h2 id="tit-fin">¡Buen brazo!</h2>
+  <p id="resumen-fin"></p>
+  <div class="tabla-pts" id="desglose-fin"></div>
+  <button type="button" class="boton" id="otra">Echar otra</button>
+</section>
+
+<script type="module">
+import { THREE, escena } from '../shared/escena.js';
+import { $, lee, guarda, marca, nota, acorde, ruido, botonSonido, quieto } from '../shared/juego.js';
+
+const TOTAL_PELOTAS = 5;
+const TOTAL_LATAS = 10;
+const RECORD_KEY = 'torre_vasos_record';
+
+// Geometría de la caseta y física
+const SHELF_Y = 1.05;
+const SHELF_Z = -1.7;
+const SHELF_HALF_W = 1.62;
+const SHELF_HALF_D = 0.54;
+const TABLE_Y = 0.0;
+const TABLE_HALF_W = 3.6;
+const TABLE_Z_MIN = -3.15;
+const TABLE_Z_MAX = 0.35;
+const BACK_WALL_Z = -3.35;
+
+const CAN_R = 0.23;
+const CAN_H = 0.54;
+const BALL_R = 0.24;
+const LAUNCH_POS = new THREE.Vector3(0, 1.02, 3.35);
+const GRAVITY = -16.5;
+
+let record = Number(lee(RECORD_KEY, 0)) || 0;
+$('#record').textContent = String(record);
+if (record > 0) $('#inicio-record').textContent = `Tu mejor marca: ${record} puntos`;
+botonSonido($('#sonido'));
+
+// ---------- Escena 3D ----------
+const lienzo = $('#mesa');
+const { mundo, camara, bucle, alMedir } = escena(lienzo, { sombras: true, alfa: true });
+
+// Luces cálidas de atardecer en feria
+const hemi = new THREE.HemisphereLight(0xffe7bd, 0x5c3020, 1.05);
+mundo.add(hemi);
+
+const sol = new THREE.DirectionalLight(0xffdfa8, 1.8);
+sol.position.set(5.5, 10.5, 7.5);
+sol.castShadow = true;
+sol.shadow.mapSize.set(1024, 1024);
+sol.shadow.camera.near = 2;
+sol.shadow.camera.far = 28;
+sol.shadow.camera.left = -6;
+sol.shadow.camera.right = 6;
+sol.shadow.camera.top = 7;
+sol.shadow.camera.bottom = -4;
+sol.shadow.bias = -0.0005;
+mundo.add(sol);
+
+// Luz interior cálida bajo el toldo
+const bombillaLuz = new THREE.PointLight(0xffd27a, 1.9, 14, 1.4);
+bombillaLuz.position.set(0, 3.1, -0.4);
+mundo.add(bombillaLuz);
+
+const fillIzq = new THREE.DirectionalLight(0x9bc0e8, 0.45);
+fillIzq.position.set(-6, 4, 3);
+mundo.add(fillIzq);
+
+// Encuadre adaptable a escritorio y móvil vertical
+const camHome = new THREE.Vector3();
+function encuadrar(w, h) {
+  const aspect = w / Math.max(1, h);
+  if (aspect < 0.72) {
+    camara.fov = 60;
+    camHome.set(0, 2.35, 6.45);
+    camara.lookAt(0, 1.38, -1.65);
+  } else if (aspect < 1.0) {
+    camara.fov = 54;
+    camHome.set(0, 2.28, 5.95);
+    camara.lookAt(0, 1.35, -1.65);
+  } else {
+    camara.fov = 46;
+    camHome.set(0, 2.22, 5.55);
+    camara.lookAt(0, 1.32, -1.65);
+  }
+  camara.position.copy(camHome);
+}
+alMedir.push(encuadrar);
+encuadrar(lienzo.clientWidth || innerWidth, lienzo.clientHeight || innerHeight);
+
+// ---------- Texturas procedurales ----------
+function texMadera(base = '#7a4528', veta = '#562e19', ancho = 512, alto = 256) {
+  const c = document.createElement('canvas');
+  c.width = ancho; c.height = alto;
+  const g = c.getContext('2d');
+  g.fillStyle = base;
+  g.fillRect(0, 0, ancho, alto);
+  for (let i = 0; i < 65; i++) {
+    const y = (i / 65) * alto;
+    g.strokeStyle = i % 5 === 0 ? veta : 'rgba(255,220,175,0.06)';
+    g.lineWidth = 1 + (i % 3);
+    g.beginPath();
+    g.moveTo(0, y);
+    for (let x = 0; x <= ancho; x += 48) {
+      g.lineTo(x, y + Math.sin(x * 0.015 + i * 0.9) * 3.5);
+    }
+    g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+function texRayas(c1, c2, repeticiones = 6, vertical = true) {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  const paso = 256 / (repeticiones * 2);
+  for (let i = 0; i < repeticiones * 2; i++) {
+    g.fillStyle = i % 2 === 0 ? c1 : c2;
+    if (vertical) g.fillRect(i * paso, 0, paso + 0.5, 256);
+    else g.fillRect(0, i * paso, 256, paso + 0.5);
+  }
+  // Leve trama de lona
+  g.fillStyle = 'rgba(0,0,0,0.045)';
+  for (let y = 0; y < 256; y += 6) g.fillRect(0, y, 256, 1);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+function texFondoCaseta() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 256;
+  const g = c.getContext('2d');
+  const tablas = 12;
+  const w = c.width / tablas;
+  for (let i = 0; i < tablas; i++) {
+    g.fillStyle = i % 2 === 0 ? '#1e4254' : '#255066';
+    g.fillRect(i * w, 0, w, 256);
+    g.fillStyle = 'rgba(10, 22, 30, 0.35)';
+    g.fillRect(i * w, 0, 2, 256);
+    g.fillStyle = 'rgba(255, 232, 185, 0.06)';
+    g.fillRect(i * w + 3, 0, 2, 256);
+  }
+  // Cenefa cálida inferior
+  g.fillStyle = '#c4362c';
+  g.fillRect(0, 198, 512, 18);
+  g.fillStyle = '#f2be42';
+  g.fillRect(0, 194, 512, 4);
+  g.fillRect(0, 216, 512, 4);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+const ESTILOS_LATA = [
+  { color: '#c8342b', banda: '#fff2d2', acento: '#f2be42', nombre: 'TOMATE', dibujo: 'estrellas' },
+  { color: '#2e7d57', banda: '#f9e6b3', acento: '#c8342b', nombre: 'ACEITUNAS', dibujo: 'rombos' },
+  { color: '#226b99', banda: '#fff4da', acento: '#e7a93c', nombre: 'SARDINAS', dibujo: 'ondas' },
+  { color: '#d46a22', banda: '#fff2d2', acento: '#3f2214', nombre: 'PIMENTÓN', dibujo: 'rayas' },
+  { color: '#e6b12f', banda: '#8f261e', acento: '#fff4da', nombre: 'MELOCOTÓN', dibujo: 'puntos' },
+];
+
+function texLata(estilo) {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = estilo.color;
+  g.fillRect(0, 0, 512, 256);
+
+  // Franjas decorativas de lata antigua
+  g.fillStyle = estilo.acento;
+  g.fillRect(0, 26, 512, 12);
+  g.fillRect(0, 218, 512, 12);
+
+  // Banda central crema/oscura
+  g.fillStyle = estilo.banda;
+  g.fillRect(0, 74, 512, 108);
+  g.fillStyle = estilo.acento;
+  g.fillRect(0, 74, 512, 6);
+  g.fillRect(0, 176, 512, 6);
+
+  // Motivo gráfico lateral
+  g.fillStyle = estilo.color;
+  if (estilo.dibujo === 'rombos') {
+    for (let x = 24; x < 512; x += 64) {
+      g.beginPath(); g.moveTo(x, 42); g.lineTo(x + 12, 56); g.lineTo(x, 70); g.lineTo(x - 12, 56); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(x, 186); g.lineTo(x + 12, 200); g.lineTo(x, 214); g.lineTo(x - 12, 200); g.closePath(); g.fill();
+    }
+  } else if (estilo.dibujo === 'ondas') {
+    g.strokeStyle = estilo.banda; g.lineWidth = 4;
+    for (const yy of [56, 200]) {
+      g.beginPath();
+      for (let x = 0; x <= 512; x += 16) g.lineTo(x, yy + Math.sin(x * 0.09) * 6);
+      g.stroke();
+    }
+  } else if (estilo.dibujo === 'puntos') {
+    g.fillStyle = estilo.banda;
+    for (let x = 20; x < 512; x += 36) {
+      g.beginPath(); g.arc(x, 56, 6, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(x, 200, 6, 0, Math.PI * 2); g.fill();
+    }
+  } else if (estilo.dibujo === 'rayas') {
+    g.fillStyle = 'rgba(255,244,218,0.45)';
+    for (let x = 0; x < 512; x += 28) g.fillRect(x, 42, 10, 28);
+    for (let x = 0; x < 512; x += 28) g.fillRect(x, 186, 10, 28);
+  } else {
+    g.fillStyle = estilo.acento;
+    for (let x = 32; x < 512; x += 64) {
+      g.beginPath(); g.arc(x, 56, 7, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(x, 200, 7, 0, Math.PI * 2); g.fill();
+    }
+  }
+
+  // Etiqueta repetida en dos caras para que siempre se lea
+  const colorTexto = estilo.nombre === 'MELOCOTÓN' ? '#fff6e2' : estilo.color;
+  g.fillStyle = colorTexto;
+  g.font = 'bold 34px "Arial Narrow", sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  for (const cx of [128, 384]) {
+    g.fillText(estilo.nombre, cx, 128);
+    g.fillStyle = estilo.acento;
+    g.beginPath(); g.arc(cx - 88, 128, 6, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(cx + 88, 128, 6, 0, Math.PI * 2); g.fill();
+    g.fillStyle = colorTexto;
+  }
+
+  // Sutil brillo de hojalata
+  const grad = g.createLinearGradient(0, 0, 512, 0);
+  grad.addColorStop(0, 'rgba(0,0,0,0.14)');
+  grad.addColorStop(0.28, 'rgba(255,255,255,0.12)');
+  grad.addColorStop(0.55, 'rgba(0,0,0,0.08)');
+  grad.addColorStop(0.82, 'rgba(255,255,255,0.1)');
+  grad.addColorStop(1, 'rgba(0,0,0,0.14)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 512, 256);
+
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function texPelotaTrapo() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  const cols = ['#c8342b', '#f4e4c1', '#1e7f7c', '#e6b12f'];
+  for (let row = 0; row < 2; row++) {
+    for (let col = 0; col < 4; col++) {
+      g.fillStyle = cols[(row * 2 + col) % cols.length];
+      g.fillRect(col * 64, row * 128, 64, 128);
+    }
+  }
+  // Trama de tela
+  g.fillStyle = 'rgba(0,0,0,0.06)';
+  for (let y = 0; y < 256; y += 4) g.fillRect(0, y, 256, 1);
+  for (let x = 0; x < 256; x += 4) g.fillRect(x, 0, 1, 256);
+
+  // Costuras gruesas
+  g.strokeStyle = '#fff8ea';
+  g.lineWidth = 4;
+  g.setLineDash([9, 7]);
+  for (const x of [0, 64, 128, 192, 256]) {
+    g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 256); g.stroke();
+  }
+  g.beginPath(); g.moveTo(0, 128); g.lineTo(256, 128); g.stroke();
+  g.setLineDash([]);
+
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+// ---------- Construcción de la caseta de feria ----------
+const matMaderaOsc = new THREE.MeshStandardMaterial({ map: texMadera('#6c3a1f', '#462310'), roughness: 0.78 });
+const matMaderaClara = new THREE.MeshStandardMaterial({ map: texMadera('#9e6438', '#734220'), roughness: 0.72 });
+const matRayasToldo = new THREE.MeshStandardMaterial({ map: texRayas('#c4362c', '#fff4dc', 7, true), roughness: 0.85, side: THREE.DoubleSide });
+const matLaton = new THREE.MeshStandardMaterial({ color: 0xe8b84b, metalness: 0.72, roughness: 0.3 });
+
+const caseta = new THREE.Group();
+mundo.add(caseta);
+
+// Mostrador delantero
+const mostrador = new THREE.Mesh(new THREE.BoxGeometry(TABLE_HALF_W * 2, 0.32, 3.5), matMaderaClara);
+mostrador.position.set(0, TABLE_Y - 0.16, -1.4);
+mostrador.receiveShadow = true;
+mostrador.castShadow = true;
+caseta.add(mostrador);
+
+// Faldón de rayas rojas y crema bajo el mostrador
+const faldon = new THREE.Mesh(new THREE.PlaneGeometry(TABLE_HALF_W * 2 + 0.04, 1.8), matRayasToldo);
+faldon.position.set(0, -1.22, 0.37);
+caseta.add(faldon);
+
+// Moldura del borde delantero del mostrador
+const moldura = new THREE.Mesh(new THREE.BoxGeometry(TABLE_HALF_W * 2 + 0.16, 0.14, 0.18), matMaderaOsc);
+moldura.position.set(0, -0.05, 0.38);
+moldura.receiveShadow = true;
+caseta.add(moldura);
+
+// Pared trasera pintada
+const pared = new THREE.Mesh(
+  new THREE.BoxGeometry(7.2, 4.6, 0.18),
+  new THREE.MeshStandardMaterial({ map: texFondoCaseta(), roughness: 0.88 })
+);
+pared.position.set(0, 2.0, BACK_WALL_Z);
+pared.receiveShadow = true;
+caseta.add(pared);
+
+// Columnas de madera de la caseta
+const geoPoste = new THREE.BoxGeometry(0.26, 4.6, 0.26);
+for (const px of [-3.48, 3.48]) {
+  const pTras = new THREE.Mesh(geoPoste, matMaderaOsc);
+  pTras.position.set(px, 2.0, -3.22);
+  pTras.castShadow = true;
+  pTras.receiveShadow = true;
+  caseta.add(pTras);
+
+  const pDel = new THREE.Mesh(new THREE.BoxGeometry(0.24, 4.05, 0.24), matMaderaOsc);
+  pDel.position.set(px, 1.9, 0.12);
+  pDel.castShadow = true;
+  pDel.receiveShadow = true;
+  caseta.add(pDel);
+
+  // Remate dorado arriba de cada columna delantera
+  const remate = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), matLaton);
+  remate.position.set(px, 3.96, 0.12);
+  caseta.add(remate);
+}
+
+// Estante donde descansa la pirámide de latas
+const estante = new THREE.Mesh(
+  new THREE.BoxGeometry(SHELF_HALF_W * 2, 0.14, SHELF_HALF_D * 2),
+  matMaderaClara
+);
+estante.position.set(0, SHELF_Y - 0.07, SHELF_Z);
+estante.castShadow = true;
+estante.receiveShadow = true;
+caseta.add(estante);
+
+// Listón rojo frontal decorativo en el canto del estante
+const cantoEstante = new THREE.Mesh(
+  new THREE.BoxGeometry(SHELF_HALF_W * 2 + 0.04, 0.08, 0.05),
+  new THREE.MeshStandardMaterial({ color: 0xc4362c, roughness: 0.65 })
+);
+cantoEstante.position.set(0, SHELF_Y - 0.08, SHELF_Z + SHELF_HALF_D + 0.01);
+caseta.add(cantoEstante);
+
+// Escuadras de apoyo del estante (debajo del tablero)
+const geoPata = new THREE.BoxGeometry(0.2, SHELF_Y - 0.14, 0.34);
+for (const bx of [-1.15, 1.15]) {
+  const pata = new THREE.Mesh(geoPata, matMaderaOsc);
+  pata.position.set(bx, (SHELF_Y - 0.14) / 2, SHELF_Z);
+  pata.castShadow = true;
+  pata.receiveShadow = true;
+  caseta.add(pata);
+}
+
+// Toldo inclinado de rayas rojas y crema
+const toldo = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.12, 4.15), matRayasToldo);
+toldo.position.set(0, 3.92, -1.45);
+toldo.rotation.x = 0.2;
+toldo.castShadow = true;
+caseta.add(toldo);
+
+// Faldón festoneado delantero del toldo
+const matFestoneado = new THREE.MeshStandardMaterial({ map: texRayas('#c4362c', '#fff4dc', 7, true), roughness: 0.85, side: THREE.DoubleSide });
+const cenefa = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 0.34), matFestoneado);
+cenefa.position.set(0, 3.38, 0.57);
+caseta.add(cenefa);
+
+for (let i = 0; i < 14; i++) {
+  const sx = -3.33 + i * (6.66 / 13);
+  const scallop = new THREE.Mesh(
+    new THREE.CircleGeometry(0.27, 14, Math.PI, Math.PI),
+    new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? 0xc4362c : 0xfff4dc, roughness: 0.85, side: THREE.DoubleSide })
+  );
+  scallop.position.set(sx, 3.21, 0.575);
+  caseta.add(scallop);
+}
+
+// Guirnalda de bombillas cálidas bajo el toldo
+const bombillas = [];
+const cablePts = [];
+const numBombillas = 13;
+for (let i = 0; i < numBombillas; i++) {
+  const t = i / (numBombillas - 1);
+  const bx = -3.15 + t * 6.3;
+  const sag = Math.sin(t * Math.PI) * 0.28;
+  const by = 3.08 - sag;
+  const bz = 0.48;
+  cablePts.push(new THREE.Vector3(bx, by + 0.06, bz));
+
+  const casquillo = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.06, 8), matMaderaOsc);
+  casquillo.position.set(bx, by + 0.03, bz);
+  caseta.add(casquillo);
+
+  const colorBombilla = [0xffdf80, 0xffaa66, 0xfff1ba][i % 3];
+  const matB = new THREE.MeshStandardMaterial({
+    color: colorBombilla,
+    emissive: colorBombilla,
+    emissiveIntensity: 1.4,
+    roughness: 0.25,
+  });
+  const b = new THREE.Mesh(new THREE.SphereGeometry(0.068, 10, 8), matB);
+  b.position.set(bx, by - 0.03, bz);
+  caseta.add(b);
+  bombillas.push({ mesh: b, fase: i * 0.7 });
+}
+const cableGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cablePts), 24, 0.015, 6, false);
+caseta.add(new THREE.Mesh(cableGeo, new THREE.MeshBasicMaterial({ color: 0x241610 })));
+
+// Banderines de feria en el fondo
+const coloresBanderin = [0xc4362c, 0xf2be42, 0x1e7f7c, 0xfff2d2, 0xd46a22];
+const geoBanderin = new THREE.ConeGeometry(0.18, 0.34, 3);
+for (let i = 0; i < 11; i++) {
+  const t = i / 10;
+  const x = -2.85 + t * 5.7;
+  const y = 3.06 - Math.sin(t * Math.PI) * 0.34;
+  const flag = new THREE.Mesh(
+    geoBanderin,
+    new THREE.MeshStandardMaterial({ color: coloresBanderin[i % coloresBanderin.length], roughness: 0.8 })
+  );
+  flag.position.set(x, y, -3.12);
+  flag.rotation.z = Math.PI;
+  flag.rotation.y = Math.PI / 6;
+  caseta.add(flag);
+}
+
+// Cartel lateral discreto / adorno: dos botes decorativos a los lados en el mostrador bajo
+for (const side of [-1, 1]) {
+  const farol = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.26, 8), new THREE.MeshStandardMaterial({
+    color: 0xffe49a, emissive: 0xffb347, emissiveIntensity: 0.65, roughness: 0.4
+  }));
+  farol.position.set(side * 2.85, TABLE_Y + 0.13, -1.65);
+  farol.castShadow = true;
+  caseta.add(farol);
+  const tapa = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.04, 8), matMaderaOsc);
+  tapa.position.set(side * 2.85, TABLE_Y + 0.27, -1.65);
+  caseta.add(tapa);
+}
+
+// ---------- Latas (pirámide 4-3-2-1) ----------
+const matMetalRim = new THREE.MeshStandardMaterial({ color: 0xdedad0, metalness: 0.82, roughness: 0.24 });
+const matMetalTop = new THREE.MeshStandardMaterial({ color: 0xc9c4b8, metalness: 0.78, roughness: 0.32 });
+const geoCanBody = new THREE.CylinderGeometry(CAN_R, CAN_R, CAN_H, 20);
+const geoCanRim = new THREE.TorusGeometry(CAN_R * 0.99, 0.017, 8, 22);
+const geoCanLid = new THREE.CylinderGeometry(CAN_R * 0.9, CAN_R * 0.9, 0.012, 16);
+
+const latas = [];
+const latasMatCache = ESTILOS_LATA.map((e) => new THREE.MeshStandardMaterial({ map: texLata(e), metalness: 0.45, roughness: 0.36 }));
+
+function construirPiramide() {
+  for (const l of latas) mundo.remove(l.mesh);
+  latas.length = 0;
+
+  const dx = 0.52;
+  const rows = [4, 3, 2, 1];
+  let idx = 0;
+  for (let r = 0; r < rows.length; r++) {
+    const count = rows[r];
+    const startX = -((count - 1) * dx) / 2;
+    const y = SHELF_Y + CAN_H / 2 + r * (CAN_H + 0.004);
+    for (let c = 0; c < count; c++) {
+      const matBody = latasMatCache[(idx + r) % latasMatCache.length];
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(geoCanBody, matBody);
+      body.castShadow = true;
+      body.receiveShadow = true;
+      g.add(body);
+      const rimTop = new THREE.Mesh(geoCanRim, matMetalRim);
+      rimTop.rotation.x = Math.PI / 2;
+      rimTop.position.y = CAN_H / 2 - 0.006;
+      g.add(rimTop);
+      const rimBot = new THREE.Mesh(geoCanRim, matMetalRim);
+      rimBot.rotation.x = Math.PI / 2;
+      rimBot.position.y = -CAN_H / 2 + 0.006;
+      g.add(rimBot);
+      const lidTop = new THREE.Mesh(geoCanLid, matMetalTop);
+      lidTop.position.y = CAN_H / 2 - 0.008;
+      g.add(lidTop);
+
+      const x = startX + c * dx;
+      const z = SHELF_Z;
+      g.position.set(x, y, z);
+      // Gira un poco para mostrar el nombre de la etiqueta
+      g.rotation.y = (idx % 3 - 1) * 0.16;
+      mundo.add(g);
+
+      latas.push({
+        id: idx,
+        row: r,
+        mesh: g,
+        pos: new THREE.Vector3(x, y, z),
+        vel: new THREE.Vector3(),
+        angVel: new THREE.Vector3(),
+        rot: new THREE.Euler(0, g.rotation.y, 0),
+        sleeping: true,
+        active: true,
+        knocked: false,
+        clankCd: 0,
+        spawnPos: new THREE.Vector3(x, y, z),
+      });
+      idx++;
+    }
+  }
+}
+construirPiramide();
+
+// ---------- Pelota de trapo ----------
+const matPelota = new THREE.MeshStandardMaterial({
+  map: texPelotaTrapo(),
+  roughness: 0.92,
+  metalness: 0.0,
+});
+const pelotaMesh = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 24, 18), matPelota);
+pelotaMesh.castShadow = true;
+pelotaMesh.receiveShadow = true;
+pelotaMesh.position.copy(LAUNCH_POS);
+mundo.add(pelotaMesh);
+
+// ---------- Trayectoria punteada y retícula de puntería ----------
+const ARC_DOTS = 18;
+const arcDots = [];
+const arcGeo = new THREE.SphereGeometry(0.048, 8, 8);
+for (let i = 0; i < ARC_DOTS; i++) {
+  const mat = new THREE.MeshBasicMaterial({
+    color: i % 2 === 0 ? 0xfff3c8 : 0xf2be42,
+    transparent: true,
+    opacity: 0.88 - (i / ARC_DOTS) * 0.48,
+  });
+  const dot = new THREE.Mesh(arcGeo, mat);
+  dot.visible = false;
+  mundo.add(dot);
+  arcDots.push(dot);
+}
+
+const reticula = new THREE.Group();
+const retAro = new THREE.Mesh(
+  new THREE.RingGeometry(0.18, 0.245, 28),
+  new THREE.MeshBasicMaterial({ color: 0xffe89e, side: THREE.DoubleSide, transparent: true, opacity: 0.88 })
+);
+reticula.add(retAro);
+const retCentro = new THREE.Mesh(
+  new THREE.CircleGeometry(0.048, 16),
+  new THREE.MeshBasicMaterial({ color: 0xc4362c, side: THREE.DoubleSide, transparent: true, opacity: 0.92 })
+);
+retCentro.position.z = 0.005;
+reticula.add(retCentro);
+reticula.visible = false;
+mundo.add(reticula);
+
+// ---------- Partículas festivas ----------
+const particulas = [];
+const geoPart = new THREE.BoxGeometry(0.08, 0.08, 0.025);
+const colsPart = [0xf2be42, 0xc4362c, 0xfff4dc, 0x2e7d57, 0x226b99];
+
+function soltarChispas(pos, cantidad = 10, fuerza = 4.2, colores = colsPart) {
+  if (quieto) return;
+  for (let i = 0; i < cantidad; i++) {
+    const m = new THREE.Mesh(
+      geoPart,
+      new THREE.MeshBasicMaterial({ color: colores[i % colores.length] })
+    );
+    m.position.copy(pos);
+    const a = Math.random() * Math.PI * 2;
+    const sp = (0.4 + Math.random() * 0.85) * fuerza;
+    mundo.add(m);
+    particulas.push({
+      mesh: m,
+      vel: new THREE.Vector3(Math.cos(a) * sp, 1.8 + Math.random() * 3.6, Math.sin(a) * sp),
+      rot: new THREE.Vector3(Math.random() * 8, Math.random() * 8, Math.random() * 8),
+      vida: 0.55 + Math.random() * 0.45,
+      maxVida: 1.0,
+    });
+  }
+}
+
+// ---------- Estado del juego ----------
+let fase = 'inicio'; // 'inicio' | 'apuntando' | 'volando' | 'esperando' | 'fin'
+let puntos = 0;
+let pelotasRestantes = TOTAL_PELOTAS;
+let latasDerribadas = 0;
+let comboTiro = 0;
+let finRondaBonus = 0;
+let shake = 0;
+
+// Apuntado (controlado por ratón/táctil o teclado)
+let aimYaw = 0;       // radianes horizontales (-0.42 .. 0.42)
+let aimPitch = 0.28;  // elevación
+let aimPower = 11.4;  // velocidad inicial
+
+const ball = {
+  pos: LAUNCH_POS.clone(),
+  vel: new THREE.Vector3(),
+  angVel: new THREE.Vector3(),
+  active: false,
+  flightTime: 0,
+  hitAny: false,
+};
+let settleTimer = 0;
+let dragActivo = false;
+let dragStart = { x: 0, y: 0 };
+let dragCurrent = { x: 0, y: 0 };
+
+// ---------- UI helpers ----------
+function pintarHUD() {
+  $('#puntos').textContent = String(puntos);
+  $('#record').textContent = String(record);
+  $('#latas-chip').textContent = `${latasDerribadas} / ${TOTAL_LATAS} latas`;
+
+  const cont = $('#pelotas');
+  cont.innerHTML = '';
+  for (let i = 0; i < TOTAL_PELOTAS; i++) {
+    const dot = document.createElement('span');
+    dot.className = 'bola-dot' + (i >= pelotasRestantes ? ' gastada' : '');
+    cont.append(dot);
+  }
+  const pct = Math.round(((aimPower - 7.8) / (15.5 - 7.8)) * 100);
+  $('#fuerza-chip').textContent = fase === 'apuntando' ? `Fuerza ${Math.min(100, Math.max(0, pct))}%` : (fase === 'volando' ? '¡En el aire!' : 'Feria');
+}
+
+let gritoTimeout = null;
+function gritar(texto) {
+  const el = $('#grito');
+  el.textContent = texto;
+  el.classList.remove('sale');
+  void el.offsetWidth;
+  el.classList.add('sale');
+  clearTimeout(gritoTimeout);
+  gritoTimeout = setTimeout(() => el.classList.remove('sale'), 1150);
+}
+
+// ---------- Audio sintetizado ----------
+function sonidoLanzar() {
+  ruido({ d: 0.16, f: 520, q: 0.65, vol: 0.16 });
+  nota(240, { d: 0.14, a: 440, tipo: 'triangle', vol: 0.08 });
+}
+function sonidoLata(intensidad = 1) {
+  const k = Math.min(1.3, Math.max(0.25, intensidad));
+  const base = 760 + Math.random() * 240;
+  nota(base, { d: 0.14, tipo: 'triangle', vol: 0.09 * k });
+  nota(base * 1.48, { d: 0.1, tipo: 'sine', vol: 0.06 * k });
+  ruido({ d: 0.06, f: 2200, q: 1.5, vol: 0.07 * k });
+}
+function sonidoMadera(intensidad = 0.7) {
+  const k = Math.min(1.1, Math.max(0.2, intensidad));
+  nota(165 + Math.random() * 40, { d: 0.09, a: 95, tipo: 'triangle', vol: 0.08 * k });
+  ruido({ d: 0.07, f: 680, q: 0.9, vol: 0.07 * k });
+}
+function sonidoPunto(combo = 1) {
+  const f = 523 * Math.pow(1.09, Math.min(combo, 7));
+  nota(f, { d: 0.14, tipo: 'triangle', vol: 0.1 });
+  nota(f * 1.25, { d: 0.16, tipo: 'sine', vol: 0.08, en: 0.045 });
+}
+function sonidoPleno() {
+  acorde([523, 659, 784, 1046], { d: 0.28, paso: 0.08, vol: 0.13, tipo: 'triangle' });
+}
+
+// ---------- Cálculo de velocidad de lanzamiento ----------
+function calcularVelLanzamiento() {
+  const vx = Math.sin(aimYaw) * aimPower;
+  const vz = -Math.cos(aimYaw) * Math.cos(aimPitch) * aimPower;
+  const vy = Math.sin(aimPitch) * aimPower;
+  return new THREE.Vector3(vx, vy, vz);
+}
+
+function actualizarGuia() {
+  if (fase !== 'apuntando') {
+    arcDots.forEach((d) => { d.visible = false; });
+    reticula.visible = false;
+    return;
+  }
+  const v = calcularVelLanzamiento();
+  const p = LAUNCH_POS;
+  // Encuentra en qué instante el proyectil cruza el plano z = SHELF_Z
+  const tHit = (SHELF_Z - p.z) / Math.min(-0.5, v.z);
+  const tMax = Math.min(1.1, Math.max(0.35, tHit));
+
+  for (let i = 0; i < ARC_DOTS; i++) {
+    const f = (i + 1) / ARC_DOTS;
+    const t = f * tMax;
+    const x = p.x + v.x * t;
+    const y = p.y + v.y * t + 0.5 * GRAVITY * t * t;
+    const z = p.z + v.z * t;
+    const dot = arcDots[i];
+    dot.position.set(x, y, z);
+    dot.visible = y > TABLE_Y + 0.04;
+  }
+
+  // Retícula en el plano frontal del estante
+  const rx = p.x + v.x * tHit;
+  const ry = p.y + v.y * tHit + 0.5 * GRAVITY * tHit * tHit;
+  reticula.position.set(rx, Math.max(SHELF_Y + 0.1, ry), SHELF_Z + 0.32);
+  reticula.visible = tHit > 0 && ry > 0.25 && ry < 3.6 && Math.abs(rx) < 3.2;
+}
+
+// ---------- Acciones de partida ----------
+function empezarPartida() {
+  puntos = 0;
+  pelotasRestantes = TOTAL_PELOTAS;
+  latasDerribadas = 0;
+  finRondaBonus = 0;
+  comboTiro = 0;
+  aimYaw = 0;
+  aimPitch = 0.27;
+  aimPower = 11.9;
+  dragActivo = false;
+
+  construirPiramide();
+  prepararPelota();
+  $('#inicio').hidden = true;
+  $('#fin').hidden = true;
+  $('#pill-lanzar').hidden = false;
+  fase = 'apuntando';
+  pintarHUD();
+  actualizarGuia();
+}
+
+function prepararPelota() {
+  ball.active = false;
+  ball.pos.copy(LAUNCH_POS);
+  ball.vel.set(0, 0, 0);
+  ball.angVel.set(0, 0, 0);
+  ball.flightTime = 0;
+  ball.hitAny = false;
+  pelotaMesh.position.copy(LAUNCH_POS);
+  pelotaMesh.visible = true;
+}
+
+function lanzarPelota() {
+  if (fase !== 'apuntando' || pelotasRestantes <= 0) return;
+  pelotasRestantes--;
+  comboTiro = 0;
+  ball.pos.copy(LAUNCH_POS);
+  ball.vel.copy(calcularVelLanzamiento());
+  ball.angVel.set(-8 - Math.random() * 5, aimYaw * 6, (Math.random() - 0.5) * 4);
+  ball.active = true;
+  ball.flightTime = 0;
+  ball.hitAny = false;
+  fase = 'volando';
+  settleTimer = 0;
+  dragActivo = false;
+  $('#pill-lanzar').hidden = true;
+  sonidoLanzar();
+  actualizarGuia();
+  pintarHUD();
+}
+
+function terminarPartida() {
+  fase = 'fin';
+  ball.active = false;
+  pelotaMesh.visible = false;
+  $('#pill-lanzar').hidden = true;
+  actualizarGuia();
+
+  const pleno = latasDerribadas >= TOTAL_LATAS;
+  finRondaBonus = pleno ? pelotasRestantes * 50 : 0;
+  if (finRondaBonus > 0) puntos += finRondaBonus;
+
+  const nuevoRecord = puntos > record;
+  if (nuevoRecord) {
+    record = puntos;
+    guarda(RECORD_KEY, record);
+    marca('torre-vasos', pleno ? `Pleno · ${record} pts` : `Récord: ${record} pts`);
+  } else if (pleno) {
+    marca('torre-vasos', `Récord: ${record} pts`);
+  }
+
+  pintarHUD();
+  $('#fin-banda').textContent = pleno ? '¡Pleno de feria!' : 'Fin de ronda';
+  $('#tit-fin').textContent = pleno ? '¡Todas al suelo!' : (latasDerribadas >= 7 ? '¡Gran puntería!' : '¡Otra ronda!');
+  $('#resumen-fin').textContent = pleno
+    ? `Has barrido las 10 latas con ${pelotasRestantes} ${pelotasRestantes === 1 ? 'pelota' : 'pelotas'} de sobra${nuevoRecord ? ' — ¡nuevo récord!' : '.'}`
+    : `Derribaste ${latasDerribadas} de 10 latas${nuevoRecord ? ' y batiste tu récord.' : '. ¿Probamos de nuevo?'}`;
+
+  $('#desglose-fin').innerHTML = `
+    <div><b>${latasDerribadas}/10</b>Latas</div>
+    <div><b>+${finRondaBonus}</b>Bonus</div>
+    <div><b>${puntos}</b>Total</div>
+  `;
+  $('#fin').hidden = false;
+  if (pleno) {
+    sonidoPleno();
+    soltarChispas(new THREE.Vector3(0, 1.9, SHELF_Z), 28, 5.5);
+  }
+}
+
+// ---------- Física de latas y pelota ----------
+function despertarCercanas(pos, radio = 0.9) {
+  for (const l of latas) {
+    if (!l.active || !l.sleeping) continue;
+    if (l.pos.distanceTo(pos) < radio) {
+      l.sleeping = false;
+    }
+  }
+}
+
+function despertarEncima(lataCaida) {
+  for (const other of latas) {
+    if (!other.active || !other.sleeping || other === lataCaida) continue;
+    if (other.pos.y > lataCaida.pos.y + 0.1) {
+      const dx = Math.abs(other.pos.x - lataCaida.pos.x);
+      const dz = Math.abs(other.pos.z - lataCaida.pos.z);
+      if (dx < 0.6 && dz < 0.6) {
+        other.sleeping = false;
+        other.vel.y -= 0.25;
+        other.angVel.x += (Math.random() - 0.5) * 1.4;
+        other.angVel.z += (Math.random() - 0.5) * 1.4;
+      }
+    }
+  }
+}
+
+function marcarDerribada(l) {
+  if (l.knocked) return;
+  l.knocked = true;
+  latasDerribadas++;
+  comboTiro++;
+  puntos += 100;
+  sonidoPunto(comboTiro);
+  soltarChispas(l.pos.clone(), 9, 3.6);
+  if (comboTiro === 3) gritar('¡Tira triple!');
+  else if (comboTiro === 5) gritar('¡Menudo barrido!');
+  else if (latasDerribadas === TOTAL_LATAS) gritar('¡PLENO!');
+  pintarHUD();
+}
+
+const tmpDiff = new THREE.Vector3();
+function pasoFisica(dt) {
+  const substeps = 4;
+  const h = dt / substeps;
+
+  for (let s = 0; s < substeps; s++) {
+    // 1. Integrar pelota
+    if (ball.active) {
+      ball.flightTime += h;
+      ball.vel.y += GRAVITY * h;
+      ball.pos.addScaledVector(ball.vel, h);
+
+      // Rebote en estante
+      const onShelfXZ = Math.abs(ball.pos.x) <= SHELF_HALF_W + 0.08 && Math.abs(ball.pos.z - SHELF_Z) <= SHELF_HALF_D + 0.08;
+      if (onShelfXZ && ball.pos.y - BALL_R < SHELF_Y && ball.pos.y > SHELF_Y - 0.25 && ball.vel.y < 0) {
+        ball.pos.y = SHELF_Y + BALL_R;
+        ball.vel.y *= -0.45;
+        ball.vel.x *= 0.85;
+        ball.vel.z *= 0.85;
+        if (Math.abs(ball.vel.y) > 0.8) sonidoMadera(0.5);
+      }
+
+      // Rebote en mostrador bajo
+      const onTableXZ = Math.abs(ball.pos.x) <= TABLE_HALF_W && ball.pos.z >= TABLE_Z_MIN && ball.pos.z <= TABLE_Z_MAX;
+      if (onTableXZ && ball.pos.y - BALL_R < TABLE_Y && ball.pos.y > TABLE_Y - 0.3 && ball.vel.y < 0) {
+        ball.pos.y = TABLE_Y + BALL_R;
+        ball.vel.y *= -0.42;
+        ball.vel.x *= 0.82;
+        ball.vel.z *= 0.82;
+        if (Math.abs(ball.vel.y) > 0.9) sonidoMadera(0.45);
+      }
+
+      // Pared trasera
+      if (ball.pos.z - BALL_R < BACK_WALL_Z + 0.09) {
+        ball.pos.z = BACK_WALL_Z + 0.09 + BALL_R;
+        ball.vel.z *= -0.45;
+        ball.vel.x *= 0.8;
+        sonidoMadera(0.7);
+      }
+
+      // Colisión pelota vs latas
+      for (const l of latas) {
+        if (!l.active) continue;
+        // Punto más cercano del eje vertical de la lata al centro de la pelota
+        const clampedY = Math.min(l.pos.y + CAN_H * 0.48, Math.max(l.pos.y - CAN_H * 0.48, ball.pos.y));
+        tmpDiff.set(ball.pos.x - l.pos.x, ball.pos.y - clampedY, ball.pos.z - l.pos.z);
+        const distSq = tmpDiff.lengthSq();
+        const minDist = BALL_R + CAN_R;
+        if (distSq < minDist * minDist && distSq > 1e-6) {
+          const dist = Math.sqrt(distSq);
+          const nx = tmpDiff.x / dist;
+          const ny = tmpDiff.y / dist;
+          const nz = tmpDiff.z / dist;
+          const pen = minDist - dist;
+
+          // Separar
+          ball.pos.x += nx * pen * 0.38;
+          ball.pos.y += ny * pen * 0.38;
+          ball.pos.z += nz * pen * 0.38;
+          l.pos.x -= nx * pen * 0.62;
+          l.pos.y -= ny * pen * 0.62;
+          l.pos.z -= nz * pen * 0.62;
+
+          l.sleeping = false;
+          ball.hitAny = true;
+          despertarCercanas(l.pos, 0.82);
+          despertarEncima(l);
+
+          const relVx = ball.vel.x - l.vel.x;
+          const relVy = ball.vel.y - l.vel.y;
+          const relVz = ball.vel.z - l.vel.z;
+          const vn = relVx * nx + relVy * ny + relVz * nz;
+
+          if (vn < 0) {
+            const j = -1.42 * vn;
+            const ballFactor = 0.36;
+            const canFactor = 1.05;
+            ball.vel.x += j * nx * ballFactor;
+            ball.vel.y += j * ny * ballFactor;
+            ball.vel.z += j * nz * ballFactor;
+
+            l.vel.x -= j * nx * canFactor;
+            l.vel.y -= j * ny * canFactor - 1.35;
+            l.vel.z -= j * nz * canFactor;
+
+            // Rotación espectacular según la altura del golpe
+            const hitOffsetY = clampedY - l.pos.y;
+            l.angVel.x += (-nz) * (4.5 + Math.abs(hitOffsetY) * 14) * Math.min(1.5, Math.abs(vn) * 0.14);
+            l.angVel.z += (nx) * (4.5 + Math.abs(hitOffsetY) * 14) * Math.min(1.5, Math.abs(vn) * 0.14);
+            l.angVel.y += (Math.random() - 0.5) * 6;
+
+            if (l.clankCd <= 0) {
+              sonidoLata(Math.abs(vn) * 0.11);
+              l.clankCd = 0.08;
+              shake = Math.max(shake, Math.min(0.11, Math.abs(vn) * 0.008));
+              soltarChispas(new THREE.Vector3(l.pos.x, clampedY, l.pos.z + 0.12), 5, 2.8);
+            }
+          }
+        }
+      }
+    }
+
+    // 2. Integrar latas despiertas
+    for (const l of latas) {
+      if (!l.active) continue;
+      if (l.clankCd > 0) l.clankCd -= h;
+      if (l.sleeping) continue;
+
+      l.vel.y += GRAVITY * h;
+      l.pos.addScaledVector(l.vel, h);
+      l.rot.x += l.angVel.x * h;
+      l.rot.y += l.angVel.y * h;
+      l.rot.z += l.angVel.z * h;
+
+      // Apoyo en estante
+      const onShelf = Math.abs(l.pos.x) <= SHELF_HALF_W && Math.abs(l.pos.z - SHELF_Z) <= SHELF_HALF_D;
+      const halfExtent = CAN_H * 0.48 * Math.abs(Math.cos(l.rot.x) * Math.cos(l.rot.z)) + CAN_R * 0.92 * (1 - Math.abs(Math.cos(l.rot.x) * Math.cos(l.rot.z)));
+      if (onShelf && l.pos.y - halfExtent < SHELF_Y && l.pos.y > SHELF_Y - 0.2 && l.vel.y < 0) {
+        l.pos.y = SHELF_Y + halfExtent;
+        if (Math.abs(l.vel.y) > 1.2 && l.clankCd <= 0) {
+          sonidoLata(Math.abs(l.vel.y) * 0.09);
+          l.clankCd = 0.09;
+        }
+        l.vel.y *= -0.34;
+        l.vel.x *= 0.88;
+        l.vel.z *= 0.88;
+        l.angVel.multiplyScalar(0.88);
+      }
+
+      // Apoyo en mostrador bajo
+      const onTable = Math.abs(l.pos.x) <= TABLE_HALF_W && l.pos.z >= TABLE_Z_MIN && l.pos.z <= TABLE_Z_MAX;
+      if (onTable && l.pos.y - halfExtent < TABLE_Y && l.pos.y > TABLE_Y - 0.3 && l.vel.y < 0) {
+        l.pos.y = TABLE_Y + halfExtent;
+        if (Math.abs(l.vel.y) > 1.1 && l.clankCd <= 0) {
+          sonidoLata(Math.abs(l.vel.y) * 0.1);
+          l.clankCd = 0.1;
+        }
+        l.vel.y *= -0.32;
+        l.vel.x *= 0.86;
+        l.vel.z *= 0.86;
+        l.angVel.multiplyScalar(0.88);
+      }
+
+      // Rebote en pared trasera
+      if (l.pos.z - CAN_R < BACK_WALL_Z + 0.09) {
+        l.pos.z = BACK_WALL_Z + 0.09 + CAN_R;
+        if (Math.abs(l.vel.z) > 1.0 && l.clankCd <= 0) {
+          sonidoLata(Math.abs(l.vel.z) * 0.09);
+          l.clankCd = 0.1;
+        }
+        l.vel.z *= -0.45;
+      }
+
+      // Comprobar si se ha caído del estante
+      if (!l.knocked) {
+        const fueraX = Math.abs(l.pos.x) > SHELF_HALF_W + 0.12;
+        const fueraZ = Math.abs(l.pos.z - SHELF_Z) > SHELF_HALF_D + 0.14;
+        if (l.pos.y < SHELF_Y - 0.06 || fueraX || fueraZ) {
+          marcarDerribada(l);
+        }
+      }
+
+      if (l.pos.y < -4.2) {
+        l.active = false;
+        l.mesh.visible = false;
+      }
+    }
+
+    // 3. Colisión lata vs lata
+    for (let i = 0; i < latas.length; i++) {
+      const a = latas[i];
+      if (!a.active) continue;
+      for (let j = i + 1; j < latas.length; j++) {
+        const b = latas[j];
+        if (!b.active) continue;
+        if (a.sleeping && b.sleeping) continue;
+
+        const dy = Math.abs(a.pos.y - b.pos.y);
+        if (dy > CAN_H * 0.96) continue;
+
+        const dx = b.pos.x - a.pos.x;
+        const dz = b.pos.z - a.pos.z;
+        const dSq = dx * dx + dz * dz;
+        const minR = CAN_R * 2.02;
+        if (dSq < minR * minR && dSq > 1e-6) {
+          const d = Math.sqrt(dSq);
+          const nx = dx / d;
+          const nz = dz / d;
+          const pen = minR - d;
+
+          a.sleeping = false;
+          b.sleeping = false;
+          despertarEncima(a);
+          despertarEncima(b);
+
+          a.pos.x -= nx * pen * 0.5;
+          a.pos.z -= nz * pen * 0.5;
+          b.pos.x += nx * pen * 0.5;
+          b.pos.z += nz * pen * 0.5;
+
+          const rvx = b.vel.x - a.vel.x;
+          const rvz = b.vel.z - a.vel.z;
+          const vn = rvx * nx + rvz * nz;
+          if (vn < 0) {
+            const imp = -0.82 * vn;
+            a.vel.x -= imp * nx;
+            a.vel.z -= imp * nz;
+            b.vel.x += imp * nx;
+            b.vel.z += imp * nz;
+            a.angVel.z += nx * imp * 2.2;
+            b.angVel.z -= nx * imp * 2.2;
+            a.angVel.x -= nz * imp * 2.2;
+            b.angVel.x += nz * imp * 2.2;
+            if (Math.abs(vn) > 0.7 && a.clankCd <= 0) {
+              sonidoLata(Math.abs(vn) * 0.08);
+              a.clankCd = 0.09;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // Actualizar mallas de latas y pelota
+  for (const l of latas) {
+    if (!l.active) continue;
+    l.mesh.position.copy(l.pos);
+    l.mesh.rotation.copy(l.rot);
+  }
+  if (ball.active) {
+    pelotaMesh.position.copy(ball.pos);
+    pelotaMesh.rotation.x += ball.angVel.x * dt;
+    pelotaMesh.rotation.y += ball.angVel.y * dt;
+    pelotaMesh.rotation.z += ball.angVel.z * dt;
+  }
+}
+
+// ---------- Control de ratón / táctil (tirachinas) ----------
+function pointerPos(e) {
+  return { x: e.clientX, y: e.clientY };
+}
+
+lienzo.addEventListener('pointerdown', (e) => {
+  if (fase !== 'apuntando') return;
+  dragActivo = true;
+  dragStart = pointerPos(e);
+  dragCurrent = { ...dragStart };
+  lienzo.setPointerCapture?.(e.pointerId);
+});
+
+lienzo.addEventListener('pointermove', (e) => {
+  if (!dragActivo || fase !== 'apuntando') return;
+  dragCurrent = pointerPos(e);
+  const dx = dragCurrent.x - dragStart.x;
+  const dy = dragCurrent.y - dragStart.y;
+  const escala = Math.min(220, Math.max(120, Math.min(innerWidth, innerHeight) * 0.34));
+
+  // Tirar atrás hacia la izquierda apunta a la derecha (tirachinas)
+  aimYaw = Math.max(-0.42, Math.min(0.42, (-dx / escala) * 0.44));
+  const tiro = Math.max(0, Math.min(1, dy / escala));
+  aimPower = 8.4 + tiro * 6.8;
+  aimPitch = 0.2 + tiro * 0.21;
+  actualizarGuia();
+  pintarHUD();
+});
+
+function soltarDrag() {
+  if (!dragActivo) return;
+  const dist = Math.hypot(dragCurrent.x - dragStart.x, dragCurrent.y - dragStart.y);
+  dragActivo = false;
+  if (fase === 'apuntando' && dist > 18) {
+    lanzarPelota();
+  }
+}
+lienzo.addEventListener('pointerup', soltarDrag);
+lienzo.addEventListener('pointercancel', () => { dragActivo = false; });
+
+// ---------- Teclado ----------
+addEventListener('keydown', (e) => {
+  if (fase === 'inicio' && (e.code === 'Space' || e.code === 'Enter')) {
+    e.preventDefault();
+    empezarPartida();
+    return;
+  }
+  if (fase === 'fin' && (e.code === 'Space' || e.code === 'Enter')) {
+    e.preventDefault();
+    empezarPartida();
+    return;
+  }
+  if (fase !== 'apuntando') return;
+
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+    e.preventDefault();
+    aimYaw = Math.max(-0.42, aimYaw - 0.032);
+    actualizarGuia();
+  } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+    e.preventDefault();
+    aimYaw = Math.min(0.42, aimYaw + 0.032);
+    actualizarGuia();
+  } else if (e.code === 'ArrowUp' || e.code === 'KeyW') {
+    e.preventDefault();
+    aimPower = Math.min(15.2, aimPower + 0.45);
+    aimPitch = Math.min(0.42, aimPitch + 0.015);
+    actualizarGuia();
+    pintarHUD();
+  } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+    e.preventDefault();
+    aimPower = Math.max(8.4, aimPower - 0.45);
+    aimPitch = Math.max(0.18, aimPitch - 0.015);
+    actualizarGuia();
+    pintarHUD();
+  } else if (e.code === 'Space' || e.code === 'Enter') {
+    e.preventDefault();
+    lanzarPelota();
+  }
+});
+
+// Botones
+$('#empezar').addEventListener('click', empezarPartida);
+$('#otra').addEventListener('click', empezarPartida);
+$('#pill-lanzar').addEventListener('click', lanzarPelota);
+
+pintarHUD();
+
+// ---------- Bucle principal ----------
+bucle((dt, tiempo) => {
+  // Brillo suave de las bombillas de feria
+  if (!quieto) {
+    for (const b of bombillas) {
+      b.mesh.material.emissiveIntensity = 1.25 + Math.sin(tiempo * 3.1 + b.fase) * 0.35;
+    }
+    if (fase === 'apuntando') {
+      pelotaMesh.position.y = LAUNCH_POS.y + Math.sin(tiempo * 3.8) * 0.035;
+      pelotaMesh.rotation.y += dt * 0.45;
+      retAro.rotation.z = tiempo * 0.7;
+    }
+  }
+
+  // Partículas
+  for (let i = particulas.length - 1; i >= 0; i--) {
+    const p = particulas[i];
+    p.vida -= dt;
+    if (p.vida <= 0) {
+      mundo.remove(p.mesh);
+      particulas.splice(i, 1);
+      continue;
+    }
+    p.vel.y += GRAVITY * 0.75 * dt;
+    p.mesh.position.addScaledVector(p.vel, dt);
+    p.mesh.rotation.x += p.rot.x * dt;
+    p.mesh.rotation.y += p.rot.y * dt;
+    const sc = Math.max(0.01, p.vida / p.maxVida);
+    p.mesh.scale.setScalar(sc);
+  }
+
+  if (fase === 'volando' || fase === 'esperando') {
+    pasoFisica(dt);
+  }
+
+  if (fase === 'volando') {
+    const fuera = ball.pos.y < -3.2 || Math.abs(ball.pos.x) > 5.5 || ball.pos.z < -4.2 || ball.pos.z > 5.5;
+    const tiempoFin = ball.flightTime > 1.75;
+    const lenta = ball.flightTime > 0.75 && ball.vel.length() < 0.75;
+    if (fuera || tiempoFin || lenta) {
+      fase = 'esperando';
+      settleTimer = 0;
+    }
+  } else if (fase === 'esperando') {
+    settleTimer += dt;
+    const moviendo = latas.some((l) => l.active && !l.sleeping && l.pos.y > -0.5 && l.vel.lengthSq() > 0.25);
+    if (latasDerribadas >= TOTAL_LATAS && settleTimer > 0.55) {
+      terminarPartida();
+    } else if (settleTimer > (moviendo ? 1.15 : 0.48)) {
+      if (latasDerribadas >= TOTAL_LATAS || pelotasRestantes <= 0) {
+        terminarPartida();
+      } else {
+        prepararPelota();
+        fase = 'apuntando';
+        $('#pill-lanzar').hidden = false;
+        pintarHUD();
+        actualizarGuia();
+      }
+    }
+  }
+
+  // Micro temblor de cámara en impactos fuertes (desactivado si prefers-reduced-motion)
+  if (!quieto && shake > 0.002) {
+    camara.position.set(
+      camHome.x + (Math.random() - 0.5) * shake,
+      camHome.y + (Math.random() - 0.5) * shake,
+      camHome.z
+    );
+    shake *= Math.pow(0.015, dt);
+    if (shake < 0.003) {
+      shake = 0;
+      camara.position.copy(camHome);
+    }
+  }
+});
+</script>
+<script src="/catalogo/shared/pieza.js" data-pos="abajo-izquierda"></script>
+</body>
+</html>

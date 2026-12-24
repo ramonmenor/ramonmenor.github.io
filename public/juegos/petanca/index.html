@@ -1,0 +1,1572 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Petanca</title>
+<meta name="description" content="Pista de albero al sol, tres bolas de acero y un boliche de madera. Juega una partida de petanca en 3D contra Paco hasta los 7 puntos.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/catalogo/shared/pieza.css">
+<style>
+  @font-face { font-family: "Fraunces"; src: url("/catalogo/shared/fonts/young-serif.woff2") format("woff2"); font-display: swap; }
+  @font-face { font-family: "Rotulo"; src: url("/catalogo/shared/fonts/sofia-sans-condensed.woff2") format("woff2"); font-weight: 1 1000; font-display: swap; }
+  :root {
+    --cielo-arriba: #3c7399;
+    --cielo-medio: #d8a272;
+    --cielo-abajo: #f7d99c;
+    --albero: #d7ad6d;
+    --olivo: #2e4a32;
+    --olivo-claro: #587852;
+    --crema: #fff8ea;
+    --tinta: #241c13;
+    --azul: #1f5fa8;
+    --azul-claro: #5ca2f0;
+    --bronce: #a6462b;
+    --bronce-claro: #e07655;
+    --oro: #e3ae42;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  body {
+    font: 600 18px/1.3 "Rotulo", "Arial Narrow", sans-serif;
+    color: var(--crema);
+    background: linear-gradient(180deg, var(--cielo-arriba) 0%, #7ea1ad 34%, var(--cielo-medio) 62%, var(--cielo-abajo) 82%, #b59457 100%);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #pista {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+    cursor: grab;
+  }
+  #pista:active { cursor: grabbing; }
+  #pista.bloqueado { cursor: default; }
+
+  #hud {
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top));
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    pointer-events: none;
+    z-index: 4;
+  }
+  .placa {
+    background: rgba(34, 28, 19, 0.8);
+    border: 2px solid rgba(227, 174, 66, 0.62);
+    border-radius: 6px;
+    padding: 7px 13px;
+    backdrop-filter: blur(5px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+    min-width: 0;
+  }
+  .marcador {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .lado {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+  }
+  .lado small {
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #f4d898;
+    line-height: 1;
+  }
+  .lado strong {
+    font: 400 clamp(26px, 4.8vw, 38px)/0.95 "Fraunces", Georgia, serif;
+    color: var(--crema);
+  }
+  .lado.activo strong { color: #ffe7a2; }
+  .sep {
+    font: 400 22px/1 "Fraunces", Georgia, serif;
+    color: rgba(255, 248, 234, 0.45);
+    margin-top: 6px;
+  }
+  .bolas-fila {
+    display: flex;
+    gap: 5px;
+    margin-top: 1px;
+  }
+  .bola-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    transition: opacity 0.22s, transform 0.22s;
+    box-shadow: 0 1px 2px rgba(0,0,0,.55);
+  }
+  .bola-dot.tu {
+    background: radial-gradient(circle at 35% 30%, #eef5ff, var(--azul-claro) 45%, var(--azul) 90%);
+  }
+  .bola-dot.paco {
+    background: radial-gradient(circle at 35% 30%, #ffd8c8, var(--bronce-claro) 45%, var(--bronce) 90%);
+  }
+  .bola-dot.gastada { opacity: 0.18; transform: scale(0.7); }
+
+  .estado-placa { text-align: right; }
+  .estado-placa small {
+    display: block;
+    font-size: 12px;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: #f4d898;
+  }
+  #turno {
+    display: block;
+    font: 700 clamp(16px, 3vw, 20px)/1.1 "Rotulo", sans-serif;
+    color: var(--crema);
+    margin-top: 2px;
+  }
+  #ventaja {
+    display: block;
+    font-size: 13px;
+    color: #dfd2b6;
+    margin-top: 2px;
+    white-space: nowrap;
+  }
+
+  #grito {
+    position: fixed;
+    top: 20%;
+    left: 16px;
+    right: 16px;
+    text-align: center;
+    font: 400 clamp(28px, 6vw, 56px)/1.05 "Fraunces", Georgia, serif;
+    color: #fff0b8;
+    text-shadow: 0 4px 0 rgba(36, 28, 19, 0.9), 0 12px 26px rgba(0, 0, 0, 0.42);
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(10px) scale(0.8);
+    z-index: 5;
+  }
+  #grito.sale { animation: gritoPop 1.35s cubic-bezier(.18, 1.35, .32, 1) forwards; }
+  @keyframes gritoPop {
+    0% { opacity: 0; transform: translateY(14px) scale(0.78); }
+    16% { opacity: 1; transform: translateY(0) scale(1.04); }
+    74% { opacity: 1; transform: translateY(-4px) scale(1); }
+    100% { opacity: 0; transform: translateY(-18px) scale(0.96); }
+  }
+
+  #medidor {
+    position: fixed;
+    left: 50%;
+    bottom: max(68px, calc(env(safe-area-inset-bottom) + 56px));
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(34, 28, 19, 0.78);
+    border: 1.5px solid rgba(227, 174, 66, 0.55);
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #f8e9c9;
+    pointer-events: none;
+    z-index: 4;
+    transition: opacity 0.2s;
+  }
+  #medidor[hidden] { display: none; }
+  .barra-fuerza {
+    width: min(140px, 32vw);
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(255, 248, 234, 0.16);
+    overflow: hidden;
+  }
+  #fuerza-fill {
+    height: 100%;
+    width: 50%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #6dc082, #e9b949 60%, #db583f);
+  }
+
+  #barra-abajo { padding-left: 164px;
+    position: fixed;
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    z-index: 6;
+    pointer-events: none;
+  }
+  .acciones { display: flex; gap: 8px; flex-wrap: wrap; pointer-events: auto; }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    min-height: 38px;
+    padding: 0 13px;
+    background: rgba(34, 28, 19, 0.86);
+    border: 1.5px solid rgba(227, 174, 66, 0.62);
+    border-radius: 6px;
+    color: var(--crema);
+    font: 700 15px/1 "Rotulo", sans-serif;
+    letter-spacing: 0.04em;
+    text-decoration: none;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .pill:hover { background: var(--oro); color: var(--tinta); }
+  .pill:focus-visible { outline: 3px solid #fff2b2; outline-offset: 2px; }
+  .pill.primaria { background: var(--olivo); border-color: #97bf8d; }
+  .pill.primaria:hover { background: #3d6342; color: var(--crema); }
+  #pista-ayuda {
+    background: rgba(34, 28, 19, 0.72);
+    border: 1px solid rgba(255, 248, 234, 0.24);
+    border-radius: 6px;
+    padding: 7px 11px;
+    font-size: 14px;
+    color: #f8e9c9;
+  }
+
+  .cartel {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: min(440px, calc(100vw - 28px));
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    padding: 28px 24px 22px;
+    color: var(--tinta);
+    background:
+      linear-gradient(90deg, var(--olivo) 0 8px, transparent 8px),
+      repeating-linear-gradient(0deg, rgba(143, 99, 24, 0.05) 0 1px, transparent 1px 28px),
+      #fff8ea;
+    border: 3px solid var(--tinta);
+    border-radius: 6px;
+    box-shadow: 0 22px 52px rgba(0, 0, 0, 0.45), inset 0 0 0 4px rgba(227, 174, 66, 0.28);
+    z-index: 10;
+  }
+  .cartel[hidden] { display: none; }
+  .cartel h1, .cartel h2 {
+    margin: 0 0 8px;
+    font: 400 clamp(40px, 8.5vw, 60px)/0.95 "Fraunces", Georgia, serif;
+    color: var(--olivo);
+  }
+  .cartel h2 { font-size: clamp(34px, 7vw, 48px); }
+  .cartel p { font-size: 18px; line-height: 1.38; margin: 0 0 12px; color: #3c3022; }
+  .tabla-info {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 12px 0 18px;
+    font-size: 14px;
+    text-align: center;
+  }
+  .tabla-info div {
+    background: rgba(46, 74, 50, 0.08);
+    border: 1px solid rgba(46, 74, 50, 0.26);
+    border-radius: 4px;
+    padding: 8px 6px;
+  }
+  .tabla-info b {
+    display: block;
+    font: 400 21px/1.05 "Fraunces", Georgia, serif;
+    color: var(--olivo);
+    margin-bottom: 2px;
+  }
+  .boton {
+    display: block;
+    width: 100%;
+    font: 400 23px/1 "Fraunces", Georgia, serif;
+    color: var(--crema);
+    background: var(--olivo);
+    border: 2px solid #1a2d1d;
+    border-radius: 6px;
+    padding: 14px 18px;
+    box-shadow: 0 5px 0 #1a2d1d;
+    cursor: pointer;
+    text-align: center;
+  }
+  .boton:hover { background: #3b5f40; }
+  .boton:active { transform: translateY(3px); box-shadow: 0 2px 0 #1a2d1d; }
+  .boton:focus-visible { outline: 3px solid var(--oro); outline-offset: 3px; }
+  .record-linea {
+    font-size: 15px;
+    color: #7d5918;
+    margin: 11px 0 0;
+    text-align: center;
+  }
+
+  @media (max-width: 640px) {
+    #pista-ayuda { display: none; }
+    .placa { padding: 6px 10px; }
+    .marcador { gap: 10px; }
+    #ventaja { font-size: 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #grito.sale { animation: none; opacity: 1; transform: translateY(0) scale(1); }
+  }
+</style>
+</head>
+<body>
+<canvas id="pista" aria-label="Pista de petanca en 3D. Arrastra hacia atrás para apuntar y suelta para lanzar, o usa las flechas y Espacio."></canvas>
+
+<div id="hud" aria-live="polite">
+  <div class="placa">
+    <div class="marcador">
+      <div class="lado activo" id="lado-tu">
+        <small>Tú</small>
+        <strong id="pts-tu">0</strong>
+        <div class="bolas-fila" id="bolas-tu" aria-label="Tus bolas restantes"></div>
+      </div>
+      <span class="sep" aria-hidden="true">–</span>
+      <div class="lado" id="lado-paco">
+        <small>Paco</small>
+        <strong id="pts-paco">0</strong>
+        <div class="bolas-fila" id="bolas-paco" aria-label="Bolas restantes de Paco"></div>
+      </div>
+    </div>
+  </div>
+  <div class="placa estado-placa">
+    <small>Mano <span id="mano-num">1</span> · A <span id="meta-num">7</span></small>
+    <span id="turno">Tu turno</span>
+    <span id="ventaja">Coloca la primera bola</span>
+  </div>
+</div>
+
+<div id="grito" role="status" aria-live="assertive"></div>
+
+<div id="medidor" hidden aria-hidden="true">
+  <span>Fuerza</span>
+  <div class="barra-fuerza"><div id="fuerza-fill"></div></div>
+  <span id="fuerza-txt">55%</span>
+</div>
+
+<div id="barra-abajo">
+  <div class="acciones">
+    <button type="button" class="pill" id="sonido">Quitar sonido</button>
+    <button type="button" class="pill primaria" id="btn-lanzar" hidden>Lanzar</button>
+  </div>
+  <div id="pista-ayuda">Arrastra atrás y suelta · o ← → ↑ ↓ y Espacio</div>
+</div>
+
+<section class="cartel" id="inicio" aria-labelledby="tit-inicio">
+  <h1 id="tit-inicio">Petanca</h1>
+  <p>Tarde de albero, olivos y tres bolas de acero por mano. Acerca tus bolas al boliche rojo más que Paco para sumar puntos. Gana el primero que llegue a 7.</p>
+  <div class="tabla-info">
+    <div><b>7 pts</b>Para ganar</div>
+    <div><b>3 bolas</b>Por mano</div>
+    <div><b>Choque</b>Saca a Paco</div>
+  </div>
+  <button type="button" class="boton" id="empezar">Empezar partida</button>
+  <p class="record-linea" id="inicio-record"></p>
+</section>
+
+<section class="cartel" id="fin" hidden aria-labelledby="tit-fin">
+  <h2 id="tit-fin">Partida terminada</h2>
+  <p id="resumen-fin"></p>
+  <div class="tabla-info" id="desglose-fin"></div>
+  <button type="button" class="boton" id="otra">Echar otra</button>
+  <p class="record-linea" id="fin-record"></p>
+</section>
+
+<script type="module">
+import { THREE, escena } from '../shared/escena.js';
+import { $, lim, mezcla, lee, guarda, marca, nota, acorde, ruido, botonSonido, quieto } from '../shared/juego.js';
+
+// ---------- Constantes del juego ----------
+const META = 7;
+const BOLAS_POR_MANO = 3;
+const RECORD_KEY = 'petanca_stats';
+
+const PISTA_ANCHO = 7.2;     // x ∈ [-3.6, +3.6]
+const PISTA_MIN_Z = -10.5;   // fondo
+const PISTA_MAX_Z = 7.6;     // detrás del círculo
+const ORIGEN_X = 0;
+const ORIGEN_Z = 6.0;
+const R_BOLA = 0.24;
+const R_BOLICHE = 0.115;
+const G = 15.0;              // gravedad m/s²
+const FRIC_RODAR = 2.65;     // frenado en albero al rodar
+const FRIC_ALBERO = 0.72;    // amortiguación horizontal en el bote
+const REBOTE_SUELO = 0.26;   // bote vertical en gravilla
+const REBOTE_VIGA = 0.52;    // rebote en las traviesas de madera
+const MASA_BOLA = 1.0;
+const MASA_BOLICHE = 0.14;
+
+const ANG_MAX = 0.44;        // rad (~25° a cada lado)
+const FUERZA_MIN = 0.18;
+const FUERZA_MAX = 1.0;
+const VEL_MIN = 5.4;
+const VEL_MAX = 15.4;
+
+// ---------- Estadísticas persistentes ----------
+const statsDef = { victorias: 0, partidas: 0, mejorMargen: 0 };
+let stats = { ...statsDef, ...(lee(RECORD_KEY, {}) || {}) };
+
+function pintaRecordInicio() {
+  if (stats.victorias > 0) {
+    $('#inicio-record').textContent = `${stats.victorias} victoria${stats.victorias === 1 ? '' : 's'} · Mejor ventaja: +${stats.mejorMargen}`;
+  } else if (stats.partidas > 0) {
+    $('#inicio-record').textContent = `${stats.partidas} partida${stats.partidas === 1 ? '' : 's'} jugada${stats.partidas === 1 ? '' : 's'}. Paco aún te debe una revancha.`;
+  } else {
+    $('#inicio-record').textContent = '';
+  }
+}
+pintaRecordInicio();
+botonSonido($('#sonido'));
+
+// ---------- Escena 3D ----------
+const lienzo = $('#pista');
+const { mundo, camara, bucle } = escena(lienzo, { sombras: true, alfa: true });
+mundo.fog = new THREE.FogExp2(0xe6be8a, 0.0155);
+
+// Iluminación dorada de tarde mediterránea
+const hemi = new THREE.HemisphereLight(0xfff1cc, 0x7a5c36, 1.0);
+mundo.add(hemi);
+
+const sol = new THREE.DirectionalLight(0xffe1a8, 1.9);
+sol.position.set(11, 16, 9);
+sol.castShadow = true;
+sol.shadow.mapSize.set(2048, 2048);
+sol.shadow.camera.near = 2;
+sol.shadow.camera.far = 48;
+sol.shadow.camera.left = -14;
+sol.shadow.camera.right = 14;
+sol.shadow.camera.top = 15;
+sol.shadow.camera.bottom = -15;
+sol.shadow.bias = -0.0005;
+mundo.add(sol);
+
+const contra = new THREE.DirectionalLight(0x7ca7cc, 0.5);
+contra.position.set(-10, 6, -12);
+mundo.add(contra);
+
+// ---------- Texturas procedurales ----------
+function texturaAlbero() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = '#d4aa6c';
+  g.fillRect(0, 0, 512, 512);
+
+  // Líneas muy sutiles de rastrillado
+  for (let x = 0; x < 512; x += 6) {
+    g.fillStyle = x % 12 === 0 ? 'rgba(255,244,214,0.08)' : 'rgba(130,90,40,0.07)';
+    g.fillRect(x, 0, 2, 512);
+  }
+  // Grano de gravilla
+  let seed = 4219;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  for (let i = 0; i < 4200; i++) {
+    const x = rnd() * 512;
+    const y = rnd() * 512;
+    const r = 0.6 + rnd() * 1.9;
+    const t = rnd();
+    if (t < 0.33) g.fillStyle = 'rgba(248, 232, 198, 0.42)';
+    else if (t < 0.72) g.fillStyle = 'rgba(155, 114, 58, 0.34)';
+    else g.fillStyle = 'rgba(110, 78, 38, 0.28)';
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2.5, 6);
+  return tex;
+}
+
+function texturaCesped() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#6f8749';
+  g.fillRect(0, 0, 256, 256);
+  let seed = 881;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  for (let i = 0; i < 2000; i++) {
+    g.fillStyle = rnd() > 0.5 ? 'rgba(140, 166, 86, 0.32)' : 'rgba(66, 88, 38, 0.28)';
+    g.fillRect(rnd() * 256, rnd() * 256, 2 + rnd() * 3, 2 + rnd() * 3);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(14, 14);
+  return tex;
+}
+
+function texturaMadera() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#734b2b';
+  g.fillRect(0, 0, 256, 128);
+  for (let i = 0; i < 36; i++) {
+    g.fillStyle = i % 2 ? 'rgba(52,30,14,0.32)' : 'rgba(155,108,64,0.22)';
+    g.fillRect(0, i * 3.6, 256, 2 + (i % 2));
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 1);
+  return tex;
+}
+
+function texturaBola(baseHex, bandaHex, estriaHex) {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = baseHex;
+  g.fillRect(0, 0, 256, 128);
+  // Estrías sutiles de bola de petanca
+  g.fillStyle = estriaHex;
+  g.fillRect(0, 24, 256, 4);
+  g.fillRect(0, 100, 256, 4);
+  g.fillRect(0, 44, 256, 3);
+  g.fillRect(0, 81, 256, 3);
+  // Banda de color identificativa
+  g.fillStyle = bandaHex;
+  g.fillRect(0, 56, 256, 16);
+  // Marcas transversales para apreciar bien el giro al rodar
+  g.fillStyle = 'rgba(255,255,255,0.28)';
+  for (let x = 0; x < 256; x += 64) {
+    g.fillRect(x, 56, 10, 16);
+    g.fillRect(x + 28, 20, 4, 88);
+  }
+  return new THREE.CanvasTexture(c);
+}
+
+// ---------- Entorno del parque español ----------
+const cesped = new THREE.Mesh(
+  new THREE.PlaneGeometry(110, 110),
+  new THREE.MeshStandardMaterial({ map: texturaCesped(), roughness: 0.96, metalness: 0.0 })
+);
+cesped.rotation.x = -Math.PI / 2;
+cesped.position.y = -0.04;
+cesped.receiveShadow = true;
+mundo.add(cesped);
+
+// Pista de albero
+const largoPista = PISTA_MAX_Z - PISTA_MIN_Z;
+const centroPistaZ = (PISTA_MAX_Z + PISTA_MIN_Z) / 2;
+const sueloAlbero = new THREE.Mesh(
+  new THREE.PlaneGeometry(PISTA_ANCHO, largoPista),
+  new THREE.MeshStandardMaterial({ map: texturaAlbero(), roughness: 0.93, metalness: 0.02 })
+);
+sueloAlbero.rotation.x = -Math.PI / 2;
+sueloAlbero.position.set(0, 0, centroPistaZ);
+sueloAlbero.receiveShadow = true;
+mundo.add(sueloAlbero);
+
+// Traviesas de madera que bordean la pista
+const matViga = new THREE.MeshStandardMaterial({ map: texturaMadera(), roughness: 0.85, metalness: 0.04 });
+const ALTO_VIGA = 0.28;
+const GROSOR_VIGA = 0.28;
+for (const lado of [-1, 1]) {
+  const viga = new THREE.Mesh(new THREE.BoxGeometry(GROSOR_VIGA, ALTO_VIGA, largoPista + GROSOR_VIGA * 2), matViga);
+  viga.position.set(lado * (PISTA_ANCHO / 2 + GROSOR_VIGA / 2), ALTO_VIGA / 2 - 0.02, centroPistaZ);
+  viga.castShadow = true;
+  viga.receiveShadow = true;
+  mundo.add(viga);
+}
+for (const zBorde of [PISTA_MIN_Z - GROSOR_VIGA / 2, PISTA_MAX_Z + GROSOR_VIGA / 2]) {
+  const viga = new THREE.Mesh(new THREE.BoxGeometry(PISTA_ANCHO + GROSOR_VIGA * 2, ALTO_VIGA, GROSOR_VIGA), matViga);
+  viga.position.set(0, ALTO_VIGA / 2 - 0.02, zBorde);
+  viga.castShadow = true;
+  viga.receiveShadow = true;
+  mundo.add(viga);
+}
+
+// Círculo de lanzamiento pintado con tiza
+const circuloGeo = new THREE.RingGeometry(0.46, 0.54, 36);
+const circuloMat = new THREE.MeshBasicMaterial({ color: 0xfff8e6, transparent: true, opacity: 0.78 });
+const circulo = new THREE.Mesh(circuloGeo, circuloMat);
+circulo.rotation.x = -Math.PI / 2;
+circulo.position.set(ORIGEN_X, 0.008, ORIGEN_Z);
+mundo.add(circulo);
+
+// Marcas sutiles de distancia (6m, 8m, 10m desde el círculo)
+for (const d of [6, 8, 10]) {
+  const z = ORIGEN_Z - d;
+  const raya = new THREE.Mesh(
+    new THREE.PlaneGeometry(PISTA_ANCHO - 0.4, 0.045),
+    new THREE.MeshBasicMaterial({ color: 0xfff4d6, transparent: true, opacity: 0.22 })
+  );
+  raya.rotation.x = -Math.PI / 2;
+  raya.position.set(0, 0.005, z);
+  mundo.add(raya);
+}
+
+// Murete bajo de terracota al fondo del parque
+const matMuro = new THREE.MeshStandardMaterial({ color: 0xd9c29c, roughness: 0.92 });
+const matTeja = new THREE.MeshStandardMaterial({ color: 0xb95f3c, roughness: 0.85 });
+const muro = new THREE.Mesh(new THREE.BoxGeometry(28, 0.95, 0.5), matMuro);
+muro.position.set(0, 0.45, PISTA_MIN_Z - 5.2);
+muro.castShadow = true;
+muro.receiveShadow = true;
+mundo.add(muro);
+const albardilla = new THREE.Mesh(new THREE.BoxGeometry(28.2, 0.14, 0.72), matTeja);
+albardilla.position.set(0, 0.98, PISTA_MIN_Z - 5.2);
+albardilla.castShadow = true;
+mundo.add(albardilla);
+
+// Banco de madera lateral
+function crearBanco(x, z, rotY) {
+  const g = new THREE.Group();
+  const maderaB = new THREE.MeshStandardMaterial({ color: 0x8b5a2f, roughness: 0.8 });
+  const hierroB = new THREE.MeshStandardMaterial({ color: 0x2a2d28, roughness: 0.6, metalness: 0.6 });
+  const asiento = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.09, 0.5), maderaB);
+  asiento.position.y = 0.46;
+  asiento.castShadow = true; asiento.receiveShadow = true;
+  const respaldo = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.36, 0.08), maderaB);
+  respaldo.position.set(0, 0.78, -0.22);
+  respaldo.rotation.x = -0.15;
+  respaldo.castShadow = true;
+  g.add(asiento, respaldo);
+  for (const sx of [-0.85, 0.85]) {
+    const pata = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.46, 0.46), hierroB);
+    pata.position.set(sx, 0.23, 0);
+    pata.castShadow = true;
+    g.add(pata);
+  }
+  g.position.set(x, 0, z);
+  g.rotation.y = rotY;
+  mundo.add(g);
+}
+crearBanco(-5.4, -1.8, Math.PI / 2);
+crearBanco(5.5, -4.6, -Math.PI / 2);
+
+// Olivos y cipreses estilizados
+const matTronco = new THREE.MeshStandardMaterial({ color: 0x624732, roughness: 0.94 });
+const matOlivo1 = new THREE.MeshStandardMaterial({ color: 0x6b815b, roughness: 0.9 });
+const matOlivo2 = new THREE.MeshStandardMaterial({ color: 0x84976d, roughness: 0.9 });
+const matCipres = new THREE.MeshStandardMaterial({ color: 0x314e34, roughness: 0.92 });
+
+function crearOlivo(x, z, esc = 1) {
+  const g = new THREE.Group();
+  const tronco = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.32, 2.0, 7), matTronco);
+  tronco.position.y = 1.0;
+  tronco.rotation.z = 0.08;
+  tronco.castShadow = true;
+  g.add(tronco);
+  const copas = [
+    [0, 2.35, 0, 1.15, matOlivo1],
+    [0.75, 2.1, 0.35, 0.85, matOlivo2],
+    [-0.7, 2.2, -0.25, 0.92, matOlivo2],
+    [0.2, 2.8, -0.35, 0.78, matOlivo1],
+  ];
+  for (const [cx, cy, cz, r, m] of copas) {
+    const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), m);
+    puff.scale.set(1.15, 0.72, 1.08);
+    puff.position.set(cx, cy, cz);
+    puff.castShadow = true;
+    puff.receiveShadow = true;
+    g.add(puff);
+  }
+  g.position.set(x, 0, z);
+  g.scale.setScalar(esc);
+  mundo.add(g);
+}
+
+function crearCipres(x, z, esc = 1) {
+  const g = new THREE.Group();
+  const tronco = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 1.1, 6), matTronco);
+  tronco.position.y = 0.55;
+  tronco.castShadow = true;
+  g.add(tronco);
+  const cono1 = new THREE.Mesh(new THREE.ConeGeometry(0.85, 4.4, 8), matCipres);
+  cono1.position.y = 3.1;
+  cono1.castShadow = true;
+  const cono2 = new THREE.Mesh(new THREE.ConeGeometry(0.55, 2.6, 8), matCipres);
+  cono2.position.y = 4.6;
+  cono2.castShadow = true;
+  g.add(cono1, cono2);
+  g.position.set(x, 0, z);
+  g.scale.setScalar(esc);
+  mundo.add(g);
+}
+
+crearOlivo(-6.6, -7.8, 1.15);
+crearOlivo(7.0, -9.2, 1.05);
+crearOlivo(-7.2, 2.6, 0.95);
+crearOlivo(6.8, 1.8, 1.0);
+crearOlivo(0.8, -18.5, 1.35);
+crearCipres(-9.8, -13.5, 1.25);
+crearCipres(-3.8, -16.8, 1.15);
+crearCipres(4.6, -17.0, 1.2);
+crearCipres(9.5, -13.8, 1.1);
+crearCipres(10.8, -4.5, 0.95);
+
+// Pequeñas macetas de terracota junto al murete
+function crearMaceta(x, z) {
+  const g = new THREE.Group();
+  const tiesto = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.28, 0.56, 10), matTeja);
+  tiesto.position.y = 0.28;
+  tiesto.castShadow = true;
+  const mata = new THREE.Mesh(new THREE.DodecahedronGeometry(0.44, 0), matOlivo2);
+  mata.position.y = 0.72;
+  mata.scale.y = 0.78;
+  mata.castShadow = true;
+  g.add(tiesto, mata);
+  g.position.set(x, 0, z);
+  mundo.add(g);
+}
+crearMaceta(-4.8, PISTA_MIN_Z - 1.6);
+crearMaceta(4.8, PISTA_MIN_Z - 1.6);
+
+// ---------- Materiales de bolas y boliche ----------
+const matTu = new THREE.MeshStandardMaterial({
+  map: texturaBola('#d8e0ea', '#1e66bd', '#8896a8'),
+  roughness: 0.22,
+  metalness: 0.86,
+});
+const matPaco = new THREE.MeshStandardMaterial({
+  map: texturaBola('#635246', '#c84b2c', '#3c3029'),
+  roughness: 0.34,
+  metalness: 0.72,
+});
+const matBoliche = new THREE.MeshStandardMaterial({
+  color: 0xd93a2b,
+  roughness: 0.38,
+  metalness: 0.08,
+});
+
+// Aro indicador en el suelo bajo el boliche
+const aroBoliche = new THREE.Mesh(
+  new THREE.RingGeometry(0.18, 0.27, 28),
+  new THREE.MeshBasicMaterial({ color: 0xffeba8, transparent: true, opacity: 0.65, side: THREE.DoubleSide })
+);
+aroBoliche.rotation.x = -Math.PI / 2;
+aroBoliche.position.y = 0.012;
+mundo.add(aroBoliche);
+
+// Aro indicador para la bola más cercana (la que va ganando la mano)
+const aroGanador = new THREE.Mesh(
+  new THREE.RingGeometry(0.28, 0.36, 32),
+  new THREE.MeshBasicMaterial({ color: 0x5ca2f0, transparent: true, opacity: 0.85, side: THREE.DoubleSide })
+);
+aroGanador.rotation.x = -Math.PI / 2;
+aroGanador.position.y = 0.015;
+aroGanador.visible = false;
+mundo.add(aroGanador);
+
+// Línea de tiza entre el boliche y la bola más cercana
+const lineaGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+const lineaMat = new THREE.LineBasicMaterial({ color: 0xfff5d6, transparent: true, opacity: 0.65 });
+const lineaCercana = new THREE.Line(lineaGeo, lineaMat);
+lineaCercana.visible = false;
+mundo.add(lineaCercana);
+
+// ---------- Previsualización de trayectoria ----------
+const PREVIEW_PTS = 20;
+const previewGrupo = new THREE.Group();
+const previewPuntos = [];
+const dotGeo = new THREE.SphereGeometry(0.065, 10, 8);
+for (let i = 0; i < PREVIEW_PTS; i++) {
+  const m = new THREE.Mesh(
+    dotGeo,
+    new THREE.MeshBasicMaterial({ color: 0xfff7dd, transparent: true, opacity: 0.85 - (i / PREVIEW_PTS) * 0.45 })
+  );
+  m.visible = false;
+  previewPuntos.push(m);
+  previewGrupo.add(m);
+}
+const anilloDestino = new THREE.Mesh(
+  new THREE.RingGeometry(0.2, 0.3, 28),
+  new THREE.MeshBasicMaterial({ color: 0xffe48f, transparent: true, opacity: 0.82, side: THREE.DoubleSide })
+);
+anilloDestino.rotation.x = -Math.PI / 2;
+anilloDestino.position.y = 0.02;
+anilloDestino.visible = false;
+previewGrupo.add(anilloDestino);
+mundo.add(previewGrupo);
+
+// Bola fantasma en el círculo de tiro (la que vas a lanzar)
+const bolaMano = new THREE.Mesh(new THREE.SphereGeometry(R_BOLA, 24, 18), matTu);
+bolaMano.position.set(ORIGEN_X, 0.72, ORIGEN_Z);
+bolaMano.castShadow = true;
+bolaMano.visible = false;
+mundo.add(bolaMano);
+
+// ---------- Partículas (polvo de albero y chispas metálicas) ----------
+const particulas = [];
+const partGeo = new THREE.SphereGeometry(0.045, 6, 5);
+function soltarPolvo(x, y, z, color = 0xe2c38d, cantidad = 7, fuerza = 2.1) {
+  if (quieto) return;
+  for (let i = 0; i < cantidad; i++) {
+    const m = new THREE.Mesh(partGeo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85 }));
+    m.position.set(x, Math.max(0.04, y), z);
+    const a = Math.random() * Math.PI * 2;
+    const sp = (0.35 + Math.random() * 0.65) * fuerza;
+    const s = 0.6 + Math.random() * 0.8;
+    m.scale.setScalar(s);
+    mundo.add(m);
+    particulas.push({
+      mesh: m,
+      vx: Math.cos(a) * sp,
+      vy: 1.2 + Math.random() * 2.2,
+      vz: Math.sin(a) * sp,
+      vida: 0.35 + Math.random() * 0.3,
+      maxVida: 0.65,
+    });
+  }
+}
+
+// ---------- Estado de la partida ----------
+let fase = 'inicio'; // inicio | apuntar | vuelo | ia_pensar | fin_mano | fin
+let ptsTu = 0;
+let ptsPaco = 0;
+let manoNum = 1;
+let quienEmpieza = 'tu';
+let turno = 'tu';
+let quedanTu = BOLAS_POR_MANO;
+let quedanPaco = BOLAS_POR_MANO;
+
+let aimYaw = 0;        // radianes (0 = recto hacia -Z)
+let aimFuerza = 0.56;  // 0.18 .. 1.0
+let arrastrando = false;
+let dragStartX = 0;
+let dragStartY = 0;
+let dragStartYaw = 0;
+let dragStartFuerza = 0;
+
+let bolasEnPista = []; // { tipo: 'boliche'|'tu'|'paco', mesh, x, y, z, vx, vy, vz, r, masa, quieto, enAire, tocoSuelo }
+let boliche = null;
+let timerEspera = 0;
+let ultimaBola = null;
+let mensajeChoque = false;
+let tiempoPulso = 0;
+let teclas = {};
+
+// Cámara suavizada
+const camPos = new THREE.Vector3(0, 4.4, 10.6);
+const camMira = new THREE.Vector3(0, 0.2, -1.8);
+const camTargetPos = camPos.clone();
+const camTargetMira = camMira.clone();
+
+// ---------- Audio sintetizado ----------
+function sndLanzar() {
+  ruido({ d: 0.18, f: 520, vol: 0.11, q: 1.1 });
+  nota(180, { d: 0.11, a: 310, tipo: 'triangle', vol: 0.05 });
+}
+function sndSuelo(velY) {
+  const v = lim(Math.abs(velY) / 9, 0.04, 0.2);
+  ruido({ d: 0.12, f: 340, vol: v, q: 0.65 });
+  nota(96, { d: 0.09, a: 54, tipo: 'sine', vol: v * 0.75 });
+}
+function sndChoqueAcero(impulso) {
+  const v = lim(impulso / 8, 0.06, 0.24);
+  nota(1920 + Math.random() * 260, { d: 0.16, tipo: 'sine', vol: v * 0.65 });
+  nota(2760 + Math.random() * 320, { d: 0.11, tipo: 'triangle', vol: v * 0.4 });
+  ruido({ d: 0.04, f: 3200, vol: v * 0.45, q: 2.2 });
+}
+function sndChoqueMadera(impulso) {
+  const v = lim(impulso / 6, 0.05, 0.18);
+  nota(520 + Math.random() * 80, { d: 0.09, a: 280, tipo: 'triangle', vol: v });
+  ruido({ d: 0.05, f: 900, vol: v * 0.5, q: 1.6 });
+}
+function sndPunto(esTu) {
+  if (esTu) acorde([523.25, 659.25, 783.99], { d: 0.28, paso: 0.08, vol: 0.11 });
+  else acorde([392, 349.23, 293.66], { d: 0.26, paso: 0.09, vol: 0.09 });
+}
+function sndFinal(gano) {
+  if (gano) acorde([523.25, 659.25, 783.99, 1046.5], { d: 0.4, paso: 0.09, vol: 0.13 });
+  else acorde([349.23, 311.13, 261.63], { d: 0.38, paso: 0.11, vol: 0.1 });
+}
+
+// ---------- UI helpers ----------
+let gritoTimer = null;
+function gritar(texto) {
+  const el = $('#grito');
+  el.textContent = texto;
+  el.classList.remove('sale');
+  void el.offsetWidth;
+  el.classList.add('sale');
+  clearTimeout(gritoTimer);
+  gritoTimer = setTimeout(() => el.classList.remove('sale'), 1450);
+}
+
+function pintarBolasDots(id, quedan, clase) {
+  const cont = $(id);
+  cont.innerHTML = '';
+  for (let i = 0; i < BOLAS_POR_MANO; i++) {
+    const d = document.createElement('span');
+    d.className = `bola-dot ${clase}${i >= quedan ? ' gastada' : ''}`;
+    cont.append(d);
+  }
+}
+
+function actualizarHUD() {
+  $('#pts-tu').textContent = String(ptsTu);
+  $('#pts-paco').textContent = String(ptsPaco);
+  $('#mano-num').textContent = String(manoNum);
+  pintarBolasDots('#bolas-tu', quedanTu, 'tu');
+  pintarBolasDots('#bolas-paco', quedanPaco, 'paco');
+
+  $('#lado-tu').classList.toggle('activo', turno === 'tu' && fase !== 'fin');
+  $('#lado-paco').classList.toggle('activo', turno === 'paco' && fase !== 'fin');
+
+  if (fase === 'apuntar') {
+    $('#turno').textContent = 'Tu turno';
+    $('#btn-lanzar').hidden = false;
+    $('#medidor').hidden = false;
+    lienzo.classList.remove('bloqueado');
+  } else {
+    $('#btn-lanzar').hidden = true;
+    $('#medidor').hidden = true;
+    lienzo.classList.add('bloqueado');
+    if (fase === 'ia_pensar') $('#turno').textContent = 'Turno de Paco';
+    else if (fase === 'vuelo') $('#turno').textContent = turno === 'tu' ? 'Tu bola en juego' : 'Tira Paco';
+    else if (fase === 'fin_mano') $('#turno').textContent = 'Contando puntos…';
+    else if (fase === 'fin') $('#turno').textContent = ptsTu >= META ? '¡Victoria!' : 'Gana Paco';
+  }
+
+  const pct = Math.round(((aimFuerza - FUERZA_MIN) / (FUERZA_MAX - FUERZA_MIN)) * 100);
+  $('#fuerza-fill').style.width = `${lim(pct, 4, 100)}%`;
+  $('#fuerza-txt').textContent = `${pct}%`;
+
+  actualizarVentajaVisual();
+}
+
+function calcularVentaja() {
+  if (!boliche) return { ganador: null, puntos: 0, mejorBola: null, distTu: Infinity, distPaco: Infinity };
+  const tuB = bolasEnPista.filter((b) => b.tipo === 'tu');
+  const pacoB = bolasEnPista.filter((b) => b.tipo === 'paco');
+  if (!tuB.length && !pacoB.length) return { ganador: null, puntos: 0, mejorBola: null, distTu: Infinity, distPaco: Infinity };
+
+  const dist = (b) => Math.hypot(b.x - boliche.x, b.z - boliche.z);
+  const dTu = tuB.map((b) => ({ b, d: dist(b) })).sort((a, c) => a.d - c.d);
+  const dPaco = pacoB.map((b) => ({ b, d: dist(b) })).sort((a, c) => a.d - c.d);
+  const minTu = dTu.length ? dTu[0].d : Infinity;
+  const minPaco = dPaco.length ? dPaco[0].d : Infinity;
+
+  if (Math.abs(minTu - minPaco) < 0.005) {
+    return { ganador: null, puntos: 0, mejorBola: null, distTu: minTu, distPaco: minPaco };
+  }
+  if (minTu < minPaco) {
+    const puntos = dTu.filter((item) => item.d < minPaco).length;
+    return { ganador: 'tu', puntos, mejorBola: dTu[0].b, distTu: minTu, distPaco: minPaco };
+  }
+  const puntos = dPaco.filter((item) => item.d < minTu).length;
+  return { ganador: 'paco', puntos, mejorBola: dPaco[0].b, distTu: minTu, distPaco: minPaco };
+}
+
+function actualizarVentajaVisual() {
+  const v = calcularVentaja();
+  if (!v.ganador || !v.mejorBola || !boliche) {
+    $('#ventaja').textContent = bolasEnPista.length <= 1 ? 'Primera bola de la mano' : 'Empatadas al milímetro';
+    aroGanador.visible = false;
+    lineaCercana.visible = false;
+    return;
+  }
+  const cm = Math.round((v.ganador === 'tu' ? v.distTu : v.distPaco) * 100);
+  if (v.ganador === 'tu') {
+    $('#ventaja').textContent = `Ganas tú (+${v.puntos}) · ${cm} cm`;
+    aroGanador.material.color.setHex(0x5ca2f0);
+  } else {
+    $('#ventaja').textContent = `Gana Paco (+${v.puntos}) · ${cm} cm`;
+    aroGanador.material.color.setHex(0xe07655);
+  }
+  aroGanador.visible = true;
+  aroGanador.position.set(v.mejorBola.x, 0.016, v.mejorBola.z);
+
+  const pos = lineaGeo.attributes.position.array;
+  pos[0] = boliche.x; pos[1] = 0.03; pos[2] = boliche.z;
+  pos[3] = v.mejorBola.x; pos[4] = 0.03; pos[5] = v.mejorBola.z;
+  lineaGeo.attributes.position.needsUpdate = true;
+  lineaCercana.visible = true;
+}
+
+// ---------- Parámetros de lanzamiento ----------
+function velocidadDesdeAim(yaw, fuerza) {
+  const vTot = mezcla(VEL_MIN, VEL_MAX, (fuerza - FUERZA_MIN) / (FUERZA_MAX - FUERZA_MIN));
+  const pitch = mezcla(0.36, 0.48, (fuerza - FUERZA_MIN) / (FUERZA_MAX - FUERZA_MIN));
+  const vh = Math.cos(pitch) * vTot;
+  const vy = Math.sin(pitch) * vTot;
+  return {
+    vx: Math.sin(yaw) * vh,
+    vy,
+    vz: -Math.cos(yaw) * vh,
+  };
+}
+
+function actualizarPreview() {
+  const mostrar = fase === 'apuntar';
+  previewGrupo.visible = mostrar;
+  bolaMano.visible = mostrar;
+  if (!mostrar) return;
+
+  const y0 = 0.72;
+  const { vx, vy, vz } = velocidadDesdeAim(aimYaw, aimFuerza);
+  bolaMano.position.set(ORIGEN_X, y0, ORIGEN_Z);
+  bolaMano.rotation.y = -aimYaw;
+
+  // Tiempo hasta tocar el suelo (centro en y = R_BOLA)
+  const disc = Math.max(0, vy * vy + 2 * G * (y0 - R_BOLA));
+  const tImpacto = (vy + Math.sqrt(disc)) / G;
+
+  for (let i = 0; i < PREVIEW_PTS; i++) {
+    const t = ((i + 1) / PREVIEW_PTS) * tImpacto;
+    const x = ORIGEN_X + vx * t;
+    const y = y0 + vy * t - 0.5 * G * t * t;
+    const z = ORIGEN_Z + vz * t;
+    previewPuntos[i].position.set(x, Math.max(0.05, y), z);
+    previewPuntos[i].visible = true;
+  }
+
+  const lx = lim(ORIGEN_X + vx * tImpacto, -PISTA_ANCHO / 2 + R_BOLA, PISTA_ANCHO / 2 - R_BOLA);
+  const lz = lim(ORIGEN_Z + vz * tImpacto, PISTA_MIN_Z + R_BOLA, PISTA_MAX_Z - R_BOLA);
+  anilloDestino.position.set(lx, 0.025, lz);
+  anilloDestino.visible = true;
+}
+
+// ---------- Gestión de manos y bolas ----------
+function limpiarPista() {
+  for (const b of bolasEnPista) {
+    mundo.remove(b.mesh);
+  }
+  bolasEnPista = [];
+  boliche = null;
+  aroGanador.visible = false;
+  lineaCercana.visible = false;
+}
+
+function crearEntidad(tipo, x, y, z) {
+  const esBoliche = tipo === 'boliche';
+  const r = esBoliche ? R_BOLICHE : R_BOLA;
+  const mat = esBoliche ? matBoliche : (tipo === 'tu' ? matTu : matPaco);
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, esBoliche ? 18 : 24, esBoliche ? 14 : 18), mat);
+  mesh.position.set(x, y, z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mundo.add(mesh);
+  const obj = {
+    tipo, mesh, x, y, z, vx: 0, vy: 0, vz: 0, r,
+    masa: esBoliche ? MASA_BOLICHE : MASA_BOLA,
+    enAire: y > r + 0.01,
+    tocoSuelo: false,
+    quieto: false,
+  };
+  bolasEnPista.push(obj);
+  return obj;
+}
+
+function iniciarMano() {
+  limpiarPista();
+  quedanTu = BOLAS_POR_MANO;
+  quedanPaco = BOLAS_POR_MANO;
+  turno = quienEmpieza;
+  ultimaBola = null;
+  mensajeChoque = false;
+
+  // Posición natural del boliche en la zona de juego
+  const bx = (Math.random() * 2 - 1) * 1.55;
+  const bz = -1.6 - Math.random() * 4.6;
+  boliche = crearEntidad('boliche', bx, R_BOLICHE, bz);
+  boliche.tocoSuelo = true;
+  boliche.enAire = false;
+  boliche.quieto = true;
+  aroBoliche.position.set(bx, 0.012, bz);
+  aroBoliche.visible = true;
+
+  // Pre-apuntar ligeramente hacia el boliche para que el arranque sea acogedor
+  aimYaw = lim(Math.atan2(bx - ORIGEN_X, ORIGEN_Z - bz), -ANG_MAX, ANG_MAX);
+  const distBoliche = Math.hypot(bx - ORIGEN_X, ORIGEN_Z - bz);
+  aimFuerza = lim((distBoliche - 4.4) / 10.5, 0.34, 0.78);
+
+  if (turno === 'tu') {
+    fase = 'apuntar';
+  } else {
+    fase = 'ia_pensar';
+    timerEspera = 0.85;
+  }
+  actualizarHUD();
+  actualizarPreview();
+  actualizarCamaraObjetivo();
+}
+
+function empezarPartida() {
+  ptsTu = 0;
+  ptsPaco = 0;
+  manoNum = 1;
+  quienEmpieza = 'tu';
+  $('#inicio').hidden = true;
+  $('#fin').hidden = true;
+  iniciarMano();
+  gritar('Mano 1');
+}
+
+function lanzarBola(tipo, yaw, fuerza) {
+  const y0 = 0.72;
+  const b = crearEntidad(tipo, ORIGEN_X, y0, ORIGEN_Z);
+  const { vx, vy, vz } = velocidadDesdeAim(yaw, fuerza);
+  b.vx = vx;
+  b.vy = vy;
+  b.vz = vz;
+  b.enAire = true;
+  b.tocoSuelo = false;
+  b.quieto = false;
+  ultimaBola = b;
+  mensajeChoque = false;
+
+  if (tipo === 'tu') quedanTu = Math.max(0, quedanTu - 1);
+  else quedanPaco = Math.max(0, quedanPaco - 1);
+
+  fase = 'vuelo';
+  timerEspera = 0;
+  sndLanzar();
+  actualizarHUD();
+  actualizarPreview();
+}
+
+function lanzarJugador() {
+  if (fase !== 'apuntar' || quedanTu <= 0) return;
+  lanzarBola('tu', aimYaw, aimFuerza);
+}
+
+// ---------- IA de Paco ----------
+function resolverFuerzaParaDistancia(distObjetivo) {
+  // Búsqueda binaria rápida con el mismo modelo físico de vuelo + rodado
+  let lo = FUERZA_MIN, hi = FUERZA_MAX;
+  for (let i = 0; i < 14; i++) {
+    const mid = (lo + hi) / 2;
+    const { vx, vy, vz } = velocidadDesdeAim(0, mid);
+    const y0 = 0.72;
+    const tImp = (vy + Math.sqrt(Math.max(0, vy * vy + 2 * G * (y0 - R_BOLA)))) / G;
+    const zImp = -vz * tImp;
+    const vhDespues = Math.abs(vz) * FRIC_ALBERO;
+    const rodado = (vhDespues * vhDespues) / (2 * FRIC_RODAR);
+    const total = zImp + rodado;
+    if (total < distObjetivo) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+
+function ejecutarTiroPaco() {
+  if (!boliche) return;
+  // Normalmente busca el boliche; si vas ganando muy cerca, a veces intenta golpearte
+  const v = calcularVentaja();
+  let tx = boliche.x;
+  let tz = boliche.z;
+  let errorXY = 0.42 + Math.random() * 0.25;
+  if (v.ganador === 'tu' && v.mejorBola && v.distTu < 0.75 && Math.random() < 0.35) {
+    tx = v.mejorBola.x;
+    tz = v.mejorBola.z;
+    errorXY = 0.28;
+  }
+  const ox = tx + (Math.random() * 2 - 1) * errorXY;
+  const oz = tz + (Math.random() * 2 - 1) * errorXY;
+  const dx = ox - ORIGEN_X;
+  const dz = ORIGEN_Z - oz;
+  const yaw = lim(Math.atan2(dx, dz), -ANG_MAX, ANG_MAX);
+  const dist = Math.hypot(dx, dz);
+  const fuerza = lim(resolverFuerzaParaDistancia(dist) + (Math.random() * 2 - 1) * 0.035, FUERZA_MIN, FUERZA_MAX);
+  lanzarBola('paco', yaw, fuerza);
+}
+
+// ---------- Física ----------
+function resolverColision(a, b) {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const dz = b.z - a.z;
+  const distSq = dx * dx + dy * dy + dz * dz;
+  const minD = a.r + b.r;
+  if (distSq >= minD * minD || distSq < 1e-8) return;
+
+  const dist = Math.sqrt(distSq);
+  const nx = dx / dist;
+  const ny = dy / dist;
+  const nz = dz / dist;
+  const solape = minD - dist;
+
+  const invA = 1 / a.masa;
+  const invB = 1 / b.masa;
+  const invSum = invA + invB;
+
+  a.x -= nx * solape * (invA / invSum);
+  a.y -= ny * solape * (invA / invSum);
+  a.z -= nz * solape * (invA / invSum);
+  b.x += nx * solape * (invB / invSum);
+  b.y += ny * solape * (invB / invSum);
+  b.z += nz * solape * (invB / invSum);
+
+  const rvx = b.vx - a.vx;
+  const rvy = b.vy - a.vy;
+  const rvz = b.vz - a.vz;
+  const vn = rvx * nx + rvy * ny + rvz * nz;
+  if (vn > 0) return;
+
+  const e = (a.tipo === 'boliche' || b.tipo === 'boliche') ? 0.68 : 0.78;
+  const j = -(1 + e) * vn / invSum;
+
+  a.vx -= j * invA * nx;
+  a.vy -= j * invA * ny;
+  a.vz -= j * invA * nz;
+  b.vx += j * invB * nx;
+  b.vy += j * invB * ny;
+  b.vz += j * invB * nz;
+
+  a.quieto = false;
+  b.quieto = false;
+
+  const px = (a.x + b.x) / 2;
+  const py = (a.y + b.y) / 2;
+  const pz = (a.z + b.z) / 2;
+  const fuerzaImpacto = Math.abs(vn);
+
+  if (a.tipo === 'boliche' || b.tipo === 'boliche') {
+    sndChoqueMadera(fuerzaImpacto);
+    soltarPolvo(px, py, pz, 0xf2c27b, 5, 1.7);
+    if (!mensajeChoque && fuerzaImpacto > 2.4) {
+      mensajeChoque = true;
+      gritar('¡Boliche movido!');
+    }
+  } else {
+    sndChoqueAcero(fuerzaImpacto);
+    soltarPolvo(px, py, pz, 0xfff3b0, 6, 2.2);
+    if (!mensajeChoque && fuerzaImpacto > 3.2) {
+      mensajeChoque = true;
+      gritar('¡Tiro de acero!');
+    }
+  }
+}
+
+function pasoFisica(dt) {
+  const subpasos = 3;
+  const h = dt / subpasos;
+  let todasQuietas = true;
+
+  for (let s = 0; s < subpasos; s++) {
+    for (const b of bolasEnPista) {
+      if (b.quieto) continue;
+
+      if (b.y > b.r + 0.002 || b.vy > 0) {
+        b.vy -= G * h;
+        b.enAire = true;
+      }
+
+      b.x += b.vx * h;
+      b.y += b.vy * h;
+      b.z += b.vz * h;
+
+      // Suelo de albero
+      if (b.y <= b.r) {
+        b.y = b.r;
+        if (b.vy < -0.55) {
+          if (!b.tocoSuelo) {
+            b.tocoSuelo = true;
+            sndSuelo(b.vy);
+            soltarPolvo(b.x, 0.05, b.z, 0xdcb97e, b.tipo === 'boliche' ? 4 : 9, 1.8);
+          }
+          b.vy = -b.vy * REBOTE_SUELO;
+          b.vx *= FRIC_ALBERO;
+          b.vz *= FRIC_ALBERO;
+        } else {
+          b.vy = 0;
+          b.enAire = false;
+          // Fricción de rodadura en gravilla
+          const sp = Math.hypot(b.vx, b.vz);
+          if (sp > 0.01) {
+            const nuevo = Math.max(0, sp - FRIC_RODAR * h);
+            const fac = nuevo / sp;
+            b.vx *= fac;
+            b.vz *= fac;
+          } else {
+            b.vx = 0;
+            b.vz = 0;
+          }
+        }
+      }
+
+      // Traviesas de madera (límites de la pista)
+      const limX = PISTA_ANCHO / 2 - b.r;
+      if (b.x < -limX) {
+        b.x = -limX;
+        b.vx = Math.abs(b.vx) * REBOTE_VIGA;
+        sndChoqueMadera(Math.abs(b.vx) * 2);
+      } else if (b.x > limX) {
+        b.x = limX;
+        b.vx = -Math.abs(b.vx) * REBOTE_VIGA;
+        sndChoqueMadera(Math.abs(b.vx) * 2);
+      }
+      if (b.z < PISTA_MIN_Z + b.r) {
+        b.z = PISTA_MIN_Z + b.r;
+        b.vz = Math.abs(b.vz) * REBOTE_VIGA;
+        sndChoqueMadera(Math.abs(b.vz) * 2);
+      } else if (b.z > PISTA_MAX_Z - b.r) {
+        b.z = PISTA_MAX_Z - b.r;
+        b.vz = -Math.abs(b.vz) * REBOTE_VIGA;
+        sndChoqueMadera(Math.abs(b.vz) * 2);
+      }
+
+      // Rotación visual realista al rodar
+      b.mesh.position.set(b.x, b.y, b.z);
+      b.mesh.rotation.x += (b.vz * h) / b.r;
+      b.mesh.rotation.z -= (b.vx * h) / b.r;
+    }
+
+    // Colisiones bola-bola y bola-boliche
+    for (let i = 0; i < bolasEnPista.length; i++) {
+      for (let j = i + 1; j < bolasEnPista.length; j++) {
+        resolverColision(bolasEnPista[i], bolasEnPista[j]);
+      }
+    }
+  }
+
+  for (const b of bolasEnPista) {
+    const sp = Math.hypot(b.vx, b.vz);
+    if (b.y <= b.r + 0.005 && Math.abs(b.vy) < 0.08 && sp < 0.08) {
+      b.vx = 0; b.vy = 0; b.vz = 0;
+      b.quieto = true;
+    } else {
+      todasQuietas = false;
+    }
+  }
+
+  if (boliche) {
+    aroBoliche.position.set(boliche.x, 0.012, boliche.z);
+  }
+  actualizarVentajaVisual();
+  return todasQuietas;
+}
+
+function terminarTurno() {
+  if (quedanTu === 0 && quedanPaco === 0) {
+    fase = 'fin_mano';
+    timerEspera = 1.9;
+    const v = calcularVentaja();
+    if (v.ganador === 'tu') {
+      ptsTu += v.puntos;
+      quienEmpieza = 'tu';
+      sndPunto(true);
+      gritar(`+${v.puntos} para ti`);
+    } else if (v.ganador === 'paco') {
+      ptsPaco += v.puntos;
+      quienEmpieza = 'paco';
+      sndPunto(false);
+      gritar(`+${v.puntos} para Paco`);
+    } else {
+      gritar('Mano empatada');
+    }
+    actualizarHUD();
+    return;
+  }
+
+  // Alternar turno, respetando si a alguien ya no le quedan bolas
+  const siguiente = turno === 'tu' ? 'paco' : 'tu';
+  if (siguiente === 'tu' && quedanTu > 0) turno = 'tu';
+  else if (siguiente === 'paco' && quedanPaco > 0) turno = 'paco';
+  else turno = quedanTu > 0 ? 'tu' : 'paco';
+
+  if (turno === 'tu') {
+    fase = 'apuntar';
+    if (boliche) {
+      aimYaw = lim(Math.atan2(boliche.x - ORIGEN_X, ORIGEN_Z - boliche.z), -ANG_MAX, ANG_MAX);
+    }
+  } else {
+    fase = 'ia_pensar';
+    timerEspera = 0.85;
+  }
+  actualizarHUD();
+  actualizarPreview();
+}
+
+function terminarPartida() {
+  fase = 'fin';
+  const gano = ptsTu >= META;
+  stats.partidas += 1;
+  if (gano) {
+    stats.victorias += 1;
+    const margen = ptsTu - ptsPaco;
+    if (margen > stats.mejorMargen) stats.mejorMargen = margen;
+    marca('petanca', `${stats.victorias} victoria${stats.victorias === 1 ? '' : 's'} · +${stats.mejorMargen}`);
+  } else if (stats.victorias === 0) {
+    marca('petanca', `Última: ${ptsTu}–${ptsPaco}`);
+  }
+  guarda(RECORD_KEY, stats);
+  pintaRecordInicio();
+  sndFinal(gano);
+
+  $('#tit-fin').textContent = gano ? '¡Ganaste!' : 'Gana Paco';
+  $('#resumen-fin').textContent = gano
+    ? `Buena mano en el albero. Cerraste el partido ${ptsTu} a ${ptsPaco} en ${manoNum} manos.`
+    : `Paco estuvo fino hoy y se llevó el partido ${ptsPaco} a ${ptsTu}. La pista pide revancha.`;
+  $('#desglose-fin').innerHTML = `
+    <div><b>${ptsTu} – ${ptsPaco}</b>Marcador</div>
+    <div><b>${manoNum}</b>Manos</div>
+    <div><b>${stats.victorias}</b>Victorias</div>
+  `;
+  $('#fin-record').textContent = stats.mejorMargen > 0 ? `Tu mejor ventaja histórica: +${stats.mejorMargen} puntos` : '';
+  $('#fin').hidden = false;
+  actualizarHUD();
+}
+
+// ---------- Cámara ----------
+function actualizarCamaraObjetivo() {
+  const mov = innerWidth < 640;
+  if (fase === 'inicio') {
+    camTargetPos.set(Math.sin(tiempoPulso * 0.22) * 3.8, 4.4, 9.6);
+    camTargetMira.set(0, 0.3, -2.5);
+  } else if (fase === 'apuntar') {
+    camTargetPos.set(Math.sin(aimYaw) * 0.85, mov ? 4.9 : 4.25, mov ? 11.4 : 10.4);
+    camTargetMira.set(Math.sin(aimYaw) * 1.4, 0.15, -2.0);
+  } else if (fase === 'vuelo' && ultimaBola) {
+    const zSeg = lim(ultimaBola.z + 5.6, -2.2, 10.4);
+    const xSeg = lim(ultimaBola.x * 0.45, -2.2, 2.2);
+    camTargetPos.set(xSeg, mov ? 4.6 : 3.9, zSeg);
+    camTargetMira.set(ultimaBola.x * 0.55, 0.15, lim(ultimaBola.z - 0.8, -8.8, 2.5));
+  } else if (fase === 'fin_mano' && boliche) {
+    camTargetPos.set(boliche.x * 0.5 + 1.8, 4.1, boliche.z + 4.4);
+    camTargetMira.set(boliche.x, 0.1, boliche.z);
+  } else {
+    camTargetPos.set(0, mov ? 5.0 : 4.3, mov ? 11.4 : 10.4);
+    camTargetMira.set(0, 0.15, -2.4);
+  }
+}
+
+// ---------- Controles: ratón / táctil (arrastrar hacia atrás) ----------
+lienzo.addEventListener('pointerdown', (e) => {
+  if (fase !== 'apuntar') return;
+  arrastrando = true;
+  dragStartX = e.clientX;
+  dragStartY = e.clientY;
+  dragStartYaw = aimYaw;
+  dragStartFuerza = aimFuerza;
+  lienzo.setPointerCapture(e.pointerId);
+});
+
+lienzo.addEventListener('pointermove', (e) => {
+  if (!arrastrando || fase !== 'apuntar') return;
+  const dx = e.clientX - dragStartX;
+  const dy = e.clientY - dragStartY;
+  // Tirachinas natural: arrastras a la izquierda → apunta a la derecha; arrastras abajo → más fuerza
+  aimYaw = lim(dragStartYaw - dx * 0.0028, -ANG_MAX, ANG_MAX);
+  aimFuerza = lim(dragStartFuerza + dy * 0.0024, FUERZA_MIN, FUERZA_MAX);
+  actualizarHUD();
+  actualizarPreview();
+});
+
+function soltarPuntero(e) {
+  if (!arrastrando) return;
+  const distArrastre = Math.hypot(e.clientX - dragStartX, e.clientY - dragStartY);
+  arrastrando = false;
+  if (lienzo.hasPointerCapture?.(e.pointerId)) lienzo.releasePointerCapture(e.pointerId);
+  if (fase === 'apuntar' && distArrastre > 18) {
+    lanzarJugador();
+  }
+}
+lienzo.addEventListener('pointerup', soltarPuntero);
+lienzo.addEventListener('pointercancel', () => { arrastrando = false; });
+
+// ---------- Controles: teclado ----------
+addEventListener('keydown', (e) => {
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) {
+    e.preventDefault();
+  }
+  teclas[e.code] = true;
+
+  if (e.code === 'Space' || e.code === 'Enter') {
+    if (fase === 'inicio' && !$('#inicio').hidden) {
+      empezarPartida();
+    } else if (fase === 'fin' && !$('#fin').hidden) {
+      empezarPartida();
+    } else if (fase === 'apuntar') {
+      lanzarJugador();
+    }
+  }
+});
+addEventListener('keyup', (e) => { teclas[e.code] = false; });
+
+$('#empezar').addEventListener('click', empezarPartida);
+$('#otra').addEventListener('click', empezarPartida);
+$('#btn-lanzar').addEventListener('click', lanzarJugador);
+
+// ---------- Bucle principal ----------
+bucle((dt) => {
+  tiempoPulso += dt;
+
+  // Ajuste continuo con flechas
+  if (fase === 'apuntar') {
+    let cambio = false;
+    if (teclas.ArrowLeft || teclas.KeyA) { aimYaw = lim(aimYaw - 0.72 * dt, -ANG_MAX, ANG_MAX); cambio = true; }
+    if (teclas.ArrowRight || teclas.KeyD) { aimYaw = lim(aimYaw + 0.72 * dt, -ANG_MAX, ANG_MAX); cambio = true; }
+    if (teclas.ArrowUp || teclas.KeyW) { aimFuerza = lim(aimFuerza + 0.62 * dt, FUERZA_MIN, FUERZA_MAX); cambio = true; }
+    if (teclas.ArrowDown || teclas.KeyS) { aimFuerza = lim(aimFuerza - 0.62 * dt, FUERZA_MIN, FUERZA_MAX); cambio = true; }
+    if (cambio) {
+      actualizarHUD();
+      actualizarPreview();
+    }
+  }
+
+  if (fase === 'vuelo') {
+    const todasQuietas = pasoFisica(dt);
+    if (todasQuietas) {
+      timerEspera += dt;
+      if (timerEspera > 0.55) {
+        terminarTurno();
+      }
+    } else {
+      timerEspera = 0;
+    }
+  } else if (fase === 'ia_pensar') {
+    timerEspera -= dt;
+    if (timerEspera <= 0) {
+      ejecutarTiroPaco();
+    }
+  } else if (fase === 'fin_mano') {
+    timerEspera -= dt;
+    if (timerEspera <= 0) {
+      if (ptsTu >= META || ptsPaco >= META) {
+        terminarPartida();
+      } else {
+        manoNum += 1;
+        iniciarMano();
+        gritar(`Mano ${manoNum}`);
+      }
+    }
+  }
+
+  // Pulso suave de aros indicadores
+  if (boliche && !quieto) {
+    const p = 1 + Math.sin(tiempoPulso * 4.2) * 0.08;
+    aroBoliche.scale.set(p, p, 1);
+    aroGanador.scale.set(p, p, 1);
+  }
+
+  // Partículas
+  for (let i = particulas.length - 1; i >= 0; i--) {
+    const p = particulas[i];
+    p.vida -= dt;
+    if (p.vida <= 0) {
+      mundo.remove(p.mesh);
+      p.mesh.material.dispose();
+      particulas.splice(i, 1);
+      continue;
+    }
+    p.vy -= 9.5 * dt;
+    p.mesh.position.x += p.vx * dt;
+    p.mesh.position.y = Math.max(0.03, p.mesh.position.y + p.vy * dt);
+    p.mesh.position.z += p.vz * dt;
+    p.mesh.material.opacity = lim(p.vida / p.maxVida, 0, 1);
+  }
+
+  // Cámara suave
+  actualizarCamaraObjetivo();
+  const k = quieto ? 1 : lim(dt * 4.2, 0, 1);
+  camPos.lerp(camTargetPos, k);
+  camMira.lerp(camTargetMira, k);
+  camara.position.copy(camPos);
+  camara.lookAt(camMira);
+});
+</script>
+<script src="/catalogo/shared/pieza.js" data-pos="abajo-izquierda"></script>
+</body>
+</html>

@@ -1,0 +1,1153 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Diana de dardos</title>
+<meta name="description" content="Apunta con pulso, compensa el balanceo y clava nueve dardos en la diana de pelo de la taberna en 3D. Busca los triples y la diana central.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/catalogo/shared/pieza.css">
+<style>
+  @font-face { font-family: "Fraunces"; src: url("/catalogo/shared/fonts/young-serif.woff2") format("woff2"); font-display: swap; }
+  @font-face { font-family: "Rotulo"; src: url("/catalogo/shared/fonts/sofia-sans-condensed.woff2") format("woff2"); font-weight: 1 1000; font-display: swap; }
+  :root {
+    --fondo-arriba: #2b180f;
+    --fondo-medio: #1d100a;
+    --fondo-abajo: #0e0704;
+    --madera: #26140c;
+    --crema: #fff4df;
+    --laton: #e6b44c;
+    --laton-osc: #8e6119;
+    --verde: #1d6f42;
+    --verde-osc: #114328;
+    --rojo: #b92b27;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  body {
+    font: 600 18px/1.35 "Rotulo", "Arial Narrow", sans-serif;
+    color: var(--crema);
+    background:
+      radial-gradient(ellipse 75% 65% at 50% 24%, rgba(255, 198, 118, 0.24) 0%, rgba(120, 62, 24, 0.14) 40%, transparent 72%),
+      linear-gradient(180deg, var(--fondo-arriba) 0%, var(--fondo-medio) 52%, var(--fondo-abajo) 100%);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #lienzo {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+    cursor: crosshair;
+  }
+
+  #hud {
+    position: fixed;
+    top: max(14px, env(safe-area-inset-top));
+    left: max(14px, env(safe-area-inset-left));
+    right: max(14px, env(safe-area-inset-right));
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    pointer-events: none;
+    z-index: 4;
+  }
+  .placa {
+    background: rgba(24, 13, 8, 0.8);
+    border: 2px solid rgba(230, 180, 76, 0.62);
+    padding: 8px 14px;
+    backdrop-filter: blur(4px);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42);
+    min-width: 0;
+  }
+  .placa small {
+    display: block;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #f0cf87;
+  }
+  .placa strong {
+    font: 400 clamp(26px, 5vw, 42px)/1 "Fraunces", Georgia, serif;
+    color: var(--crema);
+  }
+  .placa-der { text-align: right; }
+  #dardos-hud {
+    display: flex;
+    gap: 5px;
+    margin-top: 7px;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    max-width: 170px;
+  }
+  .dardo-pip {
+    width: 10px;
+    height: 18px;
+    clip-path: polygon(50% 0%, 100% 34%, 72% 34%, 72% 76%, 100% 100%, 0% 100%, 28% 76%, 28% 34%, 0% 34%);
+    background: linear-gradient(180deg, #fff1c2 0%, var(--laton) 45%, var(--rojo) 100%);
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .dardo-pip.gastado {
+    opacity: 0.18;
+    transform: scale(0.76);
+  }
+
+  #tira-tiradas {
+    position: fixed;
+    top: calc(max(14px, env(safe-area-inset-top)) + 74px);
+    left: max(14px, env(safe-area-inset-left));
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    max-width: min(260px, calc(100vw - 28px));
+    pointer-events: none;
+    z-index: 4;
+  }
+  .chip-pts {
+    min-width: 28px;
+    padding: 2px 6px;
+    font-size: 13px;
+    line-height: 1.2;
+    text-align: center;
+    background: rgba(24, 13, 8, 0.78);
+    border: 1px solid rgba(230, 180, 76, 0.45);
+    color: var(--crema);
+  }
+  .chip-pts.doble { border-color: #49b377; color: #b7f2cf; }
+  .chip-pts.triple { border-color: #e6605c; color: #ffd0ce; }
+  .chip-pts.diana { background: var(--rojo); border-color: #ffe28c; color: #fff4d2; }
+  .chip-pts.cero { opacity: 0.55; }
+
+  #grito {
+    position: fixed;
+    top: 20%;
+    left: 16px;
+    right: 16px;
+    text-align: center;
+    font: 400 clamp(30px, 6.2vw, 58px)/1 "Fraunces", Georgia, serif;
+    color: #ffe89e;
+    text-shadow: 0 4px 0 rgba(28, 12, 6, 0.92), 0 12px 26px rgba(0, 0, 0, 0.55);
+    pointer-events: none;
+    opacity: 0;
+    transform: scale(0.7);
+    z-index: 5;
+  }
+  #grito.sale {
+    animation: gritoPop 1.05s cubic-bezier(.18, 1.45, .32, 1) forwards;
+  }
+  @keyframes gritoPop {
+    0% { opacity: 0; transform: translateY(14px) scale(0.7); }
+    18% { opacity: 1; transform: translateY(0) scale(1.06); }
+    72% { opacity: 1; transform: translateY(-6px) scale(1); }
+    100% { opacity: 0; transform: translateY(-20px) scale(0.95); }
+  }
+
+  #barra-abajo { padding-left: 164px;
+    position: fixed;
+    left: max(14px, env(safe-area-inset-left));
+    right: max(14px, env(safe-area-inset-right));
+    bottom: max(14px, env(safe-area-inset-bottom));
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    z-index: 6;
+    pointer-events: none;
+  }
+  .acciones {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    pointer-events: auto;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 0 14px;
+    background: rgba(24, 13, 8, 0.88);
+    border: 1.5px solid rgba(230, 180, 76, 0.66);
+    color: var(--crema);
+    font: 700 15px/1 "Rotulo", sans-serif;
+    letter-spacing: 0.04em;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .pill:hover { background: var(--laton); color: var(--madera); }
+  .pill:focus-visible { outline: 3px solid #fff2b2; outline-offset: 2px; }
+  .pill-lanzar {
+    background: var(--verde);
+    border-color: #ffe28c;
+    color: var(--crema);
+    padding: 0 18px;
+  }
+  .pill-lanzar:hover { background: #268952; color: #fff; }
+  .pill[hidden] { display: none; }
+
+  #pista {
+    background: rgba(24, 13, 8, 0.72);
+    border: 1px solid rgba(255, 244, 223, 0.22);
+    padding: 7px 12px;
+    font-size: 14px;
+    color: #f6e7ca;
+  }
+
+  .cartel {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: min(440px, calc(100vw - 28px));
+    max-height: calc(100dvh - 40px);
+    overflow-y: auto;
+    padding: 30px 26px 24px;
+    color: #29150b;
+    background:
+      linear-gradient(90deg, var(--laton) 0 8px, transparent 8px),
+      repeating-linear-gradient(0deg, rgba(142, 97, 25, 0.055) 0 1px, transparent 1px 28px),
+      #fff5e2;
+    border: 3px solid var(--madera);
+    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.58), inset 0 0 0 4px rgba(230, 180, 76, 0.3);
+    z-index: 10;
+  }
+  .cartel[hidden] { display: none; }
+  .cartel h1, .cartel h2 {
+    margin: 0 0 10px;
+    font: 400 clamp(38px, 8.5vw, 60px)/0.96 "Fraunces", Georgia, serif;
+    color: var(--verde);
+  }
+  .cartel h2 { font-size: clamp(32px, 7vw, 48px); }
+  .cartel p {
+    margin: 0 0 14px;
+    font-size: 18px;
+    line-height: 1.4;
+    color: #3c2214;
+  }
+  .tabla-pts {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 14px 0 18px;
+    font-size: 14px;
+    text-align: center;
+  }
+  .tabla-pts div {
+    background: rgba(29, 111, 66, 0.09);
+    border: 1px solid rgba(29, 111, 66, 0.28);
+    padding: 8px 6px;
+  }
+  .tabla-pts b {
+    display: block;
+    font: 400 22px/1.05 "Fraunces", Georgia, serif;
+    color: var(--verde);
+  }
+  .tabla-pts.cuatro {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .boton {
+    display: inline-block;
+    width: 100%;
+    font: 400 24px/1 "Fraunces", Georgia, serif;
+    color: #fff5e2;
+    background: var(--verde);
+    border: 2px solid var(--verde-osc);
+    padding: 15px 18px;
+    box-shadow: 0 5px 0 var(--verde-osc);
+    text-align: center;
+    cursor: pointer;
+  }
+  .boton:hover { background: #268952; }
+  .boton:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--verde-osc); }
+  .boton:focus-visible { outline: 3px solid var(--laton); outline-offset: 3px; }
+  .record-linea {
+    font-size: 15px;
+    color: var(--laton-osc);
+    margin: 12px 0 0;
+    text-align: center;
+  }
+
+  @media (max-width: 640px) {
+    #pista { display: none; }
+    .tabla-pts.cuatro { grid-template-columns: repeat(2, 1fr); }
+    #tira-tiradas { top: calc(max(14px, env(safe-area-inset-top)) + 68px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #grito.sale { animation: none; opacity: 1; transform: scale(1); }
+  }
+</style>
+</head>
+<body>
+<canvas id="lienzo" aria-label="Diana de dardos en 3D. Mueve el ratón o las flechas para apuntar y haz clic o pulsa Espacio para lanzar."></canvas>
+
+<div id="hud" aria-live="polite">
+  <div class="placa">
+    <small>Puntos</small>
+    <strong id="puntos">0</strong>
+  </div>
+  <div class="placa placa-der">
+    <small>Dardos · Récord <span id="record">0</span></small>
+    <div id="dardos-hud" aria-label="Dardos restantes"></div>
+  </div>
+</div>
+
+<div id="tira-tiradas" aria-label="Puntuación de cada dardo"></div>
+<div id="grito" role="status" aria-live="assertive"></div>
+
+<div id="barra-abajo">
+  <div class="acciones">
+    <button type="button" class="pill" id="sonido">Quitar sonido</button>
+    <button type="button" class="pill pill-lanzar" id="btn-lanzar" hidden>Lanzar</button>
+  </div>
+  <div id="pista">Mueve para apuntar · Clic o Espacio para lanzar · ← → ↑ ↓</div>
+</div>
+
+<section class="cartel" id="inicio" aria-labelledby="tit-inicio">
+  <h1 id="tit-inicio">Diana de dardos</h1>
+  <p>Nueve dardos bajo el foco cálido de la taberna. Compensa el balanceo de la mano y busca los triples, los dobles o la diana central.</p>
+  <div class="tabla-pts">
+    <div><b>50 / 25</b>Diana y aro</div>
+    <div><b>×3</b>Triple</div>
+    <div><b>×2</b>Doble</div>
+  </div>
+  <button type="button" class="boton" id="empezar">Empezar partida</button>
+  <p class="record-linea" id="inicio-record"></p>
+</section>
+
+<section class="cartel" id="fin" hidden aria-labelledby="tit-fin">
+  <h2 id="tit-fin">Ronda cerrada</h2>
+  <p id="resumen-fin"></p>
+  <div class="tabla-pts cuatro" id="desglose-fin"></div>
+  <button type="button" class="boton" id="otra">Echar otra</button>
+  <p class="record-linea" id="fin-record"></p>
+</section>
+
+<script type="module">
+import { THREE, escena } from '../shared/escena.js';
+import { $, lee, guarda, marca, nota, acorde, ruido, botonSonido, quieto, lim } from '../shared/juego.js';
+
+const TOTAL_DARDOS = 9;
+const RECORD_KEY = 'diana_record';
+const NUMEROS = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
+
+// Radios normalizados respecto a BOARD_R (compartidos entre textura y puntuación)
+const BOARD_R = 1.05;
+const R_DIANA_INT = 0.062;
+const R_DIANA_EXT = 0.14;
+const R_TRIPLE_INT = 0.435;
+const R_TRIPLE_EXT = 0.51;
+const R_DOBLE_INT = 0.71;
+const R_DOBLE_EXT = 0.785;
+
+let record = Number(lee(RECORD_KEY, 0)) || 0;
+$('#record').textContent = String(record);
+if (record > 0) $('#inicio-record').textContent = `Tu mejor marca: ${record} puntos`;
+botonSonido($('#sonido'));
+
+// ---------- Escena 3D ----------
+const lienzo = $('#lienzo');
+const { mundo, camara, bucle, alMedir } = escena(lienzo, { sombras: true, alfa: true });
+
+// Luces cálidas de taberna
+const hemi = new THREE.HemisphereLight(0xffe7bf, 0x3b1f12, 0.72);
+mundo.add(hemi);
+
+const sol = new THREE.DirectionalLight(0xffdca4, 1.05);
+sol.position.set(2.2, 3.6, 5.2);
+sol.castShadow = true;
+sol.shadow.mapSize.set(1024, 1024);
+sol.shadow.camera.near = 1;
+sol.shadow.camera.far = 14;
+const sc = 2.4;
+sol.shadow.camera.left = -sc;
+sol.shadow.camera.right = sc;
+sol.shadow.camera.top = sc;
+sol.shadow.camera.bottom = -sc;
+sol.shadow.bias = -0.0008;
+mundo.add(sol);
+
+// Foco puntual cálido del flexo de la taberna justo sobre la diana
+const luzFoco = new THREE.SpotLight(0xffe1ad, 18, 12, Math.PI / 3.4, 0.55, 1.4);
+luzFoco.position.set(0, 1.95, 1.35);
+luzFoco.target.position.set(0, -0.05, 0);
+luzFoco.castShadow = true;
+luzFoco.shadow.mapSize.set(1024, 1024);
+luzFoco.shadow.bias = -0.0005;
+mundo.add(luzFoco, luzFoco.target);
+
+// Cámara adaptativa según aspecto para que la diana quepa siempre sin desbordar
+function ajustarCamara() {
+  const aspect = (lienzo.clientWidth || innerWidth) / (lienzo.clientHeight || innerHeight);
+  const z = aspect < 0.72 ? 4.35 : aspect < 1.0 ? 3.8 : 3.25;
+  camara.position.set(0, aspect < 0.72 ? -0.08 : -0.04, z);
+  camara.lookAt(0, aspect < 0.72 ? 0.04 : 0.02, 0);
+}
+alMedir.push(ajustarCamara);
+ajustarCamara();
+
+// ---------- Texturas procedurales ----------
+function crearTexturaMadera() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const g = c.getContext('2d');
+  const tablones = 8;
+  const ancho = c.width / tablones;
+  const tonos = ['#4f2a16', '#5a311b', '#472512', '#62371f', '#4c2814', '#58301a', '#442312', '#5f351d'];
+
+  for (let i = 0; i < tablones; i++) {
+    const x = i * ancho;
+    g.fillStyle = tonos[i % tonos.length];
+    g.fillRect(x, 0, ancho, c.height);
+
+    // Vetas verticales sutiles
+    for (let v = 0; v < 26; v++) {
+      const vx = x + Math.random() * ancho;
+      g.strokeStyle = v % 3 === 0 ? 'rgba(20, 8, 2, 0.22)' : 'rgba(255, 200, 140, 0.06)';
+      g.lineWidth = 1 + Math.random() * 2;
+      g.beginPath();
+      g.moveTo(vx, 0);
+      g.bezierCurveTo(
+        vx + (Math.random() - 0.5) * 6, c.height * 0.35,
+        vx + (Math.random() - 0.5) * 6, c.height * 0.7,
+        vx + (Math.random() - 0.5) * 4, c.height
+      );
+      g.stroke();
+    }
+    // Junta entre tablones
+    g.fillStyle = 'rgba(14, 6, 2, 0.65)';
+    g.fillRect(x, 0, 2.5, c.height);
+    g.fillStyle = 'rgba(255, 205, 145, 0.08)';
+    g.fillRect(x + 2.5, 0, 1.5, c.height);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2.4, 1.5);
+  return tex;
+}
+
+function crearTexturaDiana() {
+  const S = 1024;
+  const cx = S / 2;
+  const cy = S / 2;
+  const R = S * 0.49;
+  const c = document.createElement('canvas');
+  c.width = S;
+  c.height = S;
+  const g = c.getContext('2d');
+
+  // Fondo del aro exterior negro (pelo/sisal)
+  g.fillStyle = '#171719';
+  g.beginPath();
+  g.arc(cx, cy, S * 0.5, 0, Math.PI * 2);
+  g.fill();
+
+  const paso = (Math.PI * 2) / 20;
+  const inicioOffset = -paso / 2;
+
+  const dibujarSector = (idx, rIn, rOut, color) => {
+    const a0 = inicioOffset + idx * paso;
+    const a1 = a0 + paso;
+    // Conversión de ángulo (0 arriba, horario) a ángulo canvas (0 derecha, horario)
+    const c0 = a0 - Math.PI / 2;
+    const c1 = a1 - Math.PI / 2;
+    g.fillStyle = color;
+    g.beginPath();
+    g.arc(cx, cy, rOut * R, c0, c1, false);
+    g.arc(cx, cy, rIn * R, c1, c0, true);
+    g.closePath();
+    g.fill();
+  };
+
+  for (let i = 0; i < 20; i++) {
+    const par = i % 2 === 0;
+    const colSimple = par ? '#18181a' : '#f1e3c4';
+    const colAnillo = par ? '#b92b27' : '#1d6f42';
+    dibujarSector(i, R_DIANA_EXT, R_TRIPLE_INT, colSimple);
+    dibujarSector(i, R_TRIPLE_INT, R_TRIPLE_EXT, colAnillo);
+    dibujarSector(i, R_TRIPLE_EXT, R_DOBLE_INT, colSimple);
+    dibujarSector(i, R_DOBLE_INT, R_DOBLE_EXT, colAnillo);
+  }
+
+  // Ojo de buey exterior (25) y diana central (50)
+  g.fillStyle = '#1d6f42';
+  g.beginPath();
+  g.arc(cx, cy, R_DIANA_EXT * R, 0, Math.PI * 2);
+  g.fill();
+
+  g.fillStyle = '#b92b27';
+  g.beginPath();
+  g.arc(cx, cy, R_DIANA_INT * R, 0, Math.PI * 2);
+  g.fill();
+
+  // Grano sutil de sisal/pelo para textura realista
+  const img = g.getImageData(0, 0, S, S);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const px = (i / 4) % S - cx;
+    const py = Math.floor(i / 4 / S) - cy;
+    if (px * px + py * py > (R * 1.01) ** 2) continue;
+    const n = (Math.random() - 0.5) * 18;
+    d[i] = Math.max(0, Math.min(255, d[i] + n));
+    d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + n));
+    d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + n));
+  }
+  g.putImageData(img, 0, 0);
+
+  // Alambre metálico (spider)
+  g.strokeStyle = '#d4c9b2';
+  g.lineWidth = 3.2;
+  for (const r of [R_DIANA_INT, R_DIANA_EXT, R_TRIPLE_INT, R_TRIPLE_EXT, R_DOBLE_INT, R_DOBLE_EXT]) {
+    g.beginPath();
+    g.arc(cx, cy, r * R, 0, Math.PI * 2);
+    g.stroke();
+  }
+  g.lineWidth = 2.6;
+  for (let i = 0; i < 20; i++) {
+    const a = inicioOffset + i * paso;
+    const sinA = Math.sin(a);
+    const cosA = Math.cos(a);
+    g.beginPath();
+    g.moveTo(cx + sinA * R_DIANA_EXT * R, cy - cosA * R_DIANA_EXT * R);
+    g.lineTo(cx + sinA * R_DOBLE_EXT * R, cy - cosA * R_DOBLE_EXT * R);
+    g.stroke();
+  }
+
+  // Números grandes bien legibles en el aro negro exterior
+  g.fillStyle = '#fff3d6';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.font = '700 62px "Rotulo", "Arial Narrow", sans-serif';
+  const rNum = 0.892 * R;
+  for (let i = 0; i < 20; i++) {
+    const a = i * paso;
+    const nx = cx + Math.sin(a) * rNum;
+    const ny = cy - Math.cos(a) * rNum;
+    g.save();
+    g.translate(nx, ny);
+    g.fillText(String(NUMEROS[i]), 0, 2);
+    g.restore();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+// ---------- Pared de madera y mobiliario de taberna ----------
+const texMadera = crearTexturaMadera();
+const matPared = new THREE.MeshStandardMaterial({ map: texMadera, roughness: 0.84, metalness: 0.04 });
+const pared = new THREE.Mesh(new THREE.PlaneGeometry(14, 9), matPared);
+pared.position.set(0, 0, -0.22);
+pared.receiveShadow = true;
+mundo.add(pared);
+
+// Moldura horizontal oscura
+const matMoldura = new THREE.MeshStandardMaterial({ color: 0x26130a, roughness: 0.65, metalness: 0.08 });
+const moldura = new THREE.Mesh(new THREE.BoxGeometry(14, 0.14, 0.12), matMoldura);
+moldura.position.set(0, -1.65, -0.17);
+moldura.receiveShadow = true;
+mundo.add(moldura);
+
+// Grupo de la diana (con leve vibración al impactar un dardo)
+const grupoDiana = new THREE.Group();
+mundo.add(grupoDiana);
+
+// Tablero de corcho/fieltro octagonal verde oscuro + marco de nogal
+const matMarco = new THREE.MeshStandardMaterial({ color: 0x3a1e0e, roughness: 0.58, metalness: 0.06 });
+const respaldo = new THREE.Mesh(new THREE.CylinderGeometry(1.42, 1.46, 0.1, 8), matMarco);
+respaldo.rotation.x = Math.PI / 2;
+respaldo.rotation.y = Math.PI / 8;
+respaldo.position.z = -0.15;
+respaldo.receiveShadow = true;
+respaldo.castShadow = true;
+grupoDiana.add(respaldo);
+
+const matFieltro = new THREE.MeshStandardMaterial({ color: 0x163826, roughness: 0.96, metalness: 0.0 });
+const fieltro = new THREE.Mesh(new THREE.CylinderGeometry(1.26, 1.26, 0.04, 48), matFieltro);
+fieltro.rotation.x = Math.PI / 2;
+fieltro.position.z = -0.095;
+fieltro.receiveShadow = true;
+grupoDiana.add(fieltro);
+
+// Cuerpo cilíndrico de la diana de pelo
+const matLateral = new THREE.MeshStandardMaterial({ color: 0x171719, roughness: 0.88 });
+const cuerpoDiana = new THREE.Mesh(new THREE.CylinderGeometry(BOARD_R, BOARD_R, 0.095, 64), matLateral);
+cuerpoDiana.rotation.x = Math.PI / 2;
+cuerpoDiana.position.z = -0.048;
+cuerpoDiana.receiveShadow = true;
+cuerpoDiana.castShadow = true;
+grupoDiana.add(cuerpoDiana);
+
+// Aro metálico exterior de latón cepillado
+const matLaton = new THREE.MeshStandardMaterial({ color: 0xd9a845, roughness: 0.34, metalness: 0.82 });
+const aroExterior = new THREE.Mesh(new THREE.TorusGeometry(BOARD_R + 0.012, 0.024, 14, 72), matLaton);
+aroExterior.position.z = -0.004;
+aroExterior.castShadow = true;
+grupoDiana.add(aroExterior);
+
+// Cara frontal de la diana con CanvasTexture de alta resolución
+const texDiana = crearTexturaDiana();
+const matCara = new THREE.MeshStandardMaterial({ map: texDiana, roughness: 0.9, metalness: 0.02 });
+const caraDiana = new THREE.Mesh(new THREE.CircleGeometry(BOARD_R, 64), matCara);
+caraDiana.position.z = 0.002;
+caraDiana.receiveShadow = true;
+grupoDiana.add(caraDiana);
+
+// Remaches de latón en el marco
+for (let i = 0; i < 8; i++) {
+  const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+  const rem = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 8), matLaton);
+  rem.position.set(Math.cos(a) * 1.32, Math.sin(a) * 1.32, -0.09);
+  grupoDiana.add(rem);
+}
+
+// Lámpara de taberna colgante arriba de la diana
+const lampGrupo = new THREE.Group();
+lampGrupo.position.set(0, 1.54, 0.34);
+mundo.add(lampGrupo);
+
+const brazoLamp = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.56, 10), matLaton);
+brazoLamp.rotation.x = Math.PI / 2;
+brazoLamp.position.set(0, 0.02, -0.28);
+lampGrupo.add(brazoLamp);
+
+const pantallaLamp = new THREE.Mesh(
+  new THREE.ConeGeometry(0.32, 0.16, 20, 1, true),
+  new THREE.MeshStandardMaterial({ color: 0x204731, roughness: 0.42, metalness: 0.25, side: THREE.DoubleSide })
+);
+pantallaLamp.position.set(0, -0.04, 0);
+pantallaLamp.rotation.x = 0.42;
+lampGrupo.add(pantallaLamp);
+
+const bordeLamp = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.012, 8, 28), matLaton);
+bordeLamp.position.set(0, -0.11, 0.03);
+bordeLamp.rotation.x = Math.PI / 2 + 0.42;
+lampGrupo.add(bordeLamp);
+
+const bombilla = new THREE.Mesh(
+  new THREE.SphereGeometry(0.06, 12, 10),
+  new THREE.MeshBasicMaterial({ color: 0xfff2c6 })
+);
+bombilla.position.set(0, -0.07, 0.01);
+lampGrupo.add(bombilla);
+
+// ---------- Fábrica de dardos 3D ----------
+const matAcero = new THREE.MeshStandardMaterial({ color: 0xd9dde2, roughness: 0.22, metalness: 0.92 });
+const matCana = new THREE.MeshStandardMaterial({ color: 0x1c1c20, roughness: 0.48, metalness: 0.25 });
+
+function crearDardo(colorAleta = 0xc6302b) {
+  const g = new THREE.Group();
+  // La punta está exactamente en (0, 0, 0) y el dardo se extiende hacia +Z
+  const punta = new THREE.Mesh(new THREE.ConeGeometry(0.0085, 0.11, 10), matAcero);
+  punta.rotation.x = -Math.PI / 2;
+  punta.position.z = 0.055;
+  punta.castShadow = true;
+  g.add(punta);
+
+  // Barril de latón moleteado
+  const barril = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.016, 0.16, 14), matLaton);
+  barril.rotation.x = Math.PI / 2;
+  barril.position.z = 0.185;
+  barril.castShadow = true;
+  g.add(barril);
+
+  // Bandas decorativas en el barril
+  const matBanda = new THREE.MeshStandardMaterial({ color: colorAleta, roughness: 0.45, metalness: 0.15 });
+  for (const bz of [0.15, 0.20]) {
+    const banda = new THREE.Mesh(new THREE.CylinderGeometry(0.023, 0.023, 0.016, 14), matBanda);
+    banda.rotation.x = Math.PI / 2;
+    banda.position.z = bz;
+    g.add(banda);
+  }
+
+  // Caña
+  const cana = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.011, 0.19, 10), matCana);
+  cana.rotation.x = Math.PI / 2;
+  cana.position.z = 0.36;
+  cana.castShadow = true;
+  g.add(cana);
+
+  // Plumas (4 aletas en cruz)
+  const matPluma = new THREE.MeshStandardMaterial({
+    color: colorAleta,
+    roughness: 0.55,
+    metalness: 0.08,
+    side: THREE.DoubleSide
+  });
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0);
+  shape.lineTo(0.06, 0.028);
+  shape.lineTo(0.064, 0.095);
+  shape.lineTo(0.022, 0.13);
+  shape.lineTo(0, 0.125);
+  shape.closePath();
+  const geoPluma = new THREE.ShapeGeometry(shape);
+
+  for (let i = 0; i < 4; i++) {
+    const pivote = new THREE.Group();
+    pivote.rotation.z = (i * Math.PI) / 2;
+    const hoja = new THREE.Mesh(geoPluma, matPluma);
+    hoja.rotation.x = Math.PI / 2;
+    hoja.position.z = 0.36;
+    pivote.add(hoja);
+    g.add(pivote);
+  }
+
+  // Tapa trasera dorada
+  const tapa = new THREE.Mesh(new THREE.ConeGeometry(0.011, 0.03, 8), matLaton);
+  tapa.rotation.x = Math.PI / 2;
+  tapa.position.z = 0.47;
+  g.add(tapa);
+
+  return g;
+}
+
+const COLORES_ALETA = [0xc6302b, 0x1e8a4e, 0xdca52d];
+
+// ---------- Mira / Retícula ----------
+const mira = new THREE.Group();
+const matMira = new THREE.MeshBasicMaterial({ color: 0xffe89e, transparent: true, opacity: 0.92 });
+const anilloMira = new THREE.Mesh(new THREE.RingGeometry(0.034, 0.044, 28), matMira);
+mira.add(anilloMira);
+const puntoMira = new THREE.Mesh(new THREE.CircleGeometry(0.008, 12), matMira);
+mira.add(puntoMira);
+for (let i = 0; i < 4; i++) {
+  const trazo = new THREE.Mesh(new THREE.PlaneGeometry(0.008, 0.028), matMira);
+  const a = (i * Math.PI) / 2;
+  trazo.position.set(Math.sin(a) * 0.06, Math.cos(a) * 0.06, 0);
+  trazo.rotation.z = -a;
+  mira.add(trazo);
+}
+mira.position.z = 0.018;
+mira.visible = false;
+mundo.add(mira);
+
+// Dardo en la mano (vista en primera persona)
+let dardoMano = crearDardo(COLORES_ALETA[0]);
+dardoMano.visible = false;
+mundo.add(dardoMano);
+
+// ---------- Estado del juego ----------
+let estado = 'inicio'; // inicio | jugando | volando | fin
+let puntos = 0;
+let lanzados = 0;
+let tiradas = [];
+let dardosClavados = [];
+let stats = { dianas: 0, triples: 0, dobles: 0, mejor: 0 };
+
+// Puntería deseada + balanceo sutil de la mano
+const miraBase = { x: 0, y: 0.1 };
+const miraActual = { x: 0, y: 0.1 };
+let tiempo = 0;
+let vibracionDiana = 0;
+let sacudidaCam = 0;
+
+// Dardo en vuelo
+let vuelo = null;
+
+// Teclas pulsadas
+const teclas = new Set();
+let gritoTimer = null;
+
+// Partículas de impacto
+const particulas = [];
+const geoPolvo = new THREE.SphereGeometry(0.012, 6, 5);
+function soltarPolvo(x, y, colorHex = 0xffe1a8, n = 8) {
+  if (quieto) return;
+  for (let i = 0; i < n; i++) {
+    const m = new THREE.Mesh(geoPolvo, new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.9 }));
+    m.position.set(x, y, 0.025);
+    const a = Math.random() * Math.PI * 2;
+    const v = 0.4 + Math.random() * 1.1;
+    mundo.add(m);
+    particulas.push({ mesh: m, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 0.35 + Math.random() * 0.5, vida: 0.32 + Math.random() * 0.18, maxVida: 0.5 });
+  }
+}
+
+// ---------- Puntuación ----------
+function puntuar(x, y) {
+  const r = Math.hypot(x, y) / BOARD_R;
+  if (r <= R_DIANA_INT) {
+    return { puntos: 50, etiqueta: '¡DIANA! 50', chip: '50', clase: 'diana', tipo: 'diana' };
+  }
+  if (r <= R_DIANA_EXT) {
+    return { puntos: 25, etiqueta: 'Aro interior · 25', chip: '25', clase: 'doble', tipo: 'aro' };
+  }
+  if (r > R_DOBLE_EXT) {
+    return { puntos: 0, etiqueta: '¡Fuera!', chip: '0', clase: 'cero', tipo: 'fuera' };
+  }
+  const theta = Math.atan2(x, y); // 0 arriba, horario
+  const paso = (Math.PI * 2) / 20;
+  const a = (theta + Math.PI * 2 + paso / 2) % (Math.PI * 2);
+  const idx = Math.floor(a / paso) % 20;
+  const base = NUMEROS[idx];
+
+  if (r >= R_TRIPLE_INT && r <= R_TRIPLE_EXT) {
+    return { puntos: base * 3, etiqueta: `Triple ${base} · ${base * 3}`, chip: `T${base}`, clase: 'triple', tipo: 'triple' };
+  }
+  if (r >= R_DOBLE_INT && r <= R_DOBLE_EXT) {
+    return { puntos: base * 2, etiqueta: `Doble ${base} · ${base * 2}`, chip: `D${base}`, clase: 'doble', tipo: 'doble' };
+  }
+  return { puntos: base, etiqueta: `${base}`, chip: String(base), clase: '', tipo: 'simple' };
+}
+
+// ---------- HUD ----------
+function pintarDardosHud() {
+  const cont = $('#dardos-hud');
+  cont.innerHTML = '';
+  for (let i = 0; i < TOTAL_DARDOS; i++) {
+    const pip = document.createElement('span');
+    pip.className = 'dardo-pip' + (i < lanzados ? ' gastado' : '');
+    cont.append(pip);
+  }
+}
+
+function pintarTira() {
+  const cont = $('#tira-tiradas');
+  cont.innerHTML = '';
+  for (const t of tiradas) {
+    const span = document.createElement('span');
+    span.className = 'chip-pts' + (t.clase ? ' ' + t.clase : '');
+    span.textContent = t.chip;
+    cont.append(span);
+  }
+}
+
+function mostrarGrito(texto) {
+  const el = $('#grito');
+  el.textContent = texto;
+  el.classList.remove('sale');
+  void el.offsetWidth;
+  el.classList.add('sale');
+  clearTimeout(gritoTimer);
+  gritoTimer = setTimeout(() => el.classList.remove('sale'), 1100);
+}
+
+// ---------- Flujo de partida ----------
+function limpiarDardosClavados() {
+  for (const d of dardosClavados) d.removeFromParent();
+  dardosClavados = [];
+}
+
+function actualizarDardoMano() {
+  if (dardoMano) dardoMano.removeFromParent();
+  const col = COLORES_ALETA[lanzados % COLORES_ALETA.length];
+  dardoMano = crearDardo(col);
+  dardoMano.visible = estado === 'jugando';
+  mundo.add(dardoMano);
+}
+
+function empezarPartida() {
+  estado = 'jugando';
+  puntos = 0;
+  lanzados = 0;
+  tiradas = [];
+  stats = { dianas: 0, triples: 0, dobles: 0, mejor: 0 };
+  vuelo = null;
+  limpiarDardosClavados();
+  miraBase.x = 0;
+  miraBase.y = 0.08;
+  $('#puntos').textContent = '0';
+  $('#inicio').hidden = true;
+  $('#fin').hidden = true;
+  $('#btn-lanzar').hidden = false;
+  mira.visible = true;
+  pintarDardosHud();
+  pintarTira();
+  actualizarDardoMano();
+  nota(523.25, { d: 0.1, vol: 0.09 });
+}
+
+function terminarPartida() {
+  estado = 'fin';
+  mira.visible = false;
+  dardoMano.visible = false;
+  $('#btn-lanzar').hidden = true;
+
+  const nuevoRecord = puntos > record;
+  if (nuevoRecord) {
+    record = puntos;
+    guarda(RECORD_KEY, record);
+    $('#record').textContent = String(record);
+    marca('diana', `Récord: ${record} pts`);
+    acorde([523.25, 659.25, 783.99, 1046.5], { d: 0.24, vol: 0.11, paso: 0.08 });
+  } else {
+    marca('diana', `Récord: ${record} pts`);
+    acorde([392, 493.88, 587.33], { d: 0.22, vol: 0.09, paso: 0.09 });
+  }
+
+  $('#resumen-fin').textContent = nuevoRecord
+    ? `¡Nuevo récord en la taberna! Has sumado ${puntos} puntos con nueve dardos.`
+    : `Has cerrado la ronda con ${puntos} puntos. Tu mejor marca es ${record}.`;
+
+  $('#desglose-fin').innerHTML = `
+    <div><b>${puntos}</b>Total</div>
+    <div><b>${stats.dianas}</b>Dianas</div>
+    <div><b>${stats.triples}</b>Triples</div>
+    <div><b>${stats.dobles}</b>Dobles</div>
+  `;
+  $('#fin-record').textContent = stats.mejor > 0 ? `Mejor dardo de la ronda: ${stats.mejor} puntos` : '';
+  $('#fin').hidden = false;
+}
+
+function lanzarDardo() {
+  if (estado !== 'jugando' || lanzados >= TOTAL_DARDOS) return;
+
+  estado = 'volando';
+  // Micro-dispersión justa para sentir el pulso humano
+  const jx = (Math.random() - 0.5) * (quieto ? 0.008 : 0.022);
+  const jy = (Math.random() - 0.5) * (quieto ? 0.008 : 0.022);
+  const tx = lim(miraActual.x + jx, -1.16, 1.16);
+  const ty = lim(miraActual.y + jy, -1.16, 1.16);
+
+  const colorAleta = COLORES_ALETA[lanzados % COLORES_ALETA.length];
+  const dardo = crearDardo(colorAleta);
+  const inicioX = dardoMano.position.x;
+  const inicioY = dardoMano.position.y;
+  const inicioZ = dardoMano.position.z;
+  dardo.position.set(inicioX, inicioY, inicioZ);
+  mundo.add(dardo);
+  dardoMano.visible = false;
+
+  ruido({ d: 0.14, f: 1400, vol: 0.08, q: 1.4 });
+  nota(260, { d: 0.12, tipo: 'sine', vol: 0.05, a: 140 });
+
+  vuelo = {
+    dardo,
+    t: 0,
+    dur: quieto ? 0.14 : 0.28,
+    x0: inicioX, y0: inicioY, z0: inicioZ,
+    x1: tx, y1: ty, z1: 0.002
+  };
+}
+
+function alClavar(v) {
+  const { dardo, x1, y1 } = v;
+  dardo.removeFromParent();
+  // Lo añadimos a grupoDiana para que vibre con la diana
+  dardo.position.set(x1, y1, 0.002);
+  dardo.rotation.set(-0.10 + (Math.random() - 0.5) * 0.04, (Math.random() - 0.5) * 0.07, Math.random() * 0.16);
+  grupoDiana.add(dardo);
+  dardosClavados.push(dardo);
+
+  lanzados++;
+  const res = puntuar(x1, y1);
+  puntos += res.puntos;
+  tiradas.push(res);
+  if (res.puntos > stats.mejor) stats.mejor = res.puntos;
+  if (res.tipo === 'diana') stats.dianas++;
+  if (res.tipo === 'triple') stats.triples++;
+  if (res.tipo === 'doble') stats.dobles++;
+
+  $('#puntos').textContent = String(puntos);
+  pintarDardosHud();
+  pintarTira();
+  mostrarGrito(res.etiqueta);
+
+  vibracionDiana = quieto ? 0 : 0.028;
+  sacudidaCam = quieto ? 0 : (res.tipo === 'diana' || res.tipo === 'triple' ? 0.032 : 0.015);
+
+  if (res.tipo === 'diana') {
+    soltarPolvo(x1, y1, 0xffe28c, 18);
+    ruido({ d: 0.09, f: 340, vol: 0.16, q: 1.2 });
+    acorde([523.25, 659.25, 783.99, 1046.5], { d: 0.19, vol: 0.11, paso: 0.05 });
+  } else if (res.tipo === 'triple') {
+    soltarPolvo(x1, y1, 0xff9b96, 12);
+    ruido({ d: 0.09, f: 360, vol: 0.14, q: 1.2 });
+    acorde([440, 554.37, 659.25], { d: 0.16, vol: 0.09, paso: 0.05 });
+  } else if (res.tipo === 'doble' || res.tipo === 'aro') {
+    soltarPolvo(x1, y1, 0x9cf0bf, 10);
+    ruido({ d: 0.09, f: 380, vol: 0.13, q: 1.2 });
+    acorde([392, 523.25], { d: 0.14, vol: 0.08, paso: 0.05 });
+  } else if (res.tipo === 'fuera') {
+    ruido({ d: 0.07, f: 220, vol: 0.12, q: 2 });
+    nota(160, { d: 0.1, tipo: 'triangle', vol: 0.08, a: 110 });
+  } else {
+    soltarPolvo(x1, y1, 0xf2dfc0, 6);
+    ruido({ d: 0.08, f: 380, vol: 0.14, q: 1.1 });
+    nota(220, { d: 0.06, tipo: 'sine', vol: 0.07, a: 130 });
+  }
+
+  vuelo = null;
+  if (lanzados >= TOTAL_DARDOS) {
+    setTimeout(terminarPartida, 520);
+  } else {
+    estado = 'jugando';
+    actualizarDardoMano();
+  }
+}
+
+// ---------- Controles: ratón, táctil y teclado ----------
+const raycaster = new THREE.Raycaster();
+const planoDiana = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+const ptInter = new THREE.Vector3();
+const ndc = new THREE.Vector2();
+
+function moverMiraDesdePuntero(e) {
+  const rect = lienzo.getBoundingClientRect();
+  ndc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  ndc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(ndc, camara);
+  if (raycaster.ray.intersectPlane(planoDiana, ptInter)) {
+    miraBase.x = lim(ptInter.x, -1.08, 1.08);
+    miraBase.y = lim(ptInter.y, -1.08, 1.08);
+  }
+}
+
+let pointerDownAt = 0;
+let pointerType = 'mouse';
+
+lienzo.addEventListener('pointermove', (e) => {
+  if (estado !== 'jugando') return;
+  moverMiraDesdePuntero(e);
+});
+
+lienzo.addEventListener('pointerdown', (e) => {
+  if (estado !== 'jugando') return;
+  pointerType = e.pointerType;
+  pointerDownAt = performance.now();
+  moverMiraDesdePuntero(e);
+});
+
+lienzo.addEventListener('pointerup', (e) => {
+  if (estado !== 'jugando') return;
+  if (pointerType === 'mouse' && e.button === 0) {
+    moverMiraDesdePuntero(e);
+    lanzarDardo();
+  } else if (pointerType === 'touch') {
+    const dt = performance.now() - pointerDownAt;
+    if (dt < 260) lanzarDardo();
+  }
+});
+
+addEventListener('keydown', (e) => {
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', ' '].includes(e.key) || e.code === 'Space') {
+    e.preventDefault();
+  }
+  teclas.add(e.code);
+  if (e.code === 'Space' || e.code === 'Enter') {
+    if (estado === 'inicio') empezarPartida();
+    else if (estado === 'fin') empezarPartida();
+    else if (estado === 'jugando') lanzarDardo();
+  }
+});
+addEventListener('keyup', (e) => teclas.delete(e.code));
+
+$('#empezar').addEventListener('click', empezarPartida);
+$('#otra').addEventListener('click', empezarPartida);
+$('#btn-lanzar').addEventListener('click', (e) => {
+  e.stopPropagation();
+  lanzarDardo();
+});
+
+// ---------- Bucle de animación ----------
+const camBasePos = new THREE.Vector3();
+bucle((dt, ahora) => {
+  tiempo = ahora;
+
+  // Movimiento de mira con teclado
+  if (estado === 'jugando') {
+    const vel = 1.25 * dt;
+    if (teclas.has('ArrowLeft') || teclas.has('KeyA')) miraBase.x = lim(miraBase.x - vel, -1.08, 1.08);
+    if (teclas.has('ArrowRight') || teclas.has('KeyD')) miraBase.x = lim(miraBase.x + vel, -1.08, 1.08);
+    if (teclas.has('ArrowUp') || teclas.has('KeyW')) miraBase.y = lim(miraBase.y + vel, -1.08, 1.08);
+    if (teclas.has('ArrowDown') || teclas.has('KeyS')) miraBase.y = lim(miraBase.y - vel, -1.08, 1.08);
+  }
+
+  // Balanceo suave y orgánico de la mano
+  const ampX = quieto ? 0 : 0.048;
+  const ampY = quieto ? 0 : 0.036;
+  const swayX = Math.sin(ahora * 1.9) * ampX + Math.sin(ahora * 3.7) * ampX * 0.25;
+  const swayY = Math.cos(ahora * 2.3) * ampY + Math.sin(ahora * 4.1) * ampY * 0.2;
+
+  miraActual.x = lim(miraBase.x + swayX, -1.12, 1.12);
+  miraActual.y = lim(miraBase.y + swayY, -1.12, 1.12);
+
+  mira.position.set(miraActual.x, miraActual.y, 0.02);
+
+  // Dardo en la mano sigue la mira con profundidad y ligera inclinación
+  if (estado === 'jugando' && dardoMano) {
+    dardoMano.visible = true;
+    dardoMano.position.set(
+      miraActual.x * 0.62,
+      miraActual.y * 0.42 - 0.56,
+      camara.position.z - 1.18
+    );
+    dardoMano.lookAt(miraActual.x, miraActual.y, 0);
+    // Nuestra geometría tiene la punta en (0,0,0) apuntando a -Z, y lookAt apunta +Z al objetivo
+    dardoMano.rotateY(Math.PI);
+  }
+
+  // Vuelo parabólico del dardo
+  if (vuelo) {
+    vuelo.t += dt;
+    const u = Math.min(1, vuelo.t / vuelo.dur);
+    const arc = Math.sin(u * Math.PI) * 0.22;
+    const px = vuelo.x0 + (vuelo.x1 - vuelo.x0) * u;
+    const py = vuelo.y0 + (vuelo.y1 - vuelo.y0) * u + arc;
+    const pz = vuelo.z0 + (vuelo.z1 - vuelo.z0) * u;
+    vuelo.dardo.position.set(px, py, pz);
+    vuelo.dardo.lookAt(vuelo.x1, vuelo.y1 - (u - 0.5) * 0.14, vuelo.z1);
+    vuelo.dardo.rotateY(Math.PI);
+    vuelo.dardo.rotateZ(u * Math.PI * 1.4);
+    if (u >= 1) alClavar(vuelo);
+  }
+
+  // Leve movimiento de la lámpara y respiración en pantalla de inicio
+  if (estado === 'inicio' && !quieto) {
+    grupoDiana.rotation.y = Math.sin(ahora * 0.55) * 0.055;
+  } else {
+    grupoDiana.rotation.y *= 0.85;
+  }
+
+  // Vibración de la diana tras impacto
+  if (vibracionDiana > 0.0005) {
+    grupoDiana.position.z = -Math.sin(ahora * 65) * vibracionDiana;
+    vibracionDiana *= 0.82;
+  } else {
+    grupoDiana.position.z = 0;
+  }
+
+  // Micro-sacudida de cámara
+  const aspect = (lienzo.clientWidth || innerWidth) / (lienzo.clientHeight || innerHeight);
+  camBasePos.set(0, aspect < 0.72 ? -0.08 : -0.04, aspect < 0.72 ? 4.35 : aspect < 1.0 ? 3.8 : 3.25);
+  if (sacudidaCam > 0.0005) {
+    camara.position.set(
+      camBasePos.x + (Math.random() - 0.5) * sacudidaCam,
+      camBasePos.y + (Math.random() - 0.5) * sacudidaCam,
+      camBasePos.z
+    );
+    sacudidaCam *= 0.8;
+  } else {
+    camara.position.copy(camBasePos);
+  }
+
+  // Partículas
+  for (let i = particulas.length - 1; i >= 0; i--) {
+    const p = particulas[i];
+    p.vida -= dt;
+    if (p.vida <= 0) {
+      p.mesh.removeFromParent();
+      p.mesh.material.dispose();
+      particulas.splice(i, 1);
+      continue;
+    }
+    p.vy -= 2.8 * dt;
+    p.mesh.position.x += p.vx * dt;
+    p.mesh.position.y += p.vy * dt;
+    p.mesh.position.z += p.vz * dt;
+    p.mesh.material.opacity = Math.max(0, p.vida / p.maxVida);
+  }
+});
+</script>
+<script src="/catalogo/shared/pieza.js" data-pos="abajo-izquierda"></script>
+</body>
+</html>

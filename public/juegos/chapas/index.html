@@ -1,0 +1,1631 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chapas</title>
+<meta name="description" content="Recorre a base de toques un circuito de tiza dibujado sobre una mesa de terrazo al sol. Esquiva los tacos de madera y cruza la meta en los menos tiros posibles.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/catalogo/shared/pieza.css">
+<style>
+  @font-face { font-family: "Titular"; src: url("/catalogo/shared/fonts/young-serif.woff2") format("woff2"); font-display: swap; }
+  @font-face { font-family: "Rotulo"; src: url("/catalogo/shared/fonts/sofia-sans-condensed.woff2") format("woff2"); font-weight: 1 1000; font-display: swap; }
+  @font-face { font-family: "Mono"; src: url("/catalogo/shared/fonts/ibm-plex-mono.woff2") format("woff2"); font-display: swap; }
+
+  :root {
+    --cielo-arriba: #427fb0;
+    --cielo-medio: #8fc1dc;
+    --cielo-abajo: #f3dfb8;
+    --suelo-calido: #d6b286;
+    --chapa-roja: #c92a2a;
+    --chapa-oscura: #8a1616;
+    --crema: #fff6e4;
+    --terrazo: #efe5d3;
+    --madera: #4a2d18;
+    --madera-osc: #2d1a0d;
+    --amarillo: #f2be32;
+    --verde: #266b47;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; width: 100%; overflow: hidden; margin: 0; }
+  body {
+    font: 600 18px/1.35 "Rotulo", "Arial Narrow", sans-serif;
+    color: var(--crema);
+    background: linear-gradient(180deg, var(--cielo-arriba) 0%, var(--cielo-medio) 42%, var(--cielo-abajo) 78%, var(--suelo-calido) 100%);
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+
+  #lienzo {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+    cursor: grab;
+  }
+  #lienzo:active { cursor: grabbing; }
+
+  #hud {
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top));
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  .placa {
+    background: rgba(54, 31, 17, 0.86);
+    border: 2px solid rgba(255, 240, 204, 0.6);
+    border-radius: 6px;
+    padding: 7px 14px 8px;
+    backdrop-filter: blur(5px);
+    box-shadow: 0 8px 20px rgba(34, 18, 8, 0.28);
+    min-width: 102px;
+  }
+  .placa small {
+    display: block;
+    font: 700 12px/1.1 "Rotulo", sans-serif;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #f4d48c;
+    margin-bottom: 2px;
+  }
+  .placa strong {
+    display: block;
+    font: 400 clamp(26px, 5vw, 40px)/1 "Titular", Georgia, serif;
+    color: var(--crema);
+    font-variant-numeric: tabular-nums;
+  }
+  .placa-der { text-align: right; }
+  .progreso-wrap {
+    margin-top: 6px;
+    width: 120px;
+    height: 7px;
+    background: rgba(255, 246, 228, 0.2);
+    border-radius: 99px;
+    overflow: hidden;
+    margin-left: auto;
+  }
+  #progreso-barra {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--amarillo), #ff8e3c);
+    border-radius: 99px;
+    transition: width 0.2s ease-out;
+  }
+
+  #aviso {
+    position: fixed;
+    top: 20%;
+    left: 50%;
+    transform: translateX(-50%) scale(0.75);
+    padding: 6px 16px;
+    background: rgba(201, 42, 42, 0.9);
+    border: 2px solid var(--crema);
+    border-radius: 99px;
+    font: 400 clamp(20px, 4vw, 28px)/1.1 "Titular", Georgia, serif;
+    color: var(--crema);
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    pointer-events: none;
+    opacity: 0;
+    z-index: 5;
+    white-space: nowrap;
+  }
+  #aviso.ok { background: rgba(38, 107, 71, 0.94); }
+  #aviso.sale { animation: popAviso 0.9s cubic-bezier(.18, 1.4, .32, 1) forwards; }
+  @keyframes popAviso {
+    0% { opacity: 0; transform: translate(-50%, 10px) scale(0.7); }
+    20% { opacity: 1; transform: translate(-50%, 0) scale(1.04); }
+    72% { opacity: 1; transform: translate(-50%, -4px) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -18px) scale(0.95); }
+  }
+
+  #barra-abajo { padding-left: 164px;
+    position: fixed;
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    z-index: 6;
+    pointer-events: none;
+  }
+  .acciones { display: flex; gap: 8px; flex-wrap: wrap; pointer-events: auto; }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 14px;
+    background: rgba(54, 31, 17, 0.88);
+    border: 1.5px solid rgba(255, 240, 204, 0.6);
+    border-radius: 6px;
+    color: var(--crema);
+    font: 700 15px/1 "Rotulo", sans-serif;
+    letter-spacing: 0.04em;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(34, 18, 8, 0.25);
+  }
+  .pill:hover { background: var(--amarillo); color: var(--madera-osc); border-color: var(--madera-osc); }
+  .pill:focus-visible { outline: 3px solid #fff2b2; outline-offset: 2px; }
+
+  #pista {
+    background: rgba(54, 31, 17, 0.78);
+    border: 1px solid rgba(255, 246, 228, 0.3);
+    border-radius: 6px;
+    padding: 7px 12px;
+    font: 600 14px/1.1 "Rotulo", sans-serif;
+    color: #faecd0;
+    letter-spacing: 0.02em;
+  }
+  #potencia-hud {
+    font-family: "Mono", monospace;
+    font-size: 13px;
+    color: var(--amarillo);
+    margin-left: 6px;
+  }
+
+  .cartel {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: min(440px, calc(100vw - 28px));
+    max-height: calc(100svh - 32px);
+    overflow-y: auto;
+    padding: 28px 24px 22px;
+    color: var(--madera-osc);
+    background:
+      linear-gradient(90deg, var(--chapa-roja) 0 9px, transparent 9px),
+      radial-gradient(circle at 88% 12%, rgba(242, 190, 50, 0.16), transparent 45%),
+      var(--crema);
+    border: 3px solid var(--madera);
+    border-radius: 8px;
+    box-shadow: 0 22px 52px rgba(26, 13, 6, 0.45), inset 0 0 0 3px rgba(201, 42, 42, 0.16);
+    z-index: 10;
+  }
+  .cartel[hidden] { display: none; }
+  .etiqueta {
+    display: inline-block;
+    font: 700 12px/1 "Mono", monospace;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--chapa-roja);
+    background: rgba(201, 42, 42, 0.1);
+    border: 1px solid rgba(201, 42, 42, 0.28);
+    padding: 4px 8px;
+    border-radius: 4px;
+    margin-bottom: 10px;
+  }
+  .cartel h1, .cartel h2 {
+    font: 400 clamp(42px, 9vw, 64px)/0.96 "Titular", Georgia, serif;
+    color: var(--chapa-roja);
+    margin: 0 0 10px;
+    text-shadow: 2px 2px 0 rgba(242, 190, 50, 0.45);
+  }
+  .cartel h2 { font-size: clamp(34px, 7.5vw, 50px); }
+  .cartel p { font-size: 18px; line-height: 1.4; margin: 0 0 14px; color: #3d2415; }
+
+  .resumen-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 14px 0 18px;
+    text-align: center;
+  }
+  .resumen-grid div {
+    background: rgba(74, 45, 24, 0.07);
+    border: 1px solid rgba(74, 45, 24, 0.22);
+    border-radius: 6px;
+    padding: 8px 6px;
+  }
+  .resumen-grid small {
+    display: block;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #6f482b;
+  }
+  .resumen-grid b {
+    display: block;
+    margin-top: 2px;
+    font: 400 22px/1 "Titular", Georgia, serif;
+    color: var(--madera-osc);
+  }
+  .medalla-caja {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: rgba(242, 190, 50, 0.18);
+    border: 1.5px solid rgba(180, 128, 18, 0.42);
+    border-radius: 6px;
+    padding: 10px 14px;
+    margin: 12px 0 18px;
+  }
+  .medalla-caja strong {
+    font: 400 24px/1 "Titular", Georgia, serif;
+    color: var(--madera-osc);
+  }
+  .medalla-caja span {
+    font-size: 14px;
+    color: #6d4710;
+    font-weight: 700;
+  }
+
+  .boton {
+    display: block;
+    width: 100%;
+    font: 400 22px/1 "Titular", Georgia, serif;
+    color: var(--crema);
+    background: var(--chapa-roja);
+    border: 2px solid var(--chapa-oscura);
+    border-radius: 6px;
+    padding: 14px 18px;
+    box-shadow: 0 5px 0 var(--chapa-oscura);
+    cursor: pointer;
+    text-align: center;
+  }
+  .boton:hover { background: #dc3535; }
+  .boton:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--chapa-oscura); }
+  .boton:focus-visible { outline: 3px solid var(--amarillo); outline-offset: 3px; }
+  .record-linea {
+    font-size: 15px;
+    color: #6d482b;
+    margin-top: 11px;
+    text-align: center;
+  }
+  .nuevo-badge {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 2px 8px;
+    background: var(--verde);
+    color: var(--crema);
+    border-radius: 99px;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    vertical-align: middle;
+  }
+
+  @media (max-width: 640px) {
+    #pista { display: none; }
+    .progreso-wrap { width: 92px; }
+    .placa { padding: 6px 11px 7px; min-width: 86px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #aviso.sale { animation: none; opacity: 1; transform: translateX(-50%) scale(1); }
+    #progreso-barra { transition: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="lienzo" aria-label="Circuito de chapas en 3D sobre una mesa de terrazo. Arrastra hacia atrás para apuntar y suelta para lanzar, o usa las flechas y Espacio."></canvas>
+
+<div id="hud" aria-live="polite">
+  <div class="placa">
+    <small>Tiros</small>
+    <strong id="tiros">0</strong>
+  </div>
+  <div class="placa placa-der">
+    <small>Récord <span id="record">—</span></small>
+    <strong id="progreso-txt">0%</strong>
+    <div class="progreso-wrap" aria-hidden="true"><div id="progreso-barra"></div></div>
+  </div>
+</div>
+
+<div id="aviso" role="status" aria-live="assertive"></div>
+
+<div id="barra-abajo">
+  <div class="acciones">
+    <button type="button" class="pill" id="reiniciar" hidden>Reiniciar</button>
+  </div>
+  <div id="pista">Arrastra hacia atrás y suelta · ← → apuntar · ↑ ↓ fuerza · Espacio lanzar<span id="potencia-hud"></span></div>
+  <div class="acciones">
+    <button type="button" class="pill" id="sonido">Quitar sonido</button>
+  </div>
+</div>
+
+<section class="cartel" id="inicio" aria-labelledby="titulo-inicio">
+  <span class="etiqueta">Mesa de terrazo · Circuito de tiza</span>
+  <h1 id="titulo-inicio">Chapas</h1>
+  <p>Arrastra hacia atrás para dar fuerza a tu chapa y suelta. Rebota en los listones de madera, esquiva los tacos y cruza la bandera de cuadros en los menos tiros posibles.</p>
+  <div class="resumen-grid">
+    <div><small>Oro</small><b>≤ 8</b></div>
+    <div><small>Plata</small><b>≤ 11</b></div>
+    <div><small>Bronce</small><b>≤ 15</b></div>
+  </div>
+  <button type="button" class="boton" id="empezar">Empezar partida</button>
+  <p class="record-linea" id="record-inicio">Sin récord todavía · ¡Marca el primero!</p>
+</section>
+
+<section class="cartel" id="final" aria-labelledby="titulo-final" hidden>
+  <span class="etiqueta">¡Bandera de cuadros!</span>
+  <h2 id="titulo-final">¡Meta!</h2>
+  <p id="final-frase">Has clavado el circuito de la terraza.</p>
+  <div class="medalla-caja">
+    <div>
+      <strong id="final-tiros">0 tiros</strong>
+      <span id="final-nuevo" class="nuevo-badge" hidden>Nuevo récord</span>
+    </div>
+    <span id="final-medalla">Oro</span>
+  </div>
+  <button type="button" class="boton" id="otra">Echar otra</button>
+  <p class="record-linea" id="record-final">Récord personal: —</p>
+</section>
+
+<script type="module">
+import { THREE, escena } from '../shared/escena.js';
+import { $, lee, guarda, marca, nota, acorde, ruido, botonSonido, quieto, lim } from '../shared/juego.js';
+
+// ---------- Constantes del circuito y física ----------
+const SLUG = 'chapas';
+const RECORD_KEY = 'chapas_record';
+
+const BOARD_X_MIN = -11.5;
+const BOARD_X_MAX = 12.2;
+const BOARD_Z_MIN = -14.8;
+const BOARD_Z_MAX = 15.2;
+const BOARD_W = BOARD_X_MAX - BOARD_X_MIN; // 23.7
+const BOARD_D = BOARD_Z_MAX - BOARD_Z_MIN; // 30.0
+const BOARD_CX = (BOARD_X_MIN + BOARD_X_MAX) * 0.5;
+const BOARD_CZ = (BOARD_Z_MIN + BOARD_Z_MAX) * 0.5;
+
+const CAP_R = 0.72;
+const CAP_H = 0.28;
+const TRACK_HALF_W = 2.65;
+
+const MAX_SPEED = 24.5;
+const MIN_SPEED = 3.2;
+const STOP_SPEED = 0.26;
+const FRICTION_TRACK = 1.95;
+const FRICTION_OFF = 4.4;
+const RESTITUTION_WALL = 0.78;
+const RESTITUTION_WOOD = 0.74;
+const RESTITUTION_PEG = 0.9;
+
+const START_POS = { x: -7.0, z: 12.3 };
+const FINISH_Z = -10.5;
+const FINISH_X_MIN = 5.3;
+const FINISH_X_MAX = 12.2;
+
+// Polilínea central del circuito en S (una única fuente de verdad para tiza y progreso)
+const TRACK_PTS = [
+  [-7.0, 13.0],
+  [-7.0, 4.0],
+  [-7.0, -3.0],
+  [-6.8, -6.4],
+  [-5.2, -9.2],
+  [-2.6, -10.4],
+  [0.2, -9.2],
+  [1.5, -6.4],
+  [1.5, 2.5],
+  [1.7, 7.2],
+  [3.4, 9.9],
+  [5.8, 10.6],
+  [7.8, 9.2],
+  [8.6, 6.2],
+  [8.6, -1.5],
+  [8.6, -10.5],
+];
+
+// Muestra densa de la pista para calcular distancia y progreso con precisión
+const TRACK_SAMPLES = [];
+let TRACK_TOTAL_LEN = 0;
+function buildTrackSamples() {
+  let acc = 0;
+  for (let i = 0; i < TRACK_PTS.length - 1; i++) {
+    const [x1, z1] = TRACK_PTS[i];
+    const [x2, z2] = TRACK_PTS[i + 1];
+    const segLen = Math.hypot(x2 - x1, z2 - z1);
+    const steps = Math.max(4, Math.ceil(segLen * 2));
+    for (let s = 0; s < steps; s++) {
+      const t = s / steps;
+      TRACK_SAMPLES.push({ x: x1 + (x2 - x1) * t, z: z1 + (z2 - z1) * t, dist: acc + segLen * t });
+    }
+    acc += segLen;
+  }
+  const last = TRACK_PTS[TRACK_PTS.length - 1];
+  TRACK_SAMPLES.push({ x: last[0], z: last[1], dist: acc });
+  TRACK_TOTAL_LEN = acc;
+}
+buildTrackSamples();
+
+function queryTrack(x, z) {
+  let minD2 = Infinity;
+  let bestDist = 0;
+  for (let i = 0; i < TRACK_SAMPLES.length; i++) {
+    const p = TRACK_SAMPLES[i];
+    const dx = x - p.x;
+    const dz = z - p.z;
+    const d2 = dx * dx + dz * dz;
+    if (d2 < minD2) { minD2 = d2; bestDist = p.dist; }
+  }
+  return {
+    distToCenter: Math.sqrt(minD2),
+    onTrack: Math.sqrt(minD2) <= TRACK_HALF_W,
+    progress: lim(bestDist / (TRACK_TOTAL_LEN * 0.985), 0, 1),
+  };
+}
+
+// Obstáculos de madera (rectángulos alineados con ejes + postes redondos + esquineros diagonales)
+const BOX_OBSTACLES = [
+  // Separador 1 (entre carril izquierdo y central, unido al borde inferior)
+  { cx: -2.75, cz: 5.7, w: 1.15, d: 18.8, h: 0.72, kind: 'curb' },
+  // Separador 2 (entre carril central y derecho, unido al borde superior)
+  { cx: 4.85, cz: -4.8, w: 1.15, d: 19.8, h: 0.72, kind: 'curb' },
+  // Tacos de madera tipo juguete en las rectas (siempre dejan paso holgado)
+  { cx: -5.3, cz: 5.2, w: 1.55, d: 1.15, h: 0.62, kind: 'wood' },
+  { cx: 6.7, cz: -2.0, w: 1.4, d: 1.15, h: 0.62, kind: 'wood' },
+  { cx: -8.9, cz: -2.4, w: 1.35, d: 1.05, h: 0.62, kind: 'wood' },
+];
+
+const PEG_OBSTACLES = [
+  { x: 1.45, z: -1.6, r: 0.62, h: 0.72, color: 0xe6a825 },
+  { x: 10.2, z: -5.9, r: 0.56, h: 0.72, color: 0xd9483b },
+  { x: -1.5, z: -12.1, r: 0.52, h: 0.68, color: 0x2f8f5b },
+  { x: 4.3, z: 12.6, r: 0.52, h: 0.68, color: 0xe6a825 },
+];
+
+// Esquineros triangulares para guiar las curvas con rebotes divertidos
+const CORNER_SEGMENTS = [
+  { ax: BOARD_X_MIN, az: BOARD_Z_MIN + 3.6, bx: BOARD_X_MIN + 3.6, bz: BOARD_Z_MIN }, // top-left
+  { ax: BOARD_X_MAX - 3.0, az: BOARD_Z_MAX, bx: BOARD_X_MAX, bz: BOARD_Z_MAX - 3.0 }, // bottom-right
+];
+
+// ---------- Escena 3D ----------
+const lienzo = $('#lienzo');
+const { render, mundo, camara, bucle } = escena(lienzo, { sombras: true, alfa: true });
+render.toneMapping = THREE.ACESFilmicToneMapping;
+render.toneMappingExposure = 1.06;
+
+// Luces cálidas de terraza al sol
+mundo.add(new THREE.HemisphereLight(0xfff6e0, 0xb8936e, 0.92));
+
+const sol = new THREE.DirectionalLight(0xfff0cc, 1.42);
+sol.position.set(-14, 28, 12);
+sol.castShadow = true;
+sol.shadow.mapSize.set(2048, 2048);
+sol.shadow.camera.near = 6;
+sol.shadow.camera.far = 70;
+sol.shadow.camera.left = -22;
+sol.shadow.camera.right = 22;
+sol.shadow.camera.top = 22;
+sol.shadow.camera.bottom = -22;
+sol.shadow.bias = -0.0005;
+sol.shadow.radius = 2.5;
+mundo.add(sol);
+
+const contraLuz = new THREE.DirectionalLight(0x9bc4eb, 0.36);
+contraLuz.position.set(16, 12, -16);
+mundo.add(contraLuz);
+
+// ---------- Texturas procedurales ----------
+function worldToCanvas(x, z, cw, ch) {
+  return [
+    ((x - BOARD_X_MIN) / BOARD_W) * cw,
+    ((z - BOARD_Z_MIN) / BOARD_D) * ch,
+  ];
+}
+
+function makeTerrazzoTrackTexture() {
+  const cw = 1024;
+  const ch = Math.round(cw * (BOARD_D / BOARD_W));
+  const c = document.createElement('canvas');
+  c.width = cw;
+  c.height = ch;
+  const g = c.getContext('2d');
+
+  // Base de terrazo crema soleado
+  g.fillStyle = '#efe5d3';
+  g.fillRect(0, 0, cw, ch);
+
+  // Sutil gradiente de luz diagonal
+  const grad = g.createLinearGradient(0, 0, cw, ch);
+  grad.addColorStop(0, 'rgba(255, 251, 240, 0.35)');
+  grad.addColorStop(0.5, 'rgba(235, 220, 194, 0.05)');
+  grad.addColorStop(1, 'rgba(184, 152, 114, 0.16)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, cw, ch);
+
+  // Azulejos de terrazo sutiles (líneas de junta muy finas)
+  g.strokeStyle = 'rgba(150, 130, 105, 0.16)';
+  g.lineWidth = 2;
+  const tile = 128;
+  for (let x = tile; x < cw; x += tile) {
+    g.beginPath(); g.moveTo(x, 0); g.lineTo(x, ch); g.stroke();
+  }
+  for (let y = tile; y < ch; y += tile) {
+    g.beginPath(); g.moveTo(0, y); g.lineTo(cw, y); g.stroke();
+  }
+
+  // Motas de piedra (terrazo auténtico)
+  const chipColors = ['#c98963', '#8c9987', '#d8b46c', '#a89f92', '#f9f3e8', '#7d6958', '#b85c48'];
+  let seed = 1978;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  for (let i = 0; i < 4200; i++) {
+    const px = rand() * cw;
+    const py = rand() * ch;
+    const sz = 1.8 + rand() * 5.2;
+    g.fillStyle = chipColors[Math.floor(rand() * chipColors.length)];
+    g.globalAlpha = 0.25 + rand() * 0.42;
+    g.beginPath();
+    g.moveTo(px, py);
+    g.lineTo(px + sz * (0.4 + rand() * 0.7), py + (rand() - 0.5) * sz);
+    g.lineTo(px + (rand() - 0.3) * sz, py + sz * (0.5 + rand() * 0.6));
+    g.closePath();
+    g.fill();
+  }
+  g.globalAlpha = 1;
+
+  // Sombra suave del circuito de tiza (banda slightly tinted)
+  const pxPerUnit = cw / BOARD_W;
+  const drawTrackPath = () => {
+    g.beginPath();
+    for (let i = 0; i < TRACK_PTS.length; i++) {
+      const [px, py] = worldToCanvas(TRACK_PTS[i][0], TRACK_PTS[i][1], cw, ch);
+      if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+    }
+  };
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+
+  // Superficie interior de la pista (más clara y limpia)
+  drawTrackPath();
+  g.strokeStyle = 'rgba(255, 250, 238, 0.72)';
+  g.lineWidth = TRACK_HALF_W * 2 * pxPerUnit;
+  g.stroke();
+
+  // Bordes exteriores gruesos en tiza blanca
+  drawTrackPath();
+  g.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+  g.lineWidth = TRACK_HALF_W * 2 * pxPerUnit + 14;
+  g.stroke();
+
+  // Recortar interior para dejar solo los bordes exteriores de tiza
+  drawTrackPath();
+  g.strokeStyle = '#efe7d6';
+  g.lineWidth = TRACK_HALF_W * 2 * pxPerUnit - 6;
+  g.stroke();
+
+  // Línea de tiza interior cálida (efecto trazo a mano)
+  drawTrackPath();
+  g.strokeStyle = 'rgba(242, 186, 46, 0.9)';
+  g.lineWidth = 10;
+  g.setLineDash([28, 24]);
+  g.stroke();
+  g.setLineDash([]);
+
+  // Flechas de dirección pintadas con tiza
+  const arrowSpots = [2, 5, 8, 12, 14];
+  g.strokeStyle = 'rgba(255, 255, 255, 0.88)';
+  g.lineWidth = 7;
+  for (const idx of arrowSpots) {
+    const a = TRACK_PTS[idx];
+    const b = TRACK_PTS[idx + 1];
+    if (!a || !b) continue;
+    const mx = (a[0] + b[0]) * 0.5;
+    const mz = (a[1] + b[1]) * 0.5;
+    const ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    const [cx, cy] = worldToCanvas(mx, mz, cw, ch);
+    g.save();
+    g.translate(cx, cy);
+    g.rotate(ang);
+    g.beginPath();
+    g.moveTo(-18, -18);
+    g.lineTo(14, 0);
+    g.lineTo(-18, 18);
+    g.stroke();
+    g.restore();
+  }
+
+  // Línea de SALIDA (tiza blanca + texto)
+  const [sx1, sy] = worldToCanvas(START_POS.x - 2.35, START_POS.z + 0.65, cw, ch);
+  const [sx2] = worldToCanvas(START_POS.x + 2.35, START_POS.z + 0.65, cw, ch);
+  g.strokeStyle = '#ffffff';
+  g.lineWidth = 11;
+  g.beginPath(); g.moveTo(sx1, sy); g.lineTo(sx2, sy); g.stroke();
+  g.fillStyle = 'rgba(201, 42, 42, 0.82)';
+  g.font = 'bold 28px "Rotulo", sans-serif';
+  g.textAlign = 'center';
+  g.fillText('SALIDA', (sx1 + sx2) * 0.5, sy + 38);
+
+  // Línea de META ajedrezada
+  const [fx1, fy] = worldToCanvas(FINISH_X_MIN + 0.25, FINISH_Z, cw, ch);
+  const [fx2] = worldToCanvas(FINISH_X_MAX - 0.1, FINISH_Z, cw, ch);
+  const sq = 20;
+  const cols = Math.ceil((fx2 - fx1) / sq);
+  for (let r = 0; r < 2; r++) {
+    for (let col = 0; col < cols; col++) {
+      g.fillStyle = (r + col) % 2 === 0 ? '#1f1a16' : '#fffaf0';
+      const w = Math.min(sq, fx2 - (fx1 + col * sq));
+      g.fillRect(fx1 + col * sq, fy - sq + r * sq, w, sq);
+    }
+  }
+  g.fillStyle = 'rgba(38, 107, 71, 0.9)';
+  g.font = 'bold 30px "Rotulo", sans-serif';
+  g.textAlign = 'center';
+  g.fillText('META', (fx1 + fx2) * 0.5, fy - 34);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = Math.min(8, render.capabilities.getMaxAnisotropy());
+  return tex;
+}
+
+function makeWoodTexture(baseHex = '#a8703b', stripeHex = null) {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = baseHex;
+  g.fillRect(0, 0, 256, 256);
+
+  // Vetas suaves
+  g.fillStyle = 'rgba(58, 30, 10, 0.12)';
+  for (let i = 0; i < 48; i++) {
+    const y = (i / 48) * 256;
+    g.fillRect(0, y, 256, 2 + (i % 3));
+  }
+  if (stripeHex) {
+    g.fillStyle = stripeHex;
+    for (let y = -128; y < 384; y += 56) {
+      g.beginPath();
+      g.moveTo(0, y);
+      g.lineTo(256, y + 64);
+      g.lineTo(256, y + 92);
+      g.lineTo(0, y + 28);
+      g.closePath();
+      g.fill();
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+function makeChapaTopTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 512;
+  const g = c.getContext('2d');
+  const cx = 256, cy = 256;
+
+  // Fondo crema esmaltado
+  g.fillStyle = '#fff5dc';
+  g.fillRect(0, 0, 512, 512);
+
+  // Aro rojo exterior
+  g.beginPath();
+  g.arc(cx, cy, 240, 0, Math.PI * 2);
+  g.fillStyle = '#c92a2a';
+  g.fill();
+
+  g.beginPath();
+  g.arc(cx, cy, 198, 0, Math.PI * 2);
+  g.fillStyle = '#fff4da';
+  g.fill();
+
+  // Aro fino dorado
+  g.beginPath();
+  g.arc(cx, cy, 178, 0, Math.PI * 2);
+  g.strokeStyle = '#d9981e';
+  g.lineWidth = 8;
+  g.stroke();
+
+  // Estrella / rayos solares de botella clásica
+  g.save();
+  g.translate(cx, cy);
+  g.fillStyle = 'rgba(201, 42, 42, 0.14)';
+  for (let i = 0; i < 12; i++) {
+    g.rotate((Math.PI * 2) / 12);
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.lineTo(-18, -172);
+    g.lineTo(18, -172);
+    g.closePath();
+    g.fill();
+  }
+  g.restore();
+
+  // Banda central roja curva
+  g.fillStyle = '#c92a2a';
+  g.beginPath();
+  g.roundRect(86, 200, 340, 112, 20);
+  g.fill();
+  g.strokeStyle = '#fff4da';
+  g.lineWidth = 6;
+  g.stroke();
+
+  // Texto vintage
+  g.fillStyle = '#fff8e8';
+  g.font = 'bold 66px Georgia, serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText('SOL', cx, cy + 4);
+
+  g.fillStyle = '#8c1919';
+  g.font = 'bold 30px sans-serif';
+  g.fillText('REFRESCOS', cx, 152);
+  g.fillText('★ 1968 ★', cx, 362);
+
+  // Reflejo sutil tipo esmalte
+  const sheen = g.createLinearGradient(0, 0, 512, 512);
+  sheen.addColorStop(0, 'rgba(255,255,255,0.28)');
+  sheen.addColorStop(0.45, 'rgba(255,255,255,0)');
+  sheen.addColorStop(1, 'rgba(0,0,0,0.08)');
+  g.fillStyle = sheen;
+  g.fillRect(0, 0, 512, 512);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// ---------- Construcción de la mesa ----------
+const boardGroup = new THREE.Group();
+mundo.add(boardGroup);
+
+// Superficie de terrazo
+const floorMat = new THREE.MeshStandardMaterial({
+  map: makeTerrazzoTrackTexture(),
+  roughness: 0.68,
+  metalness: 0.04,
+});
+const floorMesh = new THREE.Mesh(new THREE.BoxGeometry(BOARD_W, 1.2, BOARD_D), floorMat);
+floorMesh.position.set(BOARD_CX, -0.6, BOARD_CZ);
+floorMesh.receiveShadow = true;
+boardGroup.add(floorMesh);
+
+// Marco de madera cálida alrededor de la mesa
+const frameWoodMat = new THREE.MeshStandardMaterial({
+  map: makeWoodTexture('#8a572a'),
+  roughness: 0.56,
+  metalness: 0.06,
+});
+const railH = 1.65;
+const railT = 1.0;
+
+function addRail(w, d, x, z) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, railH, d), frameWoodMat);
+  m.position.set(x, railH * 0.5 - 0.85, z);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  boardGroup.add(m);
+}
+addRail(BOARD_W + railT * 2, railT, BOARD_CX, BOARD_Z_MIN - railT * 0.5);
+addRail(BOARD_W + railT * 2, railT, BOARD_CX, BOARD_Z_MAX + railT * 0.5);
+addRail(railT, BOARD_D, BOARD_X_MIN - railT * 0.5, BOARD_CZ);
+addRail(railT, BOARD_D, BOARD_X_MAX + railT * 0.5, BOARD_CZ);
+
+// Zócalo inferior oscuro para dar volumen de mesa
+const plinth = new THREE.Mesh(
+  new THREE.BoxGeometry(BOARD_W + railT * 2 + 1.2, 1.0, BOARD_D + railT * 2 + 1.2),
+  new THREE.MeshStandardMaterial({ color: 0x472914, roughness: 0.85 })
+);
+plinth.position.set(BOARD_CX, -1.7, BOARD_CZ);
+plinth.receiveShadow = true;
+boardGroup.add(plinth);
+
+// Obstáculos de madera (separadores con franjas rojo/crema y tacos naturales)
+const curbMat = new THREE.MeshStandardMaterial({
+  map: makeWoodTexture('#fff2d6', '#c92a2a'),
+  roughness: 0.48,
+});
+const woodBlockMat = new THREE.MeshStandardMaterial({
+  map: makeWoodTexture('#c78d4e'),
+  roughness: 0.52,
+});
+const capTopWoodMat = new THREE.MeshStandardMaterial({
+  color: 0xdca563,
+  roughness: 0.5,
+});
+
+for (const ob of BOX_OBSTACLES) {
+  const mat = ob.kind === 'curb' ? curbMat : [woodBlockMat, woodBlockMat, capTopWoodMat, woodBlockMat, woodBlockMat, woodBlockMat];
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(ob.w, ob.h, ob.d), mat);
+  mesh.position.set(ob.cx, ob.h * 0.5, ob.cz);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  boardGroup.add(mesh);
+}
+
+// Postes cilíndricos pintados (topes tipo pinball)
+for (const peg of PEG_OBSTACLES) {
+  const gPeg = new THREE.Group();
+  const base = new THREE.Mesh(
+    new THREE.CylinderGeometry(peg.r, peg.r * 1.04, peg.h, 24),
+    new THREE.MeshStandardMaterial({ color: peg.color, roughness: 0.35, metalness: 0.12 })
+  );
+  base.position.y = peg.h * 0.5;
+  base.castShadow = true;
+  base.receiveShadow = true;
+  gPeg.add(base);
+
+  const ring = new THREE.Mesh(
+    new THREE.CylinderGeometry(peg.r * 1.01, peg.r * 1.01, 0.13, 24),
+    new THREE.MeshStandardMaterial({ color: 0xfff6e2, roughness: 0.45 })
+  );
+  ring.position.y = peg.h * 0.55;
+  gPeg.add(ring);
+
+  const cap = new THREE.Mesh(
+    new THREE.CylinderGeometry(peg.r * 0.72, peg.r * 0.85, 0.08, 20),
+    new THREE.MeshStandardMaterial({ color: 0xfff6e2, roughness: 0.4 })
+  );
+  cap.position.y = peg.h + 0.04;
+  gPeg.add(cap);
+
+  gPeg.position.set(peg.x, 0, peg.z);
+  boardGroup.add(gPeg);
+}
+
+// Esquineros de madera triangulares en las curvas
+const cornerMat = new THREE.MeshStandardMaterial({ color: 0x9c6230, roughness: 0.55 });
+function addCornerWedge(x0, z0, x1, z1, cornerX, cornerZ) {
+  const shape = new THREE.Shape();
+  shape.moveTo(x0, -z0);
+  shape.lineTo(x1, -z1);
+  shape.lineTo(cornerX, -cornerZ);
+  shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.78, bevelEnabled: false });
+  geo.rotateX(-Math.PI / 2);
+  const mesh = new THREE.Mesh(geo, cornerMat);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  boardGroup.add(mesh);
+}
+addCornerWedge(BOARD_X_MIN, BOARD_Z_MIN + 3.6, BOARD_X_MIN + 3.6, BOARD_Z_MIN, BOARD_X_MIN, BOARD_Z_MIN);
+addCornerWedge(BOARD_X_MAX - 3.0, BOARD_Z_MAX, BOARD_X_MAX, BOARD_Z_MAX - 3.0, BOARD_X_MAX, BOARD_Z_MAX);
+
+// Banderines en la meta para lectura visual inmediata
+function addFinishPost(x, z) {
+  const post = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.11, 0.13, 2.2, 12),
+    new THREE.MeshStandardMaterial({ color: 0xfff5de, roughness: 0.4 })
+  );
+  post.position.set(x, 1.1, z);
+  post.castShadow = true;
+  boardGroup.add(post);
+
+  const finial = new THREE.Mesh(
+    new THREE.SphereGeometry(0.19, 14, 14),
+    new THREE.MeshStandardMaterial({ color: 0xe6a825, metalness: 0.4, roughness: 0.3 })
+  );
+  finial.position.set(x, 2.25, z);
+  boardGroup.add(finial);
+}
+addFinishPost(FINISH_X_MIN + 0.1, FINISH_Z);
+addFinishPost(FINISH_X_MAX - 0.1, FINISH_Z);
+
+const bannerCanvas = document.createElement('canvas');
+bannerCanvas.width = 256; bannerCanvas.height = 64;
+const bg = bannerCanvas.getContext('2d');
+for (let r = 0; r < 2; r++) {
+  for (let c = 0; c < 8; c++) {
+    bg.fillStyle = (r + c) % 2 === 0 ? '#1b1612' : '#fff8e8';
+    bg.fillRect(c * 32, r * 32, 32, 32);
+  }
+}
+const bannerTex = new THREE.CanvasTexture(bannerCanvas);
+bannerTex.colorSpace = THREE.SRGBColorSpace;
+const banner = new THREE.Mesh(
+  new THREE.BoxGeometry(FINISH_X_MAX - FINISH_X_MIN - 0.25, 0.56, 0.08),
+  new THREE.MeshStandardMaterial({ map: bannerTex, roughness: 0.55 })
+);
+banner.position.set((FINISH_X_MIN + FINISH_X_MAX) * 0.5, 1.9, FINISH_Z);
+banner.castShadow = true;
+boardGroup.add(banner);
+
+// Chapas decorativas apoyadas fuera del marco (dan escala de mesa real)
+function createChapaMesh(topHex = '#c92a2a', useLogo = true) {
+  const grp = new THREE.Group();
+  const metalRed = new THREE.MeshStandardMaterial({ color: topHex, metalness: 0.48, roughness: 0.24 });
+
+  // Falda ondulada con 21 estrías (auténtica chapa de botella)
+  const ridges = 21;
+  const shape = new THREE.Shape();
+  const steps = ridges * 4;
+  for (let i = 0; i <= steps; i++) {
+    const a = (i / steps) * Math.PI * 2;
+    const wave = Math.sin(a * ridges) * 0.048;
+    const r = CAP_R - 0.02 + wave;
+    const px = Math.cos(a) * r;
+    const py = Math.sin(a) * r;
+    if (i === 0) shape.moveTo(px, py); else shape.lineTo(px, py);
+  }
+  const skirtGeo = new THREE.ExtrudeGeometry(shape, {
+    depth: CAP_H * 0.72,
+    bevelEnabled: true,
+    bevelThickness: 0.03,
+    bevelSize: 0.025,
+    bevelSegments: 2,
+  });
+  skirtGeo.rotateX(-Math.PI / 2);
+  const skirt = new THREE.Mesh(skirtGeo, metalRed);
+  skirt.position.y = 0.03;
+  skirt.castShadow = true;
+  skirt.receiveShadow = true;
+  grp.add(skirt);
+
+  // Corona esmaltada superior
+  const topMat = useLogo
+    ? new THREE.MeshStandardMaterial({ map: makeChapaTopTexture(), metalness: 0.28, roughness: 0.22 })
+    : new THREE.MeshStandardMaterial({ color: 0xfff5dc, metalness: 0.22, roughness: 0.26 });
+  const topDisk = new THREE.Mesh(
+    new THREE.CylinderGeometry(CAP_R * 0.85, CAP_R * 0.89, 0.06, 32),
+    topMat
+  );
+  topDisk.position.y = CAP_H;
+  topDisk.castShadow = true;
+  grp.add(topDisk);
+
+  // Reborde interior oscuro (cork shadow)
+  const inner = new THREE.Mesh(
+    new THREE.CylinderGeometry(CAP_R * 0.83, CAP_R * 0.83, 0.04, 24),
+    new THREE.MeshStandardMaterial({ color: 0x6b4c30, roughness: 0.9 })
+  );
+  inner.position.y = 0.02;
+  grp.add(inner);
+
+  return grp;
+}
+
+const decoCap1 = createChapaMesh('#1f6fa8', false);
+decoCap1.position.set(BOARD_X_MIN - 2.3, 0.1, -6.0);
+decoCap1.scale.setScalar(0.95);
+mundo.add(decoCap1);
+
+const decoCap2 = createChapaMesh('#e0911f', false);
+decoCap2.position.set(BOARD_X_MAX + 2.2, 0.1, 8.2);
+decoCap2.rotation.y = 0.8;
+decoCap2.scale.setScalar(0.95);
+mundo.add(decoCap2);
+
+// ---------- Chapa del jugador ----------
+const chapa = createChapaMesh('#c92a2a', true);
+mundo.add(chapa);
+
+// Aro pulsante de turno listo bajo la chapa
+const readyRingMat = new THREE.MeshBasicMaterial({
+  color: 0xffffff,
+  transparent: true,
+  opacity: 0.65,
+  depthWrite: false,
+});
+const readyRing = new THREE.Mesh(new THREE.RingGeometry(CAP_R * 1.12, CAP_R * 1.32, 36), readyRingMat);
+readyRing.rotation.x = -Math.PI / 2;
+readyRing.position.y = 0.03;
+mundo.add(readyRing);
+
+// ---------- Flecha discontinua de puntería ----------
+const aimGroup = new THREE.Group();
+aimGroup.visible = false;
+mundo.add(aimGroup);
+
+const aimDots = [];
+const DOT_COUNT = 8;
+for (let i = 0; i < DOT_COUNT; i++) {
+  const m = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.16, 0.16, 0.04, 14),
+    new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.95 })
+  );
+  m.position.y = 0.09;
+  aimGroup.add(m);
+  aimDots.push(m);
+}
+const aimTipMat = new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.98 });
+const aimTipGeo = new THREE.ConeGeometry(0.38, 0.72, 16);
+aimTipGeo.rotateX(Math.PI / 2);
+const aimTip = new THREE.Mesh(aimTipGeo, aimTipMat);
+aimTip.position.y = 0.1;
+aimGroup.add(aimTip);
+
+// ---------- Partículas de polvo / chispas ----------
+const particles = [];
+const pGeo = new THREE.SphereGeometry(0.11, 7, 7);
+function spawnBurst(x, z, color, count = 7, speed = 4.5) {
+  if (quieto) return;
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const sp = speed * (0.45 + Math.random() * 0.75);
+    const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9 });
+    const mesh = new THREE.Mesh(pGeo, mat);
+    mesh.position.set(x, 0.2 + Math.random() * 0.2, z);
+    mundo.add(mesh);
+    particles.push({
+      mesh,
+      vx: Math.cos(a) * sp,
+      vy: 1.5 + Math.random() * 2.5,
+      vz: Math.sin(a) * sp,
+      life: 0.35 + Math.random() * 0.25,
+      maxLife: 0.55,
+    });
+  }
+}
+
+// ---------- Estado del juego ----------
+const state = {
+  mode: 'inicio', // inicio | jugando | fin
+  x: START_POS.x,
+  z: START_POS.z,
+  vx: 0,
+  vz: 0,
+  moving: false,
+  flicks: 0,
+  best: lee(RECORD_KEY, null),
+  progress: 0,
+  offTrackWarned: false,
+  tilt: 0,
+  tiltAxisX: 0,
+  tiltAxisZ: 1,
+  // Control por teclado / arrastre
+  aimAngle: -Math.PI * 0.5, // apunta al norte (-Z)
+  aimPower: 0.58,
+  showKeyAim: false,
+  dragging: false,
+  dragStartX: 0,
+  dragStartY: 0,
+  dragVecX: 0,
+  dragVecZ: 0,
+  lastSoundTime: 0,
+};
+
+const camTarget = new THREE.Vector3(BOARD_CX, 0, BOARD_CZ);
+const camPos = new THREE.Vector3(BOARD_CX, 28, BOARD_CZ + 20);
+const keys = new Set();
+
+// ---------- Interfaz ----------
+const elTiros = $('#tiros');
+const elRecord = $('#record');
+const elProgresoTxt = $('#progreso-txt');
+const elProgresoBarra = $('#progreso-barra');
+const elAviso = $('#aviso');
+const elPotencia = $('#potencia-hud');
+const elInicio = $('#inicio');
+const elFinal = $('#final');
+const elReiniciar = $('#reiniciar');
+const elRecordInicio = $('#record-inicio');
+const elRecordFinal = $('#record-final');
+
+let avisoTimer = null;
+function showAviso(texto, ok = false) {
+  elAviso.textContent = texto;
+  elAviso.classList.remove('sale', 'ok');
+  if (ok) elAviso.classList.add('ok');
+  void elAviso.offsetWidth;
+  elAviso.classList.add('sale');
+  clearTimeout(avisoTimer);
+  avisoTimer = setTimeout(() => elAviso.classList.remove('sale'), 950);
+}
+
+function updateRecordUI() {
+  if (state.best == null) {
+    elRecord.textContent = '—';
+    elRecordInicio.textContent = 'Sin récord todavía · ¡Marca el primero!';
+    elRecordFinal.textContent = 'Récord personal: —';
+  } else {
+    const unit = state.best === 1 ? 'tiro' : 'tiros';
+    elRecord.textContent = `${state.best}`;
+    elRecordInicio.textContent = `Tu récord actual: ${state.best} ${unit}`;
+    elRecordFinal.textContent = `Récord personal: ${state.best} ${unit}`;
+  }
+}
+
+function updateHud() {
+  elTiros.textContent = String(state.flicks);
+  const pct = Math.round(state.progress * 100);
+  elProgresoTxt.textContent = `${pct}%`;
+  elProgresoBarra.style.width = `${pct}%`;
+  if (state.mode === 'jugando' && !state.moving && (state.dragging || state.showKeyAim)) {
+    elPotencia.textContent = ` · ${Math.round(getActivePower() * 100)}%`;
+  } else {
+    elPotencia.textContent = '';
+  }
+}
+
+function getActivePower() {
+  if (state.dragging) {
+    const len = Math.hypot(state.dragVecX, state.dragVecZ);
+    return lim(len / 140, 0, 1);
+  }
+  return state.aimPower;
+}
+
+function getActiveAngle() {
+  if (state.dragging) {
+    return Math.atan2(state.dragVecZ, state.dragVecX);
+  }
+  return state.aimAngle;
+}
+
+function syncAimVisual() {
+  const show = state.mode === 'jugando' && !state.moving && (state.dragging || state.showKeyAim);
+  aimGroup.visible = show;
+  if (!show) return;
+
+  const power = getActivePower();
+  if (power < 0.06) { aimGroup.visible = false; return; }
+  const angle = getActiveAngle();
+  const dirX = Math.cos(angle);
+  const dirZ = Math.sin(angle);
+  const maxLen = 1.6 + power * 5.2;
+
+  const col = power < 0.45 ? 0xfff0a8 : power < 0.78 ? 0xffb703 : 0xe63946;
+  aimTipMat.color.setHex(col);
+
+  for (let i = 0; i < DOT_COUNT; i++) {
+    const f = (i + 1) / (DOT_COUNT + 1);
+    const d = 0.95 + f * maxLen;
+    const dot = aimDots[i];
+    dot.position.set(state.x + dirX * d, 0.1, state.z + dirZ * d);
+    dot.scale.setScalar(0.75 + (1 - f) * 0.45);
+    dot.material.color.setHex(col);
+    dot.material.opacity = 0.4 + (1 - f * 0.45) * 0.55;
+  }
+  aimTip.position.set(state.x + dirX * (0.95 + maxLen + 0.35), 0.12, state.z + dirZ * (0.95 + maxLen + 0.35));
+  aimTip.rotation.set(0, Math.atan2(dirX, dirZ), 0);
+}
+
+// ---------- Sonidos ----------
+function playFlick(power) {
+  nota(980 + power * 520, { d: 0.09, tipo: 'triangle', vol: 0.13 + power * 0.06, a: 420 });
+  ruido({ d: 0.07, f: 2200, vol: 0.12, q: 1.4 });
+}
+function playWoodHit(speed) {
+  const now = performance.now();
+  if (now - state.lastSoundTime < 45) return;
+  state.lastSoundTime = now;
+  const vol = lim(speed / MAX_SPEED, 0.12, 1) * 0.18;
+  ruido({ d: 0.08, f: 520 + speed * 14, vol, q: 1.1 });
+  nota(175 + speed * 5, { d: 0.07, tipo: 'sine', vol: vol * 0.7, a: 95 });
+}
+function playPegHit(speed) {
+  const now = performance.now();
+  if (now - state.lastSoundTime < 45) return;
+  state.lastSoundTime = now;
+  const vol = lim(speed / MAX_SPEED, 0.18, 1) * 0.16;
+  nota(580 + speed * 18, { d: 0.14, tipo: 'triangle', vol, a: 440 });
+}
+
+// ---------- Lógica de juego ----------
+function resetGame() {
+  state.x = START_POS.x;
+  state.z = START_POS.z;
+  state.vx = 0;
+  state.vz = 0;
+  state.moving = false;
+  state.flicks = 0;
+  state.progress = 0;
+  state.offTrackWarned = false;
+  state.aimAngle = -Math.PI * 0.5;
+  state.aimPower = 0.58;
+  state.showKeyAim = false;
+  state.dragging = false;
+  state.tilt = 0;
+  chapa.position.set(state.x, 0, state.z);
+  chapa.rotation.set(0, 0, 0);
+  syncAimVisual();
+  updateHud();
+}
+
+function startGame() {
+  resetGame();
+  state.mode = 'jugando';
+  elInicio.hidden = true;
+  elFinal.hidden = true;
+  elReiniciar.hidden = false;
+  acorde([440, 554, 659], { d: 0.16, vol: 0.08, paso: 0.05 });
+  updateHud();
+}
+
+function finishGame() {
+  state.mode = 'fin';
+  state.moving = false;
+  state.vx = 0;
+  state.vz = 0;
+  aimGroup.visible = false;
+  elReiniciar.hidden = true;
+  state.progress = 1;
+
+  const isNewBest = state.best == null || state.flicks < state.best;
+  if (isNewBest) {
+    state.best = state.flicks;
+    guarda(RECORD_KEY, state.best);
+    marca(SLUG, `Récord: ${state.best} ${state.best === 1 ? 'tiro' : 'tiros'}`);
+  }
+  updateRecordUI();
+
+  let medalla = 'Completado';
+  let frase = 'Buena carrera por la mesa de terrazo.';
+  if (state.flicks <= 8) {
+    medalla = 'Oro';
+    frase = '¡Vaya dedo! Has volado por el circuito de tiza.';
+  } else if (state.flicks <= 11) {
+    medalla = 'Plata';
+    frase = 'Muy fina esa puntería en las curvas.';
+  } else if (state.flicks <= 15) {
+    medalla = 'Bronce';
+    frase = 'Has domado los rebotes de madera con estilo.';
+  }
+
+  $('#final-tiros').textContent = `${state.flicks} ${state.flicks === 1 ? 'tiro' : 'tiros'}`;
+  $('#final-medalla').textContent = medalla;
+  $('#final-frase').textContent = frase;
+  $('#final-nuevo').hidden = !isNewBest;
+  elFinal.hidden = false;
+
+  spawnBurst(state.x, state.z, 0xf2be32, 16, 6.2);
+  spawnBurst(state.x, state.z, 0xc92a2a, 12, 5.4);
+  acorde([523, 659, 784, 1047], { d: 0.28, vol: 0.11, paso: 0.08 });
+  updateHud();
+}
+
+function flick(angle, power) {
+  if (state.mode !== 'jugando' || state.moving) return;
+  const p = lim(power, 0.08, 1);
+  const speed = MIN_SPEED + (MAX_SPEED - MIN_SPEED) * Math.pow(p, 1.15);
+  state.vx = Math.cos(angle) * speed;
+  state.vz = Math.sin(angle) * speed;
+  state.moving = true;
+  state.flicks += 1;
+  state.showKeyAim = false;
+  state.offTrackWarned = false;
+  state.tilt = 0.22 * p;
+  state.tiltAxisX = -Math.sin(angle);
+  state.tiltAxisZ = Math.cos(angle);
+  playFlick(p);
+  spawnBurst(state.x - Math.cos(angle) * CAP_R, state.z - Math.sin(angle) * CAP_R, 0xfff5dc, 5, 3.2);
+  syncAimVisual();
+  updateHud();
+}
+
+// ---------- Colisiones ----------
+function resolveBox(ob) {
+  const halfW = ob.w * 0.5;
+  const halfD = ob.d * 0.5;
+  const minX = ob.cx - halfW;
+  const maxX = ob.cx + halfW;
+  const minZ = ob.cz - halfD;
+  const maxZ = ob.cz + halfD;
+  const closestX = lim(state.x, minX, maxX);
+  const closestZ = lim(state.z, minZ, maxZ);
+  let dx = state.x - closestX;
+  let dz = state.z - closestZ;
+  const dist2 = dx * dx + dz * dz;
+  if (dist2 >= CAP_R * CAP_R) return;
+
+  let nx, nz, pen;
+  if (dist2 > 1e-6) {
+    const dist = Math.sqrt(dist2);
+    nx = dx / dist;
+    nz = dz / dist;
+    pen = CAP_R - dist;
+  } else {
+    // Centro dentro del bloque: expulsar por la cara más cercana
+    const left = Math.abs(state.x - minX);
+    const right = Math.abs(maxX - state.x);
+    const top = Math.abs(state.z - minZ);
+    const bottom = Math.abs(maxZ - state.z);
+    const m = Math.min(left, right, top, bottom);
+    if (m === left) { nx = -1; nz = 0; pen = left + CAP_R; }
+    else if (m === right) { nx = 1; nz = 0; pen = right + CAP_R; }
+    else if (m === top) { nx = 0; nz = -1; pen = top + CAP_R; }
+    else { nx = 0; nz = 1; pen = bottom + CAP_R; }
+  }
+  state.x += nx * pen;
+  state.z += nz * pen;
+  const vn = state.vx * nx + state.vz * nz;
+  if (vn < 0) {
+    state.vx -= (1 + RESTITUTION_WOOD) * vn * nx;
+    state.vz -= (1 + RESTITUTION_WOOD) * vn * nz;
+    const sp = Math.hypot(state.vx, state.vz);
+    playWoodHit(sp);
+    if (sp > 2.2) spawnBurst(closestX, closestZ, 0xffe4b5, 4, 2.8);
+  }
+}
+
+function resolvePeg(peg) {
+  const dx = state.x - peg.x;
+  const dz = state.z - peg.z;
+  const minDist = CAP_R + peg.r;
+  const dist2 = dx * dx + dz * dz;
+  if (dist2 >= minDist * minDist || dist2 < 1e-6) return;
+  const dist = Math.sqrt(dist2);
+  const nx = dx / dist;
+  const nz = dz / dist;
+  state.x += nx * (minDist - dist);
+  state.z += nz * (minDist - dist);
+  const vn = state.vx * nx + state.vz * nz;
+  if (vn < 0) {
+    state.vx -= (1 + RESTITUTION_PEG) * vn * nx;
+    state.vz -= (1 + RESTITUTION_PEG) * vn * nz;
+    const sp = Math.hypot(state.vx, state.vz);
+    playPegHit(sp);
+    spawnBurst(peg.x + nx * peg.r, peg.z + nz * peg.r, peg.color, 6, 3.6);
+  }
+}
+
+function resolveSegment(seg) {
+  const abx = seg.bx - seg.ax;
+  const abz = seg.bz - seg.az;
+  const abLen2 = abx * abx + abz * abz;
+  const t = lim(((state.x - seg.ax) * abx + (state.z - seg.az) * abz) / abLen2, 0, 1);
+  const cx = seg.ax + abx * t;
+  const cz = seg.az + abz * t;
+  const dx = state.x - cx;
+  const dz = state.z - cz;
+  const dist2 = dx * dx + dz * dz;
+  if (dist2 >= CAP_R * CAP_R || dist2 < 1e-6) return;
+  const dist = Math.sqrt(dist2);
+  const nx = dx / dist;
+  const nz = dz / dist;
+  state.x += nx * (CAP_R - dist);
+  state.z += nz * (CAP_R - dist);
+  const vn = state.vx * nx + state.vz * nz;
+  if (vn < 0) {
+    state.vx -= (1 + RESTITUTION_WALL) * vn * nx;
+    state.vz -= (1 + RESTITUTION_WALL) * vn * nz;
+    playWoodHit(Math.hypot(state.vx, state.vz));
+  }
+}
+
+function stepPhysics(dt) {
+  if (!state.moving) return;
+  const substeps = 4;
+  const h = dt / substeps;
+  const prevZ = state.z;
+
+  for (let s = 0; s < substeps; s++) {
+    state.x += state.vx * h;
+    state.z += state.vz * h;
+
+    // Bordes exteriores de madera
+    if (state.x - CAP_R < BOARD_X_MIN) {
+      state.x = BOARD_X_MIN + CAP_R;
+      if (state.vx < 0) { state.vx = -state.vx * RESTITUTION_WALL; playWoodHit(Math.abs(state.vx)); }
+    } else if (state.x + CAP_R > BOARD_X_MAX) {
+      state.x = BOARD_X_MAX - CAP_R;
+      if (state.vx > 0) { state.vx = -state.vx * RESTITUTION_WALL; playWoodHit(Math.abs(state.vx)); }
+    }
+    if (state.z - CAP_R < BOARD_Z_MIN) {
+      state.z = BOARD_Z_MIN + CAP_R;
+      if (state.vz < 0) { state.vz = -state.vz * RESTITUTION_WALL; playWoodHit(Math.abs(state.vz)); }
+    } else if (state.z + CAP_R > BOARD_Z_MAX) {
+      state.z = BOARD_Z_MAX - CAP_R;
+      if (state.vz > 0) { state.vz = -state.vz * RESTITUTION_WALL; playWoodHit(Math.abs(state.vz)); }
+    }
+
+    for (const seg of CORNER_SEGMENTS) resolveSegment(seg);
+    for (const ob of BOX_OBSTACLES) resolveBox(ob);
+    for (const peg of PEG_OBSTACLES) resolvePeg(peg);
+
+    // Rozamiento de terrazo (más suave en la pista de tiza, más áspero fuera)
+    const info = queryTrack(state.x, state.z);
+    const mu = info.onTrack ? FRICTION_TRACK : FRICTION_OFF;
+    const speed = Math.hypot(state.vx, state.vz);
+    if (speed > 0) {
+      const decel = mu * h * (1 + speed * 0.14);
+      const nextSpeed = Math.max(0, speed - decel);
+      const ratio = nextSpeed / speed;
+      state.vx *= ratio;
+      state.vz *= ratio;
+    }
+
+    // Pequeño aviso al salir de la tiza
+    if (!info.onTrack && !state.offTrackWarned && speed > 2.5) {
+      state.offTrackWarned = true;
+      showAviso('¡Fuera de tiza!');
+      spawnBurst(state.x, state.z, 0xffffff, 4, 2.0);
+    }
+
+    // Cruce de meta (solo en el carril derecho y avanzando hacia arriba)
+    if (
+      state.x >= FINISH_X_MIN &&
+      state.x <= FINISH_X_MAX &&
+      ((prevZ >= FINISH_Z && state.z <= FINISH_Z) || Math.abs(state.z - FINISH_Z) <= CAP_R * 0.9) &&
+      state.progress > 0.72
+    ) {
+      finishGame();
+      return;
+    }
+  }
+
+  // Giro decorativo y amortiguado de la chapa
+  const spd = Math.hypot(state.vx, state.vz);
+  if (!quieto) {
+    chapa.rotation.y += spd * dt * 0.25;
+  }
+  state.tilt = Math.max(0, state.tilt - dt * 1.4);
+
+  // Actualizar progreso
+  const q = queryTrack(state.x, state.z);
+  state.progress = Math.max(state.progress, q.progress);
+  updateHud();
+
+  if (spd < STOP_SPEED) {
+    state.vx = 0;
+    state.vz = 0;
+    state.moving = false;
+    // Apuntar automáticamente al siguiente tramo del circuito
+    const aheadIdx = Math.min(TRACK_SAMPLES.length - 1, Math.floor(q.progress * (TRACK_SAMPLES.length - 1)) + 8);
+    const ahead = TRACK_SAMPLES[aheadIdx];
+    state.aimAngle = Math.atan2(ahead.z - state.z, ahead.x - state.x);
+    syncAimVisual();
+    updateHud();
+  }
+}
+
+// ---------- Eventos: ratón / táctil ----------
+lienzo.addEventListener('pointerdown', (e) => {
+  if (state.mode !== 'jugando' || state.moving) return;
+  lienzo.setPointerCapture(e.pointerId);
+  state.dragging = true;
+  state.showKeyAim = false;
+  state.dragStartX = e.clientX;
+  state.dragStartY = e.clientY;
+  state.dragVecX = 0;
+  state.dragVecZ = 0;
+  syncAimVisual();
+  updateHud();
+});
+
+lienzo.addEventListener('pointermove', (e) => {
+  if (!state.dragging) return;
+  // Arrastrar hacia atrás: la dirección de lanzamiento es opuesta al arrastre
+  state.dragVecX = state.dragStartX - e.clientX;
+  state.dragVecZ = state.dragStartY - e.clientY;
+  syncAimVisual();
+  updateHud();
+});
+
+function endDrag(cancel = false) {
+  if (!state.dragging) return;
+  const power = getActivePower();
+  const angle = getActiveAngle();
+  state.dragging = false;
+  if (!cancel && power >= 0.08) {
+    state.aimAngle = angle;
+    state.aimPower = power;
+    flick(angle, power);
+  }
+  syncAimVisual();
+  updateHud();
+}
+
+lienzo.addEventListener('pointerup', () => endDrag(false));
+lienzo.addEventListener('pointercancel', () => endDrag(true));
+
+// ---------- Eventos: teclado ----------
+addEventListener('keydown', (e) => {
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', ' '].includes(e.key) || e.code === 'Space') {
+    e.preventDefault();
+  }
+  if (state.mode === 'inicio' && (e.code === 'Space' || e.key === 'Enter')) {
+    startGame();
+    return;
+  }
+  if (state.mode === 'fin' && (e.code === 'Space' || e.key === 'Enter')) {
+    startGame();
+    return;
+  }
+  if (state.mode !== 'jugando') return;
+  if (e.key === 'r' || e.key === 'R') {
+    startGame();
+    return;
+  }
+  if ((e.code === 'Space' || e.key === 'Enter') && !state.moving) {
+    flick(state.aimAngle, state.aimPower);
+    return;
+  }
+  keys.add(e.key);
+});
+addEventListener('keyup', (e) => keys.delete(e.key));
+
+$('#empezar').addEventListener('click', startGame);
+$('#otra').addEventListener('click', startGame);
+$('#reiniciar').addEventListener('click', startGame);
+botonSonido($('#sonido'));
+updateRecordUI();
+updateHud();
+
+// ---------- Bucle principal ----------
+bucle((dt, t) => {
+  // Ajuste continuo por teclado
+  if (state.mode === 'jugando' && !state.moving) {
+    let changed = false;
+    if (keys.has('ArrowLeft') || keys.has('a') || keys.has('A')) { state.aimAngle -= dt * 2.1; changed = true; }
+    if (keys.has('ArrowRight') || keys.has('d') || keys.has('D')) { state.aimAngle += dt * 2.1; changed = true; }
+    if (keys.has('ArrowUp') || keys.has('w') || keys.has('W')) { state.aimPower = lim(state.aimPower + dt * 0.85, 0.15, 1); changed = true; }
+    if (keys.has('ArrowDown') || keys.has('s') || keys.has('S')) { state.aimPower = lim(state.aimPower - dt * 0.85, 0.15, 1); changed = true; }
+    if (changed) {
+      state.showKeyAim = true;
+      syncAimVisual();
+      updateHud();
+    }
+  }
+
+  stepPhysics(dt);
+
+  // Actualizar chapa 3D
+  chapa.position.set(state.x, 0, state.z);
+  chapa.rotation.x = state.tilt * state.tiltAxisX;
+  chapa.rotation.z = state.tilt * state.tiltAxisZ;
+
+  // Aro pulsante bajo la chapa cuando toca tirar
+  const showRing = state.mode === 'jugando' && !state.moving;
+  readyRing.visible = showRing;
+  if (showRing) {
+    readyRing.position.set(state.x, 0.03, state.z);
+    const pulse = quieto ? 1 : 1 + Math.sin(t * 4.2) * 0.08;
+    readyRing.scale.setScalar(pulse);
+    readyRingMat.opacity = quieto ? 0.55 : 0.42 + Math.sin(t * 4.2) * 0.18;
+  }
+
+  // Actualizar partículas
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.life -= dt;
+    if (p.life <= 0) {
+      mundo.remove(p.mesh);
+      p.mesh.material.dispose();
+      particles.splice(i, 1);
+      continue;
+    }
+    p.vy -= 12 * dt;
+    p.mesh.position.x += p.vx * dt;
+    p.mesh.position.y = Math.max(0.08, p.mesh.position.y + p.vy * dt);
+    p.mesh.position.z += p.vz * dt;
+    p.mesh.material.opacity = lim(p.life / p.maxLife, 0, 1);
+    p.mesh.scale.setScalar(0.5 + (p.life / p.maxLife) * 0.7);
+  }
+
+  // Cámara cenital angulada con encuadre adaptable a escritorio y móvil
+  const portrait = camara.aspect < 0.85;
+  let desiredTargetX, desiredTargetZ, desiredPosX, desiredPosY, desiredPosZ;
+
+  if (state.mode === 'inicio') {
+    const drift = quieto ? 0 : Math.sin(t * 0.35) * 1.4;
+    desiredTargetX = BOARD_CX + drift;
+    desiredTargetZ = BOARD_CZ;
+    desiredPosX = BOARD_CX + drift * 1.2;
+    desiredPosY = portrait ? 44 : 34;
+    desiredPosZ = BOARD_CZ + (portrait ? 24 : 21);
+  } else {
+    // Sigue suavemente a la chapa manteniéndose dentro de los límites de la mesa
+    desiredTargetX = lim(state.x * 0.65, -4.8, 5.2);
+    desiredTargetZ = lim(state.z * 0.72, -8.5, 8.8);
+    desiredPosX = desiredTargetX * 0.9;
+    desiredPosY = portrait ? 27 : 22.5;
+    desiredPosZ = desiredTargetZ + (portrait ? 18 : 15);
+  }
+
+  const k = quieto ? 1 : Math.min(1, dt * 4.5);
+  camTarget.x += (desiredTargetX - camTarget.x) * k;
+  camTarget.z += (desiredTargetZ - camTarget.z) * k;
+  camPos.x += (desiredPosX - camPos.x) * k;
+  camPos.y += (desiredPosY - camPos.y) * k;
+  camPos.z += (desiredPosZ - camPos.z) * k;
+
+  camara.position.copy(camPos);
+  camara.lookAt(camTarget);
+});
+</script>
+<script src="/catalogo/shared/pieza.js" data-pos="abajo-izquierda"></script>
+</body>
+</html>

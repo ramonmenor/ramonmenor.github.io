@@ -1,0 +1,1443 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Caída de dominó</title>
+<meta name="description" content="Alinea las fichas de dominó sobre el tapete verde y empuja la primera para desatar la reacción en cadena hasta la campana dorada. Un juego de lógica en 3D.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/catalogo/shared/pieza.css">
+<style>
+  @font-face { font-family: "Titular"; src: url("/catalogo/shared/fonts/young-serif.woff2") format("woff2"); font-display: swap; }
+  @font-face { font-family: "Rotulo"; src: url("/catalogo/shared/fonts/sofia-sans-condensed.woff2") format("woff2"); font-weight: 1 1000; font-display: swap; }
+  :root {
+    --luz-arriba: #fdf3dc;
+    --luz-medio: #efd4a6;
+    --luz-abajo: #be8a54;
+    --madera-osc: #2a180d;
+    --madera-med: #5b361e;
+    --crema: #fff7e6;
+    --laton: #e8b84b;
+    --laton-osc: #8f6216;
+    --verde: #1d6442;
+    --verde-claro: #2a8559;
+    --rojo: #c44133;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  body {
+    font: 600 18px/1.3 "Rotulo", "Arial Narrow", sans-serif;
+    color: var(--crema);
+    background:
+      radial-gradient(ellipse 90% 65% at 50% 18%, var(--luz-arriba) 0%, var(--luz-medio) 52%, var(--luz-abajo) 100%);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  #lienzo {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: manipulation;
+    cursor: pointer;
+  }
+
+  /* HUD superior */
+  #hud {
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top));
+    left: max(14px, env(safe-area-inset-left));
+    right: max(14px, env(safe-area-inset-right));
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    pointer-events: none;
+    z-index: 4;
+  }
+  .placa {
+    background: rgba(34, 19, 10, 0.84);
+    border: 2px solid rgba(232, 184, 75, 0.72);
+    border-radius: 6px;
+    padding: 7px 14px;
+    backdrop-filter: blur(5px);
+    box-shadow: 0 8px 22px rgba(24, 12, 4, 0.3);
+    min-width: 108px;
+  }
+  .placa.der { text-align: right; }
+  .placa small {
+    display: block;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #f4d78d;
+    white-space: nowrap;
+  }
+  .placa strong {
+    font: 400 clamp(24px, 4.4vw, 38px)/1.05 "Titular", Georgia, serif;
+    color: var(--crema);
+    white-space: nowrap;
+  }
+  .placa .sub {
+    display: block;
+    font-size: 13px;
+    color: #e6d1a7;
+    margin-top: 2px;
+  }
+
+  /* Aviso central */
+  #aviso {
+    position: fixed;
+    top: 19%;
+    left: 50%;
+    transform: translateX(-50%) scale(0.8);
+    max-width: min(90vw, 440px);
+    text-align: center;
+    padding: 8px 18px;
+    border-radius: 999px;
+    background: rgba(34, 19, 10, 0.88);
+    border: 2px solid var(--laton);
+    color: #ffeaa8;
+    font: 400 clamp(20px, 4.2vw, 28px)/1.1 "Titular", Georgia, serif;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
+    pointer-events: none;
+    opacity: 0;
+    z-index: 5;
+    white-space: nowrap;
+  }
+  #aviso.sale { animation: avisoPop 1.35s cubic-bezier(.18, 1.35, .32, 1) forwards; }
+  @keyframes avisoPop {
+    0% { opacity: 0; transform: translate(-50%, 10px) scale(0.75); }
+    16% { opacity: 1; transform: translate(-50%, 0) scale(1.04); }
+    75% { opacity: 1; transform: translate(-50%, -4px) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -18px) scale(0.95); }
+  }
+
+  /* Barra inferior */
+  #barra-abajo { padding-left: 164px;
+    position: fixed;
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    z-index: 6;
+    pointer-events: none;
+  }
+  .acciones {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    pointer-events: auto;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 5px;
+    background: rgba(34, 19, 10, 0.88);
+    border: 1.5px solid rgba(232, 184, 75, 0.72);
+    color: var(--crema);
+    font: 700 15px/1 "Rotulo", sans-serif;
+    letter-spacing: 0.04em;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+    transition: background-color 0.14s, color 0.14s, transform 0.1s;
+    white-space: nowrap;
+  }
+  .pill:hover { background: var(--laton); color: var(--madera-osc); }
+  .pill:active { transform: translateY(1px); }
+  .pill:focus-visible { outline: 3px solid #fff2b2; outline-offset: 2px; }
+  .pill[hidden] { display: none; }
+  .pill.primaria {
+    background: var(--verde);
+    border-color: #9be0b5;
+    color: #fffdf5;
+    padding: 0 18px;
+  }
+  .pill.primaria:hover { background: var(--verde-claro); color: #fff; }
+  .pill.pulso {
+    animation: pulsoBtn 1.15s ease-in-out infinite alternate;
+  }
+  @keyframes pulsoBtn {
+    from { box-shadow: 0 0 0 0 rgba(232, 184, 75, 0.65), 0 4px 12px rgba(0,0,0,0.28); }
+    to { box-shadow: 0 0 0 7px rgba(232, 184, 75, 0), 0 4px 12px rgba(0,0,0,0.28); }
+  }
+  .pill:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  #pista {
+    background: rgba(34, 19, 10, 0.74);
+    border: 1px solid rgba(255, 247, 230, 0.28);
+    border-radius: 5px;
+    padding: 7px 12px;
+    font-size: 14px;
+    color: #f6e7c8;
+    white-space: nowrap;
+  }
+
+  /* Carteles de inicio / nivel / final */
+  .cartel {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: min(440px, calc(100vw - 28px));
+    padding: 30px 26px 24px;
+    border-radius: 8px;
+    color: #2b180e;
+    background:
+      linear-gradient(90deg, var(--laton) 0 8px, transparent 8px),
+      repeating-linear-gradient(0deg, rgba(143, 98, 22, 0.055) 0 1px, transparent 1px 28px),
+      var(--crema);
+    border: 3px solid var(--madera-osc);
+    box-shadow: 0 24px 54px rgba(24, 12, 4, 0.45), inset 0 0 0 4px rgba(232, 184, 75, 0.26);
+    z-index: 10;
+  }
+  .cartel[hidden] { display: none; }
+  .cartel h1, .cartel h2 {
+    margin: 0 0 10px;
+    font: 400 clamp(36px, 8vw, 56px)/0.98 "Titular", Georgia, serif;
+    color: var(--verde);
+  }
+  .cartel h2 { font-size: clamp(32px, 6.8vw, 46px); }
+  .cartel p {
+    margin: 0 0 14px;
+    font-size: 18px;
+    line-height: 1.4;
+    color: #3f2616;
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 14px 0 18px;
+    text-align: center;
+  }
+  .stats div {
+    background: rgba(29, 100, 66, 0.09);
+    border: 1px solid rgba(29, 100, 66, 0.26);
+    border-radius: 5px;
+    padding: 8px 6px;
+    font-size: 13px;
+    color: #3f2616;
+  }
+  .stats b {
+    display: block;
+    font: 400 22px/1.1 "Titular", Georgia, serif;
+    color: var(--verde);
+  }
+  .boton {
+    display: block;
+    width: 100%;
+    font: 400 22px/1 "Titular", Georgia, serif;
+    color: #fffdf5;
+    background: var(--verde);
+    border: 2px solid #123c28;
+    border-radius: 6px;
+    padding: 14px 18px;
+    box-shadow: 0 5px 0 #123c28;
+    text-align: center;
+    cursor: pointer;
+    transition: background-color 0.14s, transform 0.08s;
+  }
+  .boton:hover { background: var(--verde-claro); }
+  .boton:active { transform: translateY(3px); box-shadow: 0 2px 0 #123c28; }
+  .boton:focus-visible { outline: 3px solid var(--laton); outline-offset: 3px; }
+  .record-linea {
+    font-size: 15px;
+    color: var(--laton-osc);
+    margin: 12px 0 0;
+    text-align: center;
+  }
+
+  @media (max-width: 720px) {
+    #pista { display: none; }
+    .placa { padding: 6px 11px; min-width: 92px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #aviso.sale { animation: none; opacity: 1; transform: translate(-50%, 0) scale(1); }
+    .pill.pulso { animation: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="lienzo" aria-label="Tablero de dominó en 3D. Toca o haz clic en una ficha para rotarla y pulsa Empujar para iniciar la caída."></canvas>
+
+<div id="hud" aria-live="polite">
+  <div class="placa">
+    <small id="lbl-nivel">Nivel 1 de 4</small>
+    <strong id="puntos">0</strong>
+    <span class="sub" id="nombre-nivel">La curva</span>
+  </div>
+  <div class="placa der">
+    <small>Récord <span id="record">0</span></small>
+    <strong id="alineadas">0/0</strong>
+    <span class="sub">Fichas listas</span>
+  </div>
+</div>
+
+<div id="aviso" role="status" aria-live="assertive"></div>
+
+<div id="barra-abajo">
+  <div class="acciones">
+    <button type="button" class="pill" id="sonido">Quitar sonido</button>
+  </div>
+  <div class="acciones">
+    <button type="button" class="pill" id="btn-girar">Girar ↻</button>
+    <button type="button" class="pill primaria" id="btn-empujar">Empujar</button>
+    <button type="button" class="pill primaria" id="btn-reajustar" hidden>Reajustar</button>
+  </div>
+  <div id="pista">Clic en ficha para girar · ← → elegir · R / ↑ ↓ rotar · Espacio empujar</div>
+</div>
+
+<section class="cartel" id="inicio" aria-labelledby="tit-inicio">
+  <h1 id="tit-inicio">Caída de dominó</h1>
+  <p>Algunas fichas sobre el tapete están giradas. Ponlas mirando a la siguiente y empuja la primera para que todas caigan hasta sonar la campana dorada.</p>
+  <div class="stats">
+    <div><b>4</b>Niveles</div>
+    <div><b>45°</b>Cada giro</div>
+    <div><b>Campana</b>Meta final</div>
+  </div>
+  <button type="button" class="boton" id="empezar">Empezar partida</button>
+  <p class="record-linea" id="inicio-record"></p>
+</section>
+
+<section class="cartel" id="panel-nivel" hidden aria-labelledby="tit-nivel">
+  <h2 id="tit-nivel">¡Campana!</h2>
+  <p id="resumen-nivel"></p>
+  <div class="stats" id="stats-nivel"></div>
+  <button type="button" class="boton" id="siguiente">Siguiente nivel</button>
+</section>
+
+<section class="cartel" id="fin" hidden aria-labelledby="tit-fin">
+  <h2 id="tit-fin">¡Todas caídas!</h2>
+  <p id="resumen-fin"></p>
+  <div class="stats" id="stats-fin"></div>
+  <button type="button" class="boton" id="otra">Echar otra</button>
+</section>
+
+<script type="module">
+import { THREE, escena } from '../shared/escena.js';
+import { $, lee, guarda, marca, nota, acorde, ruido, botonSonido, quieto } from '../shared/juego.js';
+
+const SLUG = 'domino-torre';
+const RECORD_KEY = 'domino_torre_record';
+const MAX_NIVEL_KEY = 'domino_torre_max_nivel';
+
+let record = Number(lee(RECORD_KEY, 0)) || 0;
+let maxNivelGuardado = Number(lee(MAX_NIVEL_KEY, 0)) || 0;
+
+$('#record').textContent = String(record);
+if (record > 0) {
+  $('#inicio-record').textContent = `Tu mejor marca: ${record} puntos`;
+}
+botonSonido($('#sonido'));
+
+// ---------- Escena 3D ----------
+const lienzo = $('#lienzo');
+const { mundo, camara, bucle, alMedir } = escena(lienzo, { sombras: true, alfa: true });
+
+// Iluminación cálida de escritorio soleado
+const hemi = new THREE.HemisphereLight(0xfff4da, 0x5d3b22, 0.98);
+mundo.add(hemi);
+
+const sol = new THREE.DirectionalLight(0xffe7be, 1.75);
+sol.position.set(5.5, 11.5, 6.8);
+sol.castShadow = true;
+sol.shadow.mapSize.set(2048, 2048);
+sol.shadow.camera.near = 2;
+sol.shadow.camera.far = 28;
+sol.shadow.camera.left = -8.5;
+sol.shadow.camera.right = 8.5;
+sol.shadow.camera.top = 7;
+sol.shadow.camera.bottom = -7;
+sol.shadow.bias = -0.0005;
+mundo.add(sol);
+
+const contra = new THREE.DirectionalLight(0xbcd8ff, 0.42);
+contra.position.set(-7, 5, -6);
+mundo.add(contra);
+
+// ---------- Texturas procedurales ----------
+function texturaMadera() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = '#7b4c29';
+  g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 160; i++) {
+    const y = (i / 160) * 512;
+    const h = 1 + (i % 5);
+    const tono = 92 + Math.floor(Math.sin(i * 0.43) * 18 + Math.cos(i * 0.19) * 12);
+    g.fillStyle = `rgba(${tono + 32}, ${Math.floor(tono * 0.72)}, ${Math.floor(tono * 0.4)}, 0.34)`;
+    g.beginPath();
+    g.moveTo(0, y);
+    for (let x = 0; x <= 512; x += 32) {
+      g.lineTo(x, y + Math.sin(x * 0.015 + i * 0.3) * 4);
+    }
+    g.lineTo(512, y + h);
+    g.lineTo(0, y + h);
+    g.closePath();
+    g.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 1.5);
+  return tex;
+}
+
+function texturaTapete() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 384;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(256, 192, 40, 256, 192, 310);
+  grad.addColorStop(0, '#2a7b52');
+  grad.addColorStop(1, '#1a5237');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 512, 384);
+  // Trama sutil de fieltro
+  for (let i = 0; i < 5500; i++) {
+    const x = (i * 73) % 512;
+    const y = (i * 197 + Math.floor(i / 7) * 13) % 384;
+    g.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.045)';
+    g.fillRect(x, y, 2, 1);
+  }
+  // Filete dorado cosido
+  g.strokeStyle = 'rgba(240, 200, 108, 0.55)';
+  g.lineWidth = 4;
+  g.setLineDash([12, 8]);
+  g.strokeRect(18, 18, 476, 348);
+  g.setLineDash([]);
+  g.strokeStyle = 'rgba(240, 200, 108, 0.28)';
+  g.lineWidth = 2;
+  g.strokeRect(26, 26, 460, 332);
+  return new THREE.CanvasTexture(c);
+}
+
+function texturaFicha(colorHex, esInicio, pipsTop, pipsBot) {
+  const c = document.createElement('canvas');
+  c.width = 160; c.height = 320;
+  const g = c.getContext('2d');
+
+  // Fondo esmaltado
+  g.fillStyle = colorHex;
+  g.fillRect(0, 0, 160, 320);
+
+  // Marco interior luminoso
+  g.strokeStyle = 'rgba(255,255,255,0.34)';
+  g.lineWidth = 8;
+  g.strokeRect(10, 10, 140, 300);
+
+  // Banda central de latón
+  g.fillStyle = esInicio ? '#ffd978' : 'rgba(255, 244, 214, 0.85)';
+  g.fillRect(22, 154, 116, 12);
+
+  // Puntos (pips) crema
+  const pintaPips = (n, cy) => {
+    const pos = {
+      1: [[0, 0]],
+      2: [[-28, -28], [28, 28]],
+      3: [[-28, -32], [0, 0], [28, 32]],
+      4: [[-28, -28], [28, -28], [-28, 28], [28, 28]],
+      5: [[-28, -28], [28, -28], [0, 0], [-28, 28], [28, 28]],
+      6: [[-28, -34], [28, -34], [-28, 0], [28, 0], [-28, 34], [28, 34]],
+    }[n] || [[0, 0]];
+    g.fillStyle = esInicio ? '#4b2d07' : '#fff8e8';
+    for (const [dx, dy] of pos) {
+      g.beginPath();
+      g.arc(80 + dx, cy + dy, 12, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = 'rgba(0,0,0,0.22)';
+      g.lineWidth = 2;
+      g.stroke();
+    }
+  };
+  pintaPips(pipsTop, 82);
+  pintaPips(pipsBot, 238);
+
+  if (esInicio) {
+    // Flecha dorada arriba indicando el empuje inicial
+    g.fillStyle = '#fff5c8';
+    g.beginPath();
+    g.moveTo(80, 22);
+    g.lineTo(106, 48);
+    g.lineTo(54, 48);
+    g.closePath();
+    g.fill();
+  }
+
+  return new THREE.CanvasTexture(c);
+}
+
+// ---------- Escritorio, tapete y atrezo ----------
+const texMadera = texturaMadera();
+const matMadera = new THREE.MeshStandardMaterial({ map: texMadera, roughness: 0.58, metalness: 0.04 });
+const matMaderaOsc = new THREE.MeshStandardMaterial({ color: 0x3b2211, roughness: 0.65 });
+
+const escritorio = new THREE.Group();
+const tablero = new THREE.Mesh(new THREE.BoxGeometry(16.8, 0.7, 11.4), matMadera);
+tablero.position.y = -0.45;
+tablero.receiveShadow = true;
+escritorio.add(tablero);
+
+const tapete = new THREE.Mesh(
+  new THREE.BoxGeometry(12.2, 0.1, 7.6),
+  new THREE.MeshStandardMaterial({ map: texturaTapete(), roughness: 0.92, metalness: 0.0 })
+);
+tapete.position.y = -0.05;
+tapete.receiveShadow = true;
+escritorio.add(tapete);
+
+// Marco de madera fina alrededor del tapete
+const bordeTop = new THREE.Mesh(new THREE.BoxGeometry(12.6, 0.18, 0.24), matMaderaOsc);
+bordeTop.position.set(0, -0.02, -3.9);
+bordeTop.castShadow = true; bordeTop.receiveShadow = true;
+const bordeBot = bordeTop.clone(); bordeBot.position.z = 3.9;
+const bordeIzq = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.18, 8.04), matMaderaOsc);
+bordeIzq.position.set(-6.2, -0.02, 0);
+bordeIzq.castShadow = true; bordeIzq.receiveShadow = true;
+const bordeDer = bordeIzq.clone(); bordeDer.position.x = 6.2;
+escritorio.add(bordeTop, bordeBot, bordeIzq, bordeDer);
+
+// Atrezo cálido en los bordes del escritorio (fuera del tapete)
+const lapiz = new THREE.Group();
+const cuerpoLapiz = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.09, 0.09, 3.1, 6),
+  new THREE.MeshStandardMaterial({ color: 0xe3a830, roughness: 0.45 })
+);
+cuerpoLapiz.rotation.z = Math.PI / 2;
+cuerpoLapiz.castShadow = true;
+const puntaLapiz = new THREE.Mesh(
+  new THREE.ConeGeometry(0.09, 0.28, 6),
+  new THREE.MeshStandardMaterial({ color: 0xf1d3a8, roughness: 0.7 })
+);
+puntaLapiz.rotation.z = -Math.PI / 2;
+puntaLapiz.position.x = 1.69;
+const gomaLapiz = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.092, 0.092, 0.22, 12),
+  new THREE.MeshStandardMaterial({ color: 0xd97375, roughness: 0.8 })
+);
+gomaLapiz.rotation.z = Math.PI / 2;
+gomaLapiz.position.x = -1.62;
+lapiz.add(cuerpoLapiz, puntaLapiz, gomaLapiz);
+lapiz.position.set(-3.9, 0.0, 4.55);
+lapiz.rotation.y = 0.08;
+escritorio.add(lapiz);
+
+// Canica brillante y taco de fichas sueltas
+const canica = new THREE.Mesh(
+  new THREE.SphereGeometry(0.24, 24, 24),
+  new THREE.MeshStandardMaterial({ color: 0x3b8ea5, roughness: 0.14, metalness: 0.2 })
+);
+canica.position.set(5.4, 0.14, 4.52);
+canica.castShadow = true;
+escritorio.add(canica);
+
+const canica2 = new THREE.Mesh(
+  new THREE.SphereGeometry(0.18, 24, 24),
+  new THREE.MeshStandardMaterial({ color: 0xe26d5c, roughness: 0.16, metalness: 0.18 })
+);
+canica2.position.set(4.85, 0.08, 4.72);
+canica2.castShadow = true;
+escritorio.add(canica2);
+
+mundo.add(escritorio);
+
+// ---------- Grupos dinámicos del nivel ----------
+const grupoNivel = new THREE.Group();
+const grupoConfeti = new THREE.Group();
+mundo.add(grupoNivel, grupoConfeti);
+
+// ---------- Campana dorada (meta) ----------
+function crearCampana() {
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.56, 0.62, 0.14, 24),
+    new THREE.MeshStandardMaterial({ color: 0x8f2424, roughness: 0.72 })
+  );
+  base.position.y = 0.07;
+  base.castShadow = true; base.receiveShadow = true;
+  g.add(base);
+
+  const anilloBase = new THREE.Mesh(
+    new THREE.TorusGeometry(0.54, 0.045, 10, 28),
+    new THREE.MeshStandardMaterial({ color: 0xe8b84b, roughness: 0.28, metalness: 0.78 })
+  );
+  anilloBase.rotation.x = Math.PI / 2;
+  anilloBase.position.y = 0.14;
+  g.add(anilloBase);
+
+  const pivoteCampana = new THREE.Group();
+  pivoteCampana.position.y = 0.14;
+
+  const matLaton = new THREE.MeshStandardMaterial({ color: 0xf4c855, roughness: 0.2, metalness: 0.85 });
+  const domo = new THREE.Mesh(new THREE.SphereGeometry(0.45, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.54), matLaton);
+  domo.scale.y = 0.95;
+  domo.castShadow = true;
+  pivoteCampana.add(domo);
+
+  const mastil = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.22, 12), matLaton);
+  mastil.position.y = 0.49;
+  mastil.castShadow = true;
+  pivoteCampana.add(mastil);
+
+  const boton = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.07, 16), matLaton);
+  boton.position.y = 0.62;
+  boton.castShadow = true;
+  pivoteCampana.add(boton);
+
+  // Pequeño banderín rojo en la cima para máxima legibilidad
+  const bandera = new THREE.Mesh(
+    new THREE.ConeGeometry(0.14, 0.28, 4),
+    new THREE.MeshStandardMaterial({ color: 0xc44133, roughness: 0.45 })
+  );
+  bandera.position.set(0.12, 0.76, 0);
+  bandera.rotation.z = -Math.PI / 2;
+  pivoteCampana.add(bandera);
+
+  g.add(pivoteCampana);
+  return { grupo: g, pivote: pivoteCampana };
+}
+
+// ---------- Dimensiones y paleta de dominós ----------
+const DOM_W = 0.42;
+const DOM_H = 0.86;
+const DOM_T = 0.14;
+const DOM_SPACING = 0.58;
+const TILT_TRIGGER = 0.49;
+const ALIGN_COS = Math.cos(Math.PI / 7.5); // ~24° de margen físico
+
+const PALETA = [
+  '#d94b3d', // coral
+  '#e3942a', // caléndula
+  '#2c8c99', // aguamarina
+  '#4169a8', // cobalto
+  '#8c4e8a', // ciruela
+  '#c96846', // terracota
+  '#3e8760', // salvia
+];
+
+// ---------- Generador de curvas de nivel ----------
+function muestrearCurva(puntos, espaciado) {
+  // Interpola Catmull-Rom y muestrea a distancia constante
+  const curva = new THREE.CatmullRomCurve3(
+    puntos.map(([x, z]) => new THREE.Vector3(x, 0, z)),
+    false,
+    'catmullrom',
+    0.5
+  );
+  const largo = curva.getLength();
+  const n = Math.max(4, Math.floor(largo / espaciado));
+  const salida = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    const p = curva.getPointAt(t);
+    salida.push({ x: p.x, z: p.z });
+  }
+  return salida;
+}
+
+const NIVELES = [
+  {
+    nombre: 'La curva',
+    puntos: [[-4.1, 1.5], [-2.2, 1.7], [-0.4, 0.2], [1.6, -1.2], [3.8, -0.7]],
+    rotados: [
+      { idx: 3, pasos: 2 },
+      { idx: 6, pasos: 1 },
+    ],
+  },
+  {
+    nombre: 'El lazo',
+    puntos: [[-4.2, -1.6], [-2.1, -1.9], [0.2, -1.5], [2.4, -0.5], [2.9, 1.3], [1.0, 2.1], [-1.4, 1.8]],
+    rotados: [
+      { idx: 2, pasos: 2 },
+      { idx: 5, pasos: 1 },
+      { idx: 8, pasos: 3 },
+      { idx: 11, pasos: 2 },
+    ],
+  },
+  {
+    nombre: 'La serpiente',
+    puntos: [[-4.5, 1.6], [-2.9, -1.6], [-1.0, -1.8], [0.2, 1.6], [2.1, 1.8], [3.6, -1.1], [4.5, -1.8]],
+    rotados: [
+      { idx: 2, pasos: 1 },
+      { idx: 4, pasos: 2 },
+      { idx: 7, pasos: 3 },
+      { idx: 10, pasos: 1 },
+      { idx: 13, pasos: 2 },
+      { idx: 16, pasos: 3 },
+    ],
+  },
+  {
+    nombre: 'La espiral',
+    puntos: [
+      [-4.6, 2.1], [-2.0, 2.3], [1.2, 2.2], [3.8, 1.2],
+      [4.2, -1.2], [2.2, -2.4], [-0.9, -2.3], [-2.8, -0.9],
+      [-2.1, 0.7], [0.3, 0.6], [1.6, -0.1]
+    ],
+    rotados: [
+      { idx: 2, pasos: 2 },
+      { idx: 5, pasos: 1 },
+      { idx: 8, pasos: 3 },
+      { idx: 11, pasos: 2 },
+      { idx: 14, pasos: 1 },
+      { idx: 17, pasos: 3 },
+      { idx: 20, pasos: 2 },
+      { idx: 22, pasos: 1 },
+    ],
+  },
+];
+
+// ---------- Estado del juego ----------
+let estado = 'inicio'; // 'inicio' | 'listo' | 'cayendo' | 'fallo' | 'victoria' | 'fin'
+let nivelIdx = 0;
+let puntos = 0;
+let empujesNivel = 0;
+let girosNivel = 0;
+let dominos = [];
+let campana = null;
+let campanaPos = { x: 0, z: 0 };
+let campanaGolpeada = false;
+let campanaVel = 0;
+let campanaAng = 0;
+let selIdx = 0;
+let tiempoUltimoClack = 0;
+let confeti = [];
+let falloTimer = 0;
+let idxFallo = -1;
+let sacudida = 0;
+let brilloAnilloBase = 0;
+
+// Cámara dinámica que encuadra bien en escritorio (1280×800) y móvil (393×851)
+function ajustarCamara() {
+  const aspect = (lienzo.clientWidth || innerWidth) / Math.max(1, lienzo.clientHeight || innerHeight);
+  if (aspect < 0.75) {
+    // Móvil vertical: alejamos y elevamos ligeramente para que quepa todo el tapete
+    camara.fov = 52;
+    camara.position.set(0, 14.5, 11.4);
+  } else if (aspect < 1.1) {
+    camara.fov = 48;
+    camara.position.set(0, 11.4, 9.6);
+  } else {
+    camara.fov = 44;
+    camara.position.set(0, 9.2, 8.2);
+  }
+  camara.lookAt(0, 0.1, 0.15);
+  camara.updateProjectionMatrix();
+}
+alMedir.push(ajustarCamara);
+ajustarCamara();
+
+// ---------- Utilidades de ángulo ----------
+function normalizaAng(a) {
+  let r = a % (Math.PI * 2);
+  if (r > Math.PI) r -= Math.PI * 2;
+  if (r < -Math.PI) r += Math.PI * 2;
+  return r;
+}
+
+function estaAlineada(dom) {
+  // Un dominó es físicamente simétrico respecto a 180° (si se empuja de frente o de espalda cae recto)
+  const diff = normalizaAng(dom.yawTarget - dom.idealYaw);
+  return Math.abs(Math.cos(diff)) >= ALIGN_COS;
+}
+
+function contarAlineadas() {
+  let ok = 0;
+  for (let i = 1; i < dominos.length; i++) {
+    if (estaAlineada(dominos[i])) ok++;
+  }
+  return ok;
+}
+
+function actualizarHUD() {
+  const total = Math.max(0, dominos.length - 1);
+  const ok = contarAlineadas();
+  $('#lbl-nivel').textContent = `Nivel ${nivelIdx + 1} de ${NIVELES.length}`;
+  $('#nombre-nivel').textContent = NIVELES[nivelIdx].nombre;
+  $('#puntos').textContent = String(puntos);
+  $('#record').textContent = String(record);
+  $('#alineadas').textContent = `${ok}/${total}`;
+
+  const btnEmp = $('#btn-empujar');
+  const btnGir = $('#btn-girar');
+  const btnRea = $('#btn-reajustar');
+
+  const listo = estado === 'listo';
+  btnEmp.hidden = estado === 'fallo';
+  btnEmp.disabled = !listo;
+  btnGir.disabled = !listo;
+  btnRea.hidden = estado !== 'fallo';
+
+  if (listo && ok === total) btnEmp.classList.add('pulso');
+  else btnEmp.classList.remove('pulso');
+
+  if (estado === 'fallo') btnRea.classList.add('pulso');
+  else btnRea.classList.remove('pulso');
+}
+
+function mostrarAviso(texto) {
+  const el = $('#aviso');
+  el.textContent = texto;
+  el.classList.remove('sale');
+  void el.offsetWidth;
+  el.classList.add('sale');
+}
+
+function guardarProgreso(completadoTodo = false) {
+  const nivelMostrado = nivelIdx + 1;
+  if (puntos > record) {
+    record = puntos;
+    guarda(RECORD_KEY, record);
+  }
+  if (nivelMostrado > maxNivelGuardado) {
+    maxNivelGuardado = nivelMostrado;
+    guarda(MAX_NIVEL_KEY, maxNivelGuardado);
+  }
+  const etiqueta = completadoTodo
+    ? `Récord: ${record} pts (4/4)`
+    : `Nivel ${Math.max(1, maxNivelGuardado)} · ${record} pts`;
+  marca(SLUG, etiqueta);
+}
+
+// ---------- Sonidos sintetizados ----------
+function sonidoGiro(alineadaAhora) {
+  ruido({ d: 0.045, f: alineadaAhora ? 1900 : 1200, vol: 0.09, q: 2.2 });
+  nota(alineadaAhora ? 560 : 320, { d: 0.075, tipo: 'triangle', vol: 0.11, a: alineadaAhora ? 740 : 280 });
+}
+
+function sonidoClack(i, total) {
+  const ahora = performance.now();
+  if (ahora - tiempoUltimoClack < 28) return;
+  tiempoUltimoClack = ahora;
+  const pct = total > 1 ? i / (total - 1) : 0;
+  const f = 340 + pct * 380;
+  ruido({ d: 0.038, f: 1450 + pct * 800, vol: 0.14, q: 1.8 });
+  nota(f, { d: 0.055, tipo: 'square', vol: 0.045, a: f * 0.7 });
+}
+
+function sonidoFallo() {
+  ruido({ d: 0.12, f: 420, vol: 0.16, q: 0.9 });
+  nota(190, { d: 0.18, tipo: 'triangle', vol: 0.12, a: 120 });
+}
+
+function sonidoCampana() {
+  // Campana de latón + acorde celebratorio
+  nota(1046.5, { d: 0.75, tipo: 'sine', vol: 0.16 });
+  nota(2093, { d: 0.55, tipo: 'sine', vol: 0.07, en: 0.01 });
+  nota(1568, { d: 0.45, tipo: 'triangle', vol: 0.05, en: 0.02 });
+  acorde([523.25, 659.25, 783.99, 1046.5], { d: 0.38, tipo: 'triangle', vol: 0.1, en: 0.12, paso: 0.075 });
+}
+
+// ---------- Confeti 3D ----------
+function lanzarConfeti(x, z) {
+  limpiarConfeti();
+  const colores = [0xf4c855, 0xd94b3d, 0x2a8559, 0xfff3c4, 0x4169a8];
+  const cant = quieto ? 16 : 48;
+  const geo = new THREE.BoxGeometry(0.11, 0.03, 0.16);
+  for (let i = 0; i < cant; i++) {
+    const mat = new THREE.MeshStandardMaterial({
+      color: colores[i % colores.length],
+      roughness: 0.35,
+      metalness: 0.15,
+    });
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, 0.75, z);
+    const ang = (Math.PI * 2 * i) / cant + Math.random() * 0.3;
+    const spd = 1.6 + Math.random() * 2.8;
+    grupoConfeti.add(m);
+    confeti.push({
+      mesh: m,
+      vx: Math.cos(ang) * spd,
+      vy: 3.4 + Math.random() * 2.8,
+      vz: Math.sin(ang) * spd,
+      rx: (Math.random() - 0.5) * 9,
+      ry: (Math.random() - 0.5) * 9,
+      vida: 0,
+    });
+  }
+}
+
+function limpiarConfeti() {
+  for (const c of confeti) {
+    c.mesh.material?.dispose();
+    grupoConfeti.remove(c.mesh);
+  }
+  confeti = [];
+}
+
+// ---------- Construcción de un nivel ----------
+function limpiarNivel() {
+  while (grupoNivel.children.length > 0) {
+    const obj = grupoNivel.children[0];
+    grupoNivel.remove(obj);
+    obj.traverse((o) => {
+      o.geometry?.dispose?.();
+      if (o.material) {
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of mats) {
+          m.map?.dispose?.();
+          m.dispose?.();
+        }
+      }
+    });
+  }
+  dominos = [];
+  campana = null;
+  limpiarConfeti();
+}
+
+function cargarNivel(idx) {
+  limpiarNivel();
+  nivelIdx = idx;
+  empujesNivel = 0;
+  girosNivel = 0;
+  campanaGolpeada = false;
+  campanaVel = 0;
+  campanaAng = 0;
+  falloTimer = 0;
+  idxFallo = -1;
+  sacudida = 0;
+
+  const def = NIVELES[idx];
+  const pts = muestrearCurva(def.puntos, DOM_SPACING);
+
+  // El último punto es la campana dorada
+  const ultimo = pts[pts.length - 1];
+  campanaPos = { x: ultimo.x, z: ultimo.z };
+
+  // Línea guía sutil pintada con tiza en el tapete
+  const lineaPts = pts.map((p) => new THREE.Vector3(p.x, 0.014, p.z));
+  const lineaGeo = new THREE.BufferGeometry().setFromPoints(lineaPts);
+  const lineaMat = new THREE.LineDashedMaterial({
+    color: 0xf4dca0,
+    dashSize: 0.22,
+    gapSize: 0.16,
+    transparent: true,
+    opacity: idx < 2 ? 0.55 : 0.34,
+  });
+  const linea = new THREE.Line(lineaGeo, lineaMat);
+  linea.computeLineDistances();
+  grupoNivel.add(linea);
+
+  // Mapa de fichas que empiezan giradas
+  const mapaRot = new Map();
+  for (const r of def.rotados) mapaRot.set(r.idx, r.pasos);
+
+  // Dominós (todos menos el último punto donde va la campana)
+  const totalDom = pts.length - 1;
+  const geoFicha = new THREE.BoxGeometry(DOM_W, DOM_H, DOM_T);
+  const geoAnillo = new THREE.RingGeometry(0.28, 0.36, 28);
+  const geoDisco = new THREE.CylinderGeometry(0.3, 0.31, 0.025, 24);
+  const geoSel = new THREE.RingGeometry(0.38, 0.46, 32);
+
+  for (let i = 0; i < totalDom; i++) {
+    const p = pts[i];
+    const sig = pts[i + 1];
+    const idealYaw = Math.atan2(sig.x - p.x, sig.z - p.z);
+    const esInicio = i === 0;
+    const pasosIni = esInicio ? 0 : (mapaRot.get(i) || 0);
+    const yawInicial = idealYaw + pasosIni * (Math.PI / 4);
+
+    // Contenedor raíz en posición del tapete y rotación Y (orientación)
+    const root = new THREE.Group();
+    root.position.set(p.x, 0, p.z);
+
+    // Anillo / disco indicador de rotación
+    const matDisco = new THREE.MeshStandardMaterial({
+      color: esInicio ? 0xf2c14e : 0xc8a45c,
+      roughness: 0.38,
+      metalness: 0.65,
+      transparent: true,
+      opacity: esInicio ? 0.85 : (pasosIni !== 0 ? 0.72 : 0.25),
+    });
+    const disco = new THREE.Mesh(geoDisco, matDisco);
+    disco.position.y = 0.008;
+    disco.receiveShadow = true;
+    root.add(disco);
+
+    const matAnillo = new THREE.MeshBasicMaterial({
+      color: esInicio ? 0xffe484 : 0x70f0a4,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: esInicio ? 0.7 : 0.0,
+    });
+    const anillo = new THREE.Mesh(geoAnillo, matAnillo);
+    anillo.rotation.x = -Math.PI / 2;
+    anillo.position.y = 0.024;
+    root.add(anillo);
+
+    // Aro de selección
+    const matSel = new THREE.MeshBasicMaterial({
+      color: 0xfff8cf,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0,
+    });
+    const selRing = new THREE.Mesh(geoSel, matSel);
+    selRing.rotation.x = -Math.PI / 2;
+    selRing.position.y = 0.028;
+    root.add(selRing);
+
+    // Grupo girable (yaw) -> pivote de caída (rotation.x)
+    const yawGroup = new THREE.Group();
+    yawGroup.rotation.y = yawInicial;
+    root.add(yawGroup);
+
+    const tiltPivot = new THREE.Group();
+    yawGroup.add(tiltPivot);
+
+    const color = esInicio ? '#e8b84b' : PALETA[i % PALETA.length];
+    const tex = texturaFicha(color, esInicio, ((i * 2) % 6) + 1, ((i * 3 + 1) % 6) + 1);
+    const matLado = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(color).multiplyScalar(0.84),
+      roughness: 0.28,
+      metalness: 0.08,
+    });
+    const matCara = new THREE.MeshStandardMaterial({
+      map: tex,
+      roughness: 0.22,
+      metalness: 0.06,
+    });
+
+    const ficha = new THREE.Mesh(geoFicha, [matLado, matLado, matLado, matLado, matCara, matCara]);
+    ficha.position.y = DOM_H / 2;
+    ficha.castShadow = true;
+    ficha.receiveShadow = true;
+    ficha.userData = { dominoIdx: i };
+    tiltPivot.add(ficha);
+
+    // Hitbox un poco más generosa para clics/toques cómodos en móvil
+    const hitbox = new THREE.Mesh(
+      new THREE.BoxGeometry(DOM_W * 1.45, DOM_H * 1.15, DOM_T * 2.8),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    hitbox.position.y = DOM_H / 2;
+    hitbox.userData = { dominoIdx: i };
+    tiltPivot.add(hitbox);
+
+    grupoNivel.add(root);
+
+    dominos.push({
+      idx: i,
+      x: p.x,
+      z: p.z,
+      esInicio,
+      idealYaw,
+      yaw: yawInicial,
+      yawTarget: yawInicial,
+      tilt: 0,
+      tiltDir: 1,
+      tiltVel: 0,
+      cayendo: false,
+      disparoSig: false,
+      root,
+      yawGroup,
+      tiltPivot,
+      ficha,
+      hitbox,
+      disco,
+      anillo,
+      selRing,
+      empezoDesalineada: pasosIni !== 0,
+    });
+  }
+
+  // Campana dorada al final del recorrido
+  campana = crearCampana();
+  campana.grupo.position.set(campanaPos.x, 0, campanaPos.z);
+  grupoNivel.add(campana.grupo);
+
+  // Seleccionar la primera ficha desalineada para ayudar con teclado
+  selIdx = dominos.findIndex((d, i) => i > 0 && !estaAlineada(d));
+  if (selIdx < 1) selIdx = Math.min(1, dominos.length - 1);
+
+  estado = 'listo';
+  actualizarIndicadores();
+  actualizarHUD();
+}
+
+function actualizarIndicadores() {
+  for (let i = 0; i < dominos.length; i++) {
+    const d = dominos[i];
+    const alin = estaAlineada(d);
+    const seleccionada = estado === 'listo' && i === selIdx && !d.esInicio;
+
+    d.selRing.material.opacity = seleccionada ? 0.92 : 0;
+
+    if (d.esInicio) {
+      d.disco.material.opacity = 0.88;
+      d.anillo.material.color.setHex(0xffe484);
+      d.anillo.material.opacity = 0.72;
+    } else if (alin) {
+      d.disco.material.color.setHex(0x56c785);
+      d.disco.material.opacity = d.empezoDesalineada ? 0.58 : 0.22;
+      d.anillo.material.color.setHex(0x7ef2ab);
+      d.anillo.material.opacity = d.empezoDesalineada ? 0.65 : 0.0;
+    } else {
+      d.disco.material.color.setHex(0xe5a23e);
+      d.disco.material.opacity = 0.86;
+      d.anillo.material.color.setHex(0xffc966);
+      d.anillo.material.opacity = 0.65;
+    }
+  }
+}
+
+// ---------- Acciones del jugador ----------
+function rotarDomino(idx, pasos = 1) {
+  if (estado !== 'listo') return;
+  const d = dominos[idx];
+  if (!d || d.esInicio) {
+    // Si tocan la primera ficha, la empujamos directamente
+    if (d?.esInicio) empujarCadena();
+    return;
+  }
+  selIdx = idx;
+  d.yawTarget += pasos * (Math.PI / 4);
+  girosNivel++;
+  const alin = estaAlineada(d);
+  sonidoGiro(alin);
+  actualizarIndicadores();
+  actualizarHUD();
+}
+
+function empujarCadena() {
+  if (estado !== 'listo' || dominos.length === 0) return;
+  estado = 'cayendo';
+  empujesNivel++;
+  idxFallo = -1;
+  falloTimer = 0;
+
+  const primero = dominos[0];
+  primero.cayendo = true;
+  primero.tiltDir = 1;
+  primero.tiltVel = 3.9;
+  sonidoClack(0, dominos.length);
+  actualizarIndicadores();
+  actualizarHUD();
+}
+
+function reajustarCadena() {
+  if (estado !== 'fallo' && estado !== 'cayendo') return;
+  for (const d of dominos) {
+    d.cayendo = false;
+    d.disparoSig = false;
+    d.tilt = 0;
+    d.tiltVel = 0;
+    d.tiltDir = 1;
+    d.tiltPivot.rotation.x = 0;
+    d.root.position.y = 0;
+  }
+  campanaGolpeada = false;
+  campanaVel = 0;
+  campanaAng = 0;
+  if (campana) campana.pivote.rotation.set(0, 0, 0);
+  idxFallo = -1;
+  falloTimer = 0;
+  estado = 'listo';
+  nota(420, { d: 0.08, tipo: 'triangle', vol: 0.08, a: 540 });
+  actualizarIndicadores();
+  actualizarHUD();
+}
+
+function alCompletarNivel() {
+  estado = 'victoria';
+  campanaGolpeada = true;
+  campanaVel = 12;
+  sacudida = quieto ? 0 : 0.14;
+  sonidoCampana();
+  lanzarConfeti(campanaPos.x, campanaPos.z);
+
+  const base = (nivelIdx + 1) * 100;
+  const bonusPrimero = empujesNivel === 1 ? 100 : 0;
+  const bonusFichas = dominos.length * 5;
+  const ganado = base + bonusPrimero + bonusFichas;
+  puntos += ganado;
+
+  const esUltimo = nivelIdx >= NIVELES.length - 1;
+  guardarProgreso(esUltimo);
+  actualizarHUD();
+
+  setTimeout(() => {
+    if (esUltimo) {
+      estado = 'fin';
+      $('#resumen-fin').textContent = `Has tirado las ${NIVELES.length} mesas seguidas y hecho sonar todas las campanas.`;
+      $('#stats-fin').innerHTML = `
+        <div><b>${puntos}</b>Puntos</div>
+        <div><b>${record}</b>Récord</div>
+        <div><b>4 / 4</b>Niveles</div>
+      `;
+      $('#fin').hidden = false;
+      $('#otra').focus();
+    } else {
+      $('#tit-nivel').textContent = `¡${NIVELES[nivelIdx].nombre}!`;
+      $('#resumen-nivel').textContent = bonusPrimero
+        ? '¡A la primera! Cadena impecable hasta la campana.'
+        : 'La campana ha sonado. ¡Buena corrección!';
+      $('#stats-nivel').innerHTML = `
+        <div><b>+${ganado}</b>Puntos</div>
+        <div><b>${empujesNivel}</b>${empujesNivel === 1 ? 'Empuje' : 'Empujes'}</div>
+        <div><b>${girosNivel}</b>${girosNivel === 1 ? 'Giro' : 'Giros'}</div>
+      `;
+      $('#panel-nivel').hidden = false;
+      $('#siguiente').focus();
+    }
+  }, quieto ? 280 : 880);
+}
+
+// ---------- Raycasting (clic / toque) ----------
+const raycaster = new THREE.Raycaster();
+const puntero = new THREE.Vector2();
+
+function elegirPorPuntero(e) {
+  if (estado !== 'listo') return;
+  const rect = lienzo.getBoundingClientRect();
+  puntero.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  puntero.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(puntero, camara);
+  const objetivos = dominos.map((d) => d.hitbox);
+  const hits = raycaster.intersectObjects(objetivos, false);
+  if (hits.length > 0) {
+    const idx = hits[0].object.userData.dominoIdx;
+    if (typeof idx === 'number') {
+      rotarDomino(idx, 1);
+    }
+  }
+}
+
+lienzo.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0 && e.pointerType === 'mouse') return;
+  elegirPorPuntero(e);
+});
+
+// Cursor hover en escritorio
+lienzo.addEventListener('pointermove', (e) => {
+  if (estado !== 'listo' || e.pointerType !== 'mouse') return;
+  const rect = lienzo.getBoundingClientRect();
+  puntero.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  puntero.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(puntero, camara);
+  const hits = raycaster.intersectObjects(dominos.map((d) => d.hitbox), false);
+  lienzo.style.cursor = hits.length > 0 ? 'pointer' : 'default';
+});
+
+// ---------- Botones y teclado ----------
+$('#empezar').addEventListener('click', () => {
+  $('#inicio').hidden = true;
+  puntos = 0;
+  cargarNivel(0);
+  mostrarAviso('Gira las fichas y empuja');
+});
+
+$('#siguiente').addEventListener('click', () => {
+  $('#panel-nivel').hidden = true;
+  cargarNivel(nivelIdx + 1);
+  mostrarAviso(`Nivel ${nivelIdx + 1}: ${NIVELES[nivelIdx].nombre}`);
+});
+
+$('#otra').addEventListener('click', () => {
+  $('#fin').hidden = true;
+  puntos = 0;
+  cargarNivel(0);
+  mostrarAviso('¡Nueva ronda!');
+});
+
+$('#btn-girar').addEventListener('click', () => {
+  if (estado !== 'listo') return;
+  if (selIdx < 1) selIdx = 1;
+  rotarDomino(selIdx, 1);
+});
+
+$('#btn-empujar').addEventListener('click', empujarCadena);
+$('#btn-reajustar').addEventListener('click', reajustarCadena);
+
+window.addEventListener('keydown', (e) => {
+  const k = e.key;
+  if (k === ' ' || k === 'ArrowUp' || k === 'ArrowDown' || k === 'ArrowLeft' || k === 'ArrowRight') {
+    e.preventDefault();
+  }
+
+  if (estado === 'inicio') {
+    if (k === 'Enter' || k === ' ') $('#empezar').click();
+    return;
+  }
+  if (!$('#panel-nivel').hidden) {
+    if (k === 'Enter' || k === ' ') $('#siguiente').click();
+    return;
+  }
+  if (!$('#fin').hidden) {
+    if (k === 'Enter' || k === ' ') $('#otra').click();
+    return;
+  }
+  if (estado === 'fallo') {
+    if (k === ' ' || k === 'Enter' || k.toLowerCase() === 'r') reajustarCadena();
+    return;
+  }
+  if (estado !== 'listo') return;
+
+  if (k === 'ArrowLeft' || k.toLowerCase() === 'a') {
+    selIdx = selIdx <= 1 ? dominos.length - 1 : selIdx - 1;
+    actualizarIndicadores();
+  } else if (k === 'ArrowRight' || k.toLowerCase() === 'd') {
+    selIdx = selIdx >= dominos.length - 1 ? 1 : selIdx + 1;
+    actualizarIndicadores();
+  } else if (k === 'ArrowUp' || k.toLowerCase() === 'w' || k.toLowerCase() === 'r') {
+    rotarDomino(selIdx, 1);
+  } else if (k === 'ArrowDown' || k.toLowerCase() === 's') {
+    rotarDomino(selIdx, -1);
+  } else if (k === ' ' || k === 'Enter') {
+    empujarCadena();
+  }
+});
+
+// Mostramos el nivel 1 de fondo detrás del cartel de inicio
+cargarNivel(0);
+estado = 'inicio';
+actualizarIndicadores();
+
+// ---------- Bucle de animación y simulación ----------
+bucle((dt, t) => {
+  // Suavizado de rotación de fichas y leve elevación de la seleccionada
+  for (let i = 0; i < dominos.length; i++) {
+    const d = dominos[i];
+    const velRot = quieto ? 30 : 16;
+    d.yaw += (d.yawTarget - d.yaw) * Math.min(1, dt * velRot);
+    d.yawGroup.rotation.y = d.yaw;
+
+    const eleva = estado === 'listo' && i === selIdx && !d.esInicio
+      ? 0.065 + (quieto ? 0 : Math.sin(t * 5) * 0.015)
+      : 0;
+    d.root.position.y += (eleva - d.root.position.y) * Math.min(1, dt * 12);
+
+    // Pulso sutil del anillo de la ficha inicial cuando está listo
+    if (d.esInicio && estado === 'listo' && !quieto) {
+      brilloAnilloBase = 0.55 + Math.sin(t * 4.2) * 0.25;
+      d.anillo.material.opacity = brilloAnilloBase;
+      const sc = 1 + Math.sin(t * 4.2) * 0.08;
+      d.anillo.scale.set(sc, sc, 1);
+    } else if (d.esInicio) {
+      d.anillo.scale.set(1, 1, 1);
+    }
+  }
+
+  // Simulación de la caída en cadena
+  if (estado === 'cayendo' || estado === 'victoria' || estado === 'fallo') {
+    let algunaCayoDespues = false;
+    for (let i = 0; i < dominos.length; i++) {
+      const d = dominos[i];
+      if (!d.cayendo) continue;
+
+      // Aceleración gravitatoria de dominó
+      d.tiltVel += Math.sin(Math.max(0.18, d.tilt)) * 18.5 * dt;
+      d.tilt += d.tiltVel * dt;
+
+      // Límite de descanso: se apoya en el siguiente dominó o en el tapete
+      const sig = dominos[i + 1];
+      const maxTilt = (sig && sig.cayendo && d.disparoSig)
+        ? Math.min(1.48, Math.max(0.76, sig.tilt + 0.34))
+        : 1.48;
+      if (d.tilt >= maxTilt) {
+        d.tilt = maxTilt;
+        d.tiltVel = 0;
+      } else {
+        algunaCayoDespues = true;
+      }
+
+      d.tiltPivot.rotation.x = d.tilt * d.tiltDir;
+
+      // ¿Ya chocó con el siguiente dominó o con la campana?
+      if (!d.disparoSig && d.tilt >= TILT_TRIGGER) {
+        d.disparoSig = true;
+        const alin = estaAlineada(d);
+        if (alin) {
+          if (i < dominos.length - 1) {
+            const nextDom = dominos[i + 1];
+            // Determina hacia qué lado cae el siguiente dominó según su orientación local respecto al empuje
+            const dirCadena = new THREE.Vector2(
+              Math.sin(d.idealYaw),
+              Math.cos(d.idealYaw)
+            );
+            const fwdNext = new THREE.Vector2(
+              Math.sin(nextDom.yaw),
+              Math.cos(nextDom.yaw)
+            );
+            const dot = dirCadena.dot(fwdNext);
+            nextDom.tiltDir = dot >= 0 ? 1 : -1;
+            nextDom.cayendo = true;
+            nextDom.tiltVel = 4.35;
+            sonidoClack(i + 1, dominos.length);
+          } else if (!campanaGolpeada) {
+            // ¡Llegó a la campana dorada!
+            alCompletarNivel();
+          }
+        } else {
+          // ¡La ficha estaba mal girada! Se corta la cadena
+          if (estado === 'cayendo') {
+            idxFallo = i;
+            sonidoFallo();
+            sacudida = quieto ? 0 : 0.08;
+          }
+        }
+      }
+    }
+
+    if (estado === 'cayendo' && idxFallo >= 0) {
+      falloTimer += dt;
+      if (falloTimer > 0.55 || !algunaCayoDespues) {
+        estado = 'fallo';
+        selIdx = Math.max(1, idxFallo);
+        mostrarAviso(`¡Se frenó en la ficha ${idxFallo + 1}!`);
+        actualizarHUD();
+      }
+    }
+  }
+
+  // Balanceo de la campana al sonar
+  if (campana && (Math.abs(campanaAng) > 0.002 || Math.abs(campanaVel) > 0.002)) {
+    campanaVel += (-campanaAng * 92 - campanaVel * 4.5) * dt;
+    campanaAng += campanaVel * dt;
+    campana.pivote.rotation.z = campanaAng * 0.24;
+    campana.pivote.rotation.x = Math.sin(t * 28) * Math.abs(campanaAng) * 0.06;
+  }
+
+  // Confeti
+  if (confeti.length > 0) {
+    for (const c of confeti) {
+      c.vida += dt;
+      c.vy -= 8.8 * dt;
+      c.mesh.position.x += c.vx * dt;
+      c.mesh.position.y = Math.max(0.04, c.mesh.position.y + c.vy * dt);
+      c.mesh.position.z += c.vz * dt;
+      if (c.mesh.position.y > 0.05) {
+        c.mesh.rotation.x += c.rx * dt;
+        c.mesh.rotation.y += c.ry * dt;
+      } else {
+        c.vx *= 0.88;
+        c.vz *= 0.88;
+      }
+    }
+  }
+
+  // Micro sacudida de cámara al sonar campana o frenar
+  if (sacudida > 0.001) {
+    sacudida *= Math.pow(0.08, dt);
+    camara.position.x = (Math.random() - 0.5) * sacudida;
+    camara.lookAt(0, 0.1, 0.15);
+  } else if (Math.abs(camara.position.x) > 0.0005) {
+    camara.position.x = 0;
+    camara.lookAt(0, 0.1, 0.15);
+  }
+});
+</script>
+<script src="/catalogo/shared/pieza.js" data-pos="abajo-izquierda"></script>
+</body>
+</html>

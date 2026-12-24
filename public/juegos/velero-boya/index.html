@@ -1,0 +1,1584 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Regata</title>
+<meta name="description" content="Pilota un velero por el Mediterráneo, ajusta el rumbo al viento y rodea las 6 boyas en el menor tiempo posible. Juego en 3D.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/catalogo/shared/pieza.css">
+<style>
+  @font-face { font-family: "Titular"; src: url("/catalogo/shared/fonts/young-serif.woff2") format("woff2"); font-display: swap; }
+  @font-face { font-family: "Rotulo"; src: url("/catalogo/shared/fonts/barlow-condensed-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+  @font-face { font-family: "Cuerpo"; src: url("/catalogo/shared/fonts/barlow-condensed-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+  @font-face { font-family: "Mono"; src: url("/catalogo/shared/fonts/ibm-plex-mono-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+
+  :root {
+    --cielo-alto: #146eb8;
+    --cielo-medio: #45a4e0;
+    --cielo-horizonte: #bde5f6;
+    --cielo-calido: #f4ebd2;
+    --marino: #0d2b45;
+    --marino-suave: rgba(13, 43, 69, 0.78);
+    --crema: #fffaf0;
+    --arena: #f2e5cb;
+    --laton: #f0b429;
+    --coral: #d94336;
+    --turquesa: #1698b5;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+  body {
+    font: 500 17px/1.3 "Cuerpo", "Arial Narrow", sans-serif;
+    color: var(--crema);
+    background:
+      radial-gradient(circle at 74% 21%, rgba(255, 248, 214, 0.92) 0%, rgba(255, 238, 173, 0.42) 10%, rgba(255, 238, 173, 0) 32%),
+      linear-gradient(180deg, var(--cielo-alto) 0%, var(--cielo-medio) 34%, var(--cielo-horizonte) 56%, var(--cielo-calido) 66%, #147eb8 67%, #0b5d91 100%);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  #mar {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+    cursor: grab;
+  }
+  #mar:active { cursor: grabbing; }
+
+  #hud {
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top));
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  .hud-grupo {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    flex-wrap: nowrap;
+  }
+
+  .placa {
+    background: var(--marino-suave);
+    border: 1.5px solid rgba(255, 250, 240, 0.32);
+    border-radius: 12px;
+    padding: 7px 13px;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 8px 22px rgba(9, 34, 58, 0.28);
+    min-width: 0;
+  }
+  .placa small {
+    display: block;
+    font: 700 11px/1.1 "Rotulo", sans-serif;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #b7e4f7;
+    margin-bottom: 2px;
+    white-space: nowrap;
+  }
+  .placa strong {
+    display: block;
+    font: 600 clamp(20px, 3.6vw, 28px)/1.05 "Mono", monospace;
+    color: var(--crema);
+    white-space: nowrap;
+  }
+  .placa .record {
+    font: 600 12px/1.2 "Mono", monospace;
+    color: #ffd875;
+    margin-top: 2px;
+    white-space: nowrap;
+  }
+
+  .boyas-dots {
+    display: flex;
+    gap: 5px;
+    margin-top: 5px;
+    align-items: center;
+  }
+  .boya-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: rgba(255, 250, 240, 0.22);
+    border: 1.5px solid rgba(255, 250, 240, 0.55);
+    transition: transform 0.25s ease, background 0.25s ease, border-color 0.25s ease;
+  }
+  .boya-dot.activa {
+    background: var(--laton);
+    border-color: #fff6d6;
+    transform: scale(1.25);
+    box-shadow: 0 0 8px rgba(240, 180, 41, 0.85);
+  }
+  .boya-dot.hecha {
+    background: #35c47f;
+    border-color: #e2ffef;
+  }
+
+  .brujula-placa {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 11px;
+  }
+  #brujula {
+    width: 58px;
+    height: 58px;
+    display: block;
+    flex-shrink: 0;
+  }
+  .brujula-datos {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 64px;
+  }
+  .brujula-datos .dato-viento {
+    font: 700 12px/1.15 "Rotulo", sans-serif;
+    letter-spacing: 0.06em;
+    color: #98e1ff;
+    white-space: nowrap;
+  }
+  .brujula-datos .dato-boya {
+    font: 600 12px/1.15 "Mono", monospace;
+    color: #ffd875;
+    white-space: nowrap;
+  }
+  .brujula-datos .dato-nudos {
+    font: 600 14px/1.15 "Mono", monospace;
+    color: var(--crema);
+    white-space: nowrap;
+  }
+
+  #aviso {
+    position: fixed;
+    top: 22%;
+    left: 16px;
+    right: 16px;
+    text-align: center;
+    font: 400 clamp(28px, 6vw, 52px)/1.05 "Titular", Georgia, serif;
+    color: #fff8de;
+    text-shadow: 0 3px 0 rgba(13, 43, 69, 0.85), 0 10px 24px rgba(13, 43, 69, 0.4);
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(12px) scale(0.8);
+    z-index: 5;
+  }
+  #aviso.sale {
+    animation: avisoPop 1.15s cubic-bezier(.18, 1.4, .32, 1) forwards;
+  }
+  @keyframes avisoPop {
+    0% { opacity: 0; transform: translateY(14px) scale(0.75); }
+    18% { opacity: 1; transform: translateY(0) scale(1.04); }
+    72% { opacity: 1; transform: translateY(-4px) scale(1); }
+    100% { opacity: 0; transform: translateY(-20px) scale(0.95); }
+  }
+
+  #barra-abajo { padding-left: 164px;
+    position: fixed;
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    z-index: 6;
+    pointer-events: none;
+  }
+  .acciones {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    pointer-events: auto;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: rgba(13, 43, 69, 0.84);
+    border: 1.5px solid rgba(255, 250, 240, 0.42);
+    color: var(--crema);
+    font: 700 14px/1 "Rotulo", sans-serif;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.16s, color 0.16s, transform 0.12s;
+  }
+  .pill:hover {
+    background: var(--laton);
+    color: var(--marino);
+    border-color: var(--laton);
+  }
+  .pill:active { transform: scale(0.97); }
+  .pill:focus-visible { outline: 3px solid #ffe494; outline-offset: 2px; }
+
+  #pista {
+    background: rgba(13, 43, 69, 0.68);
+    border: 1px solid rgba(255, 250, 240, 0.25);
+    border-radius: 999px;
+    padding: 7px 13px;
+    font: 500 14px/1.1 "Cuerpo", sans-serif;
+    color: #eaf6ff;
+    white-space: nowrap;
+  }
+
+  .cartel {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: min(440px, calc(100vw - 28px));
+    padding: 28px 26px 24px;
+    color: var(--marino);
+    background:
+      linear-gradient(180deg, rgba(22, 152, 181, 0.12) 0%, rgba(255, 250, 240, 0) 45%),
+      var(--crema);
+    border: 2px solid var(--marino);
+    border-radius: 20px;
+    box-shadow: 0 24px 56px rgba(8, 30, 52, 0.42), inset 0 0 0 4px rgba(240, 180, 41, 0.28);
+    z-index: 10;
+    text-align: center;
+  }
+  .cartel[hidden] { display: none; }
+  .cartel .ceja {
+    display: inline-block;
+    font: 700 12px/1 "Rotulo", sans-serif;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--coral);
+    background: rgba(217, 67, 54, 0.1);
+    border: 1px solid rgba(217, 67, 54, 0.28);
+    border-radius: 999px;
+    padding: 5px 12px;
+    margin-bottom: 10px;
+  }
+  .cartel h1, .cartel h2 {
+    margin: 0 0 10px;
+    font: 400 clamp(40px, 9vw, 62px)/0.98 "Titular", Georgia, serif;
+    color: var(--marino);
+  }
+  .cartel h2 { font-size: clamp(34px, 7vw, 48px); }
+  .cartel p {
+    margin: 0 0 14px;
+    font-size: 18px;
+    line-height: 1.38;
+    color: #274764;
+  }
+  .claves {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 12px 0 18px;
+  }
+  .claves div {
+    background: rgba(20, 110, 184, 0.08);
+    border: 1px solid rgba(20, 110, 184, 0.22);
+    border-radius: 10px;
+    padding: 8px 6px;
+    font-size: 13px;
+    color: var(--marino);
+  }
+  .claves strong {
+    display: block;
+    font: 700 15px/1.15 "Rotulo", sans-serif;
+    color: #0e5a94;
+    margin-bottom: 2px;
+  }
+  .resumen-meta {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 14px 0 18px;
+  }
+  .resumen-meta div {
+    background: rgba(13, 43, 69, 0.06);
+    border: 1px solid rgba(13, 43, 69, 0.16);
+    border-radius: 12px;
+    padding: 10px 8px;
+  }
+  .resumen-meta small {
+    display: block;
+    font: 700 11px/1.1 "Rotulo", sans-serif;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #466987;
+    margin-bottom: 3px;
+  }
+  .resumen-meta strong {
+    font: 600 clamp(20px, 4.4vw, 26px)/1.1 "Mono", monospace;
+    color: var(--marino);
+  }
+  .nuevo-record {
+    display: inline-block;
+    margin: 0 0 14px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: #ffe9a8;
+    border: 1px solid #d49415;
+    color: #5b3c00;
+    font: 700 13px/1.1 "Rotulo", sans-serif;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .nuevo-record[hidden] { display: none; }
+
+  .btn-primario {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 50px;
+    padding: 0 22px;
+    border-radius: 12px;
+    border: 2px solid var(--marino);
+    background: var(--coral);
+    color: var(--crema);
+    font: 700 19px/1 "Rotulo", sans-serif;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 5px 0 var(--marino);
+    transition: transform 0.1s, box-shadow 0.1s, background 0.15s;
+  }
+  .btn-primario:hover { background: #e85244; }
+  .btn-primario:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--marino); }
+  .btn-primario:focus-visible { outline: 3px solid var(--laton); outline-offset: 3px; }
+
+  .mejor-inicio {
+    margin: -4px 0 14px;
+    font: 600 14px/1.2 "Mono", monospace;
+    color: #16658c;
+  }
+  .mejor-inicio[hidden] { display: none; }
+
+  @media (max-width: 560px) {
+    .placa { padding: 6px 10px; border-radius: 10px; }
+    .brujula-placa { padding: 5px 8px; gap: 7px; }
+    #brujula { width: 48px; height: 48px; }
+    .brujula-datos { min-width: 54px; }
+    .brujula-datos .dato-viento,
+    .brujula-datos .dato-boya { font-size: 11px; }
+    .brujula-datos .dato-nudos { font-size: 12px; }
+    #pista { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #aviso.sale { animation: none; opacity: 1; transform: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="mar" aria-label="Escena 3D de la regata con velero, boyas y mar Mediterráneo"></canvas>
+
+<header id="hud" aria-label="Marcador de la regata">
+  <div class="hud-grupo">
+    <div class="placa">
+      <small>Boya</small>
+      <strong id="hud-boya">0 / 6</strong>
+      <div class="boyas-dots" id="dots" aria-hidden="true"></div>
+    </div>
+    <div class="placa">
+      <small>Tiempo</small>
+      <strong id="hud-tiempo">00:00.0</strong>
+      <div class="record" id="hud-record" hidden>Récord —</div>
+    </div>
+  </div>
+
+  <div class="placa brujula-placa" aria-label="Brújula de viento y rumbo a la boya">
+    <svg id="brujula" viewBox="0 0 64 64" aria-hidden="true">
+      <circle cx="32" cy="32" r="28" fill="rgba(7,26,44,0.65)" stroke="rgba(255,250,240,0.45)" stroke-width="2"/>
+      <circle cx="32" cy="32" r="21" fill="none" stroke="rgba(255,250,240,0.16)" stroke-width="1" stroke-dasharray="2 3"/>
+      <text x="32" y="10" text-anchor="middle" font-size="7" font-family="Rotulo, sans-serif" fill="#b7e4f7">N</text>
+      <!-- Flecha de viento (hacia dónde sopla) -->
+      <g id="aguja-viento" transform="rotate(0 32 32)">
+        <line x1="32" y1="50" x2="32" y2="15" stroke="#5bd4ff" stroke-width="2.5" stroke-linecap="round"/>
+        <polygon points="32,10 27.5,18.5 36.5,18.5" fill="#5bd4ff"/>
+      </g>
+      <!-- Flecha a la siguiente boya -->
+      <g id="aguja-boya" transform="rotate(0 32 32)">
+        <polygon points="32,8 28.5,16 35.5,16" fill="#f0b429" stroke="#0d2b45" stroke-width="0.8"/>
+      </g>
+      <!-- Velero en el centro (apunta según rumbo relativo en la rosa fija al barco) -->
+      <polygon points="32,24 27,38 32,35 37,38" fill="#fffaf0" stroke="#0d2b45" stroke-width="1"/>
+    </svg>
+    <div class="brujula-datos">
+      <span class="dato-viento">VIENTO <span id="hud-eficiencia">100%</span></span>
+      <span class="dato-boya" id="hud-distancia">— m</span>
+      <span class="dato-nudos" id="hud-nudos">0.0 kn</span>
+    </div>
+  </div>
+</header>
+
+<div id="aviso" role="status" aria-live="polite"></div>
+
+<nav id="barra-abajo" aria-label="Acciones del juego">
+  <div class="acciones">
+    <button type="button" class="pill" id="sonido">Quitar sonido</button>
+    <button type="button" class="pill" id="reiniciar" hidden>Reiniciar</button>
+  </div>
+  <div id="pista">← → Timón · ↑ Cazado · ↓ Frenar · Arrastrar</div>
+</nav>
+
+<section class="cartel" id="cartel-inicio" aria-labelledby="titulo-inicio">
+  <span class="ceja">Regata costera · 6 boyas</span>
+  <h1 id="titulo-inicio">Regata</h1>
+  <p>Toma el timón, aprovecha la brisa del Mediterráneo y rodea las <strong>6 boyas numeradas</strong> en orden en el menor tiempo posible.</p>
+  <p class="mejor-inicio" id="mejor-inicio" hidden></p>
+  <div class="claves">
+    <div><strong>← → / A D</strong>Timón (o desliza)</div>
+    <div><strong>↑ / W</strong>Cazar vela (impulso)</div>
+    <div><strong>↓ / S</strong>Soltar escota (giro)</div>
+  </div>
+  <button type="button" class="btn-primario" id="btn-empezar">Empezar partida</button>
+</section>
+
+<section class="cartel" id="cartel-fin" hidden aria-labelledby="titulo-fin">
+  <span class="ceja">Recorrido completado</span>
+  <h2 id="titulo-fin">¡Meta!</h2>
+  <p>Has rodeado las seis boyas costeras con maestría.</p>
+  <div class="nuevo-record" id="badge-record" hidden>¡Nuevo récord personal!</div>
+  <div class="resumen-meta">
+    <div>
+      <small>Tu tiempo</small>
+      <strong id="fin-tiempo">00:00.0</strong>
+    </div>
+    <div>
+      <small>Mejor tiempo</small>
+      <strong id="fin-mejor">00:00.0</strong>
+    </div>
+  </div>
+  <button type="button" class="btn-primario" id="btn-otra">Echar otra</button>
+</section>
+
+<script type="module">
+import { THREE, escena } from '../shared/escena.js';
+import { $, lee, guarda, marca, nota, acorde, ruido, botonSonido, quieto } from '../shared/juego.js';
+
+const SLUG = 'velero-boya';
+const CLAVE_MEJOR = 'velero_boya_mejor';
+
+// ---------- DOM ----------
+const lienzo = $('#mar');
+const hudBoya = $('#hud-boya');
+const hudTiempo = $('#hud-tiempo');
+const hudRecord = $('#hud-record');
+const hudDots = $('#dots');
+const hudEficiencia = $('#hud-eficiencia');
+const hudDistancia = $('#hud-distancia');
+const hudNudos = $('#hud-nudos');
+const agujaViento = $('#aguja-viento');
+const agujaBoya = $('#aguja-boya');
+const avisoEl = $('#aviso');
+const cartelInicio = $('#cartel-inicio');
+const cartelFin = $('#cartel-fin');
+const mejorInicio = $('#mejor-inicio');
+const finTiempo = $('#fin-tiempo');
+const finMejor = $('#fin-mejor');
+const badgeRecord = $('#badge-record');
+const btnEmpezar = $('#btn-empezar');
+const btnOtra = $('#btn-otra');
+const btnReiniciar = $('#reiniciar');
+
+botonSonido($('#sonido'));
+
+// ---------- Utilidades ----------
+const lim = (x, a, b) => Math.min(b, Math.max(a, x));
+const normalizaAng = (a) => {
+  while (a > Math.PI) a -= Math.PI * 2;
+  while (a < -Math.PI) a += Math.PI * 2;
+  return a;
+};
+function formatearTiempo(seg) {
+  const totalDec = Math.max(0, Math.round(seg * 10));
+  const min = Math.floor(totalDec / 600);
+  const s = Math.floor((totalDec % 600) / 10);
+  const d = totalDec % 10;
+  return `${String(min).padStart(2, '0')}:${String(s).padStart(2, '0')}.${d}`;
+}
+
+let avisoTimer = null;
+function avisar(texto) {
+  avisoEl.textContent = texto;
+  avisoEl.classList.remove('sale');
+  void avisoEl.offsetWidth;
+  avisoEl.classList.add('sale');
+  clearTimeout(avisoTimer);
+  avisoTimer = setTimeout(() => avisoEl.classList.remove('sale'), 1200);
+}
+
+// ---------- Récord persistido ----------
+let mejorSeg = lee(CLAVE_MEJOR, null);
+function actualizarRecordUI() {
+  if (typeof mejorSeg === 'number' && mejorSeg > 0 && isFinite(mejorSeg)) {
+    const txt = formatearTiempo(mejorSeg);
+    hudRecord.textContent = `Récord ${txt}`;
+    hudRecord.hidden = false;
+    mejorInicio.textContent = `Tu mejor marca: ${txt}`;
+    mejorInicio.hidden = false;
+  } else {
+    hudRecord.hidden = true;
+    mejorInicio.hidden = true;
+  }
+}
+actualizarRecordUI();
+
+// ---------- Escena 3D ----------
+const { mundo, camara, bucle } = escena(lienzo, { sombras: true, alfa: true });
+mundo.fog = new THREE.FogExp2(0xa9dcf2, 0.0036);
+
+// Iluminación mediterránea cálida y nítida
+const luzCielo = new THREE.HemisphereLight(0xd9f2ff, 0x165e8a, 1.05);
+mundo.add(luzCielo);
+
+const sol = new THREE.DirectionalLight(0xfff1cf, 1.85);
+sol.position.set(80, 95, -70);
+sol.castShadow = true;
+sol.shadow.mapSize.set(2048, 2048);
+sol.shadow.camera.near = 20;
+sol.shadow.camera.far = 280;
+const sR = 95;
+sol.shadow.camera.left = -sR;
+sol.shadow.camera.right = sR;
+sol.shadow.camera.top = sR;
+sol.shadow.camera.bottom = -sR;
+sol.shadow.bias = -0.0005;
+mundo.add(sol);
+
+const contraLuz = new THREE.DirectionalLight(0x74c6f2, 0.45);
+contraLuz.position.set(-60, 30, 80);
+mundo.add(contraLuz);
+
+// ---------- Texturas procedurales ----------
+function crearTexturaAgua() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#0e7db8';
+  g.fillRect(0, 0, 256, 256);
+
+  // Brillitos de espuma y cáusticas suaves
+  for (let i = 0; i < 140; i++) {
+    const x = Math.random() * 256;
+    const y = Math.random() * 256;
+    const r = 8 + Math.random() * 28;
+    const grad = g.createRadialGradient(x, y, 0, x, y, r);
+    const luz = i % 3 === 0 ? 'rgba(130, 224, 255, 0.24)' : 'rgba(20, 148, 198, 0.22)';
+    grad.addColorStop(0, luz);
+    grad.addColorStop(1, 'rgba(14, 125, 184, 0)');
+    g.fillStyle = grad;
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fill();
+  }
+  // Líneas suaves de rizo marino
+  g.strokeStyle = 'rgba(220, 248, 255, 0.16)';
+  g.lineWidth = 2;
+  for (let y = 12; y < 256; y += 22) {
+    g.beginPath();
+    for (let x = 0; x <= 256; x += 16) {
+      const yy = y + Math.sin((x / 256) * Math.PI * 2 + y) * 3.5;
+      if (x === 0) g.moveTo(x, yy);
+      else g.lineTo(x, yy);
+    }
+    g.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(16, 16);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function crearTexturaMadera() {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#9c5a2d';
+  g.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 16; i++) {
+    g.fillStyle = i % 2 === 0 ? 'rgba(120, 62, 24, 0.45)' : 'rgba(182, 118, 64, 0.3)';
+    g.fillRect(0, i * 8, 128, 6);
+    g.fillStyle = 'rgba(60, 28, 10, 0.45)';
+    g.fillRect(0, i * 8 + 7, 128, 1);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function crearSpriteNumero(num, colorFondo = '#d94336') {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 128;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, 128, 128);
+  g.beginPath();
+  g.arc(64, 64, 48, 0, Math.PI * 2);
+  g.fillStyle = '#fffaf0';
+  g.fill();
+  g.lineWidth = 10;
+  g.strokeStyle = colorFondo;
+  g.stroke();
+
+  g.fillStyle = '#0d2b45';
+  g.font = 'bold 62px "Rotulo", "Arial Narrow", sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(String(num), 64, 68);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: true });
+  const sp = new THREE.Sprite(mat);
+  sp.scale.set(3.2, 3.2, 1);
+  return sp;
+}
+
+// ---------- Olas animadas ----------
+function alturaOla(x, z, t) {
+  const esc = quieto ? 0.25 : 1.0;
+  return esc * (
+    Math.sin(x * 0.08 + t * 1.35) * 0.42 +
+    Math.cos(z * 0.065 + t * 1.05) * 0.34 +
+    Math.sin((x * 0.05 - z * 0.07) + t * 1.8) * 0.18
+  );
+}
+
+const texAgua = crearTexturaAgua();
+const geoMar = new THREE.PlaneGeometry(460, 460, 62, 62);
+geoMar.rotateX(-Math.PI / 2);
+const posMarBase = Float32Array.from(geoMar.attributes.position.array);
+
+const matMar = new THREE.MeshStandardMaterial({
+  map: texAgua,
+  color: 0x1ca3d4,
+  roughness: 0.24,
+  metalness: 0.18,
+  emissive: 0x052c44,
+  emissiveIntensity: 0.22,
+});
+const mallaMar = new THREE.Mesh(geoMar, matMar);
+mallaMar.receiveShadow = true;
+mundo.add(mallaMar);
+
+// ---------- Escenario costero: cabo rocoso, faro, pinos y gaviotas ----------
+function crearCaboRocoso() {
+  const g = new THREE.Group();
+
+  const matRoca = new THREE.MeshStandardMaterial({ color: 0xcbb692, roughness: 0.92, flatShading: true });
+  const matRocaOsc = new THREE.MeshStandardMaterial({ color: 0x9b8362, roughness: 0.95, flatShading: true });
+  const matVerde = new THREE.MeshStandardMaterial({ color: 0x2e6f40, roughness: 0.85, flatShading: true });
+  const matVerdeClaro = new THREE.MeshStandardMaterial({ color: 0x458b4e, roughness: 0.82, flatShading: true });
+
+  // Promontorio principal
+  const base1 = new THREE.Mesh(new THREE.CylinderGeometry(18, 30, 14, 9), matRoca);
+  base1.position.set(0, 4.5, 0);
+  base1.scale.set(1.5, 1, 1.0);
+  base1.receiveShadow = true;
+  base1.castShadow = true;
+  g.add(base1);
+
+  const loma = new THREE.Mesh(new THREE.CylinderGeometry(9, 17, 10, 8), matRocaOsc);
+  loma.position.set(-14, 10, 4);
+  loma.scale.set(1.2, 1, 0.9);
+  g.add(loma);
+
+  const playa = new THREE.Mesh(new THREE.CylinderGeometry(14, 24, 3, 10), new THREE.MeshStandardMaterial({ color: 0xf1deb5, roughness: 0.95, flatShading: true }));
+  playa.position.set(19, 0.6, -6);
+  playa.scale.set(1.1, 1, 0.85);
+  g.add(playa);
+
+  // Faro mediterráneo blanco con franjas rojas
+  const faro = new THREE.Group();
+  faro.position.set(-14, 15, 4);
+  const matBlanco = new THREE.MeshStandardMaterial({ color: 0xfffaf0, roughness: 0.6 });
+  const matRojo = new THREE.MeshStandardMaterial({ color: 0xd94336, roughness: 0.55 });
+  const torre = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 3.0, 13, 12), matBlanco);
+  torre.position.y = 6.5;
+  torre.castShadow = true;
+  faro.add(torre);
+  const franja = new THREE.Mesh(new THREE.CylinderGeometry(2.38, 2.66, 3.2, 12), matRojo);
+  franja.position.y = 6.8;
+  faro.add(franja);
+  const cupula = new THREE.Mesh(new THREE.ConeGeometry(2.5, 2.8, 12), matRojo);
+  cupula.position.y = 14.8;
+  faro.add(cupula);
+  const linterna = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.7, 1.7, 1.9, 10),
+    new THREE.MeshBasicMaterial({ color: 0xfff3b0 })
+  );
+  linterna.position.y = 13.0;
+  faro.add(linterna);
+  g.add(faro);
+
+  // Casita blanca con tejado terracota
+  const casa = new THREE.Mesh(new THREE.BoxGeometry(7, 4.4, 5.2), matBlanco);
+  casa.position.set(-6, 13.5, 3);
+  g.add(casa);
+  const tejado = new THREE.Mesh(new THREE.ConeGeometry(5.2, 2.6, 4), new THREE.MeshStandardMaterial({ color: 0xc25438, roughness: 0.85 }));
+  tejado.rotation.y = Math.PI / 4;
+  tejado.position.set(-6, 16.9, 3);
+  g.add(tejado);
+
+  // Cipreses y pinos mediterráneos
+  const arbolesPos = [
+    [6, 11, -3, 1.1], [10, 11, 2, 0.9], [1, 11.2, 7, 1.2],
+    [-22, 12.2, 2, 1.15], [-18, 12, -5, 0.95], [14, 7.5, -2, 0.85],
+    [-3, 11.2, -5, 1.0],
+  ];
+  arbolesPos.forEach(([x, y, z, s], i) => {
+    const copa = new THREE.Mesh(new THREE.ConeGeometry(1.6 * s, 5.2 * s, 6), i % 2 ? matVerde : matVerdeClaro);
+    copa.position.set(x, y + 2.2 * s, z);
+    copa.castShadow = true;
+    g.add(copa);
+  });
+
+  g.position.set(-88, -1, -108);
+  g.rotation.y = 0.55;
+  mundo.add(g);
+
+  // Islotes rocosos lejanos
+  const islotes = [
+    [102, -1.5, -92, 14, 8],
+    [118, -2, 22, 10, 6],
+    [-112, -2, 34, 12, 7],
+    [22, -2.5, -138, 18, 10],
+  ];
+  islotes.forEach(([x, y, z, r, h]) => {
+    const roca = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), matRoca);
+    roca.scale.set(1.3, h / r, 0.95);
+    roca.position.set(x, y, z);
+    mundo.add(roca);
+  });
+}
+crearCaboRocoso();
+
+// Nubes bajas suaves
+function crearNubes() {
+  const matNube = new THREE.MeshBasicMaterial({ color: 0xfffdf7, transparent: true, opacity: 0.72 });
+  const coords = [
+    [-65, 54, -140, 1.3], [35, 62, -155, 1.6], [115, 50, -110, 1.15],
+    [-125, 48, -30, 1.2], [135, 56, 40, 1.35], [-40, 60, 140, 1.4],
+  ];
+  const nubes = [];
+  coords.forEach(([x, y, z, s]) => {
+    const g = new THREE.Group();
+    const p1 = new THREE.Mesh(new THREE.SphereGeometry(8, 8, 6), matNube);
+    const p2 = new THREE.Mesh(new THREE.SphereGeometry(6.2, 8, 6), matNube);
+    const p3 = new THREE.Mesh(new THREE.SphereGeometry(5.8, 8, 6), matNube);
+    p1.scale.set(1.4, 0.55, 0.9);
+    p2.position.set(-7, -0.8, 1); p2.scale.set(1.2, 0.5, 0.85);
+    p3.position.set(7.5, -1, -1); p3.scale.set(1.2, 0.5, 0.85);
+    g.add(p1, p2, p3);
+    g.position.set(x, y, z);
+    g.scale.setScalar(s);
+    mundo.add(g);
+    nubes.push(g);
+  });
+  return nubes;
+}
+const nubes = crearNubes();
+
+// Gaviotas planeando
+const gaviotas = [];
+const matGaviota = new THREE.MeshBasicMaterial({ color: 0xfffdf5, side: THREE.DoubleSide });
+for (let i = 0; i < 7; i++) {
+  const grp = new THREE.Group();
+  const alaGeo = new THREE.BoxGeometry(1.7, 0.08, 0.45);
+  alaGeo.translate(0.85, 0, 0);
+  const alaDer = new THREE.Mesh(alaGeo, matGaviota);
+  const alaIzq = new THREE.Mesh(alaGeo, matGaviota);
+  alaIzq.rotation.y = Math.PI;
+  grp.add(alaDer, alaIzq);
+  const radio = 24 + i * 11;
+  const ang = (i / 7) * Math.PI * 2;
+  grp.userData = {
+    alaDer, alaIzq,
+    cx: (i % 2 === 0 ? -15 : 15),
+    cz: -28 + (i % 3) * 18,
+    radio,
+    altura: 15 + (i % 4) * 3.8,
+    vel: (i % 2 === 0 ? 1 : -1) * (0.14 + (i % 3) * 0.04),
+    fase: ang,
+  };
+  mundo.add(grp);
+  gaviotas.push(grp);
+}
+
+// ---------- El velero (crema y madera, con vela mayor y foque hinchados) ----------
+const texMadera = crearTexturaMadera();
+const matCrema = new THREE.MeshStandardMaterial({ color: 0xfff5e0, roughness: 0.35, metalness: 0.05 });
+const matNavy = new THREE.MeshStandardMaterial({ color: 0x163859, roughness: 0.4 });
+const matMadera = new THREE.MeshStandardMaterial({ map: texMadera, roughness: 0.65 });
+const matMastil = new THREE.MeshStandardMaterial({ color: 0xb78452, roughness: 0.6 });
+const matVela = new THREE.MeshStandardMaterial({
+  color: 0xfffcf4,
+  roughness: 0.55,
+  side: THREE.DoubleSide,
+  emissive: 0xffe8c2,
+  emissiveIntensity: 0.08,
+});
+const matBandaVela = new THREE.MeshStandardMaterial({ color: 0xd94336, roughness: 0.6, side: THREE.DoubleSide });
+
+const barco = new THREE.Group();
+const cuerpoBarco = new THREE.Group();
+barco.add(cuerpoBarco);
+
+// Casco estilizado (proa hacia -Z)
+const formaCasco = new THREE.Shape();
+formaCasco.moveTo(0, 3.6);           // proa
+formaCasco.quadraticCurveTo(1.75, 1.5, 1.55, -2.4);
+formaCasco.quadraticCurveTo(1.25, -3.15, 0, -3.15); // popa
+formaCasco.quadraticCurveTo(-1.25, -3.15, -1.55, -2.4);
+formaCasco.quadraticCurveTo(-1.75, 1.5, 0, 3.6);
+
+const geoCasco = new THREE.ExtrudeGeometry(formaCasco, {
+  depth: 1.05,
+  bevelEnabled: true,
+  bevelThickness: 0.22,
+  bevelSize: 0.14,
+  bevelSegments: 2,
+});
+geoCasco.rotateX(Math.PI / 2); // Y apunta arriba, proa en -Z? Wait: rotateX(PI/2) maps +Y shape -> +Z. Let's rotateY(PI) so proa points -Z!
+geoCasco.rotateY(Math.PI);
+const casco = new THREE.Mesh(geoCasco, matCrema);
+casco.position.y = 0.85;
+casco.castShadow = true;
+casco.receiveShadow = true;
+cuerpoBarco.add(casco);
+
+// Franja marina de línea de flotación
+const franjaCasco = new THREE.Mesh(geoCasco, matNavy);
+franjaCasco.scale.set(1.03, 0.36, 1.01);
+franjaCasco.position.y = 0.2;
+cuerpoBarco.add(franjaCasco);
+
+// Cubierta de madera
+const cubierta = new THREE.Mesh(new THREE.ExtrudeGeometry(formaCasco, { depth: 0.14, bevelEnabled: false }), matMadera);
+cubierta.geometry.rotateX(Math.PI / 2);
+cubierta.geometry.rotateY(Math.PI);
+cubierta.scale.set(0.87, 1, 0.88);
+cubierta.position.y = 0.92;
+cubierta.receiveShadow = true;
+cuerpoBarco.add(cubierta);
+
+// Bañera / banco interior
+const cabina = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.45, 2.0), matCrema);
+cabina.position.set(0, 1.02, -0.5);
+cabina.castShadow = true;
+cuerpoBarco.add(cabina);
+
+// Bauprés
+const baupres = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 2.2, 8), matMastil);
+baupres.rotation.x = Math.PI / 2 - 0.12;
+baupres.position.set(0, 0.98, -3.7);
+cuerpoBarco.add(baupres);
+
+// Timón (gira visiblemente)
+const grupoTimon = new THREE.Group();
+grupoTimon.position.set(0, 0.5, 3.0);
+const palaTimon = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.15, 0.65), matMadera);
+palaTimon.position.set(0, -0.35, 0.25);
+const cana = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.25, 6), matMastil);
+cana.rotation.x = Math.PI / 2;
+cana.position.set(0, 0.62, -0.45);
+grupoTimon.add(palaTimon, cana);
+cuerpoBarco.add(grupoTimon);
+
+// Mástil
+const mastil = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.13, 8.6, 10), matMastil);
+mastil.position.set(0, 4.9, -0.55);
+mastil.castShadow = true;
+cuerpoBarco.add(mastil);
+
+// Botavara + vela mayor (pivota alrededor del mástil)
+const grupoVelaMayor = new THREE.Group();
+grupoVelaMayor.position.set(0, 1.9, -0.55);
+
+const botavara = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.075, 4.0, 8), matMastil);
+botavara.rotation.x = Math.PI / 2;
+botavara.position.set(0, 0, 2.0);
+botavara.castShadow = true;
+grupoVelaMayor.add(botavara);
+
+// Geometría de vela triangular con panza (curvada dinámicamente)
+function crearGeoVela(ancho, alto, segX = 8, segY = 10) {
+  const geo = new THREE.PlaneGeometry(ancho, alto, segX, segY);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const u = (pos.getX(i) + ancho / 2) / ancho; // 0 en mástil, 1 en puño
+    const v = (pos.getY(i) + alto / 2) / alto;   // 0 abajo, 1 arriba
+    const largoFila = (1 - v) * ancho;
+    pos.setX(i, u * largoFila);
+    pos.setY(i, v * alto);
+    pos.setZ(i, 0);
+  }
+  geo.rotateY(-Math.PI / 2); // plano YZ hacia +Z
+  geo.computeVertexNormals();
+  return geo;
+}
+
+const geoVelaMayor = crearGeoVela(3.85, 6.7);
+const velaMayorBase = Float32Array.from(geoVelaMayor.attributes.position.array);
+const velaMayor = new THREE.Mesh(geoVelaMayor, matVela);
+velaMayor.castShadow = true;
+grupoVelaMayor.add(velaMayor);
+
+// Franja roja náutica en la vela mayor
+const banda = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.55, 2.55), matBandaVela);
+banda.position.set(0, 2.0, 1.3);
+grupoVelaMayor.add(banda);
+
+cuerpoBarco.add(grupoVelaMayor);
+
+// Foque (vela delantera triangular)
+const grupoFoque = new THREE.Group();
+grupoFoque.position.set(0, 1.35, -3.95);
+const geoFoque = new THREE.PlaneGeometry(2.6, 5.8, 6, 8);
+const posF = geoFoque.attributes.position;
+for (let i = 0; i < posF.count; i++) {
+  const u = (posF.getX(i) + 1.3) / 2.6;
+  const v = (posF.getY(i) + 2.9) / 5.8;
+  const z = u * (1 - v) * 3.15;
+  const y = v * 5.8;
+  posF.setXYZ(i, 0, y, z);
+}
+geoFoque.computeVertexNormals();
+const foqueBase = Float32Array.from(geoFoque.attributes.position.array);
+const foque = new THREE.Mesh(geoFoque, matVela);
+foque.castShadow = true;
+grupoFoque.add(foque);
+cuerpoBarco.add(grupoFoque);
+
+// Catavientos / gallardete rojo en la punta del mástil
+const grupoGallardete = new THREE.Group();
+grupoGallardete.position.set(0, 9.25, -0.55);
+const gallardete = new THREE.Mesh(new THREE.ConeGeometry(0.22, 1.35, 4), matBandaVela);
+gallardete.rotation.x = Math.PI / 2;
+gallardete.position.z = 0.65;
+grupoGallardete.add(gallardete);
+cuerpoBarco.add(grupoGallardete);
+
+mundo.add(barco);
+
+// Flecha guía discreta en el agua frente a la proa apuntando a la siguiente boya
+const guiaProa = new THREE.Group();
+const flechaGuia = new THREE.Mesh(
+  new THREE.ConeGeometry(0.55, 1.5, 4),
+  new THREE.MeshBasicMaterial({ color: 0xf7c948, transparent: true, opacity: 0.9 })
+);
+flechaGuia.rotation.x = -Math.PI / 2;
+flechaGuia.position.set(0, 0.35, -6.2);
+guiaProa.add(flechaGuia);
+mundo.add(guiaProa);
+
+// ---------- 6 Boyas numeradas rojas y blancas ----------
+const RADIO_RODEO = 8.2;
+const PUNTOS_BOYAS = [
+  { x: 18,  z: -34 }, // 1: ceñida/través rápido saliendo
+  { x: 52,  z: -52 }, // 2: hacia mar abierto derecha
+  { x: 38,  z: -94 }, // 3: norte largo
+  { x: -24, z: -86 }, // 4: rumbo hacia el faro
+  { x: -46, z: -38 }, // 5: bajada por barlovento
+  { x: -6,  z: -6  }, // 6: sprint final a meta
+];
+
+const boyas = [];
+const matBoyaRoja = new THREE.MeshStandardMaterial({ color: 0xd94336, roughness: 0.42 });
+const matBoyaBlanca = new THREE.MeshStandardMaterial({ color: 0xfffaf0, roughness: 0.42 });
+const matBoyaOsc = new THREE.MeshStandardMaterial({ color: 0x1a344d, roughness: 0.7 });
+
+PUNTOS_BOYAS.forEach((pt, idx) => {
+  const g = new THREE.Group();
+  g.position.set(pt.x, 0, pt.z);
+
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.7, 0.55, 14), matBoyaOsc);
+  collar.position.y = 0.05;
+  g.add(collar);
+
+  const cuerpoBajo = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.5, 1.0, 14), matBoyaBlanca);
+  cuerpoBajo.position.y = 0.75;
+  cuerpoBajo.castShadow = true;
+  g.add(cuerpoBajo);
+
+  const cuerpoMedio = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.32, 0.95, 14), matBoyaRoja);
+  cuerpoMedio.position.y = 1.65;
+  cuerpoMedio.castShadow = true;
+  g.add(cuerpoMedio);
+
+  const punta = new THREE.Mesh(new THREE.ConeGeometry(0.92, 1.35, 14), matBoyaBlanca);
+  punta.position.y = 2.7;
+  punta.castShadow = true;
+  g.add(punta);
+
+  const asta = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.2, 6), matBoyaOsc);
+  asta.position.y = 3.9;
+  g.add(asta);
+
+  const bandera = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.4, 0.8),
+    new THREE.MeshBasicMaterial({ color: idx === 5 ? 0xf0b429 : 0xd94336, side: THREE.DoubleSide })
+  );
+  bandera.position.set(0.7, 4.55, 0);
+  g.add(bandera);
+
+  const numero = crearSpriteNumero(idx + 1, idx === 5 ? '#f0b429' : '#d94336');
+  numero.position.y = 6.9;
+  g.add(numero);
+
+  // Aro flotante de objetivo (visible solo en la boya activa)
+  const aroMat = new THREE.MeshBasicMaterial({
+    color: 0xf7c948,
+    transparent: true,
+    opacity: 0.78,
+    side: THREE.DoubleSide,
+  });
+  const aro = new THREE.Mesh(new THREE.RingGeometry(RADIO_RODEO - 0.55, RADIO_RODEO + 0.15, 36), aroMat);
+  aro.rotation.x = -Math.PI / 2;
+  aro.position.y = 0.28;
+  aro.visible = false;
+  g.add(aro);
+
+  // Haz vertical translúcido para ver la boya activa desde lejos
+  const hazMat = new THREE.MeshBasicMaterial({
+    color: 0xffe07d,
+    transparent: true,
+    opacity: 0.16,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const haz = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 2.2, 34, 16, 1, true), hazMat);
+  haz.position.y = 17;
+  haz.visible = false;
+  g.add(haz);
+
+  mundo.add(g);
+  boyas.push({ g, aro, haz, bandera, numero, x: pt.x, z: pt.z, hecha: false });
+});
+
+// Crear puntos HUD de las 6 boyas
+hudDots.innerHTML = PUNTOS_BOYAS.map((_, i) => `<span class="boya-dot" data-i="${i}"></span>`).join('');
+const dotEls = [...hudDots.querySelectorAll('.boya-dot')];
+
+// ---------- Estela de espuma y chispas al rodear ----------
+const MAX_ESPUMA = 90;
+const geoEspuma = new THREE.CircleGeometry(0.6, 8);
+geoEspuma.rotateX(-Math.PI / 2);
+const espumas = [];
+for (let i = 0; i < MAX_ESPUMA; i++) {
+  const mat = new THREE.MeshBasicMaterial({ color: 0xf5fcff, transparent: true, opacity: 0, depthWrite: false });
+  const m = new THREE.Mesh(geoEspuma, mat);
+  m.visible = false;
+  mundo.add(m);
+  espumas.push({ m, vida: 0, maxVida: 1, vx: 0, vz: 0, escala0: 0.5 });
+}
+let idxEspuma = 0;
+let relojEspuma = 0;
+function soltarEspuma(x, z, vx = 0, vz = 0, escala0 = 0.65, maxVida = 1.6) {
+  const p = espumas[idxEspuma++ % MAX_ESPUMA];
+  p.vida = maxVida;
+  p.maxVida = maxVida;
+  p.vx = vx;
+  p.vz = vz;
+  p.escala0 = escala0;
+  p.m.position.set(x, alturaOla(x, z, tiempoTotal) + 0.16, z);
+  p.m.scale.setScalar(escala0);
+  p.m.material.opacity = 0.72;
+  p.m.visible = true;
+}
+
+const MAX_CHISPAS = 42;
+const geoChispa = new THREE.OctahedronGeometry(0.32, 0);
+const chispas = [];
+for (let i = 0; i < MAX_CHISPAS; i++) {
+  const mat = new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xffe478 : 0xffffff, transparent: true, opacity: 0 });
+  const m = new THREE.Mesh(geoChispa, mat);
+  m.visible = false;
+  mundo.add(m);
+  chispas.push({ m, vida: 0, maxVida: 0.9, vx: 0, vy: 0, vz: 0 });
+}
+function estallarChispas(x, y, z) {
+  if (quieto) return;
+  chispas.forEach((c, i) => {
+    const a = (i / MAX_CHISPAS) * Math.PI * 2 + Math.random() * 0.4;
+    const sp = 5 + Math.random() * 10;
+    c.vx = Math.cos(a) * sp;
+    c.vz = Math.sin(a) * sp;
+    c.vy = 6 + Math.random() * 9;
+    c.vida = 0.7 + Math.random() * 0.45;
+    c.maxVida = c.vida;
+    c.m.position.set(x, y + 2.2, z);
+    c.m.material.opacity = 1;
+    c.m.visible = true;
+  });
+}
+
+// ---------- Sonidos náuticos ----------
+function sonarCampanaBoya(num) {
+  // Campana de latón con parciales armónicos + subida alegre
+  const base = 523.25 * Math.pow(1.06, num - 1);
+  nota(base, { d: 0.65, tipo: 'sine', vol: 0.16 });
+  nota(base * 2.0, { d: 0.45, tipo: 'triangle', vol: 0.08 });
+  nota(base * 3.01, { d: 0.3, tipo: 'sine', vol: 0.05 });
+}
+function sonarMeta() {
+  acorde([523.25, 659.25, 783.99, 1046.5], { d: 0.55, tipo: 'triangle', vol: 0.14, paso: 0.09 });
+  nota(1046.5, { d: 0.9, tipo: 'sine', vol: 0.1, en: 0.35 });
+}
+function sonarBrisa() {
+  ruido({ d: 0.22, f: 1100, vol: 0.08, q: 1.2 });
+}
+
+// ---------- Estado del juego ----------
+const estado = {
+  modo: 'inicio', // 'inicio' | 'jugando' | 'fin'
+  x: 0,
+  z: 22,
+  rumbo: 0,       // 0 = mirando hacia -Z (norte)
+  vel: 0,
+  velGiro: 0,
+  escora: 0,
+  anguloVela: 0.35,
+  vientoAng: 2.35, // dirección HACIA la que sopla el viento (2.35 rad ≈ suroeste→noreste diagonal amigable)
+  boyaIdx: 0,
+  tiempo: 0,
+  impulsoTimer: 0,
+  eficiencia: 1,
+};
+
+const teclas = { izq: false, der: false, arriba: false, abajo: false };
+let arrastreActivo = false;
+let arrastreInicioX = 0;
+let timonArrastre = 0;
+
+function actualizarBoyasUI() {
+  hudBoya.textContent = `${estado.boyaIdx} / ${boyas.length}`;
+  boyas.forEach((b, i) => {
+    const activa = estado.modo === 'jugando' && i === estado.boyaIdx;
+    b.aro.visible = activa;
+    b.haz.visible = activa;
+    dotEls[i].classList.toggle('hecha', b.hecha);
+    dotEls[i].classList.toggle('activa', activa);
+  });
+}
+
+function reiniciarEstado(nuevoModo = 'jugando') {
+  estado.modo = nuevoModo;
+  estado.x = 0;
+  estado.z = 22;
+  estado.rumbo = 0.12;
+  estado.vel = nuevoModo === 'jugando' ? 6.5 : 0;
+  estado.velGiro = 0;
+  estado.escora = 0;
+  estado.boyaIdx = 0;
+  estado.tiempo = 0;
+  estado.impulsoTimer = 0;
+  estado.vientoAng = 2.35; // brisa agradable del SE/SO
+  boyas.forEach((b) => { b.hecha = false; });
+  espumas.forEach((e) => { e.vida = 0; e.m.visible = false; });
+  hudTiempo.textContent = '00:00.0';
+  actualizarBoyasUI();
+}
+
+function empezarPartida() {
+  cartelInicio.hidden = true;
+  cartelFin.hidden = true;
+  btnReiniciar.hidden = false;
+  reiniciarEstado('jugando');
+  sonarBrisa();
+  nota(440, { d: 0.18, tipo: 'triangle', vol: 0.11, a: 660 });
+  avisar('¡Buen viento!');
+}
+
+function terminarPartida() {
+  estado.modo = 'fin';
+  btnReiniciar.hidden = true;
+  actualizarBoyasUI();
+  sonarMeta();
+
+  const esRecord = !(typeof mejorSeg === 'number' && mejorSeg > 0 && estado.tiempo >= mejorSeg);
+  if (esRecord) {
+    mejorSeg = estado.tiempo;
+    guarda(CLAVE_MEJOR, Number(mejorSeg.toFixed(2)));
+    marca(SLUG, `Mejor: ${formatearTiempo(mejorSeg)}`);
+  } else {
+    marca(SLUG, `Mejor: ${formatearTiempo(mejorSeg)}`);
+  }
+  actualizarRecordUI();
+
+  finTiempo.textContent = formatearTiempo(estado.tiempo);
+  finMejor.textContent = formatearTiempo(mejorSeg);
+  badgeRecord.hidden = !esRecord;
+  cartelFin.hidden = false;
+  btnOtra.focus();
+}
+
+// ---------- Controles: teclado + ratón/táctil ----------
+addEventListener('keydown', (e) => {
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) {
+    e.preventDefault();
+  }
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') teclas.izq = true;
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') teclas.der = true;
+  if (e.code === 'ArrowUp' || e.code === 'KeyW') {
+    if (!teclas.arriba && estado.modo === 'jugando') sonarBrisa();
+    teclas.arriba = true;
+  }
+  if (e.code === 'ArrowDown' || e.code === 'KeyS') teclas.abajo = true;
+
+  if ((e.code === 'Space' || e.code === 'Enter') && estado.modo === 'inicio') {
+    empezarPartida();
+  } else if ((e.code === 'Space' || e.code === 'Enter') && estado.modo === 'fin') {
+    empezarPartida();
+  } else if (e.code === 'KeyR' && estado.modo === 'jugando') {
+    empezarPartida();
+  }
+});
+
+addEventListener('keyup', (e) => {
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') teclas.izq = false;
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') teclas.der = false;
+  if (e.code === 'ArrowUp' || e.code === 'KeyW') teclas.arriba = false;
+  if (e.code === 'ArrowDown' || e.code === 'KeyS') teclas.abajo = false;
+});
+
+lienzo.addEventListener('pointerdown', (e) => {
+  if (estado.modo !== 'jugando') return;
+  arrastreActivo = true;
+  arrastreInicioX = e.clientX;
+  timonArrastre = 0;
+  lienzo.setPointerCapture?.(e.pointerId);
+});
+lienzo.addEventListener('pointermove', (e) => {
+  if (!arrastreActivo || estado.modo !== 'jugando') return;
+  const dx = e.clientX - arrastreInicioX;
+  timonArrastre = lim(dx / 90, -1, 1);
+});
+const soltarArrastre = () => {
+  arrastreActivo = false;
+  timonArrastre = 0;
+};
+lienzo.addEventListener('pointerup', soltarArrastre);
+lienzo.addEventListener('pointercancel', soltarArrastre);
+
+btnEmpezar.addEventListener('click', empezarPartida);
+btnOtra.addEventListener('click', empezarPartida);
+btnReiniciar.addEventListener('click', empezarPartida);
+
+// ---------- Deformación suave de velas ----------
+function deformarVela(geo, base, hinchazon, lado) {
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const bx = base[i * 3];
+    const by = base[i * 3 + 1];
+    const bz = base[i * 3 + 2];
+    const panza = Math.sin(lim(bz / 3.8, 0, 1) * Math.PI) * Math.sin(lim(by / 6.7, 0, 1) * Math.PI);
+    pos.setX(i, bx + lado * panza * hinchazon);
+  }
+  pos.needsUpdate = true;
+  geo.computeVertexNormals();
+}
+
+// ---------- Bucle principal ----------
+let tiempoTotal = 0;
+const objetivoCam = new THREE.Vector3();
+const posCamDeseada = new THREE.Vector3();
+
+// Estado inicial visual bonito
+reiniciarEstado('inicio');
+cartelInicio.hidden = false;
+
+bucle((dt) => {
+  tiempoTotal += dt;
+
+  // Animar textura y vértices del mar
+  texAgua.offset.x = (tiempoTotal * 0.025) % 1;
+  texAgua.offset.y = (tiempoTotal * 0.018) % 1;
+  const posMar = geoMar.attributes.position;
+  for (let i = 0; i < posMar.count; i++) {
+    const x = posMarBase[i * 3];
+    const z = posMarBase[i * 3 + 2];
+    posMar.setY(i, alturaOla(x, z, tiempoTotal));
+  }
+  posMar.needsUpdate = true;
+  geoMar.computeVertexNormals();
+
+  // Nubes muy suaves
+  nubes.forEach((n, i) => {
+    n.position.x += dt * (0.4 + (i % 3) * 0.15);
+    if (n.position.x > 165) n.position.x = -165;
+  });
+
+  // Gaviotas planeando
+  gaviotas.forEach((gv) => {
+    const d = gv.userData;
+    const a = d.fase + tiempoTotal * d.vel;
+    const nx = d.cx + Math.cos(a) * d.radio;
+    const nz = d.cz + Math.sin(a) * d.radio;
+    const tx = d.cx + Math.cos(a + d.vel * 0.1) * d.radio;
+    const tz = d.cz + Math.sin(a + d.vel * 0.1) * d.radio;
+    gv.position.set(nx, d.altura + Math.sin(tiempoTotal * 1.4 + d.fase) * 0.9, nz);
+    gv.lookAt(tx, gv.position.y, tz);
+    const aleteo = quieto ? 0.1 : Math.sin(tiempoTotal * 4.5 + d.fase * 2) * 0.38;
+    d.alaDer.rotation.z = aleteo;
+    d.alaIzq.rotation.z = -aleteo;
+  });
+
+  // Animar boyas sobre las olas
+  boyas.forEach((b, i) => {
+    const h = alturaOla(b.x, b.z, tiempoTotal);
+    b.g.position.y = h;
+    b.g.rotation.z = Math.sin(tiempoTotal * 1.8 + i) * (quieto ? 0.02 : 0.085);
+    b.g.rotation.x = Math.cos(tiempoTotal * 1.5 + i * 1.3) * (quieto ? 0.02 : 0.07);
+    b.bandera.rotation.y = Math.sin(tiempoTotal * 5 + i) * 0.22 - estado.vientoAng + Math.PI / 2;
+    if (b.aro.visible) {
+      const pulso = 1 + Math.sin(tiempoTotal * 4.2) * 0.07;
+      b.aro.scale.setScalar(pulso);
+      b.aro.material.opacity = 0.55 + Math.sin(tiempoTotal * 4.2) * 0.25;
+      b.numero.scale.setScalar(3.35 + Math.sin(tiempoTotal * 3.8) * 0.25);
+    } else {
+      b.numero.scale.setScalar(3.0);
+    }
+  });
+
+  // ---------- Física de navegación ----------
+  // Dirección de movimiento del barco cuando rumbo = 0 es -Z
+  const dirBarcoX = -Math.sin(estado.rumbo);
+  const dirBarcoZ = -Math.cos(estado.rumbo);
+  // Vector hacia donde sopla el viento
+  const vX = Math.sin(estado.vientoAng);
+  const vZ = Math.cos(estado.vientoAng);
+
+  // Ángulo entre el rumbo del barco y el viento (0 = viento en popa, PI = viento en contra)
+  const cosAng = lim(dirBarcoX * vX + dirBarcoZ * vZ, -1, 1);
+  const angRelViento = Math.acos(cosAng);
+  // Rendimiento por punto de vela: máximo en través/largo, mínimo navegable en ceñida
+  const perf = angRelViento < 0.85
+    ? 0.92 + (angRelViento / 0.85) * 0.16          // popa → largo
+    : angRelViento < 2.2
+      ? 1.18 - Math.abs(angRelViento - 1.52) * 0.18 // través (¡lo más rápido!)
+      : 0.62 + (Math.PI - angRelViento) * 0.35;     // ceñida suave, nunca parado
+  estado.eficiencia = lim(perf, 0.58, 1.22);
+
+  if (estado.modo === 'jugando') {
+    estado.tiempo += dt;
+    hudTiempo.textContent = formatearTiempo(estado.tiempo);
+
+    // Leve rol de brisa orgánica
+    estado.vientoAng = 2.35 + Math.sin(tiempoTotal * 0.08) * 0.14;
+
+    const entradaGiro = (teclas.izq ? 1 : 0) - (teclas.der ? 1 : 0) - timonArrastre;
+    const giroObjetivo = lim(entradaGiro, -1, 1) * (teclas.abajo ? 2.15 : 1.75);
+    estado.velGiro += (giroObjetivo - estado.velGiro) * Math.min(1, dt * 7.5);
+    estado.rumbo = normalizaAng(estado.rumbo + estado.velGiro * dt);
+
+    if (estado.impulsoTimer > 0) estado.impulsoTimer = Math.max(0, estado.impulsoTimer - dt);
+
+    const trimBoost = teclas.arriba ? 1.26 : teclas.abajo ? 0.58 : 1.0;
+    const boostBoya = estado.impulsoTimer > 0 ? 1.22 : 1.0;
+    const velObjetivo = 14.2 * estado.eficiencia * trimBoost * boostBoya;
+    estado.vel += (velObjetivo - estado.vel) * Math.min(1, dt * 2.8);
+
+    const nx = -Math.sin(estado.rumbo);
+    const nz = -Math.cos(estado.rumbo);
+    estado.x = lim(estado.x + nx * estado.vel * dt, -110, 110);
+    estado.z = lim(estado.z + nz * estado.vel * dt, -135, 65);
+
+    // Comprobar si rodea la boya activa
+    const obj = boyas[estado.boyaIdx];
+    if (obj) {
+      const dist = Math.hypot(estado.x - obj.x, estado.z - obj.z);
+      hudDistancia.textContent = `${Math.round(dist)} m`;
+      if (dist <= RADIO_RODEO) {
+        obj.hecha = true;
+        estallarChispas(obj.x, obj.g.position.y, obj.z);
+        sonarCampanaBoya(estado.boyaIdx + 1);
+        estado.impulsoTimer = 1.65;
+        estado.boyaIdx++;
+        actualizarBoyasUI();
+        if (estado.boyaIdx >= boyas.length) {
+          terminarPartida();
+        } else {
+          avisar(estado.boyaIdx === boyas.length - 1 ? '¡Última boya!' : `¡Boya ${estado.boyaIdx}!`);
+        }
+      }
+    }
+
+    // Estela de espuma blanca en popa y proa
+    relojEspuma += dt;
+    const ritmo = teclas.arriba ? 0.045 : 0.075;
+    if (relojEspuma >= ritmo && estado.vel > 3.5) {
+      relojEspuma = 0;
+      const popaX = estado.x - nx * 3.1;
+      const popaZ = estado.z - nz * 3.1;
+      const latX = Math.cos(estado.rumbo);
+      const latZ = -Math.sin(estado.rumbo);
+      soltarEspuma(popaX + (Math.random() - 0.5) * 0.9, popaZ + (Math.random() - 0.5) * 0.9, 0, 0, 0.55 + Math.random() * 0.25, 1.5);
+      if (estado.vel > 12) {
+        soltarEspuma(estado.x + nx * 2.2 + latX * 1.15, estado.z + nz * 2.2 + latZ * 1.15, latX * 0.7, latZ * 0.7, 0.38, 0.85);
+        soltarEspuma(estado.x + nx * 2.2 - latX * 1.15, estado.z + nz * 2.2 - latZ * 1.15, -latX * 0.7, -latZ * 0.7, 0.38, 0.85);
+      }
+    }
+  } else {
+    // Flotación suave en la pantalla de inicio / meta
+    estado.rumbo = 0.12 + Math.sin(tiempoTotal * 0.35) * 0.08;
+    hudDistancia.textContent = estado.modo === 'fin' ? 'Meta' : '— m';
+  }
+
+  // ---------- Actualizar modelo del velero ----------
+  const olaBarco = alturaOla(estado.x, estado.z, tiempoTotal);
+  barco.position.set(estado.x, olaBarco, estado.z);
+  barco.rotation.y = estado.rumbo;
+
+  // Escora según viento lateral y velocidad
+  const derBarcoX = Math.cos(estado.rumbo);
+  const derBarcoZ = -Math.sin(estado.rumbo);
+  const vientoLateral = vX * derBarcoX + vZ * derBarcoZ; // >0: el viento empuja hacia estribor (+X)
+  const escoraObj = lim(-vientoLateral * (estado.modo === 'jugando' ? 0.22 : 0.08) + estado.velGiro * 0.08, -0.32, 0.32);
+  estado.escora += (escoraObj - estado.escora) * Math.min(1, dt * 4.5);
+  cuerpoBarco.rotation.z = estado.escora;
+  cuerpoBarco.rotation.x = Math.sin(tiempoTotal * 1.6) * (quieto ? 0.01 : 0.04) + (estado.impulsoTimer > 0 ? 0.04 : 0);
+
+  // Timón gira al contrario del viraje
+  grupoTimon.rotation.y = lim(-estado.velGiro * 0.38, -0.65, 0.65);
+
+  // Ángulo automático de la vela según el viento relativo
+  const signoLado = vientoLateral >= 0 ? 1 : -1;
+  const apertura = lim(0.2 + (1 - (angRelViento / Math.PI)) * 0.92, 0.18, 1.08);
+  const velVelaObj = signoLado * apertura;
+  estado.anguloVela += (velVelaObj - estado.anguloVela) * Math.min(1, dt * 5.0);
+  grupoVelaMayor.rotation.y = estado.anguloVela;
+  grupoFoque.rotation.y = estado.anguloVela * 0.78;
+
+  const hinchazon = 0.28 + (teclas.arriba ? 0.24 : 0) + Math.sin(tiempoTotal * 3.8) * 0.04;
+  deformarVela(geoVelaMayor, velaMayorBase, hinchazon, signoLado);
+  deformarVela(geoFoque, foqueBase, hinchazon * 0.75, signoLado);
+
+  // Gallardete del mástil apunta hacia dónde va el viento
+  grupoGallardete.rotation.y = normalizaAng(estado.vientoAng - estado.rumbo);
+
+  // Flecha guía sobre el agua hacia la boya activa
+  const boyaObj = boyas[estado.boyaIdx];
+  if (estado.modo === 'jugando' && boyaObj) {
+    guiaProa.visible = true;
+    guiaProa.position.set(estado.x, olaBarco + 0.15, estado.z);
+    const angBoya = Math.atan2(-(boyaObj.x - estado.x), -(boyaObj.z - estado.z));
+    guiaProa.rotation.y = angBoya;
+  } else {
+    guiaProa.visible = false;
+  }
+
+  // ---------- Actualizar brújula HUD ----------
+  const angRelDeg = (wx, wz) => {
+    const f = wx * dirBarcoX + wz * dirBarcoZ;
+    const r = wx * derBarcoX + wz * derBarcoZ;
+    return (Math.atan2(r, f) * 180) / Math.PI;
+  };
+  agujaViento.setAttribute('transform', `rotate(${angRelDeg(vX, vZ).toFixed(1)} 32 32)`);
+  if (boyaObj) {
+    const relBoyaDeg = angRelDeg(boyaObj.x - estado.x, boyaObj.z - estado.z);
+    agujaBoya.setAttribute('transform', `rotate(${relBoyaDeg.toFixed(1)} 32 32)`);
+    agujaBoya.style.opacity = '1';
+  } else {
+    agujaBoya.style.opacity = '0.2';
+  }
+  hudEficiencia.textContent = `${Math.round(estado.eficiencia * 100)}%`;
+  hudNudos.textContent = `${(estado.vel * 0.65).toFixed(1)} kn`;
+
+  // ---------- Actualizar espuma y chispas ----------
+  for (let i = 0; i < espumas.length; i++) {
+    const p = espumas[i];
+    if (p.vida <= 0) continue;
+    p.vida -= dt;
+    if (p.vida <= 0) {
+      p.m.visible = false;
+      continue;
+    }
+    const k = p.vida / p.maxVida;
+    p.m.position.x += p.vx * dt;
+    p.m.position.z += p.vz * dt;
+    p.m.position.y = alturaOla(p.m.position.x, p.m.position.z, tiempoTotal) + 0.14;
+    p.m.scale.setScalar(p.escala0 + (1 - k) * 1.45);
+    p.m.material.opacity = k * 0.62;
+  }
+
+  for (let i = 0; i < chispas.length; i++) {
+    const c = chispas[i];
+    if (c.vida <= 0) continue;
+    c.vida -= dt;
+    if (c.vida <= 0) {
+      c.m.visible = false;
+      continue;
+    }
+    c.vy -= 14 * dt;
+    c.m.position.x += c.vx * dt;
+    c.m.position.y += c.vy * dt;
+    c.m.position.z += c.vz * dt;
+    c.m.rotation.x += dt * 6;
+    c.m.rotation.y += dt * 4;
+    c.m.material.opacity = c.vida / c.maxVida;
+  }
+
+  // ---------- Cámara ----------
+  if (estado.modo === 'inicio') {
+    const orb = tiempoTotal * 0.18;
+    posCamDeseada.set(
+      estado.x + Math.sin(orb) * 20,
+      9.5,
+      estado.z + Math.cos(orb) * 20
+    );
+    objetivoCam.set(estado.x, 3.0, estado.z - 6);
+  } else if (estado.modo === 'fin') {
+    const orb = tiempoTotal * 0.25;
+    posCamDeseada.set(
+      estado.x + Math.sin(orb) * 18,
+      10,
+      estado.z + Math.cos(orb) * 18
+    );
+    objetivoCam.set(estado.x, 3.2, estado.z);
+  } else {
+    const nx = -Math.sin(estado.rumbo);
+    const nz = -Math.cos(estado.rumbo);
+    posCamDeseada.set(
+      estado.x - nx * 19.5,
+      10.8,
+      estado.z - nz * 19.5
+    );
+    objetivoCam.set(
+      estado.x + nx * 10,
+      2.6,
+      estado.z + nz * 10
+    );
+  }
+  const suave = quieto ? 1 : Math.min(1, dt * 4.2);
+  camara.position.lerp(posCamDeseada, suave);
+  camara.lookAt(objetivoCam);
+});
+</script>
+<script src="/catalogo/shared/pieza.js" data-pos="abajo-izquierda"></script>
+</body>
+</html>

@@ -1,0 +1,831 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>La rana</title>
+<meta name="description" content="Lanza diez fichas de latón al mueble de madera y cuela en la boca de la rana, el molinillo o los puentes. Un juego tradicional en 3D.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/catalogo/shared/pieza.css">
+<style>
+  @font-face { font-family: "Fraunces"; src: url("/catalogo/shared/fonts/young-serif.woff2") format("woff2"); font-display: swap; }
+  @font-face { font-family: "Rotulo"; src: url("/catalogo/shared/fonts/sofia-sans-condensed.woff2") format("woff2"); font-weight: 1 1000; font-display: swap; }
+  :root {
+    --cielo-arriba: #2b4560;
+    --cielo-medio: #c96e4b;
+    --cielo-abajo: #f3c47b;
+    --madera: #2d180e;
+    --crema: #fff6e2;
+    --laton: #e8b84b;
+    --laton-osc: #8f6318;
+    --verde: #266a44;
+    --rojo: #b9382a;
+  }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font: 600 19px/1.35 "Rotulo", "Arial Narrow", sans-serif;
+    color: var(--crema);
+    background: linear-gradient(180deg, var(--cielo-arriba) 0%, var(--cielo-medio) 48%, var(--cielo-abajo) 82%, #7d4329 100%);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #mesa { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  #mesa:active { cursor: grabbing; }
+
+  #hud {
+    position: fixed;
+    top: max(14px, env(safe-area-inset-top));
+    left: max(16px, env(safe-area-inset-left));
+    right: max(16px, env(safe-area-inset-right));
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    pointer-events: none;
+    z-index: 4;
+  }
+  .placa {
+    background: rgba(30, 16, 10, 0.78);
+    border: 2px solid rgba(232, 184, 75, 0.65);
+    padding: 8px 16px;
+    backdrop-filter: blur(4px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+  }
+  .placa small { display: block; font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: #f2d28b; }
+  .placa strong { font: 400 clamp(28px, 5vw, 44px)/1 "Fraunces", Georgia, serif; color: var(--crema); }
+  #fichas { display: flex; gap: 5px; margin-top: 6px; flex-wrap: wrap; max-width: 170px; }
+  .ficha-dot {
+    width: 13px; height: 13px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #ffe69a, var(--laton) 60%, var(--laton-osc));
+    box-shadow: 0 1px 2px rgba(0,0,0,.5);
+    transition: transform .2s, opacity .2s;
+  }
+  .ficha-dot.gastada { opacity: 0.2; transform: scale(0.75); }
+
+  #grito {
+    position: fixed;
+    top: 22%;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font: 400 clamp(32px, 6.5vw, 64px)/1 "Fraunces", Georgia, serif;
+    color: #ffe89e;
+    text-shadow: 0 4px 0 rgba(45, 24, 14, 0.9), 0 10px 24px rgba(0, 0, 0, 0.45);
+    pointer-events: none;
+    opacity: 0;
+    transform: scale(0.65);
+    z-index: 5;
+  }
+  #grito.sale { animation: gritoPop 1.05s cubic-bezier(.18, 1.45, .32, 1) forwards; }
+  @keyframes gritoPop {
+    0% { opacity: 0; transform: translateY(14px) scale(0.65); }
+    18% { opacity: 1; transform: translateY(0) scale(1.06); }
+    72% { opacity: 1; transform: translateY(-6px) scale(1); }
+    100% { opacity: 0; transform: translateY(-22px) scale(0.96); }
+  }
+
+  #barra-abajo { padding-left: 164px;
+    position: fixed;
+    left: max(14px, env(safe-area-inset-left));
+    right: max(14px, env(safe-area-inset-right));
+    bottom: max(14px, env(safe-area-inset-bottom));
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    z-index: 6;
+    pointer-events: none;
+  }
+  .acciones { display: flex; gap: 8px; flex-wrap: wrap; pointer-events: auto; }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 14px;
+    background: rgba(30, 16, 10, 0.86);
+    border: 1.5px solid rgba(232, 184, 75, 0.65);
+    color: var(--crema);
+    font: 700 15px/1 "Rotulo", sans-serif;
+    letter-spacing: 0.04em;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .pill:hover { background: var(--laton); color: var(--madera); }
+  .pill:focus-visible { outline: 3px solid #fff2b2; outline-offset: 2px; }
+  #pista {
+    background: rgba(30, 16, 10, 0.72);
+    border: 1px solid rgba(255, 246, 226, 0.25);
+    padding: 7px 12px;
+    font-size: 15px;
+    color: #f8e9c9;
+  }
+
+  .cartel {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: min(460px, calc(100vw - 32px));
+    padding: 34px 28px 26px;
+    color: #2b180e;
+    background:
+      linear-gradient(90deg, var(--laton) 0 8px, transparent 8px),
+      repeating-linear-gradient(0deg, rgba(143, 99, 24, 0.06) 0 1px, transparent 1px 28px),
+      #fff6e2;
+    border: 3px solid var(--madera);
+    box-shadow: 0 22px 50px rgba(0, 0, 0, 0.5), inset 0 0 0 4px rgba(232, 184, 75, 0.3);
+    z-index: 10;
+  }
+  .cartel[hidden] { display: none; }
+  .cartel h1, .cartel h2 {
+    font: 400 clamp(44px, 9vw, 68px)/0.95 "Fraunces", Georgia, serif;
+    color: var(--verde);
+    margin-bottom: 10px;
+  }
+  .cartel h2 { font-size: clamp(36px, 7vw, 52px); }
+  .cartel p { font-size: 19px; line-height: 1.4; margin-bottom: 14px; color: #3d2415; }
+  .tabla-pts {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 14px 0 20px;
+    font-size: 15px;
+    text-align: center;
+  }
+  .tabla-pts div {
+    background: rgba(38, 106, 68, 0.09);
+    border: 1px solid rgba(38, 106, 68, 0.28);
+    padding: 8px 6px;
+  }
+  .tabla-pts b { display: block; font: 400 22px/1 "Fraunces", Georgia, serif; color: var(--verde); }
+  .boton {
+    display: inline-block;
+    width: 100%;
+    font: 400 24px/1 "Fraunces", Georgia, serif;
+    color: #fff6e2;
+    background: var(--verde);
+    border: 2px solid #163d27;
+    padding: 15px 20px;
+    box-shadow: 0 5px 0 #163d27;
+    text-align: center;
+  }
+  .boton:hover { background: #2f7d52; }
+  .boton:active { transform: translateY(3px); box-shadow: 0 2px 0 #163d27; }
+  .boton:focus-visible { outline: 3px solid var(--laton); outline-offset: 3px; }
+  .record-linea { font-size: 16px; color: var(--laton-osc); margin-top: 12px; text-align: center; }
+
+  @media (max-width: 600px) {
+    #pista { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #grito.sale { animation: none; opacity: 1; transform: scale(1); }
+  }
+</style>
+</head>
+<body>
+<canvas id="mesa" aria-label="Tablero de la rana en 3D. Arrastra hacia atrás para apuntar y suelta para lanzar, o usa las flechas y Espacio."></canvas>
+
+<div id="hud" aria-live="polite">
+  <div class="placa">
+    <small>Puntos</small>
+    <strong id="puntos">0</strong>
+  </div>
+  <div class="placa" style="text-align:right">
+    <small>Fichas · Récord <span id="record">0</span></small>
+    <div id="fichas" aria-label="Fichas restantes"></div>
+  </div>
+</div>
+
+<div id="grito" role="status" aria-live="assertive"></div>
+
+<div id="barra-abajo">
+  <div class="acciones">
+    <button type="button" class="pill" id="sonido">Quitar sonido</button>
+    <button type="button" class="pill" id="btn-lanzar" hidden>Lanzar</button>
+  </div>
+  <div id="pista">Arrastra hacia atrás y suelta · o ← → ↑ ↓ y Espacio</div>
+</div>
+
+<section class="cartel" id="inicio" aria-labelledby="tit-inicio">
+  <h1 id="tit-inicio">La rana</h1>
+  <p>Diez fichas de latón para meter en el mueble del patio. La boca de la rana vale cien, y si das al molinillo gira y suma cincuenta.</p>
+  <div class="tabla-pts">
+    <div><b>100</b>Rana</div>
+    <div><b>50</b>Molinillo</div>
+    <div><b>40 / 20</b>Puente y aro</div>
+  </div>
+  <button type="button" class="boton" id="empezar">Empezar partida</button>
+  <p class="record-linea" id="inicio-record"></p>
+</section>
+
+<section class="cartel" id="fin" hidden aria-labelledby="tit-fin">
+  <h2 id="tit-fin">Fin de ronda</h2>
+  <p id="resumen-fin"></p>
+  <div class="tabla-pts" id="desglose-fin"></div>
+  <button type="button" class="boton" id="otra">Echar otra</button>
+</section>
+
+<script type="module">
+import { THREE, escena } from '../shared/escena.js';
+import { $, lee, guarda, marca, nota, acorde, ruido, botonSonido, quieto } from '../shared/juego.js';
+
+const TOTAL_FICHAS = 10;
+const RECORD_KEY = 'la_rana_record';
+let record = Number(lee(RECORD_KEY, 0)) || 0;
+
+$('#record').textContent = String(record);
+if (record > 0) $('#inicio-record').textContent = `Tu mejor marca: ${record} puntos`;
+botonSonido($('#sonido'));
+
+// ---------- Escena 3D ----------
+const lienzo = $('#mesa');
+const { mundo, camara, bucle } = escena(lienzo, { sombras: true, alfa: true });
+
+// Luces cálidas de atardecer
+const hemi = new THREE.HemisphereLight(0xffe1b0, 0x5c3622, 0.95);
+mundo.add(hemi);
+const sol = new THREE.DirectionalLight(0xffdca2, 1.85);
+sol.position.set(5, 11, 7);
+sol.castShadow = true;
+sol.shadow.mapSize.set(1024, 1024);
+sol.shadow.camera.near = 2;
+sol.shadow.camera.far = 30;
+sol.shadow.camera.left = -6;
+sol.shadow.camera.right = 6;
+sol.shadow.camera.top = 6;
+sol.shadow.camera.bottom = -6;
+sol.shadow.bias = -0.0005;
+mundo.add(sol);
+const contra = new THREE.DirectionalLight(0x7ca7cc, 0.55);
+contra.position.set(-6, 5, -8);
+mundo.add(contra);
+
+// Suelo de baldosas de barro (procedural en Canvas)
+function texturaSuelo() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#8b4a30';
+  g.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 4; y++) {
+    for (let x = 0; x < 4; x++) {
+      const tono = 135 + ((x * 7 + y * 13) % 24);
+      g.fillStyle = `rgb(${tono + 20}, ${Math.round(tono * 0.56)}, ${Math.round(tono * 0.36)})`;
+      g.fillRect(x * 64 + 3, y * 64 + 3, 58, 58);
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(9, 9);
+  return t;
+}
+const suelo = new THREE.Mesh(
+  new THREE.PlaneGeometry(34, 34),
+  new THREE.MeshStandardMaterial({ map: texturaSuelo(), roughness: 0.92, metalness: 0.02 })
+);
+suelo.rotation.x = -Math.PI / 2;
+suelo.receiveShadow = true;
+mundo.add(suelo);
+
+// Textura de madera
+function texturaMadera(claro = '#8b5228', oscuro = '#5e3418') {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = claro;
+  g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 42; i++) {
+    g.fillStyle = i % 2 ? oscuro : claro;
+    g.globalAlpha = 0.25 + (i % 5) * 0.06;
+    g.fillRect(0, i * 6 + Math.sin(i) * 2, 256, 2 + (i % 3));
+  }
+  g.globalAlpha = 1;
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+const matMadera = new THREE.MeshStandardMaterial({ map: texturaMadera(), roughness: 0.72, metalness: 0.05 });
+const matMaderaOsc = new THREE.MeshStandardMaterial({ map: texturaMadera('#5b3216', '#3d1f0d'), roughness: 0.8 });
+const matLaton = new THREE.MeshStandardMaterial({ color: 0xe6b447, roughness: 0.28, metalness: 0.82 });
+const matBronce = new THREE.MeshStandardMaterial({ color: 0x3b7a53, roughness: 0.42, metalness: 0.55 });
+const matHierro = new THREE.MeshStandardMaterial({ color: 0x26211e, roughness: 0.55, metalness: 0.75 });
+
+// Mueble de la rana
+const MESA_Y = 2.1;
+const MESA_W = 3.8;
+const MESA_D = 3.0;
+const MESA_Z = -2.2;
+const mueble = new THREE.Group();
+mueble.position.set(0, 0, MESA_Z);
+mundo.add(mueble);
+
+// Tablero principal
+const tablero = new THREE.Mesh(new THREE.BoxGeometry(MESA_W, 0.28, MESA_D), matMadera);
+tablero.position.y = MESA_Y;
+tablero.castShadow = true;
+tablero.receiveShadow = true;
+mueble.add(tablero);
+
+// Marco / costados altos y trasera para recoger fichas
+const bordeTras = new THREE.Mesh(new THREE.BoxGeometry(MESA_W + 0.28, 1.35, 0.18), matMaderaOsc);
+bordeTras.position.set(0, MESA_Y + 0.62, -MESA_D / 2 - 0.05);
+bordeTras.castShadow = true; bordeTras.receiveShadow = true;
+mueble.add(bordeTras);
+for (const lado of [-1, 1]) {
+  const lateral = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.9, MESA_D + 0.12), matMaderaOsc);
+  lateral.position.set(lado * (MESA_W / 2 + 0.08), MESA_Y + 0.36, 0);
+  lateral.castShadow = true; lateral.receiveShadow = true;
+  mueble.add(lateral);
+}
+const fald = new THREE.Mesh(new THREE.BoxGeometry(MESA_W, 0.6, 0.16), matMaderaOsc);
+fald.position.set(0, MESA_Y - 0.32, MESA_D / 2 - 0.08);
+fald.castShadow = true;
+mueble.add(fald);
+// 4 patas
+for (const sx of [-1, 1]) {
+  for (const sz of [-1, 1]) {
+    const pata = new THREE.Mesh(new THREE.BoxGeometry(0.24, MESA_Y, 0.24), matMaderaOsc);
+    pata.position.set(sx * (MESA_W / 2 - 0.22), MESA_Y / 2, sz * (MESA_D / 2 - 0.22));
+    pata.castShadow = true;
+    mueble.add(pata);
+  }
+}
+
+// ---------- Etiquetas de puntuación pintadas sobre el tablero ----------
+function placaNumero(texto, color = '#fff6e2') {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = 'rgba(30,16,10,0.72)';
+  g.fillRect(6, 6, 116, 52);
+  g.strokeStyle = '#e8b84b';
+  g.lineWidth = 5;
+  g.strokeRect(8, 8, 112, 48);
+  g.fillStyle = color;
+  g.font = 'bold 34px Georgia, serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(texto, 64, 34);
+  const t = new THREE.CanvasTexture(c);
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.56, 0.28),
+    new THREE.MeshBasicMaterial({ map: t, transparent: true })
+  );
+  m.rotation.x = -Math.PI / 2;
+  return m;
+}
+
+// Objetivos: coordenadas locales en el mueble
+const objetivos = [];
+function añadirAgujero(x, z, r, pts, tipo, nombre) {
+  const aro = new THREE.Mesh(new THREE.TorusGeometry(r, 0.045, 10, 28), matLaton);
+  aro.rotation.x = Math.PI / 2;
+  aro.position.set(x, MESA_Y + 0.145, z);
+  aro.castShadow = true;
+  mueble.add(aro);
+  const fondo = new THREE.Mesh(
+    new THREE.CircleGeometry(r - 0.02, 24),
+    new THREE.MeshBasicMaterial({ color: 0x0f0805 })
+  );
+  fondo.rotation.x = -Math.PI / 2;
+  fondo.position.set(x, MESA_Y + 0.144, z);
+  mueble.add(fondo);
+  const eti = placaNumero(String(pts), pts >= 40 ? '#ffe58f' : '#fff6e2');
+  eti.position.set(x, MESA_Y + 0.148, z + r + 0.2);
+  mueble.add(eti);
+  objetivos.push({ x, z: MESA_Z + z, r, pts, tipo, nombre });
+}
+
+// Agujeros laterales y frontales
+añadirAgujero(-1.25, -0.78, 0.28, 25, 'agujero', 'Agujero 25');
+añadirAgujero(1.25, -0.78, 0.28, 25, 'agujero', 'Agujero 25');
+añadirAgujero(-1.25, 0.58, 0.30, 10, 'agujero', 'Agujero 10');
+añadirAgujero(1.25, 0.58, 0.30, 10, 'agujero', 'Agujero 10');
+añadirAgujero(0, 0.72, 0.31, 20, 'agujero', 'Agujero 20');
+
+// Dos puentes de latón (40 pts)
+for (const lx of [-0.62, 0.62]) {
+  const arco = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.05, 8, 18, Math.PI), matLaton);
+  arco.position.set(lx, MESA_Y + 0.14, 0.12);
+  arco.castShadow = true;
+  mueble.add(arco);
+  const fondo = new THREE.Mesh(new THREE.CircleGeometry(0.24, 20), new THREE.MeshBasicMaterial({ color: 0x0f0805 }));
+  fondo.rotation.x = -Math.PI / 2;
+  fondo.position.set(lx, MESA_Y + 0.144, 0.12);
+  mueble.add(fondo);
+  const eti = placaNumero('40', '#ffe58f');
+  eti.position.set(lx, MESA_Y + 0.148, 0.52);
+  mueble.add(eti);
+  objetivos.push({ x: lx, z: MESA_Z + 0.12, r: 0.26, pts: 40, tipo: 'puente', nombre: '¡Puente!' });
+}
+
+// Dos molinillos (50 pts) que giran al acertar
+const molinos = [];
+for (const lx of [-0.78, 0.78]) {
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.14, 16), matLaton);
+  base.position.set(lx, MESA_Y + 0.2, -0.82);
+  base.castShadow = true;
+  mueble.add(base);
+  const rueda = new THREE.Group();
+  rueda.position.set(lx, MESA_Y + 0.42, -0.82);
+  for (let i = 0; i < 4; i++) {
+    const aspa = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.48, 0.22), matLaton);
+    aspa.rotation.z = (i * Math.PI) / 4;
+    aspa.castShadow = true;
+    rueda.add(aspa);
+  }
+  mueble.add(rueda);
+  const eti = placaNumero('50', '#ffd666');
+  eti.position.set(lx, MESA_Y + 0.148, -0.45);
+  mueble.add(eti);
+  const obj = { x: lx, z: MESA_Z - 0.82, r: 0.30, pts: 50, tipo: 'molino', nombre: '¡Molinillo!', rueda, vel: 0.6 };
+  molinos.push(obj);
+  objetivos.push(obj);
+}
+
+// ---------- La rana de bronce (100 pts) en el centro ----------
+const rana = new THREE.Group();
+rana.position.set(0, MESA_Y + 0.14, -0.48);
+mueble.add(rana);
+const cuerpoRana = new THREE.Mesh(new THREE.SphereGeometry(0.36, 18, 14), matBronce);
+cuerpoRana.scale.set(1.15, 0.76, 1.05);
+cuerpoRana.position.y = 0.24;
+cuerpoRana.castShadow = true;
+rana.add(cuerpoRana);
+// Ojos saltones
+for (const ox of [-0.19, 0.19]) {
+  const bulbo = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), matBronce);
+  bulbo.position.set(ox, 0.54, 0.12);
+  bulbo.castShadow = true;
+  rana.add(bulbo);
+  const iris = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), matLaton);
+  iris.position.set(ox, 0.56, 0.20);
+  rana.add(iris);
+}
+// Boca abierta (agujero oscuro + labio de latón)
+const labio = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.045, 10, 22), matLaton);
+labio.rotation.x = Math.PI / 2 - 0.22;
+labio.position.set(0, 0.30, 0.28);
+rana.add(labio);
+const boca = new THREE.Mesh(new THREE.CircleGeometry(0.22, 18), new THREE.MeshBasicMaterial({ color: 0x0a0503 }));
+boca.rotation.x = -Math.PI / 2 + 0.22;
+boca.position.set(0, 0.305, 0.27);
+rana.add(boca);
+const etiRana = placaNumero('100', '#ffe58f');
+etiRana.position.set(0, MESA_Y + 0.15, -0.05);
+mueble.add(etiRana);
+objetivos.push({ x: 0, z: MESA_Z - 0.48 + 0.22, r: 0.34, pts: 100, tipo: 'rana', nombre: '¡¡RANA!!' });
+
+// ---------- Farolillo de patio para ambiente ----------
+const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 4.6, 10), matHierro);
+post.position.set(3.4, 2.3, -4.6);
+post.castShadow = true;
+mundo.add(post);
+const bombilla = new THREE.Mesh(
+  new THREE.SphereGeometry(0.24, 14, 12),
+  new THREE.MeshBasicMaterial({ color: 0xffe49c })
+);
+bombilla.position.set(3.4, 4.65, -4.6);
+mundo.add(bombilla);
+
+// ---------- Ficha de latón y trayectoria ----------
+const ORIGEN = new THREE.Vector3(0, 2.35, 3.05);
+const geoFicha = new THREE.CylinderGeometry(0.18, 0.18, 0.055, 24);
+const fichaActiva = new THREE.Mesh(geoFicha, matLaton);
+fichaActiva.castShadow = true;
+fichaActiva.position.copy(ORIGEN);
+mundo.add(fichaActiva);
+
+const puntosArco = Array.from({ length: 16 }, () => {
+  const m = new THREE.Mesh(
+    new THREE.SphereGeometry(0.055, 8, 8),
+    new THREE.MeshBasicMaterial({ color: 0xffe596, transparent: true, opacity: 0.85 })
+  );
+  m.visible = false;
+  mundo.add(m);
+  return m;
+});
+
+// Partículas doradas al encestar
+const chispas = [];
+function lanzarChispas(pos, n = 16) {
+  if (quieto) return;
+  for (let i = 0; i < n; i++) {
+    const m = new THREE.Mesh(
+      new THREE.BoxGeometry(0.07, 0.07, 0.07),
+      new THREE.MeshBasicMaterial({ color: i % 2 ? 0xffe885 : 0xf4b63f })
+    );
+    m.position.copy(pos);
+    mundo.add(m);
+    const a = (Math.PI * 2 * i) / n + Math.random() * 0.25;
+    const sp = 1.4 + Math.random() * 2.2;
+    chispas.push({
+      m,
+      vx: Math.cos(a) * sp,
+      vy: 2.8 + Math.random() * 2.4,
+      vz: Math.sin(a) * sp,
+      vida: 0.85 + Math.random() * 0.4,
+    });
+  }
+}
+
+// ---------- Estado del juego ----------
+const GRAVEDAD = 12.8;
+let estado = 'inicio'; // 'inicio' | 'apunta' | 'vuela' | 'fin'
+let puntos = 0;
+let restantes = TOTAL_FICHAS;
+let aciertos = { rana: 0, molino: 0, otro: 0 };
+let angulo = 0; // radianes (-0.42..0.42)
+let fuerza = 0.56; // 0.2..1.0
+let vel = new THREE.Vector3();
+let tiempoVuelo = 0;
+let rebotes = 0;
+const fichasCaidas = [];
+
+function pintaHud() {
+  $('#puntos').textContent = String(puntos);
+  $('#record').textContent = String(record);
+  const cont = $('#fichas');
+  cont.innerHTML = '';
+  for (let i = 0; i < TOTAL_FICHAS; i++) {
+    const s = document.createElement('span');
+    s.className = 'ficha-dot' + (i >= restantes ? ' gastada' : '');
+    cont.append(s);
+  }
+}
+
+function gritar(texto) {
+  const el = $('#grito');
+  el.textContent = texto;
+  el.classList.remove('sale');
+  void el.offsetWidth;
+  el.classList.add('sale');
+}
+
+function velocidadInicial() {
+  const rapidez = 5.4 + fuerza * 4.4;
+  const vx = Math.sin(angulo) * rapidez;
+  const vz = -Math.cos(angulo) * rapidez;
+  const vy = 4.6 + fuerza * 2.9;
+  return new THREE.Vector3(vx, vy, vz);
+}
+
+function actualizaArco() {
+  const visible = estado === 'apunta';
+  if (!visible) {
+    puntosArco.forEach((p) => (p.visible = false));
+    return;
+  }
+  const v = velocidadInicial();
+  for (let i = 0; i < puntosArco.length; i++) {
+    const t = (i + 1) * 0.068;
+    const x = ORIGEN.x + v.x * t;
+    const y = ORIGEN.y + v.y * t - 0.5 * GRAVEDAD * t * t;
+    const z = ORIGEN.z + v.z * t;
+    const p = puntosArco[i];
+    p.visible = y > MESA_Y;
+    p.position.set(x, y, z);
+    p.material.opacity = Math.max(0.2, 0.9 - i * 0.045);
+  }
+}
+
+function iniciarPartida() {
+  fichasCaidas.forEach((m) => mundo.remove(m));
+  fichasCaidas.length = 0;
+  puntos = 0;
+  restantes = TOTAL_FICHAS;
+  aciertos = { rana: 0, molino: 0, otro: 0 };
+  angulo = 0;
+  fuerza = 0.56;
+  estado = 'apunta';
+  $('#inicio').hidden = true;
+  $('#fin').hidden = true;
+  $('#btn-lanzar').hidden = false;
+  fichaActiva.visible = true;
+  fichaActiva.position.copy(ORIGEN);
+  fichaActiva.rotation.set(0, 0, 0);
+  pintaHud();
+  actualizaArco();
+  nota(523, { d: 0.12 });
+}
+
+function lanzar() {
+  if (estado !== 'apunta' || restantes <= 0) return;
+  estado = 'vuela';
+  restantes--;
+  pintaHud();
+  vel.copy(velocidadInicial());
+  tiempoVuelo = 0;
+  rebotes = 0;
+  actualizaArco();
+  $('#btn-lanzar').disabled = true;
+  ruido({ d: 0.08, f: 1400, vol: 0.12 });
+  nota(320, { d: 0.09, a: 460, vol: 0.1 });
+}
+
+function resolverTurno(obj) {
+  if (obj) {
+    puntos += obj.pts;
+    if (obj.tipo === 'rana') {
+      aciertos.rana++;
+      acorde([523, 659, 784, 1046], { d: 0.28, paso: 0.06, vol: 0.15 });
+      lanzarChispas(new THREE.Vector3(obj.x, MESA_Y + 0.55, obj.z), 26);
+      gritar(`${obj.nombre} +${obj.pts}`);
+    } else if (obj.tipo === 'molino') {
+      aciertos.molino++;
+      obj.vel = 11.5;
+      acorde([440, 554, 659], { d: 0.22, paso: 0.05, vol: 0.14 });
+      lanzarChispas(new THREE.Vector3(obj.x, MESA_Y + 0.5, obj.z), 18);
+      gritar(`${obj.nombre} +${obj.pts}`);
+    } else {
+      aciertos.otro++;
+      acorde([392, 523], { d: 0.18, paso: 0.05, vol: 0.12 });
+      lanzarChispas(new THREE.Vector3(obj.x, MESA_Y + 0.3, obj.z), 12);
+      gritar(`+${obj.pts}`);
+    }
+  } else {
+    nota(190, { d: 0.16, a: 130, tipo: 'sawtooth', vol: 0.07 });
+    gritar('¡Fuera!');
+  }
+
+  if (puntos > record) {
+    record = puntos;
+    guarda(RECORD_KEY, record);
+    marca('la-rana', `Récord: ${record} pts`);
+  }
+  pintaHud();
+
+  if (restantes <= 0) {
+    estado = 'fin';
+    fichaActiva.visible = false;
+    $('#btn-lanzar').hidden = true;
+    $('#btn-lanzar').disabled = false;
+    $('#resumen-fin').textContent = `Has hecho ${puntos} puntos con ${TOTAL_FICHAS} fichas. ${puntos >= 250 ? '¡Puntería de campeonato!' : puntos >= 120 ? 'Buena mano en el patio.' : 'La rana hoy estaba tímida.'}`;
+    $('#desglose-fin').innerHTML = `<div><b>${aciertos.rana}</b>Ranas</div><div><b>${aciertos.molino}</b>Molinillos</div><div><b>${aciertos.otro}</b>Puentes/aros</div>`;
+    setTimeout(() => { $('#fin').hidden = false; $('#otra').focus(); }, 650);
+  } else {
+    setTimeout(() => {
+      if (estado !== 'vuela') return;
+      estado = 'apunta';
+      fichaActiva.position.copy(ORIGEN);
+      fichaActiva.rotation.set(0, 0, 0);
+      fichaActiva.visible = true;
+      $('#btn-lanzar').disabled = false;
+      actualizaArco();
+    }, obj ? 620 : 480);
+  }
+}
+
+// ---------- Controles (arrastrar / teclado) ----------
+let arrastrando = false;
+let ptrX = 0, ptrY = 0;
+
+lienzo.addEventListener('pointerdown', (e) => {
+  if (estado !== 'apunta') return;
+  arrastrando = true;
+  ptrX = e.clientX;
+  ptrY = e.clientY;
+  lienzo.setPointerCapture(e.pointerId);
+});
+lienzo.addEventListener('pointermove', (e) => {
+  if (!arrastrando || estado !== 'apunta') return;
+  const dx = e.clientX - ptrX;
+  const dy = e.clientY - ptrY;
+  angulo = Math.max(-0.42, Math.min(0.42, -dx / 300));
+  fuerza = Math.max(0.2, Math.min(1.0, 0.35 + dy / 220));
+  actualizaArco();
+});
+lienzo.addEventListener('pointerup', () => {
+  if (!arrastrando) return;
+  arrastrando = false;
+  if (estado === 'apunta') lanzar();
+});
+lienzo.addEventListener('pointercancel', () => { arrastrando = false; });
+
+document.addEventListener('keydown', (e) => {
+  if (estado === 'inicio' && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault(); iniciarPartida(); return;
+  }
+  if (estado === 'fin' && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault(); iniciarPartida(); return;
+  }
+  if (estado !== 'apunta') return;
+  if (e.key === 'ArrowLeft') { e.preventDefault(); angulo = Math.max(-0.42, angulo - 0.04); actualizaArco(); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); angulo = Math.min(0.42, angulo + 0.04); actualizaArco(); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); fuerza = Math.min(1.0, fuerza + 0.06); actualizaArco(); }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); fuerza = Math.max(0.2, fuerza - 0.06); actualizaArco(); }
+  else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); lanzar(); }
+});
+
+$('#empezar').addEventListener('click', iniciarPartida);
+$('#otra').addEventListener('click', iniciarPartida);
+$('#btn-lanzar').addEventListener('click', lanzar);
+
+// ---------- Bucle principal ----------
+const camBase = new THREE.Vector3(0, 4.95, 5.75);
+const lookBase = new THREE.Vector3(0, 2.15, -2.0);
+camara.position.copy(camBase);
+camara.lookAt(lookBase);
+
+bucle((dt, t) => {
+  // Molinillos girando
+  for (const m of molinos) {
+    m.rueda.rotation.z += m.vel * dt * (quieto ? 0 : 1);
+    m.vel += (0.55 - m.vel) * Math.min(1, dt * 1.4);
+  }
+  // Leve respiración de la rana
+  if (!quieto) {
+    rana.position.y = MESA_Y + 0.14 + Math.sin(t * 2.1) * 0.008;
+  }
+
+  // Chispas
+  for (let i = chispas.length - 1; i >= 0; i--) {
+    const c = chispas[i];
+    c.vida -= dt;
+    c.vy -= 9.5 * dt;
+    c.m.position.x += c.vx * dt;
+    c.m.position.y += c.vy * dt;
+    c.m.position.z += c.vz * dt;
+    c.m.rotation.x += 6 * dt;
+    c.m.scale.setScalar(Math.max(0.01, c.vida));
+    if (c.vida <= 0) { mundo.remove(c.m); chispas.splice(i, 1); }
+  }
+
+  // Física de la ficha
+  if (estado === 'vuela' && fichaActiva.visible) {
+    tiempoVuelo += dt;
+    vel.y -= GRAVEDAD * dt;
+    fichaActiva.position.addScaledVector(vel, dt);
+    fichaActiva.rotation.x += vel.z * dt * 1.6;
+    fichaActiva.rotation.z += 4.5 * dt;
+
+    const p = fichaActiva.position;
+    // Rebote en la trasera del mueble
+    if (p.z < MESA_Z - MESA_D / 2 + 0.14 && p.y > MESA_Y && p.y < MESA_Y + 1.35 && Math.abs(p.x) < MESA_W / 2) {
+      p.z = MESA_Z - MESA_D / 2 + 0.14;
+      vel.z = -vel.z * 0.35;
+      vel.x *= 0.8;
+      ruido({ d: 0.06, f: 420, vol: 0.14 });
+    }
+    // Comprobar enceste sobre el tablero
+    const enTablero = Math.abs(p.x) <= MESA_W / 2 && Math.abs(p.z - MESA_Z) <= MESA_D / 2;
+    if (enTablero && p.y <= MESA_Y + 0.22 && vel.y < 0) {
+      let acierto = null;
+      for (const o of objetivos) {
+        const d = Math.hypot(p.x - o.x, p.z - o.z);
+        if (d <= o.r + 0.12 && (!acierto || o.pts > acierto.pts)) acierto = o;
+      }
+      if (acierto) {
+        fichaActiva.visible = false;
+        resolverTurno(acierto);
+        return;
+      }
+      // Rebote en madera
+      p.y = MESA_Y + 0.22;
+      vel.y = Math.abs(vel.y) * 0.32;
+      vel.x *= 0.68;
+      vel.z *= 0.68;
+      rebotes++;
+      ruido({ d: 0.06, f: 680 + rebotes * 90, vol: 0.14 });
+      if (rebotes >= 2 || Math.hypot(vel.x, vel.z) < 0.7) {
+        const clon = new THREE.Mesh(geoFicha, matLaton);
+        clon.position.set(p.x, MESA_Y + 0.17, p.z);
+        clon.castShadow = true;
+        mundo.add(clon);
+        fichasCaidas.push(clon);
+        fichaActiva.visible = false;
+        resolverTurno(null);
+        return;
+      }
+    }
+    // Cae al suelo o fuera
+    if (p.y < 0.1 || tiempoVuelo > 3.6) {
+      fichaActiva.visible = false;
+      resolverTurno(null);
+      return;
+    }
+  }
+
+  // Cámara suave
+  if (estado === 'inicio') {
+    const osc = quieto ? 0 : Math.sin(t * 0.32) * 1.1;
+    camara.position.lerp(new THREE.Vector3(osc, 4.35, 5.4), Math.min(1, dt * 2.5));
+    camara.lookAt(0, 2.25, -2.2);
+  } else if (estado === 'vuela' && fichaActiva.visible) {
+    const objetivoCam = new THREE.Vector3(
+      fichaActiva.position.x * 0.28,
+      4.95,
+      Math.max(3.6, 5.75 + (fichaActiva.position.z - ORIGEN.z) * 0.25)
+    );
+    camara.position.lerp(objetivoCam, Math.min(1, dt * 3));
+    camara.lookAt(fichaActiva.position.x * 0.35, 2.15, -2.0);
+  } else {
+    camara.position.lerp(new THREE.Vector3(angulo * 0.8, 4.95, 5.75), Math.min(1, dt * 4));
+    camara.lookAt(angulo * 1.4, 2.15, -2.0);
+  }
+});
+</script>
+<script src="/catalogo/shared/pieza.js" data-pos="abajo-izquierda"></script>
+</body>
+</html>
