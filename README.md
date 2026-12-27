@@ -10,7 +10,8 @@ Sitio en producción: [ramonmenor.es](https://ramonmenor.es)
 
 El proyecto está diseñado bajo un modelo de **suite de herramientas desacopladas**:
 
-- **Hub Central (Astro)**: Dashboard oscuro (*Taller / Panel Personal*) que organiza las aplicaciones por categorías, muestra resúmenes en vivo y sincroniza accesos.
+- **HUD (`/hud/`)**: Es lo primero que se ve al activar el sistema. Reúne el buscador, seis módulos (las apps abiertas hace poco van primero), el directorio de secciones, la telemetría del navegador y una consola que admite órdenes (`ayuda`, `abrir json`, `tema`…) y cálculos. Las ventanas se pliegan y se cierran, y se recuerda.
+- **Lista de apps (`src/data/apps.json`)**: de aquí salen My apps, el HUD y la cuenta de la portada.
 - **Micro-Apps Autónomas (`/public/apps/`)**: Cada herramienta reside en su propio directorio independiente. Son aplicaciones client-side autónomas desarrolladas con tecnologías web estándar (HTML5, Vanilla JS, CSS3, Web APIs) sin atarse rígidamente al ciclo de vida del framework.
 - **Control de Acceso (`auth-guard.js`)**: Sistema de permisos con PIN maestro (se guarda solo su huella SHA-256; el contenido de las apps no se cifra). Permite alternar cualquier aplicación entre **Pública** o **Privada** desde el [Panel de Control](/apps/panel-control/).
 - **Paleta única (`shared/tokens.css`)**: Los colores de todas las páginas y apps salen de aquí, en versión oscura y clara. Para cambiar un color basta con tocar este archivo.

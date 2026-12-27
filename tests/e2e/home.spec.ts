@@ -6,8 +6,12 @@ test.describe('Página Principal y Navegación', () => {
     await expect(page).toHaveTitle(/Ramón Menor/i);
 
     await page.getByRole('button', { name: /activar sistema/i }).click();
-    await page.waitForURL('**/myapps/**');
-    await expect(page.getByRole('heading', { name: 'My apps' })).toBeVisible();
+    await page.waitForURL('**/hud/');
+    await expect(page.getByRole('heading', { name: /ramonmenor\.es/i })).toBeVisible();
+
+    // Con el sistema activo, la portada lleva directa al HUD
+    await page.goto('/');
+    await page.waitForURL('**/hud/');
   });
 
   for (const ruta of ['/myapps/', '/catalogo/', '/juegos/', '/programar-con-ia/', '/cv/']) {

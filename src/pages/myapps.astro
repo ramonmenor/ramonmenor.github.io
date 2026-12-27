@@ -1,161 +1,7 @@
 ---
 import BaseHead from "../components/BaseHead.astro";
 import { SITE_TITLE, SITE_DESCRIPTION } from "../consts";
-
-const apps = [
-  {
-    id: "lorem-ipsum",
-    href: "/apps/lorem-ipsum/index.html",
-    title: "Lorem Ipsum",
-    desc: "Genera texto de relleno para maquetas",
-    category: "Utilidades",
-    icon: "📰",
-  },
-  {
-    id: "contador-palabras",
-    href: "/apps/contador-palabras/index.html",
-    title: "Contador de Palabras",
-    desc: "Palabras, caracteres y tiempo de lectura",
-    category: "Utilidades",
-    icon: "🔢",
-  },
-  {
-    id: "calculadora-propinas",
-    href: "/apps/calculadora-propinas/index.html",
-    title: "Calculadora de Propinas",
-    desc: "Propina y reparto entre personas",
-    category: "Finanzas",
-    icon: "🧾",
-  },
-  {
-    id: "diferencia-fechas",
-    href: "/apps/diferencia-fechas/index.html",
-    title: "Diferencia entre Fechas",
-    desc: "Días, meses y años entre dos fechas",
-    category: "Utilidades",
-    icon: "📅",
-  },
-  {
-    id: "conversor-unidades",
-    href: "/apps/conversor-unidades/index.html",
-    title: "Conversor de Unidades",
-    desc: "Distancia, peso, temperatura y más",
-    category: "Utilidades",
-    icon: "📐",
-  },
-  {
-    id: "porcentajes",
-    href: "/apps/porcentajes/index.html",
-    title: "Porcentajes",
-    desc: "Cálculos de porcentaje al instante",
-    category: "Utilidades",
-    icon: "％",
-  },
-  {
-    id: "contrasenas",
-    href: "/apps/contrasenas/index.html",
-    title: "Generador de Contraseñas",
-    desc: "Contraseñas seguras y aleatorias",
-    category: "Seguridad",
-    icon: "🔐",
-  },
-  {
-    id: "dividir-cuenta",
-    href: "/apps/dividir-cuenta/index.html",
-    title: "Dividir Cuenta",
-    desc: "Reparte la cuenta y lee el ticket",
-    category: "Finanzas",
-    icon: "💰",
-  },
-  {
-    id: "amigo-invisible",
-    href: "/apps/amigo-invisible/index.html",
-    title: "Amigo Invisible",
-    desc: "Sorteo de regalos en sobre cerrado",
-    category: "Utilidades",
-    icon: "🎁",
-  },
-  {
-    id: "json-formatter",
-    href: "/apps/json-formatter/index.html",
-    title: "JSON Formatter",
-    desc: "Valida y formatea JSON",
-    category: "Developer",
-    icon: "{ }",
-  },
-  {
-    id: "sql-formatter",
-    href: "/apps/sql-formatter/index.html",
-    title: "SQL Formatter",
-    desc: "Formatea consultas SQL",
-    category: "Developer",
-    icon: "🗄️",
-  },
-  {
-    id: "base64-converter",
-    href: "/apps/base64-converter/index.html",
-    title: "Base64 Converter",
-    desc: "Codifica y decodifica Base64",
-    category: "Developer",
-    icon: "🔤",
-  },
-  {
-    id: "color-converter",
-    href: "/apps/color-converter/index.html",
-    title: "Color Tools",
-    desc: "Convierte colores y WCAG",
-    category: "Diseño",
-    icon: "🎨",
-  },
-  {
-    id: "hash-uuid",
-    href: "/apps/hash-uuid/index.html",
-    title: "Hash & UUID",
-    desc: "Genera IDs y hashes seguros",
-    category: "Seguridad",
-    icon: "#️⃣",
-  },
-  {
-    id: "pomodoro",
-    href: "/apps/pomodoro/index.html",
-    title: "Pomodoro Timer",
-    desc: "Temporizador de enfoque",
-    category: "Productividad",
-    icon: "⏱️",
-  },
-  {
-    id: "habitos",
-    href: "/apps/habitos/index.html",
-    title: "Hábitos",
-    desc: "Rutinas diarias y rachas",
-    category: "Productividad",
-    icon: "🎯",
-  },
-  {
-    id: "notas-privadas",
-    href: "/apps/notas-privadas/index.html",
-    title: "Notas Privadas",
-    desc: "Notas con PIN, solo en este navegador",
-    category: "Productividad",
-    icon: "📝",
-  },
-  {
-    id: "mis-servidores",
-    href: "/apps/mis-servidores/index.html",
-    title: "Mis Servidores",
-    desc: "Gestión de accesos SSH",
-    category: "DevOps",
-    icon: "🖥️",
-  },
-  {
-    id: "herramientas-externas",
-    href: "/apps/herramientas-externas/index.html",
-    title: "Herramientas Externas",
-    desc: "Enlaces rápidos",
-    category: "Utilidades",
-    icon: "🔗",
-  },
-];
+import apps from "../data/apps.json";
 
 const categories = ["Todo", ...new Set(apps.map(a => a.category))];
 ---
@@ -180,11 +26,11 @@ const categories = ["Todo", ...new Set(apps.map(a => a.category))];
           </a>
 
           <nav class="space-y-1 font-mono text-xs uppercase tracking-wider">
+            <a href="/hud/" class="block px-3 py-2 text-cyan-200/70 hover:text-cyan-300 transition-colors">HUD</a>
             <a href="/myapps/" class="block px-3 py-2 border-l-2 border-cyan-400 bg-cyan-400/10 text-cyan-300">My apps</a>
             <a href="/catalogo/" class="block px-3 py-2 text-cyan-200/70 hover:text-cyan-300 transition-colors">Catálogo</a>
             <a href="/juegos/" class="block px-3 py-2 text-cyan-200/70 hover:text-cyan-300 transition-colors">Juegos</a>
             <a href="/programar-con-ia/" class="block px-3 py-2 text-cyan-200/70 hover:text-cyan-300 transition-colors">Programar con IA</a>
-            <a href="/hud" class="block px-3 py-2 text-cyan-200/70 hover:text-cyan-300 transition-colors">HUD</a>
             <a href="/cv" class="block px-3 py-2 text-cyan-200/70 hover:text-cyan-300 transition-colors">CV</a>
           </nav>
 

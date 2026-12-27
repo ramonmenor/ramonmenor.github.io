@@ -1,4 +1,6 @@
 ---
+import apps from "../data/apps.json";
+import piezas from "../data/catalogo.json";
 import juegos from "../data/juegos.json";
 import BaseHead from "../components/BaseHead.astro";
 import { SITE_TITLE, SITE_DESCRIPTION } from "../consts";
@@ -16,8 +18,8 @@ const apagado = [
   "Sistema apagado",
 ];
 const presentacion = [
-  { valor: "19", etiqueta: "Apps propias" },
-  { valor: "210", etiqueta: "Piezas de catálogo" },
+  { valor: String(apps.length), etiqueta: "Apps propias" },
+  { valor: String(piezas.length), etiqueta: "Piezas de catálogo" },
   { valor: String(juegos.length), etiqueta: "Juegos" },
   { valor: "100%", etiqueta: "En tu navegador" },
 ];
@@ -28,10 +30,10 @@ const categorias = "Utilidades · Finanzas · Seguridad · Developer · Diseño 
 <html lang="es" class="dark">
   <head>
     <BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
-    <!-- Si el sistema ya se activó en esta sesión, la portada lleva a My apps (también al volver atrás) -->
+    <!-- Si el sistema ya se activó en esta sesión, la portada lleva al HUD (también al volver atrás) -->
     <script is:inline>
       if (sessionStorage.getItem("rm_system_active") === "1") {
-        location.replace("/myapps/");
+        location.replace("/hud/");
       }
       // Al venir de «Cerrar sistema» se ve el apagado en vez del arranque, una sola vez
       if (sessionStorage.getItem("rm_system_active") === "closing") {
@@ -112,7 +114,7 @@ const categorias = "Utilidades · Finanzas · Seguridad · Developer · Diseño 
         </button>
 
         <p class="presenta-item mt-5 font-mono text-[9px] md:text-[10px] uppercase tracking-[0.2em] text-cyan-200/60" style="animation-delay:520ms">
-          My apps · Catálogo · Juegos · Guía IA · CV
+          HUD · My apps · Catálogo · Juegos · Guía IA · CV
         </p>
 
       </div>
@@ -128,7 +130,7 @@ const categorias = "Utilidades · Finanzas · Seguridad · Developer · Diseño 
       <div class="enter-core absolute w-3 h-3 rounded-full bg-cyan-300 shadow-[0_0_30px_var(--rm-cyan)]"></div>
       <div class="relative z-10 text-center enter-msg">
         <p class="font-mono text-sm md:text-base font-black uppercase tracking-[0.4em] text-cyan-300">Entrando en el sistema</p>
-        <p class="mt-4 font-mono text-[10px] md:text-xs uppercase tracking-[0.3em] text-cyan-200/70">My apps</p>
+        <p class="mt-4 font-mono text-[10px] md:text-xs uppercase tracking-[0.3em] text-cyan-200/70">HUD</p>
       </div>
     </div>
 
@@ -266,13 +268,13 @@ const categorias = "Utilidades · Finanzas · Seguridad · Developer · Diseño 
       const voiceLabel = document.getElementById('voice-label');
       let entering = false;
 
-      // Tras la frase de bienvenida se entra al catálogo.
+      // Tras la frase de bienvenida se entra al HUD.
       // Si el navegador no tiene voz, se entra igualmente tras un margen.
-      function enterCatalog() {
+      function enterHud() {
         if (entering) return;
         entering = true;
         sessionStorage.setItem("rm_system_active", "1");
-        window.location.href = '/myapps/';
+        window.location.href = '/hud/';
       }
 
       voiceBtn?.addEventListener('click', () => {
@@ -282,7 +284,7 @@ const categorias = "Utilidades · Finanzas · Seguridad · Developer · Diseño 
         ent?.classList.add("is-on");
         requestAnimationFrame(() => requestAnimationFrame(() => ent?.classList.add("is-open")));
         // Espera a que el círculo cubra la pantalla antes de cambiar de página
-        setTimeout(enterCatalog, 1300);
+        setTimeout(enterHud, 1300);
         // Los navegadores exigen un gesto del usuario para audio y voz
         soundOn = true;
         if (voiceLabel) voiceLabel.textContent = 'Sistema activo';
@@ -290,7 +292,7 @@ const categorias = "Utilidades · Finanzas · Seguridad · Developer · Diseño 
         tone(660, 0.15, 'triangle', 0.06);
 
         if (!('speechSynthesis' in window)) {
-          setTimeout(enterCatalog, 900);
+          setTimeout(enterHud, 900);
           return;
         }
         speechSynthesis.cancel();
