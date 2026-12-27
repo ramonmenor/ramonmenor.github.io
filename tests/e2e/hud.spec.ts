@@ -18,6 +18,27 @@ test.describe('HUD', () => {
     expect(errores).toEqual([]);
   });
 
+  for (const [width, height] of [[1344, 756], [1366, 625], [1440, 900], [2560, 1440], [3440, 1440]]) {
+    test(`llena una pantalla de ${width}x${height} sin desplazarse`, async ({ page, isMobile }) => {
+      test.skip(isMobile, 'en móvil las ventanas van en columna');
+      await page.setViewportSize({ width, height });
+      await page.goto('/hud/');
+      const m = await page.evaluate(() => {
+        const caja = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+        return {
+          alto: document.documentElement.scrollHeight - innerHeight,
+          izquierda: caja('.cabecera').left / innerWidth, derecha: 1 - caja('.cabecera').right / innerWidth,
+          abajo: 1 - caja('.pie').bottom / innerHeight,
+        };
+      });
+      expect(m.alto).toBeLessThanOrEqual(0);
+      for (const hueco of [m.izquierda, m.derecha, m.abajo]) {
+        expect(hueco).toBeGreaterThanOrEqual(0);
+        expect(hueco).toBeLessThan(0.035);
+      }
+    });
+  }
+
   test('todos los enlaces llevan a una página que existe', async ({ page, request }) => {
     await page.goto('/hud/');
     const enlaces = await page.locator('.modulo, .arbol a').evaluateAll((as) => as.map((a) => a.getAttribute('href')!));
