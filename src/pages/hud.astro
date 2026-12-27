@@ -3,6 +3,7 @@ import BaseHead from "../components/BaseHead.astro";
 import apps from "../data/apps.json";
 import piezas from "../data/catalogo.json";
 import juegos from "../data/juegos.json";
+import { entradas } from "../entradas";
 
 // La versión es la fecha en que se compiló la web
 const hoy = new Date();
@@ -15,7 +16,9 @@ const modulos = [
   ...apps.filter((a) => !acopladas.includes(a.id)),
 ];
 
+const posts = (await entradas()).length;
 const directorio = [
+  { ruta: "/blog", href: "/blog/", nota: posts === 1 ? "1 entrada" : `${posts} entradas` },
   { ruta: "/apps", href: "/myapps/", nota: `${apps.length} activas` },
   { ruta: "/catalogo", href: "/catalogo/", nota: `${piezas.length} piezas` },
   { ruta: "/juegos", href: "/juegos/", nota: `${juegos.length} juegos` },

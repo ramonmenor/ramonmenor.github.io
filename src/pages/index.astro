@@ -102,16 +102,21 @@ const categorias = "Utilidades · Finanzas · Seguridad · Developer · Diseño 
           {categorias}
         </p>
 
-        <button
-          id="voice-btn"
-          type="button"
-          class="presenta-item sfx group relative mt-8 px-12 py-5 md:px-14 md:py-6 font-mono text-base md:text-lg font-black uppercase tracking-[0.3em] text-cyan-300 border border-cyan-400/60 bg-cyan-400/5 shadow-[0_0_40px_rgb(var(--c-cyan-400)/0.25),inset_0_0_30px_rgb(var(--c-cyan-400)/0.08)] hover:bg-cyan-400/15 hover:shadow-[0_0_60px_rgb(var(--c-cyan-400)/0.45),inset_0_0_40px_rgb(var(--c-cyan-400)/0.15)] transition-all duration-300"
-          style="animation-delay:440ms"
-        >
-          <span class="absolute -top-px -left-px w-5 h-5 border-t-2 border-l-2 border-cyan-300"></span>
-          <span class="absolute -bottom-px -right-px w-5 h-5 border-b-2 border-r-2 border-cyan-300"></span>
-          <span id="voice-label">Activar sistema</span>
-        </button>
+        <div class="presenta-item mt-8 flex flex-col sm:flex-row items-stretch justify-center gap-4" style="animation-delay:440ms">
+          <button
+            id="voice-btn"
+            type="button"
+            class="sfx group relative px-12 py-5 md:px-14 md:py-6 font-mono text-base md:text-lg font-black uppercase tracking-[0.3em] text-cyan-300 border border-cyan-400/60 bg-cyan-400/5 shadow-[0_0_40px_rgb(var(--c-cyan-400)/0.25),inset_0_0_30px_rgb(var(--c-cyan-400)/0.08)] hover:bg-cyan-400/15 hover:shadow-[0_0_60px_rgb(var(--c-cyan-400)/0.45),inset_0_0_40px_rgb(var(--c-cyan-400)/0.15)] transition-all duration-300"
+          >
+            <span class="absolute -top-px -left-px w-5 h-5 border-t-2 border-l-2 border-cyan-300"></span>
+            <span class="absolute -bottom-px -right-px w-5 h-5 border-b-2 border-r-2 border-cyan-300"></span>
+            <span id="voice-label">Activar sistema</span>
+          </button>
+          <a
+            href="/blog/"
+            class="sfx flex items-center justify-center px-10 py-5 font-mono text-base md:text-lg font-black uppercase tracking-[0.3em] text-cyan-300 border border-cyan-400/30 hover:border-cyan-400/60 hover:bg-cyan-400/10 transition-colors duration-300"
+          >Blog</a>
+        </div>
 
         <p class="presenta-item mt-5 font-mono text-[9px] md:text-[10px] uppercase tracking-[0.2em] text-cyan-200/60" style="animation-delay:520ms">
           HUD · My apps · Catálogo · Juegos · Guía IA · CV

@@ -1,8 +1,10 @@
 // Ramón Menor - PWA Service Worker
-const CACHE_NAME = 'rm-hub-v8';
+const CACHE_NAME = 'rm-hub-v9';
 const STATIC_ASSETS = [
   '/',
   '/hud/',
+  '/blog/',
+  '/blog/indice.json',
   '/myapps/',
   '/catalogo/',
   '/catalogo/indice.json',

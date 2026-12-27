@@ -1,0 +1,39 @@
+---
+import Blog from "../../layouts/Blog.astro";
+import { entradas, fechaCorta, fechaIso } from "../../entradas";
+
+const todas = await entradas();
+const anios = [...new Set(todas.map((e) => e.data.fecha.getUTCFullYear()))]
+  .map((anio) => ({ anio, lista: todas.filter((e) => e.data.fecha.getUTCFullYear() === anio) }));
+---
+
+<Blog title="Blog · Ramón Menor" description="Notas de Ramón Menor sobre lo que va construyendo y aprendiendo.">
+  <h1 class="text-5xl sm:text-6xl font-black tracking-tighter">Blog</h1>
+  <p class="mt-4 max-w-xl text-lg leading-relaxed text-cyan-100/70">Notas sobre lo que voy construyendo y aprendiendo.</p>
+
+  {todas.length === 0 && (
+    <p class="mt-14 border-l-2 border-cyan-400 pl-5 text-lg leading-relaxed">
+      Todavía no hay entradas. Mientras llega la primera, puedes probar <a href="/juegos/" class="text-cyan-300 underline underline-offset-4 hover:no-underline">los juegos</a>.
+    </p>
+  )}
+
+  {anios.map(({ anio, lista }) => (
+    <section class="mt-14" aria-labelledby={`a${anio}`}>
+      <h2 id={`a${anio}`} class="font-mono text-sm text-cyan-300">{anio}</h2>
+      <ol class="mt-3 border-t border-cyan-900/60">
+        {lista.map((e) => (
+          <li class="border-b border-cyan-900/60">
+            <a href={`/blog/${e.id}/`} class="entrada group grid sm:grid-cols-[6rem_1fr] gap-x-6 gap-y-1 py-6">
+              <time datetime={fechaIso(e.data.fecha)} class="font-mono text-sm leading-8 text-cyan-100/70">{fechaCorta(e.data.fecha)}</time>
+              <span>
+                <span class="block text-2xl font-bold leading-8 tracking-tight group-hover:text-cyan-300 transition-colors">{e.data.titulo}</span>
+                <span class="mt-2 block leading-relaxed text-cyan-100/70">{e.data.resumen}</span>
+                {e.data.borrador && <span class="mt-3 inline-block px-2 py-1 font-mono text-xs text-[var(--rm-warn)] border border-current">Borrador</span>}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </section>
+  ))}
+</Blog>

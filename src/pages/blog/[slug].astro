@@ -1,0 +1,74 @@
+---
+import { render } from "astro:content";
+import Blog from "../../layouts/Blog.astro";
+import { entradas, fechaIso, fechaLarga, minutos } from "../../entradas";
+
+export async function getStaticPaths() {
+  const todas = await entradas();
+  // La lista va de nueva a antigua: la siguiente en el tiempo está una posición antes
+  return todas.map((entrada, i) => ({ params: { slug: entrada.id }, props: { entrada, siguiente: todas[i - 1], anterior: todas[i + 1] } }));
+}
+
+const { entrada, anterior, siguiente } = Astro.props;
+const { titulo, resumen, fecha, borrador } = entrada.data;
+const { Content } = await render(entrada);
+---
+
+<Blog title={`${titulo} · Ramón Menor`} description={resumen}>
+  <article>
+    <h1 class="text-4xl sm:text-5xl font-black tracking-tighter leading-[1.05] text-balance">{titulo}</h1>
+    <p class="mt-5 font-mono text-sm text-cyan-100/70">
+      <time datetime={fechaIso(fecha)}>{fechaLarga(fecha)}</time>, {minutos(entrada.body)} min de lectura
+      {borrador && <strong class="ml-2 text-[var(--rm-warn)]">Borrador</strong>}
+    </p>
+    <div class="texto prose sm:prose-lg max-w-[68ch] mt-12">
+      <Content />
+    </div>
+  </article>
+
+  <nav aria-label="Más entradas" class="mt-20 pt-6 border-t border-cyan-900/60 grid sm:grid-cols-2 gap-6">
+    {anterior && (
+      <a href={`/blog/${anterior.id}/`} rel="prev" class="group block py-2">
+        <span class="block text-sm text-cyan-100/70">Entrada anterior</span>
+        <span class="block mt-1 font-bold group-hover:text-cyan-300 transition-colors">{anterior.data.titulo}</span>
+      </a>
+    )}
+    {siguiente && (
+      <a href={`/blog/${siguiente.id}/`} rel="next" class="group block py-2 sm:col-start-2 sm:text-right">
+        <span class="block text-sm text-cyan-100/70">Entrada siguiente</span>
+        <span class="block mt-1 font-bold group-hover:text-cyan-300 transition-colors">{siguiente.data.titulo}</span>
+      </a>
+    )}
+    <a href="/blog/" class="sm:col-span-2 justify-self-start inline-flex items-center min-h-11 text-cyan-300 underline underline-offset-4 hover:no-underline">Todas las entradas</a>
+  </nav>
+</Blog>
+
+<style>
+  /* El texto usa la paleta común (tokens.css), así cambia solo entre claro y oscuro */
+  .texto {
+    --tw-prose-body: var(--rm-text);
+    --tw-prose-headings: var(--rm-text);
+    --tw-prose-bold: var(--rm-text);
+    --tw-prose-links: var(--rm-cyan);
+    --tw-prose-code: var(--rm-code);
+    --tw-prose-quotes: var(--rm-text);
+    --tw-prose-quote-borders: var(--rm-cyan);
+    --tw-prose-bullets: var(--rm-cyan);
+    --tw-prose-counters: var(--rm-muted);
+    --tw-prose-captions: var(--rm-muted);
+    --tw-prose-hr: var(--rm-line);
+    --tw-prose-th-borders: var(--rm-line-strong);
+    --tw-prose-td-borders: var(--rm-line);
+    overflow-wrap: break-word;
+  }
+  .texto :global(:is(h2, h3)) { letter-spacing: -0.02em; text-wrap: balance; }
+  .texto :global(:not(pre) > code) { padding: 0.15em 0.35em; font-weight: 500; background: var(--rm-soft); }
+  .texto :global(code::before), .texto :global(code::after), .texto :global(blockquote p::before), .texto :global(blockquote p::after) { content: none; }
+  .texto :global(pre) { border: 1px solid var(--rm-line); border-radius: 0; background: var(--rm-field) !important; }
+  .texto :global(img) { border: 1px solid var(--rm-line); }
+  .texto :global(figure p) { margin: 0; }
+  .texto :global(figure.movil img) { width: 100%; max-width: 20rem; }
+  .texto :global(table) { display: block; overflow-x: auto; }
+  /* Shiki pinta en oscuro y deja los colores claros en variables */
+  :global(html[data-theme="light"]) .texto :global(.astro-code), :global(html[data-theme="light"]) .texto :global(.astro-code span) { color: var(--shiki-light) !important; }
+</style>

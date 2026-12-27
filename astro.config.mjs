@@ -42,5 +42,7 @@ export default defineConfig({
   site: 'https://ramonmenor.es',
   integrations: [sitemap(), tailwind(), db(), huellas],
   output: 'static',
+  // Código de las entradas del blog, con colores para el modo claro y el oscuro
+  markdown: { shikiConfig: { themes: { light: 'github-light', dark: 'github-dark' }, defaultColor: 'dark' } },
   prefetch: false
 });

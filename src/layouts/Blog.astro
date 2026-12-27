@@ -1,0 +1,42 @@
+---
+import BaseHead from "../components/BaseHead.astro";
+
+interface Props {
+  title: string;
+  description: string;
+}
+
+const { title, description } = Astro.props;
+const enIndice = Astro.url.pathname.replace(/\/$/, "") === "/blog";
+const boton = "min-h-11 px-3 font-mono text-xs font-bold text-cyan-300 border border-cyan-400/40 hover:bg-cyan-400/15 transition-colors whitespace-nowrap";
+---
+
+<!doctype html>
+<html lang="es" class="dark">
+  <head>
+    <BaseHead title={title} description={description} />
+  </head>
+  <body class="bg-void text-cyan-50 min-h-screen antialiased flex flex-col">
+    <header class="border-b border-cyan-900/40">
+      <div class="mx-auto max-w-3xl px-5 py-3 flex items-center gap-3">
+        <p class="flex-1 min-w-0 flex items-center font-mono text-sm font-bold">
+          <a href="/" class="inline-flex items-center min-h-11 gap-2 hover:text-cyan-300 transition-colors">
+            <span class="w-2 h-2 bg-cyan-400 shadow-[0_0_10px_var(--rm-cyan)]" aria-hidden="true"></span>ramonmenor</a><a
+            href="/blog/" aria-current={enIndice ? "page" : undefined} class="text-cyan-300 hover:underline">/blog</a>
+        </p>
+        <button type="button" data-palette-open class={boton}>Buscar</button>
+        <button type="button" data-theme-toggle class={boton}>◑ Claro</button>
+      </div>
+    </header>
+
+    <main class="flex-1 w-full mx-auto max-w-3xl px-5 pt-14 pb-24 sm:pt-20">
+      <slot />
+    </main>
+
+    <footer class="border-t border-cyan-900/40">
+      <p class="mx-auto max-w-3xl px-5 py-6 text-sm text-cyan-100/70">
+        Escrito por <a href="/cv/" class="text-cyan-300 underline underline-offset-4 hover:no-underline">Ramón Menor</a>
+      </p>
+    </footer>
+  </body>
+</html>

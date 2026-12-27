@@ -11,6 +11,7 @@
 
   const PAGES = [
     { title: 'HUD', hint: 'Inicio del sistema', href: '/hud/', words: 'inicio hub panel consola sci-fi' },
+    { title: 'Blog', hint: 'Entradas', href: '/blog/', words: 'posts articulos notas entradas' },
     { title: 'My apps', hint: 'Todas las apps', href: '/myapps/', words: 'aplicaciones' },
     { title: 'Catálogo', hint: 'Landings y componentes', href: '/catalogo/', words: 'landings componentes piezas ejemplos' },
     { title: 'Juegos', hint: 'Arcade, puzles, mesa y aventuras', href: '/juegos/', words: 'juegos brisca arcade aventura puzzles logica' },
@@ -40,13 +41,13 @@
     }));
   }
 
-  // Las piezas del catálogo y los juegos se piden una sola vez, al abrir el buscador, y solo salen al buscar
+  // Las piezas del catálogo, los juegos y las entradas del blog se piden una sola vez, al abrir el buscador, y solo salen al buscar
   let pieces = null;
   function loadPieces() {
     if (pieces) return;
     pieces = [];
     const pide = (url) => fetch(url).then((r) => (r.ok ? r.json() : []));
-    Promise.all([pide('/catalogo/indice.json'), pide('/juegos/indice.json')]).then(([all, juegos]) => {
+    Promise.all([pide('/catalogo/indice.json'), pide('/juegos/indice.json'), pide('/blog/indice.json')]).then(([all, juegos, blog]) => {
       pieces = [
         ...all.map((p) => ({
           title: p.titulo, hint: p.tipo, href: `/catalogo/${p.slug}/index.html`, piece: true,
@@ -55,6 +56,9 @@
         ...juegos.map((j) => ({
           title: j.titulo, hint: 'Juego', href: `/juegos/${j.slug}/index.html`, piece: true,
           words: `juegos ${j.genero} ${j.gesto} ${j.desc}`,
+        })),
+        ...blog.map((e) => ({
+          title: e.titulo, hint: 'Blog', href: `/blog/${e.slug}/`, piece: true, words: `blog ${e.resumen}`,
         })),
       ];
       if (!root.hidden && input.value) render();

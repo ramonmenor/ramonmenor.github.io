@@ -68,6 +68,16 @@ Más de la mitad usan [three.js](https://threejs.org/). Los demás son canvas, S
 
 ---
 
+## ✍️ Blog (`/blog/`)
+
+Se entra desde la portada, junto a **Activar sistema**. Cada entrada es un archivo Markdown.
+
+- **Entradas (`src/content/blog/<slug>.md`)**: con `titulo`, `resumen` y `fecha`. Para empezar una, copia `_plantilla.md`. La lista, el buscador rápido y el recuento del HUD se actualizan solos.
+- **Borradores**: con `borrador: true`, la entrada solo se ve en desarrollo.
+- **Tono y reglas (`.claude/skills/escribir-blog/SKILL.md`)**: cómo deben sonar las entradas. Las reglas nuevas se apuntan ahí.
+
+---
+
 ## 🤖 Programar con IA (`/programar-con-ia/`)
 
 Guía práctica para trabajar con agentes de código. El selector **Claude Code / Codex** cambia todas las órdenes de la página (se recuerda, y se puede enlazar con `?con=codex`), y el constructor de encargos enseña qué tiene que adivinar el agente cuando falta información.

@@ -12,7 +12,7 @@ test.describe('HUD', () => {
     await page.goto('/hud/');
 
     await expect(page.locator('.modulo:visible')).toHaveCount(6);
-    await expect(page.locator('.arbol a')).toHaveCount(6);
+    await expect(page.locator('.arbol a')).toHaveCount(7);
     await expect(page.locator('#salida')).toContainText('Bienvenido a ramonmenor.es');
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     expect(errores).toEqual([]);
@@ -42,7 +42,7 @@ test.describe('HUD', () => {
   test('todos los enlaces llevan a una página que existe', async ({ page, request }) => {
     await page.goto('/hud/');
     const enlaces = await page.locator('.modulo, .arbol a').evaluateAll((as) => as.map((a) => a.getAttribute('href')!));
-    expect(enlaces.length).toBe(25);
+    expect(enlaces.length).toBe(26);
     const estados = await Promise.all(enlaces.map(async (href) => `${(await request.get(href)).status()} ${href}`));
     expect(estados.filter((e) => !e.startsWith('200 '))).toEqual([]);
   });
