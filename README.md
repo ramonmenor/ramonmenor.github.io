@@ -74,6 +74,7 @@ Se entra desde la portada, junto a **Activar sistema**. Cada entrada es un archi
 
 - **Entradas (`src/content/blog/<slug>.md`)**: con `titulo`, `resumen` y `fecha`. Para empezar una, copia `_plantilla.md`. La lista, el buscador rápido y el recuento del HUD se actualizan solos.
 - **Borradores**: con `borrador: true`, la entrada solo se ve en desarrollo.
+- **Aspecto (`src/layouts/Blog.astro`)**: una ventana del SYS_OS. El texto va en iA Writer Quattro, una letra de ordenador pensada para leer, alojada en `public/fonts/` (licencia OFL).
 - **Tono y reglas (`.claude/skills/escribir-blog/SKILL.md`)**: cómo deben sonar las entradas. Las reglas nuevas se apuntan ahí.
 
 ---

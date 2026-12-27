@@ -43,4 +43,20 @@ test.describe('Blog', () => {
     await page.keyboard.press('Enter');
     await page.waitForURL('**/blog/');
   });
+
+  test('la entrada es una ventana: letra propia, avance de lectura y botón de cerrar', async ({ page, request }) => {
+    const [primera] = await (await request.get('/blog/indice.json')).json();
+    test.skip(!primera, 'Sin entradas');
+    await page.goto(`/blog/${primera.slug}/`);
+    await expect(page.locator('.barra p')).toHaveText(`~/blog/${primera.slug}.md`);
+    await expect.poll(() => page.evaluate(() => [...document.fonts].some((f) => f.family.includes('iA Writer Quattro') && f.status === 'loaded'))).toBe(true);
+
+    await expect(page.locator('.avance b')).toHaveText('0 %');
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    await expect(page.locator('.avance b')).toHaveText('100 %');
+
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.getByRole('link', { name: 'Cerrar la entrada y volver al blog' }).click();
+    await page.waitForURL('**/blog/');
+  });
 });

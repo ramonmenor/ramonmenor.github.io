@@ -14,38 +14,39 @@ const { titulo, resumen, fecha, borrador } = entrada.data;
 const { Content } = await render(entrada);
 ---
 
-<Blog title={`${titulo} · Ramón Menor`} description={resumen}>
+<Blog
+  title={`${titulo} · Ramón Menor`}
+  description={resumen}
+  ruta={`~/blog/${entrada.id}.md`}
+  orden={`cat ${entrada.id}.md`}
+  cerrar={{ href: "/blog/", texto: "Cerrar la entrada y volver al blog" }}
+>
   <article>
-    <h1 class="text-4xl sm:text-5xl font-black tracking-tighter leading-[1.05] text-balance">{titulo}</h1>
-    <p class="mt-5 font-mono text-sm text-cyan-100/70">
+    <h1>{titulo}</h1>
+    <p class="dato">
       <time datetime={fechaIso(fecha)}>{fechaLarga(fecha)}</time>, {minutos(entrada.body)} min de lectura
-      {borrador && <strong class="ml-2 text-[var(--rm-warn)]">Borrador</strong>}
+      {borrador && <strong>Borrador</strong>}
     </p>
-    <div class="texto prose sm:prose-lg max-w-[68ch] mt-12">
+    <div class="texto prose">
       <Content />
     </div>
   </article>
 
-  <nav aria-label="Más entradas" class="mt-20 pt-6 border-t border-cyan-900/60 grid sm:grid-cols-2 gap-6">
-    {anterior && (
-      <a href={`/blog/${anterior.id}/`} rel="prev" class="group block py-2">
-        <span class="block text-sm text-cyan-100/70">Entrada anterior</span>
-        <span class="block mt-1 font-bold group-hover:text-cyan-300 transition-colors">{anterior.data.titulo}</span>
-      </a>
-    )}
-    {siguiente && (
-      <a href={`/blog/${siguiente.id}/`} rel="next" class="group block py-2 sm:col-start-2 sm:text-right">
-        <span class="block text-sm text-cyan-100/70">Entrada siguiente</span>
-        <span class="block mt-1 font-bold group-hover:text-cyan-300 transition-colors">{siguiente.data.titulo}</span>
-      </a>
-    )}
-    <a href="/blog/" class="sm:col-span-2 justify-self-start inline-flex items-center min-h-11 text-cyan-300 underline underline-offset-4 hover:no-underline">Todas las entradas</a>
+  <nav aria-label="Más entradas">
+    {anterior && <a href={`/blog/${anterior.id}/`} rel="prev"><small>Entrada anterior</small><b>{anterior.data.titulo}</b></a>}
+    {siguiente && <a href={`/blog/${siguiente.id}/`} rel="next"><small>Entrada siguiente</small><b>{siguiente.data.titulo}</b></a>}
+    <a href="/blog/" class="todas">Todas las entradas</a>
   </nav>
 </Blog>
 
 <style>
+  h1 { max-width: 20em; font-size: clamp(28px, 5vw, 40px); line-height: 1.18; font-weight: 700; letter-spacing: -0.03em; word-spacing: -0.12em; text-wrap: balance; }
+  .dato { margin-top: 14px; font-family: var(--consola); font-size: 13px; color: var(--rm-muted); }
+  .dato strong { margin-left: 8px; color: var(--rm-warn); }
+
   /* El texto usa la paleta común (tokens.css), así cambia solo entre claro y oscuro */
   .texto {
+    max-width: 68ch; margin-top: 40px; font-size: 17px; line-height: 1.8; word-spacing: -0.06em;
     --tw-prose-body: var(--rm-text);
     --tw-prose-headings: var(--rm-text);
     --tw-prose-bold: var(--rm-text);
@@ -61,14 +62,40 @@ const { Content } = await render(entrada);
     --tw-prose-td-borders: var(--rm-line);
     overflow-wrap: break-word;
   }
-  .texto :global(:is(h2, h3)) { letter-spacing: -0.02em; text-wrap: balance; }
+  .texto :global(:is(h2, h3)) { font-weight: 700; line-height: 1.35; letter-spacing: -0.02em; text-wrap: balance; }
+  .texto :global(h2) { margin: 2.2em 0 0.7em; font-size: 1.4em; }
+  .texto :global(h3) { margin: 1.8em 0 0.6em; font-size: 1.15em; }
+  /* Las almohadillas del Markdown, solo a la vista: los lectores de pantalla no las leen */
+  .texto :global(:is(h2, h3)::before) { content: "## "; content: "## " / ""; color: var(--rm-cyan); opacity: 0.75; }
+  .texto :global(h3::before) { content: "### "; content: "### " / ""; }
+  .texto :global(:is(strong, b)) { font-weight: 700; }
+  .texto :global(:is(pre, code)) { font-family: var(--consola); }
+  .texto :global(figcaption) { font-size: 14px; line-height: 1.6; }
   .texto :global(:not(pre) > code) { padding: 0.15em 0.35em; font-weight: 500; background: var(--rm-soft); }
   .texto :global(code::before), .texto :global(code::after), .texto :global(blockquote p::before), .texto :global(blockquote p::after) { content: none; }
   .texto :global(pre) { border: 1px solid var(--rm-line); border-radius: 0; background: var(--rm-field) !important; }
   .texto :global(img) { border: 1px solid var(--rm-line); }
-  .texto :global(figure p) { margin: 0; }
+  .texto :global(:is(pre, code)) { word-spacing: normal; }
+  .texto :global(figure :is(p, img)) { margin: 0; }
+  .texto :global(figcaption) { margin-top: 10px; }
   .texto :global(figure.movil img) { width: 100%; max-width: 20rem; }
   .texto :global(table) { display: block; overflow-x: auto; }
   /* Shiki pinta en oscuro y deja los colores claros en variables */
   :global(html[data-theme="light"]) .texto :global(.astro-code), :global(html[data-theme="light"]) .texto :global(.astro-code span) { color: var(--shiki-light) !important; }
+
+  nav { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+  nav a { padding: 14px 16px; border: 1px solid var(--rm-line); transition: background 0.15s; }
+  nav a:hover { border-color: var(--rm-line-strong); background: var(--rm-soft); }
+  nav a:hover b { color: var(--rm-cyan); }
+  nav small { display: block; font-family: var(--consola); font-size: 12px; color: var(--rm-muted); }
+  nav b { display: block; margin-top: 4px; line-height: 1.45; }
+  nav [rel="next"] { grid-column: 2; text-align: right; }
+  nav .todas { grid-column: 1 / 3; justify-self: start; display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; color: var(--rm-cyan); text-decoration: underline; text-underline-offset: 4px; }
+  nav .todas:hover { background: none; text-decoration: none; }
+  @media (max-width: 640px) {
+    .texto { font-size: 16.5px; line-height: 1.75; margin-top: 30px; }
+    nav { grid-template-columns: 1fr; }
+    nav [rel="next"], nav .todas { grid-column: 1; }
+    nav [rel="next"] { text-align: left; }
+  }
 </style>
